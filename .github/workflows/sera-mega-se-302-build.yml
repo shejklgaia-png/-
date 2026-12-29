@@ -1,0 +1,111 @@
+name: Package SERA 705 Mega action sounds update 302
+on:
+  push:
+    branches: ['build/sera-mega-se-705-302']
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 'cdae404dd0b6a59472d665649b1a8d9b14ab5dc1'
+      - name: Export main and prepare the release bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin +refs/heads/sera-android-updates:refs/remotes/origin/sera-android-updates +refs/heads/sera-android-signer:refs/remotes/origin/sera-android-signer
+          git fetch --depth=1 --filter=blob:none origin eafabf33fdfb385a2ffd9ae7a4dc53df3be8feb1 08354af672f57f32d4d24879e6ef4fff0bde6451
+          test "$(git rev-parse origin/sera-android-updates)" = 0a3bc3666becb2421c293aaa68244582339253d7
+          test "$(git rev-parse origin/sera-android-signer)" = 62993925fb0c22b80ef11f48945e4662067c5526
+          test "$(git rev-parse HEAD)" = cdae404dd0b6a59472d665649b1a8d9b14ab5dc1
+          python3 -m pip install zstandard pillow pyoxipng
+          curl --retry 3 -fsSL https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o /tmp/g.zip
+          echo '9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  /tmp/g.zip' | sha512sum --check --strict
+          unzip /tmp/g.zip -d /tmp
+          python3 tools/android_pack/export_filter.py
+          python3 tools/android_pack/make_update.py --app 705 --godot /tmp/Godot_v4.7.2-stable_linux.x86_64 --out /tmp/ready --message 'SERA v819 Mega machine battle: layered destruction, industrial alarms and heavy roar'
+          test "$(git rev-parse origin/sera-android-updates)" = 0a3bc3666becb2421c293aaa68244582339253d7
+          test "$(git rev-parse origin/sera-android-signer)" = 62993925fb0c22b80ef11f48945e4662067c5526
+          git show origin/sera-android-updates:base-705/sera-301.pck > /tmp/previous.pck
+          python3 tools/android_pack/signer_rebuild.py /tmp/previous.pck /tmp/ready/signer/reviewed-content/u302 /tmp/ready/signer/reviewed-content/sera-302-overlay.json /tmp/rebuilt.pck /tmp/ready/signer/reviewed-content/sera-302-allowlist.json
+          cmp /tmp/rebuilt.pck /tmp/ready/sera-302.pck
+          python3 - <<'PY'
+          import hashlib, json, subprocess, zipfile
+          from pathlib import Path
+
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+
+          root = Path('/tmp/ready')
+          signer = root / 'signer'
+          content = signer / 'reviewed-content'
+          plan = json.loads((content / 'sera-302-overlay.json').read_text())
+          allow = json.loads((content / 'sera-302-allowlist.json').read_text())
+          previous = json.loads(git('show', '62993925fb0c22b80ef11f48945e4662067c5526:reviewed-content/sera-301-overlay.json'))
+          assert previous['game_commit'] == 'eafabf33fdfb385a2ffd9ae7a4dc53df3be8feb1' and plan['game_commit'] == 'cdae404dd0b6a59472d665649b1a8d9b14ab5dc1'
+          assert plan['version'] == allow['version'] == 302 == 301 + 1
+          assert plan['base'] == allow['base'] == 705
+          assert 'config/name="SERA v819"' in Path('project.godot').read_text().splitlines()
+          pack = root / 'sera-302.pck'
+          assert pack.stat().st_size == allow['bytes']
+          assert hashlib.sha256(pack.read_bytes()).hexdigest() == allow['sha256']
+
+          changed = {c['path'] for c in plan['changed']}
+          edits = set(git('diff', '--name-only', '--no-renames', '-z', '--diff-filter=AM', previous['game_commit'], 'HEAD', '--', 'mega/').decode().split('\0'))
+          scripts = {p for p in edits if p.endswith('.gd')}
+          effects = {p for p in edits if p.startswith('mega/snd/') and p.endswith('.snd')}
+          expected = effects | {p + 'c' for p in scripts}
+          assert changed == expected and len(changed) == len(plan['changed']), sorted(changed ^ expected)
+          assert len(effects) >= 3 and not plan['removed']
+          assert plan['base_pck_sha256'] == '61babdb60e639177ed9c098c24bd319884117bbfcc61c13496834a04d0773b3d'
+          for src in scripts:
+              assert src + '.remap' in allow['paths'], src
+              assert (content / 'u302' / (src + 'c')).read_bytes().startswith(b'GDSC'), src
+
+          tree = {}
+          for record in git('ls-tree', '-r', '-z', 'HEAD').split(b'\0'):
+              if record:
+                  metadata, path = record.split(b'\t', 1)
+                  _, kind, oid = metadata.split()
+                  if kind == b'blob':
+                      tree[path.decode()] = oid.decode()
+          audio = {p for p in tree if p.startswith('mega/snd/') and p.endswith('.snd')}
+          music = {f'mega/snd/iron_m{i}.snd' for i in range(16) if i != 8}
+          music.update(f'mega/snd/iron_h{i}.snd' for i in [0,1,2,3,4,5,6,8,9,11,12,13,14,16])
+          assert len(music) == 29 and music <= audio and not music & effects
+          assert effects <= audio and len(audio - music) >= 61
+          for path in sorted(audio):
+              data = git('cat-file', 'blob', tree[path])
+              assert allow['paths'].get(path) == hashlib.sha256(data).hexdigest(), path
+              if path in effects:
+                  assert data.startswith(b'OggS') and data == (content / 'u302' / path).read_bytes(), path
+
+          # Reuse only byte-identical objects already available in the pinned main tree.
+          objects = set(tree.values())
+          blobs = {}
+          with zipfile.ZipFile('/tmp/plan.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as bundle:
+              for path in sorted(signer.rglob('*')):
+                  if not path.is_file():
+                      continue
+                  name = path.relative_to(signer).as_posix()
+                  oid = git('hash-object', '--no-filters', str(path)).decode().strip()
+                  if oid in objects and git('cat-file', 'blob', oid) == path.read_bytes():
+                      blobs[name] = oid
+                  else:
+                      bundle.write(path, 'signer/' + name)
+              bundle.writestr('blobs.json', json.dumps(blobs, sort_keys=True, separators=(',', ':')))
+          print('Changed entries:', sorted(changed))
+          print('Removed entries:', plan['removed'])
+          print('Music, total effects, changed effects:', len(music), len(audio-music), len(effects))
+          print('Reused blobs:', len(blobs), 'archive bytes:', Path('/tmp/plan.zip').stat().st_size)
+          print('PCK bytes:', allow['bytes'], 'SHA-256:', allow['sha256'])
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sera-705-302-mega-se-plan
+          path: /tmp/plan.zip
+          if-no-files-found: error
+          retention-days: 1
