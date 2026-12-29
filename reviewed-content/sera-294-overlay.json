@@ -1,0 +1,386 @@
+{
+  "base": 705,
+  "base_pck_sha256": "63d6d63ca6aab79100105e4b943c0dffa9ae1971995b7e97d4480929d4da0556",
+  "base_entries": 653,
+  "merged_entries": 695,
+  "version": 294,
+  "game_commit": "1d76f602cee01b12d5ce1661989416cf8e00dca1",
+  "changed": [
+    {
+      "path": "mega/battle.gdc",
+      "before": "917a55d11c0612438b0b6fa163cb55b9e73239fdc75c8396fc8125896d18d81a",
+      "sha256": "c3874b15ae5751b5ab1ff848239874def40005c25d84cbf8b57b7fb0026bf279"
+    },
+    {
+      "path": "mega/battle_guard.gdc",
+      "before": "cab68009d7b161cf8fa909876de921d9fdfa609f182b0b372ba024ccbae2b3ae",
+      "sha256": "b116cde7e99c26cfb7568a95a8e37c462f660dfbf46a289dff1f886d1149ac35"
+    },
+    {
+      "path": "mega/cranes.gdc",
+      "before": "8fd7a150d3b71170dab97003460b31b1377a97971f317851ebf7f554c2bec7b5",
+      "sha256": "ae3f0c61a8b879022c5eacb4462d8e80ebb2d5f402ba371c703b7b03cfb16908"
+    },
+    {
+      "path": "mega/iron_fang.gd.remap",
+      "before": null,
+      "sha256": "0a6af6b229adcdadedb415c0795e95b4c17807602270fc47f208eba724c39cfd"
+    },
+    {
+      "path": "mega/iron_fang.gdc",
+      "before": null,
+      "sha256": "66cfcd1f1f5fe63ec7adb9d93dae5afc19d3e46e754e1976e61b47d0f8129113"
+    },
+    {
+      "path": "mega/play_sound.gdc",
+      "before": "2b6234fb4f900ea533c63267e2d0d646124790954bbd46f1f5ecb544e0b8089c",
+      "sha256": "f1d78d56569309f9a598953dfd47e2a07a2fd1ac85f3906fd39ce4187cd40516"
+    },
+    {
+      "path": "mega/script_climb.gdc",
+      "before": "97d1707e2eaafcba4a7141c22179ee3349859d5b470d91b6185d07b84b6486ec",
+      "sha256": "d855ff799db23db8ffd41e452a8db4b8849fe3a3336133dbb2128619b81b576b"
+    },
+    {
+      "path": "mega/snd/alarm.snd",
+      "before": "ab8ed7031fac6ab15936f0706b8dd1dbfb502b8990115aeb67ee9ef49bf693bb",
+      "sha256": "85af923283b0f0858392571d8f7cfea4504ae82accb2d560405f203f8a227246"
+    },
+    {
+      "path": "mega/snd/armor.snd",
+      "before": null,
+      "sha256": "fb5f7eaf95dab6b6ea773c08702b7801bf912e0c2d4d1122dcacb355d41b7e5f"
+    },
+    {
+      "path": "mega/snd/boom.snd",
+      "before": "65a11dc48a81dfd03bbf374354c8ecb39f5726707d47f0c93401e0d729f01f44",
+      "sha256": "0ee40ec4017fa3378b96a0b09aa791c78002b9d0dda22cf1485b313e0a14e75b"
+    },
+    {
+      "path": "mega/snd/boost.snd",
+      "before": "ce82f10858072e4a8e9627ad8fcb8793f3f96ac564151714f8705cb1c0fef2ca",
+      "sha256": "71dc77ca6d0e77d72d914e99449f6c980791848f665ffc4fcc99fb153f6dc8d5"
+    },
+    {
+      "path": "mega/snd/break.snd",
+      "before": "541af7ba8660068db6e53ec39475e779ba3f0dcc46441a4c1887177cdf960098",
+      "sha256": "4d927434762c8b6fab72b6a7badf30dca376cbef14e61f9470e2f4deec7c7afd"
+    },
+    {
+      "path": "mega/snd/cannon.snd",
+      "before": "bb1d0d7d8633c469031056d84ee3e5f66e621e9aac74a5ac4345e4411021ae25",
+      "sha256": "335a5a1358774fee1a576d814ca889d41ce11fb4ae102eb4eab46507ee0741d6"
+    },
+    {
+      "path": "mega/snd/chain.snd",
+      "before": "28354c9415b8168817dd029f3989f7c00d2130051f5cf171b2369aaea8ee4167",
+      "sha256": "5a6b154e042ba7d6490f4870df1c8fe8bf88ed888f58e13f715694d87013588a"
+    },
+    {
+      "path": "mega/snd/charge.snd",
+      "before": "a7276476eb8a3405b91078518a896f45ca8f39835463686322ecae639ff90150",
+      "sha256": "f1da10f0317624a4822257a6f3644b382b084354064c4adb562fd884364b3967"
+    },
+    {
+      "path": "mega/snd/clank.snd",
+      "before": "1bf704bf3e92d1a896a767bf83c97ff145b460aa6e9347d0aff3e0fe53493f75",
+      "sha256": "8e621516c69a47b5fd9849804270e8e7536c98ad59d7c67499f009e24a647d1d"
+    },
+    {
+      "path": "mega/snd/coil.snd",
+      "before": null,
+      "sha256": "178fe2b572d5c3d82089e259386a3bdc2eedb94047c7208320dbc32fb8b139ff"
+    },
+    {
+      "path": "mega/snd/crack.snd",
+      "before": null,
+      "sha256": "78f6914c257dc43fa9bc2360b13bb7874ec4526e4029422babc4d06a700a3c0d"
+    },
+    {
+      "path": "mega/snd/creak.snd",
+      "before": "e34044c48fa23896c0b2c3ca7ecc690b6388e34464f060e0062f59835db39c82",
+      "sha256": "434260cc1f669345c486fd84ca761691488d139570f64547486c95f5bc40feb1"
+    },
+    {
+      "path": "mega/snd/drag.snd",
+      "before": "36a43406eddad08e9cf146843f477e39f51282dd6f9c5831e6fd0be2cecd6b67",
+      "sha256": "ebbaeab67fa733dbe74ff651690a81d59bc8f4ca3371a59df5cd45ba60333d75"
+    },
+    {
+      "path": "mega/snd/engine.snd",
+      "before": "4f84d4aaeef509c0d60036448b3b735d0882666286db46e13cccb75257552358",
+      "sha256": "61f41bcc47a5426db9906c30ceab9a91a0c20dad04d6dd4d0d66a735bb0301d4"
+    },
+    {
+      "path": "mega/snd/exhaust.snd",
+      "before": null,
+      "sha256": "19546f6a4c3f7dcb1a0b02d3ca960f51501229f37d67b2f26b94a9884f9e5250"
+    },
+    {
+      "path": "mega/snd/foot.snd",
+      "before": "117946f7bff467a397015e42ec3e78d8911fbae59e2467736d59a1de8ac63d7b",
+      "sha256": "1042c7516cd1064efc9317a4024c9bc7e5ef84cd7b38030f333b2adc4b208d3f"
+    },
+    {
+      "path": "mega/snd/guard.snd",
+      "before": "295f1ab333aac7500d70eb17d614f3d315338821f5bf7b99d31da4d8bba5ffb4",
+      "sha256": "4dc09b3ee7f908f407de5893423fb1e701b81dcaab44c3579261b6859ccd2cd0"
+    },
+    {
+      "path": "mega/snd/hit1.snd",
+      "before": "e4d62cf6845871ab8812f6d6aa37ca3fbe769546e94f11b57f30e2677ebce63e",
+      "sha256": "6a4417c4daac8621850814606957e9269c67fe4b802e0196f4e3b89e18a569d0"
+    },
+    {
+      "path": "mega/snd/hit2.snd",
+      "before": "89e991f6ea0ae7bc88bf4a60fb53e2756fdfdcb85bb576592f4fe94cd03fb385",
+      "sha256": "23b284fa62fca6e8c575024f2a3c81ef6ee183ed6da512a16bf8577185168eba"
+    },
+    {
+      "path": "mega/snd/hit3.snd",
+      "before": "edf22fe2e277d1a6a09fb984e15a6a1729054679921e8e5808f8c447eedda47f",
+      "sha256": "b93a9de889285cd04ef6077da6f55dfb6371dac6f5a4427be513e75012073588"
+    },
+    {
+      "path": "mega/snd/iron_h0.snd",
+      "before": null,
+      "sha256": "3ccbccef1fe7cd10300e6a8b2839c490ebf163db0cd69e3309ae83fa8279269a"
+    },
+    {
+      "path": "mega/snd/iron_h1.snd",
+      "before": null,
+      "sha256": "49d129a3a7ab3a1683c49878d7ae8f30822fe8a11b0704b5ab76f1695dc1f1e9"
+    },
+    {
+      "path": "mega/snd/iron_h11.snd",
+      "before": null,
+      "sha256": "bc1c4c80526e1249a6a0130cc34ac2da5de4db78614c9023b86a571ab8cfede9"
+    },
+    {
+      "path": "mega/snd/iron_h12.snd",
+      "before": null,
+      "sha256": "78ad64353dad019cc7df9822b534f7b42e4f5ce7edf7f5307ce9d9af4a6bf1bb"
+    },
+    {
+      "path": "mega/snd/iron_h13.snd",
+      "before": null,
+      "sha256": "f9c25fc0eaa11cc0ace61d982e1fbf558327717da72c800f07936110b11288bf"
+    },
+    {
+      "path": "mega/snd/iron_h14.snd",
+      "before": null,
+      "sha256": "697adff80d7d5fc7bc11c1f566a9fdf37bd1085c950b135d04a5bbd065458214"
+    },
+    {
+      "path": "mega/snd/iron_h16.snd",
+      "before": null,
+      "sha256": "3a8eeb95b330f91b65fe08843574e20a716bb7356737748e50dc6cb8295903d4"
+    },
+    {
+      "path": "mega/snd/iron_h2.snd",
+      "before": null,
+      "sha256": "a4dc9c97fd30a99e9dbf542ed6279fad9ef016c2aebf8c5573c31882e0676237"
+    },
+    {
+      "path": "mega/snd/iron_h3.snd",
+      "before": null,
+      "sha256": "7e0cc003b5bbed3f37050f2ea8811bc017a35caac8d8552cc8b3d93b293a9333"
+    },
+    {
+      "path": "mega/snd/iron_h4.snd",
+      "before": null,
+      "sha256": "fe62eb7352b2717876304c06f1141666007a70f28f664a1dc49fd87a37862bd7"
+    },
+    {
+      "path": "mega/snd/iron_h5.snd",
+      "before": null,
+      "sha256": "a4d72a48b6eede7bb25f993d8c9f03dba97cf5c51fd30c4d4d94290ab2524ffd"
+    },
+    {
+      "path": "mega/snd/iron_h6.snd",
+      "before": null,
+      "sha256": "40c3e9fb5b0e422b68179a438c34de29612f12c158920adfa84aa85c38f6da52"
+    },
+    {
+      "path": "mega/snd/iron_h8.snd",
+      "before": null,
+      "sha256": "c42c78791b99713f7a88f23f8ca71378a7217f7cdba36d74c5b3991116979e51"
+    },
+    {
+      "path": "mega/snd/iron_h9.snd",
+      "before": null,
+      "sha256": "932dfa391e3c9dc70f8a93b1037f8ad54b675c426b91f3d2ff185a46f3a44c19"
+    },
+    {
+      "path": "mega/snd/iron_m0.snd",
+      "before": null,
+      "sha256": "cef405c894c33dcb0ab8f57729383f4b31dcf50a6d1fc1d6e2e0380965e9f2cd"
+    },
+    {
+      "path": "mega/snd/iron_m1.snd",
+      "before": null,
+      "sha256": "538e1a21961cb68583f91ae06dcac67e3c64634cf6008cd6b153ae7260a1cb6b"
+    },
+    {
+      "path": "mega/snd/iron_m10.snd",
+      "before": null,
+      "sha256": "b17ccb6d71e99f7353c194fa40fc4ab0988623766580a5ed1a81cd94a8de26cc"
+    },
+    {
+      "path": "mega/snd/iron_m11.snd",
+      "before": null,
+      "sha256": "7dd2af1ea5d4c3d38e44062194468b6bdb1b53e79570894fc095c5f703c8884c"
+    },
+    {
+      "path": "mega/snd/iron_m12.snd",
+      "before": null,
+      "sha256": "4d02d02413c605372275462a493b76e9a5a6d380a1f85ddac087583440302261"
+    },
+    {
+      "path": "mega/snd/iron_m13.snd",
+      "before": null,
+      "sha256": "e4f8563e70c5b70bfd4d811c100f7883955357bdf1ab0de19ba36e4e15366798"
+    },
+    {
+      "path": "mega/snd/iron_m14.snd",
+      "before": null,
+      "sha256": "38671d2fa4c96c3d5e28b009fe2403ef72f2516f579cb0fbdb216574325eced4"
+    },
+    {
+      "path": "mega/snd/iron_m15.snd",
+      "before": null,
+      "sha256": "250c98ca900ed22bbec8e3c19cc032b7460f1bbf30b77a5a5419f16b4e40276f"
+    },
+    {
+      "path": "mega/snd/iron_m2.snd",
+      "before": null,
+      "sha256": "0069401803f234555cce987ff6cb4ebff2c8c7f08d3c1d058aaa96620d261c46"
+    },
+    {
+      "path": "mega/snd/iron_m3.snd",
+      "before": null,
+      "sha256": "1b2c79620e7254719cf19b2fc365899d95512f8c739c92a504075bfef9b5a8c0"
+    },
+    {
+      "path": "mega/snd/iron_m4.snd",
+      "before": null,
+      "sha256": "bef3a9c599208318f1166b4205fa9d70e2ff655a889971d2af1203d07e3ccfb0"
+    },
+    {
+      "path": "mega/snd/iron_m5.snd",
+      "before": null,
+      "sha256": "74a03d8f0802d1a91166ce4bb1b27ea4d2c98250f3e4fe22490ef9adea40be96"
+    },
+    {
+      "path": "mega/snd/iron_m6.snd",
+      "before": null,
+      "sha256": "68702576c245f378c82372de46225c0d3d0f79ae82fa86952240da695d10291a"
+    },
+    {
+      "path": "mega/snd/iron_m7.snd",
+      "before": null,
+      "sha256": "242ab04bac843293d66d9f972a1c76f8560bcb24e00899a5d9e24bc448d45fdd"
+    },
+    {
+      "path": "mega/snd/iron_m9.snd",
+      "before": null,
+      "sha256": "8a3f6b0bed8873e762e5df31bf910e9cd7bb16af09f49f3c6e27c574bc37894e"
+    },
+    {
+      "path": "mega/snd/jet.snd",
+      "before": null,
+      "sha256": "be22e7c1b7f3a53c423dd3a55aa1d512639f00a0ba2cf9fa233d07ab07392b56"
+    },
+    {
+      "path": "mega/snd/land.snd",
+      "before": null,
+      "sha256": "60c5a5fb99f8ff7b47f383c04e33a1ff6fc45a7f6dc7107ec6f657e1ef00ed9e"
+    },
+    {
+      "path": "mega/snd/lock.snd",
+      "before": "19c375126624f216377c4961992d20e270c5b9485e1a5881fcb37fef345027dd",
+      "sha256": "27e1a56ced6f6b59c98074abde2bac92cfe919844cd008310a3cd225b77ebd9e"
+    },
+    {
+      "path": "mega/snd/missile.snd",
+      "before": "6ca521f6b12eaff452b665177ff5db2c17b2db3fa22a19357e12f5a31c9d8db3",
+      "sha256": "d8c971c2746fa7bb62713b53f86dec2456f465354fb738004c4fc22610ed6c2c"
+    },
+    {
+      "path": "mega/snd/pop.snd",
+      "before": "364d763bf8d33b8c906d3be4b98027fd6669404c080a41158493fff2787056ec",
+      "sha256": "dc1a539c4613bfdd80c745effefdc02b6d30b7dc39bb1b6eca6841aae9b5c02b"
+    },
+    {
+      "path": "mega/snd/ricochet.snd",
+      "before": null,
+      "sha256": "6b24d8a1b22e8354ce3bfd9e0c923cfd7369fa9966465b22ed6bc346990b9c3a"
+    },
+    {
+      "path": "mega/snd/roar.snd",
+      "before": "6716fae7ada99669a22455074fa60ac80ba3b91e9e8b0692fb01816b736e466b",
+      "sha256": "398084bae1e26c8205f2dab356308cf4aac8322d420c78bc00560e98ac01399a"
+    },
+    {
+      "path": "mega/snd/shatter.snd",
+      "before": null,
+      "sha256": "371e2adcc68f11e6010ee76932c0fdeead6bb3528e6f50f26a4161e8457374f9"
+    },
+    {
+      "path": "mega/snd/shield.snd",
+      "before": null,
+      "sha256": "872b08fba4be729de15c7f275782f2c9545518cf92af8530641d5b4018f24c04"
+    },
+    {
+      "path": "mega/snd/shot.snd",
+      "before": "b64a48a3b9300008dac9244b42defd89bc412f2b6ee3c4c84c3d4cae2a5751a6",
+      "sha256": "95a7834d3612d933f15f400db1427b262fcfa343b2621438abc8bfdffa70ff9a"
+    },
+    {
+      "path": "mega/snd/siren.snd",
+      "before": "90a558dbf15e05a24081cabfce1e6188175d22fa5b684124c0de2f94f2b5fb75",
+      "sha256": "0d4f3f376450d92e779f2ec5972ac5ac12eb396ceb4409d486d91e7c776d9970"
+    },
+    {
+      "path": "mega/snd/slam.snd",
+      "before": "50aead16fe130825e0cac932a3a9d475fe7639ce803fd157a4e8e30cbe9a6f5f",
+      "sha256": "2526294c8ebbb99f0f5f864e10413ba7e59be519ec9dcda9ea325454e683c85e"
+    },
+    {
+      "path": "mega/snd/sole.snd",
+      "before": null,
+      "sha256": "5dac8646901b953d5e30c053fb69360a4d40f6a58ff7147139a80e12451cae74"
+    },
+    {
+      "path": "mega/snd/steam.snd",
+      "before": "18fdc42edf2146e473d5085604516eead15f3e2326aaa77a173de018f07f9dcd",
+      "sha256": "39b9239b9eea839177b10c0237bb4da439bbd989e8f8f45d5ddf38d74695192b"
+    },
+    {
+      "path": "mega/snd/step.snd",
+      "before": "91470276bf48e41dc2ec087738f2f75c1043d4bfd6f511176b3eb4659621abf5",
+      "sha256": "6f9191d4a67fefd098192bf4f3c61a41a7638b82ea24431be45af764ad1fc8b8"
+    },
+    {
+      "path": "mega/snd/sting.snd",
+      "before": "99180619bc804a4a6875c0178f2fa3efe20d9dc87f4bc943fc45687828e45233",
+      "sha256": "d94ffa8434cf915bca5df81aea411c29353ba186e97568abc8c96c55c84e65ea"
+    },
+    {
+      "path": "mega/snd/swing.snd",
+      "before": "d970db59df9d527a0d2fd0c350d0fb4f9afa91c34d552e5edceb2a1cf33d69fe",
+      "sha256": "c443320a6e6b9d4cd6f5385957f0f5b820b5c5f3078c058d5c7c22acc9e0d1f8"
+    },
+    {
+      "path": "mega/snd/wall.snd",
+      "before": null,
+      "sha256": "6ac12863ea8e9c267765296ed6bb115eee26e344a1e2376e022b5424990ad3de"
+    },
+    {
+      "path": "mega/snd/winch.snd",
+      "before": "aac6e88312aaa2942c72213bdb964fcf0945d8ba446869845ccf6831fb1deeeb",
+      "sha256": "fecc4434ab356a3c05dcc4d5479593274ca20ad5dd694ffd35861c037ec5c1f1"
+    }
+  ],
+  "removed": []
+}
