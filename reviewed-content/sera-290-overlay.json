@@ -1,0 +1,106 @@
+{
+  "base": 705,
+  "base_pck_sha256": "ac2918fd1c0b2ad93736329602d02f2116b8601c4f864cf867d6cadb967ac95f",
+  "base_entries": 628,
+  "merged_entries": 632,
+  "version": 290,
+  "game_commit": "848b495c73a4cdf23fbf8866e9b3af633a9fc6fb",
+  "changed": [
+    {
+      "path": "mega/arms.gdc",
+      "before": "88d06cfa9cae8cde1e5b9df72f7e9a1749fd6bc847766e68a1336f3fce1652ce",
+      "sha256": "8e14bf1dcd5447dcbb4ee5d2e61dcdfbb203fdfcea7b319d37fdaa07fe731111"
+    },
+    {
+      "path": "mega/battle.gdc",
+      "before": "b3e6d33ce1c4051bf7d27bd5eb46a461c836e0d2713a7d7174581b5cb1b85e57",
+      "sha256": "2c4556f0af4f7fa01057ac8b15f3c63b1d46713371b85616babbe1bdfc20de0f"
+    },
+    {
+      "path": "mega/battle_climb.gdc",
+      "before": "6f61b2f4f324a44fd658847b239b1c666aa551e125e6f21edf1f9032ae20dd9f",
+      "sha256": "22bb7682c755cef15e9e7f145910ee82fa7391bea399dd22ddb02592d90fc19b"
+    },
+    {
+      "path": "mega/battle_late.gdc",
+      "before": "079cb0f6b222d5c5fb0f46453aca2d1e2364ce9b2d5c2b2132fe165feed53729",
+      "sha256": "f0c8140f13196a29230c5df0b92562015e16eeb3072856806ebc265e5a228892"
+    },
+    {
+      "path": "mega/bellow.gd.remap",
+      "before": null,
+      "sha256": "1b56817fe6b170d37a9b1c6f5b5872b3987bdcb28f42068a8f365dcfb62d59d6"
+    },
+    {
+      "path": "mega/bellow.gdc",
+      "before": null,
+      "sha256": "74c856869cf387ccd9e6089c01d6a701c8d39c9091479f9a023289dd29492677"
+    },
+    {
+      "path": "mega/boss_show.gdc",
+      "before": "6bd5cb3ee6b380e02bba74898bc3851e797e3031022388fe71be57fe1287d6d7",
+      "sha256": "9a12067820f2e501e72268b7c716db60e37048a35c6b87ad3a9807d443e83920"
+    },
+    {
+      "path": "mega/climb_map.gdc",
+      "before": "9d98eb3ec9d5090794aecdb65775b7f1b4de43851bc195174d9bb3bbe54c3f5e",
+      "sha256": "c89c3cd188585f50a54bb2d085a71ab34d8240f9c669aee991e78f2c1aa955c9"
+    },
+    {
+      "path": "mega/fx.gdc",
+      "before": "1c05e83b556d711d7087e5c42353959527c96c40a62aeaaaaad9181642d839a9",
+      "sha256": "456218ca3ec4ad7c9fcbc5c7b5cd56b8cac2e9c14148066446995cb9775a7c09"
+    },
+    {
+      "path": "mega/gmove.gdc",
+      "before": "4a444e1cb153426f89d7e111ca9280a2ebbcffaee7fd69e7a73c7c804f916b49",
+      "sha256": "f4bbc19be06afa2ce43a8eaeedbae6f30d00feb6ad5300891ec6d06d8b5fdac6"
+    },
+    {
+      "path": "mega/gouge.gdc",
+      "before": "46e3a7a2d247bc8ae63ea9f6324c2b0a65f956f2cf1f0a0d0c5b8f017bcb8fd5",
+      "sha256": "54d279cd4e2e15f73b48b8231d25878b6dc3371bf87c1b4ee536ed87f44f69f3"
+    },
+    {
+      "path": "mega/guardian.gdc",
+      "before": "19d0493b568b0b43a2bf2cfb709ddbac7358b21c3da16c718902e12996162aa9",
+      "sha256": "1efc12888946b6a945150045c438d187362bdddd768a677c9e3bf07226ad5505"
+    },
+    {
+      "path": "mega/mega.gdshader",
+      "before": "c6ce48e69738f0c9731f39caf18d9827073c5b7f3e20758275eb3db5fdefd24f",
+      "sha256": "54557f056b761dd8353bf462cf8d098ff34322757a27251a727cbbc95ac8fad4"
+    },
+    {
+      "path": "mega/mobs.gdc",
+      "before": "f5086ebfea16b90c93b157f5eb7a1ac887f7844426aff728064046d6040aa0d9",
+      "sha256": "0a9118d5b7a81aae58931014660dbc2d34d434c31756afec230b0a5aae884d95"
+    },
+    {
+      "path": "mega/play.gdc",
+      "before": "266034fd8d9531ae88b51961d7a59bf0b7aa1b83c6a0f3246d6debf745221fdd",
+      "sha256": "1ea0f1d440914401bd7ce137c4e69c2e62159e788ec67d10ae48fae3f7ced862"
+    },
+    {
+      "path": "mega/script_climb.gdc",
+      "before": "b4381339b138083e10ef52d01589a6d6538a2354d5633801bc36b55ba5cfaea5",
+      "sha256": "0c6dd040c6be8609f991754828f38246a1c535ab46b18c6aa6cc3433c397ee69"
+    },
+    {
+      "path": "mega/tin.gdc",
+      "before": "c30c82c68ff128187688189ddf9b77d0f3854746506961f64dfdfc9ddd286bbc",
+      "sha256": "63c03a15e9d7231df81d7714b6acdcec810a8a51de0b996f7bf165966e607195"
+    },
+    {
+      "path": "mega/trace.gd.remap",
+      "before": null,
+      "sha256": "94d1f714cd34a5f273c60dd3d077be6288d8bace20f6fd7b07aa383cdd39f3af"
+    },
+    {
+      "path": "mega/trace.gdc",
+      "before": null,
+      "sha256": "b68e9ab922ab5026cd238d219753a7676eecc557b80d2067bbb174515f69eec9"
+    }
+  ],
+  "removed": []
+}
