@@ -1,0 +1,191 @@
+{
+  "base": 705,
+  "base_pck_sha256": "aef2e62c05d80c6eb5aba61b4bed438a15222abd444d871b387b2520593425b4",
+  "base_entries": 845,
+  "merged_entries": 870,
+  "version": 303,
+  "game_commit": "c0dd43f20558791b78e314848a573a8861d619cd",
+  "changed": [
+    {
+      "path": ".godot/exported/133200997/export-0f23a229419043105319f377a782b43f-works_million_battle_world.scn",
+      "before": null,
+      "sha256": "56850629729c7f41a86716f7cdfd9f7605111d14307911c7b4691f53ec97bb04"
+    },
+    {
+      "path": ".godot/exported/133200997/export-126c1c2b470dce1dca1de0fa41b9cfc3-works_million_bittaran_battle.scn",
+      "before": null,
+      "sha256": "1707c0158485d1f8c199002f371b7bbde3cd6b1483d624d9746057c545cf16dd"
+    },
+    {
+      "path": ".godot/imported/works_million_bittaran.webp-6d3321170ff643ffe85b84ec62c44353.ctex",
+      "before": null,
+      "sha256": "04ef54dfea4ebecb6e2889255e23a69e2c500aa4ea613c19f307e0de6ee11396"
+    },
+    {
+      "path": "assets/ui/bosses/works_million_bittaran.webp.import",
+      "before": null,
+      "sha256": "21d528d8dc6d5df25973a83a85b901888110b9bfc160bebd858a520fd26760fe"
+    },
+    {
+      "path": "scripts/command_nexus.gdc",
+      "before": "ba95e14d85819810b85d563ab7aa6faf9679b26fdb26bf8d74b41d1a95f1d7b4",
+      "sha256": "03ee2417509a111bd0f7bb26e010a607ac984135ec049e5f0af2f26451e1fa4d"
+    },
+    {
+      "path": "scripts/sera_battle_areas.gdc",
+      "before": "7cbe99d6f92915f275fb38ec56561a27d29cc041474a6d9ead84d0a44e05f9e8",
+      "sha256": "26c9c44cd492c263e2d71561ff083be92e953a166943bd112b6b60e92fd13677"
+    },
+    {
+      "path": "scripts/sera_gate_menu.gdc",
+      "before": "39ca2323af63ea224d9de0927d5758126d21179187d22c40cda422bcfc098fd8",
+      "sha256": "e802278771de4d8936dbe249ce79f7ae04f0b61bf1f757d376b8ddee83919d32"
+    },
+    {
+      "path": "works_gate/models/bittaran_million.res",
+      "before": null,
+      "sha256": "e83c617bbabebf84df2ae41e6b24f38f6fc5f48129f9d7558e97439220290e55"
+    },
+    {
+      "path": "works_gate/models/sera_white.res",
+      "before": "26942151bd1920dd08ebf77a5b82e6001095f8c512a6a0009e8f2e5399727073",
+      "sha256": "a93ba27c05f9a8e6f63571fd61acdf615b08789e45cb82c795edca8d224c45f8"
+    },
+    {
+      "path": "works_gate/models/sera_white_million.res",
+      "before": null,
+      "sha256": "ddc7f03b8dcf906691a3f4932491470133c34e14d80eeffda9b96bee66e68e04"
+    },
+    {
+      "path": "works_gate/models/stage_million.res",
+      "before": null,
+      "sha256": "f39c1e5ae19913090a0f1924a309d1cdbd36d27410a464bed392335a14b6d352"
+    },
+    {
+      "path": "works_gate/works_battle.gdc",
+      "before": "24be123c8b506d908e31afe79be4e29bdd0210deaaa7c9740abf0ef62c864012",
+      "sha256": "ddde6ed9e6a86abbcdf0665d09d6ed4112ae6bfc98025df2bdc5602d6cc93b96"
+    },
+    {
+      "path": "works_gate/works_boss_skin.gdc",
+      "before": "6d4375957b0557a0c0e4cd720f0ff333e98f2ffdf2be23dee18e5e366a83d5af",
+      "sha256": "fe3335b1a4d833400fa57fe3d65ed12cdeafd3b4d4f55dbd2ad7f40fd8541783"
+    },
+    {
+      "path": "works_gate/works_ground_fx.gdc",
+      "before": "74d2b05aa29333f7d33f930ee3f4d169a62e989a48af77b0d84ead9de01cd44f",
+      "sha256": "69ec739f6310d8753c6f826f45cc033e806f504a878bc8c4d090f92ec9bcf8e7"
+    },
+    {
+      "path": "works_gate/works_million_battle.gd.remap",
+      "before": null,
+      "sha256": "d658d007fa7fc8a54d20f080465b5de1dc4a942a20a27094524a2cd0ab789348"
+    },
+    {
+      "path": "works_gate/works_million_battle.gdc",
+      "before": null,
+      "sha256": "99c00efc189b2c41f1a4cb97f824fcb39a0d250459e28dfc57fe59dd57610d95"
+    },
+    {
+      "path": "works_gate/works_million_battle_world.tscn.remap",
+      "before": null,
+      "sha256": "9f1e01888bfd27cabaa6b3041d3967470a9fe23532ce376db9d3604e2782594f"
+    },
+    {
+      "path": "works_gate/works_million_bittaran_battle.tscn.remap",
+      "before": null,
+      "sha256": "6fc934157db98496b467a4a04c4540924a787ba33f85661056ae7203a70f144f"
+    },
+    {
+      "path": "works_gate/works_million_boss_skin.gd.remap",
+      "before": null,
+      "sha256": "1d1120ebb1ca8350327a7dcd1f1b97b45dec31beca9f9902ee2ea004b37dc6ef"
+    },
+    {
+      "path": "works_gate/works_million_boss_skin.gdc",
+      "before": null,
+      "sha256": "d83c44c48710671747cf39e87c74bc81d907a6a7cdf5b6b9bc6c4c061cce0620"
+    },
+    {
+      "path": "works_gate/works_million_ground_fx.gd.remap",
+      "before": null,
+      "sha256": "8d3f4e3af93fe340765d809beab2dab8e2ff94b14695e6caceff627b910ef962"
+    },
+    {
+      "path": "works_gate/works_million_ground_fx.gdc",
+      "before": null,
+      "sha256": "c1e2c45cba109cb32b8124e7d56414c89f19c128fde591cd02b7704434dc0655"
+    },
+    {
+      "path": "works_gate/works_million_hit_burst.gd.remap",
+      "before": null,
+      "sha256": "6a8673a3b97db1db1c673914bb10de6d9e3c6ec8a67c715c2b3329f8148fc749"
+    },
+    {
+      "path": "works_gate/works_million_hit_burst.gdc",
+      "before": null,
+      "sha256": "707a3a86792d34ec4f7322e829b3a9712d2980321a93e754ddcf4151082a9d4f"
+    },
+    {
+      "path": "works_gate/works_million_player_look.gd.remap",
+      "before": null,
+      "sha256": "d4a30b28becb651dcc30f06052841cdfc029fce6c53574f970ddc73124d4f5ae"
+    },
+    {
+      "path": "works_gate/works_million_player_look.gdc",
+      "before": null,
+      "sha256": "38bb84c39895a7fd271b44aa17c6c8a6ab9e359acd21db3445e64eb54ba1d2e9"
+    },
+    {
+      "path": "works_gate/works_million_railgun_look.gd.remap",
+      "before": null,
+      "sha256": "8b38c507d3f0a82f6b0f19cde99ee153b66a467fd4db3759337d8813c7c3f635"
+    },
+    {
+      "path": "works_gate/works_million_railgun_look.gdc",
+      "before": null,
+      "sha256": "b1c1d5a2fb22540ba41cdbb7086fbcaf64c3bb842307acfaf6a54a6331a15f23"
+    },
+    {
+      "path": "works_gate/works_million_shadow.gd.remap",
+      "before": null,
+      "sha256": "46797b9220421dd2a1fdd5e1ac0a165081271fe358163a1e4b6a187b4fa960b1"
+    },
+    {
+      "path": "works_gate/works_million_shadow.gdc",
+      "before": null,
+      "sha256": "6ebe2a1472718bf136a92ffe845f1467f1bac9282ac5a75542c7ca8cc8a7215e"
+    },
+    {
+      "path": "works_gate/works_million_stage.gd.remap",
+      "before": null,
+      "sha256": "1b0acff12e01f87f3ea8cf6d0fb7576661633739fc6471c3e88e7cb42777c1e6"
+    },
+    {
+      "path": "works_gate/works_million_stage.gdc",
+      "before": null,
+      "sha256": "74a31a0d83608d9a152306edc4d6c43f34cbe53b19f9f1ee66a6c2711cd2abc0"
+    },
+    {
+      "path": "works_gate/works_player_look.gdc",
+      "before": "f7c9b4604e6618cbe7f8ba278d79976c3df872a1ce1c6e3e5f7c9415a48f2a44",
+      "sha256": "6ff02307e175ba5afe20a3cdb2e0869f04898e8e941a284c51eef0df89ae286a"
+    },
+    {
+      "path": "works_gate/works_railgun_look.gdc",
+      "before": "838118c74574c591801c4d40817986d27bd297bb08dfb6df9b6e063ab964b2af",
+      "sha256": "85ea9c3903a96b78dfade4b9ec3dd95dae2c05b77f0131bd92b5aed9e4e23ec1"
+    },
+    {
+      "path": "works_gate/works_shadow.gdc",
+      "before": "eae36fd6493c73a3034e0cdca58dbe91add280bbfcd6a27f34077bda56fce51b",
+      "sha256": "f2f2d32eda3f3f139550aea2bb6fc53a8a91a29492fcc0d56513bbdc317e1826"
+    },
+    {
+      "path": "works_gate/works_stage.gdc",
+      "before": "3e9309f84770ef1f45794ea18f7a9cdc8f2622e8e6f190a918a1a94a7fd61d9e",
+      "sha256": "3f6d3e06698afc8e704d49a2c51b0d25aac1283ad968129a52a02cd05452bb6e"
+    }
+  ],
+  "removed": []
+}
