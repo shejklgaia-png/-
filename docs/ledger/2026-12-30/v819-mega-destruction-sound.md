@@ -8,4 +8,10 @@
 - 警報　短い予告はリレーと二つの警笛を重ね、0.31秒の周期に収めた。サイレンは回転が上がってから慣性で止まる音。咆哮は金属の唸り、低音と倍音、噴気を組み合わせ、最初の150ミリ秒の実効値を約7.5dB上げた。2.22秒から3.39秒に延長。
 - 参照　[SERA_knowledge 効果音と演出](https://github.com/shejklgaia-png/SERA_knowledge/blob/main/knowledge/references/2026/12/2026-12-16-08-references-manual.md) I-02、I-05、I-09。音の優先度と現実の機械音の特徴を採用。全ての衝突で長い低音を鳴らすと予告が埋まるため、長い爆発は撃破用に分けた。音を選ぶために戦闘の乱数は消費しない。
 - 確認　新規生成した機械音、既存音の加工と合成を組み合わせた。差し替え4音と新規6音を圧縮後に試聴。発音箇所、既存の同時発音制御、v818との差分を確認した。ゲーム内とAndroid実機の同時再生・音量は未確認。
-- 配信待ち：APK｜ユーザーの即時配信指示。土台705。
+- 配信済み：APK 更新302（2026-12-30 06:44 日本時間）｜ユーザーの即時配信指示。土台705、v819 [cdae404d](https://github.com/shejklgaia-png/-/commit/cdae404dd0b6a59472d665649b1a8d9b14ab5dc1)。
+
+### 更新302の配信結果
+
+- [書き出し](https://github.com/shejklgaia-png/-/actions/runs/52619542584)　Godot 4.7.2。更新301から音源6点を追加し4点を差し替え、スクリプト6本を更新。削除0件、全845ファイル。巨大重機戦の効果音67点とBGM29点がmainと一致。更新301と差分から再構成した結果は書き出したデータと全バイト一致。
+- [署名・公開](https://github.com/shejklgaia-png/-/actions/runs/52620271814)　署名用コミット [20011baa](https://github.com/shejklgaia-png/-/commit/20011baae7138d23d32daf35425dee3f937f7e7a)、公開コミット [2473e7ad](https://github.com/shejklgaia-png/-/commit/2473e7ad22be992bf9a6841a2e0136a03416962a)。署名・公開の両方が完了。
+- [アプリ受信先の照合](https://github.com/shejklgaia-png/-/actions/runs/52620406361)　アプリと同じ公開URLから sera-android-updates の base-705/latest.manifest と sera-302.pck を取得。アプリの公開鍵による署名、更新番号302、64,356,908バイト、SHA-256 `aef2e62c05d80c6eb5aba61b4bed438a15222abd444d871b387b2520593425b4` の一致を確認した。端末への適用と実機での再生は未確認。
