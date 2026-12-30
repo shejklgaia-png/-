@@ -1,0 +1,36 @@
+{
+  "base": 705,
+  "base_pck_sha256": "e184b78b6ab6b4a126e334330846c6889d9ce17fbb418057a635ce6b9cbec479",
+  "base_entries": 922,
+  "merged_entries": 923,
+  "version": 308,
+  "game_commit": "ba0df7af2748b7398add8dc3765970cb05fb98d0",
+  "changed": [
+    {
+      "path": "mega/battle_climb.gdc",
+      "before": "e58919d334648f0c39ff747509e1b38eb833ad151f06d671757a77dbb2b01ab6",
+      "sha256": "c019681a7e45e2d0465326eaa377f7dab68da776f314f4c1d4915a44bd6b248d"
+    },
+    {
+      "path": "mega/battle_guard.gdc",
+      "before": "954751321aaeda1a3ea2105f212156c778ac8b08757aa39cc9987c452ec10288",
+      "sha256": "0c914e12f3647bc9bd1c4e61339923a3ac06f5520a7d6c208be64fdfcb390a15"
+    },
+    {
+      "path": "mega/heart.gdshader",
+      "before": "8a884b8ae16af56dcfd08efcd05c3995bce736358a1c3d34e27e2c39f72f4536",
+      "sha256": "8d96ba1a002f44213b4da771db3cc8e453ad82ed811a1626ead6f8fc748e3e3e"
+    },
+    {
+      "path": "mega/heart_map.bin",
+      "before": null,
+      "sha256": "cd18076f942ef43cc4df32e293687ba36a22f2f66976accb90997b8001eac5f4"
+    },
+    {
+      "path": "mega/heartstone.gdc",
+      "before": "4f5b8223027ff4dade4903b4ab3419649fbbd3e35e7c2f430f962d1ccde495a6",
+      "sha256": "65d8a8007e4dc9668a8db5b26fde420147ea3e1cb941dc165af30b52b0e30476"
+    }
+  ],
+  "removed": []
+}
