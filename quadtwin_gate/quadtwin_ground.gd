@@ -93,3 +93,13 @@ func shards(at: Vector3, count: int) -> void:
 	for i in count:
 		var a := _dice.randf() * TAU
 		_chip(Vector3(at.x, 0.1, at.z), Vector3(sin(a), 0.0, cos(a)) * _dice.randf_range(1.2, 3.4) + Vector3.UP * _dice.randf_range(2.2, 5.0), _dice.randf_range(0.08, 0.22))
+
+
+## 機関砲の着弾。床が割れて、土煙が細い柱になって跳ね上がる
+func spout(at: Vector3, power: float) -> void:
+	for i in 5:
+		var up := 0.9 + 2.3 * i
+		_puff(Vector3(at.x, 0.12, at.z) + Vector3(_dice.randf_range(-0.10, 0.10), 0.0, _dice.randf_range(-0.10, 0.10)), Vector3(_dice.randfn() * 0.25, up * power, _dice.randfn() * 0.25), 0.1,
+			(0.40 - 0.062 * i) * power * _dice.randf_range(0.85, 1.15), _dice.randf_range(0.50, 0.66))
+	for i in 2:
+		_chip(Vector3(at.x, 0.1, at.z), Vector3(_dice.randfn(), 0.0, _dice.randfn()) * 1.5 + Vector3.UP * _dice.randf_range(3.0, 6.5), _dice.randf_range(0.06, 0.15))
