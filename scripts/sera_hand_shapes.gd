@@ -13,8 +13,6 @@ const OLD_SEATS := {
     "CRW": 0.006, "D02": 0.024, "FLR": 0.021, "KRG": 0.022, "RIN": 0.008, "SWF": 0.005, "TIN": 0.005, "VAL": 0.013,
     "WHT": 0.019,
 }
-# 柄をまだ細くしていない斧。指を開き気味に回す形 thick を使う
-const THICK := ["AXA", "AXB", "AXC", "AXD", "AXE", "AXF", "AXG", "AXI", "AXJ"]
 const REACH := 0.075 # 左手が武器の柄を持っていると見なす距離(m)
 
 static var _maps: Dictionary = {} # 元の形 → 頂点ごとの [節, 混ぜる割合]
@@ -24,9 +22,7 @@ var _state: Dictionary = {}
 var _clock := 0
 
 ## 片手剣の柄を、手のひらへ触れて指が回る所へ寄せる量（右手の座標、m）
-static func seat(arms: String, weapon: String) -> Vector3:
-    if weapon in THICK:
-        return (Data.HANDS.get(arms, {}) as Dictionary).get("thick_seat", Vector3.ZERO)
+static func seat(arms: String) -> Vector3:
     return (Data.HANDS.get(arms, {}) as Dictionary).get("seat", Vector3(0, OLD_SEATS.get(arms, 0.0), 0))
 
 func update(rig: Node3D, arms: String, pieces: Array, weapon_r: String, weapon_l: String, drawn: bool, empty_hands: bool) -> void:
@@ -72,8 +68,6 @@ func _goal(rig: Node3D, side: String, weapon_r: String, weapon_l: String, drawn:
     if side == "R":
         if weapon_r in ["NONE", HandRules.UNAVAILABLE] or (HandRules.is_katana(weapon_r) and not drawn): return "bare"
         if great: return "great"
-        if weapon_r in THICK:
-            return "thick"
         return "sword" if weapon_r in ModularArmor.AMBER_SOCKET else "fist"
     if great:
         return "great" if _left_on_hilt(rig) else "bare"

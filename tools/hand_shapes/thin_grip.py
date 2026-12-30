@@ -118,6 +118,14 @@ def pack(j,b):
     for v in j.get('images',[]):
         if 'bufferView' in v: v['bufferView']=bm[v['bufferView']]
     j['bufferViews']=BV; j['buffers'][0]['byteLength']=len(out); return out
+class Rails(Thin):
+    """雷鋼: 2本の棒の間を詰め、まっすぐなまま柄の全部を細くする"""
+    def __init__(s,*_):
+        s.a,s.b,s.ra,s.rb=-.385,.105,.075,.06; s.z=np.array([-.46,.17]); s.c=np.array([[.128,-.055]]*2); s.h=np.array([[.054,.0385]]*2); s.k=np.array([.56,.66])
+    def __call__(s,p):
+        z=p[:,2]; d=p[:,:2]-s.c[0]; w=smooth(1-np.maximum((s.a-z)/s.ra,(z-s.b)/s.rb))*(1-smooth((abs(d[:,0])-.075)/.035))
+        x=np.sign(d[:,0])*(np.maximum(abs(d[:,0])-.007,0)*.62+.0008); m=abs(d[:,0])<.007; x[m]=d[m,0]*.0008/.007
+        o=p.copy(); o[:,0]+=(x-d[:,0])*w; o[:,1]+=d[:,1]*(.66-1)*w; return o
 def run(src,dst,w,tx=.056,ty=.054):
     tx,ty=OVAL.get(w,(tx,ty))
     j,b=load(src); done={}; tri=[]; more=0
@@ -126,7 +134,7 @@ def run(src,dst,w,tx=.056,ty=.054):
     P=j['meshes'][nod[0]['mesh']]['primitives']
     for q in P:
         p=to_hand(np.array(acc(j,b,q['attributes']['POSITION']),float)); i=acc(j,b,q['indices'])[:,0].astype(int); tri.append(p[i].reshape(-1,3,3))
-    T=Thin(np.concatenate(tri),w,tx,ty); mv=0;n_=0
+    T=(Rails if w=='AXA' else Thin)(np.concatenate(tri),w,tx,ty); mv=0;n_=0
     if w[:2] in('AX','SW','AM','DK','RK'):
         a,e,r,q_=T.a,T.b,T.ra,T.rb
         for q in P: more+=cut(j,b,q,T,[*(a-r*np.linspace(1,0,max(4,round(r/.022)))),0,*(e+q_*np.linspace(0,1,max(4,round(q_/.022))))])

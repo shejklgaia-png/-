@@ -2161,147 +2161,147 @@
       "slot": "weapon_r",
       "rig_set": "AXA",
       "source_model": "models/modular/AXA_Blade.glb",
-      "source_sha256": "34f103ec31c98e2783ec3b179ac0fb828f14e4667e2833c23b2a0c175308b93b",
+      "source_sha256": "d7d9284ead5fd7aa4463d4d80db17055b4e5c80155dc6b3bed68b4d86dffdc9b",
       "capture": "AXA axe game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR08.png",
           "size": 82,
-          "png_sha256": "ff5e1785a4434041379072f8fd7eedb288a800b2bc713e217e277800e1e25ccc"
+          "png_sha256": "b783973ea0c3ccaae14fe15b1d5a9f1fa86a569b2ae88a7794e5d0d004f49d18"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR08.png",
           "size": 96,
-          "png_sha256": "2d45fa9bf835777ac853ac7d8d595c3f8e9cc475e2d1ef70986a015dfa67aa89"
+          "png_sha256": "8f6f987f48014e2975a5f73a59e500af08f6633de64a45a77ab0241270750d05"
         }
       },
-      "png_sha256": "ccc9ad86f97a03c5153032e3ba6e03b54f55ebd2b5a42a8bb1a0279f70eb4388"
+      "png_sha256": "a17ad73bf578b0df46f5d17a2de73ce9d0adf346b9afdf929f216f222ef0a98b"
     },
     "WR09": {
       "name": "翼鋼",
       "slot": "weapon_r",
       "rig_set": "AXB",
       "source_model": "models/modular/AXB_Blade.glb",
-      "source_sha256": "66a9f0d1a429c87b5bb1ff892112958f772d0b8a16eca1b931bc840b04f42366",
+      "source_sha256": "f977e27591c692985039b7e2257ef48ca95eaa745c2523de69c9249d196d276f",
       "capture": "AXB axe game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR09.png",
           "size": 82,
-          "png_sha256": "418c3b6371690cbbcde4fd1ed254dda63049da8f890e05c197669547f0ffed95"
+          "png_sha256": "b910159741d92a91dd76d82ca3cc96e1dc93919dcbaf1b80d69ad04266b6d2eb"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR09.png",
           "size": 96,
-          "png_sha256": "4fd804f84ca0b268b57b44386bb701053cd0244af52562dd1532ea8f45ac8d4b"
+          "png_sha256": "6a14df5296aa7e828bbdf8ffe8046cb5a7989a4fd0c2917f92e3beb7cb40c6ba"
         }
       },
-      "png_sha256": "6aa9ab0b14ab5ec5ff067905d5653408ba02873b73a4e917b565f1f8c81bc725"
+      "png_sha256": "eca477e5cb852ffca2cc52229447e082774e62548f94e674a7d4fe584bf069be"
     },
     "WR10": {
       "name": "砕鋼",
       "slot": "weapon_r",
       "rig_set": "AXC",
       "source_model": "models/modular/AXC_Blade.glb",
-      "source_sha256": "2295e0e9db985370a49e9457230977965cd85de79fac75918e7742eb5fe4848c",
+      "source_sha256": "ae3a5d1f77b0b3216e95de11c8c55a62c6a631eda652451e146a0396c0240f4e",
       "capture": "AXC axe game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR10.png",
           "size": 82,
-          "png_sha256": "e6d3f8316ca9b6d941e57a9487122748e8343ed256dab1f7b502befc84e711ea"
+          "png_sha256": "ab7f527d2a544c2fdd820195bd6ad8db42cdd61d5b3a3e4e8e400631a97232a5"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR10.png",
           "size": 96,
-          "png_sha256": "ca39fcb8cffc5628395aa1a98c637a1c405e1997f62a578cbb20a00354991157"
+          "png_sha256": "62770717d2441adcd15f7317eab6d768f2f2691d8802fbd8865fe1bdb9366c61"
         }
       },
-      "png_sha256": "192d4071dc72871e9f3f15dde6fe0e06ce5d25e4c39dd487b1ed2f3c315542a6"
+      "png_sha256": "f07e7e7c2cdd2ecda676167b30765e55200758ab4b9f21da9188bf85ff5cc870"
     },
     "WR11": {
       "name": "弦鋼",
       "slot": "weapon_r",
       "rig_set": "AXD",
       "source_model": "models/modular/AXD_Blade.glb",
-      "source_sha256": "5066e5d77ea4ce91127c0e09d3ab86197802c697c8a2866fe0ea4ef9788e9135",
+      "source_sha256": "31dc1e576f5016c9c599617f0104952d484112d867d2340119bddd60f3071640",
       "capture": "AXD axe game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR11.png",
           "size": 82,
-          "png_sha256": "a78d9f432f8e8a13368dd9bd5aea4ebbede05df6e8b1c1c724deeeedc6989672"
+          "png_sha256": "c8940e70ac0ed927d9bb9650f93cc627e94f8ed27b1c9c4f45456d1ae685c4b7"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR11.png",
           "size": 96,
-          "png_sha256": "d1aea52b77a9d2b76b53ff6e956f7e7825359aaf2474f9271a7125ec6276a183"
+          "png_sha256": "5aef78787d655a840d0bcf281c369d67e085caf230d789a2c623d87b8fbcd6d8"
         }
       },
-      "png_sha256": "6be3e55a4c44612f44ff08c311bf6d7e0e90b07d8134d1791009ba786bf05fb7"
+      "png_sha256": "19e2eff786e7393f080969b54672d979dc21aef8dd92f5167ee89e786344d6f3"
     },
     "WR12": {
       "name": "灼鋼",
       "slot": "weapon_r",
       "rig_set": "AXE",
       "source_model": "models/modular/AXE_Blade.glb",
-      "source_sha256": "2a4be7d8de0e9ab7c50a348a6efc6c651fd92984e1e410b00143d3401119d1a6",
+      "source_sha256": "4dcd5a4f6d2bb92c264709b6ad05274f1f7500eab6322ace378e8ed8b59a9dee",
       "capture": "AXE axe game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR12.png",
           "size": 82,
-          "png_sha256": "097d9225b5a657f88b491956fe75367e34e822eb2ce2c58026a5b8167fbe50ac"
+          "png_sha256": "42c7baabb2b06ee1d9767fee8e643507c851d663f3d117d444a4f9b96f9cc7dd"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR12.png",
           "size": 96,
-          "png_sha256": "458e80e2f1056107dc61b9ecb5ab9aa88205a6634699e3a502171c69a2f50444"
+          "png_sha256": "e6536736f18586b47f51424c63d48f34ceb146b0c1420aa1d686010d6e16bf7d"
         }
       },
-      "png_sha256": "ab6409e4ff0c7de6aa36c46467009d25b7768fdd35451c6b41ff508f8d1a9acb"
+      "png_sha256": "7bdc2cd1da2c43db4d60d03e1e5f2ff9f9aee80c5b9ba3e9c4a59d7598293a6d"
     },
     "WR13": {
       "name": "円鋼",
       "slot": "weapon_r",
       "rig_set": "AXF",
       "source_model": "models/modular/AXF_Blade.glb",
-      "source_sha256": "696bb4cad80fe1bbfefc88049a1c6e7d989bed67d48870e13b7197793b1df647",
+      "source_sha256": "4e87e0cd8da2cfcda7337fab346877d7273acc0f283363b26c1d7086eb8e3948",
       "capture": "AXF axe game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR13.png",
           "size": 82,
-          "png_sha256": "7058e82e54c742b72ae7411cf430e0887aff8fc1a7748c3116e28a13dfde069e"
+          "png_sha256": "5f8eb1b5dbf4e20afe6fe71f99619dc35004cd9d248e094d19063fbbf37d3eba"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR13.png",
           "size": 96,
-          "png_sha256": "607855363e268ae3d3958e1d51ca8e6360ce219802915a360db73de6c8a5544b"
+          "png_sha256": "06be5ce78eaa8ea7b39ea70c4b8fcb9b718039d758d33fc7cd331e3780daf828"
         }
       },
-      "png_sha256": "f172d7a3dc695ed450cd0aacd7244dd974b080232a77208a13c0341fd255a258"
+      "png_sha256": "bd5e7d1c4f116e5dd52f0b5fdf55a29291008b9d979a0bb12d416853ad6684f7"
     },
     "WR14": {
       "name": "弧鋼",
       "slot": "weapon_r",
       "rig_set": "AXG",
       "source_model": "models/modular/AXG_Blade.glb",
-      "source_sha256": "c9a38b3d839a14a3ad7aacb241b8019380a91dc9ac909b43b17370a04a9d8d0c",
+      "source_sha256": "d9b8f89f3401b5d23e2052b76f67b0bd49fec855943d99f76a2a8487e89c6e05",
       "capture": "AXG axe game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR14.png",
           "size": 82,
-          "png_sha256": "51d98038c39b8b1e090cd483a47cf150780b2e5309cfd540a975ed6c3171313f"
+          "png_sha256": "071846050a756dca77dfb3b41831fc4d221e29e9c58cc3eca7036eeb4f6f3aed"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR14.png",
           "size": 96,
-          "png_sha256": "3bce4a4ff3f0e1b120014f95016501ceca71e3b0a5fa8fe0cc8158ac601425d7"
+          "png_sha256": "836ea5412ad082dc3cb74baf452524cade4060c8e1dec9f3052995d1fe7c8828"
         }
       },
-      "png_sha256": "2f9958b9cd871ab7ae2c6692e9f6e962464fa921673952a42834153bd2aa6476"
+      "png_sha256": "242986099dd87500ffd09c4311c73f0fec130ec0ad488acca3138f607b12a16f"
     },
     "WR15": {
       "name": "双鋼",
@@ -2329,42 +2329,42 @@
       "slot": "weapon_r",
       "rig_set": "AXI",
       "source_model": "models/modular/AXI_Blade.glb",
-      "source_sha256": "e4dac90c728db00fb112f7e099495cc16aefa7e094479fb4e520583bcd6e7fca",
+      "source_sha256": "45c64226e0f923fd5ec1651095519ee7d997e22bf25eaf8dc5ec2942a24f260c",
       "capture": "AXI axe game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR16.png",
           "size": 82,
-          "png_sha256": "bacb018115f8efe4b9b1a3c773f1331658a6c5123dc4db0625c9cb7402c6c1ff"
+          "png_sha256": "30bbc3789cdd66afd147fbf20c44323bde545cced12dcb75d151413afb73c1f7"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR16.png",
           "size": 96,
-          "png_sha256": "446c9a176c0807121963ff49f60253c4b496d1c18607c66af1e75ab4dff130d5"
+          "png_sha256": "bf61c9a022425e46b0de897da659d95d8e5fc5671fac6c44649b15115448db3c"
         }
       },
-      "png_sha256": "dc04081f7a7124dda44418e6a43a1c2bc08f4eb81d827757b92f7172a6f83934"
+      "png_sha256": "d85d95669bafe2fb90c2eef80d786158a6e2b0481a76a43a029dd8414bd8872b"
     },
     "WR17": {
       "name": "牙鋼",
       "slot": "weapon_r",
       "rig_set": "AXJ",
       "source_model": "models/modular/AXJ_Blade.glb",
-      "source_sha256": "353223efabbe086c68e87606b80a7a2405b21fd00c17601f21d0edf10a81672e",
+      "source_sha256": "6f94571fa4f1c09642362a9f593d5b8ab3b948036760a1b4bda16a8f94b69efd",
       "capture": "AXJ axe game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR17.png",
           "size": 82,
-          "png_sha256": "e9764675879ce97f25346179445f2d9f9a0f1df5f5a8ff9a3babf639fe1fa663"
+          "png_sha256": "9b17962613bf0e4e963a7ff06bb020103402f303f1b146d6289081266a999160"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR17.png",
           "size": 96,
-          "png_sha256": "f1c6b9cba7fad8598d3239cfb18efcde3d00689a0d5c20f66a211d83c4a62b00"
+          "png_sha256": "738946444264006fcf3e29c9f439aff6e76620b7cbaaa5ed1930040d2352d0bf"
         }
       },
-      "png_sha256": "c8905bf5296ca950377a607cebdcd52e8136427ce42767da72a0f1eb3c7ea045"
+      "png_sha256": "7c37774ab3d6e2c8a40b3e29edd95c77a7cecdf8bd915963289b53ec7e6af349"
     },
     "WR18": {
       "name": "晶鋼",
@@ -6298,84 +6298,84 @@
       "slot": "weapon_r",
       "rig_set": "LNA",
       "source_model": "models/modular/LNA_Lance.glb",
-      "source_sha256": "2662a2a5dff6192528cc603c0ed5f6b492e010be63b92d22cb98c3949708385a",
+      "source_sha256": "980a0248e9de4a3ccf780add92eecaacee42ae1e9d90bf948737af0a07df350d",
       "capture": "LNA lance game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR71.png",
           "size": 82,
-          "png_sha256": "7fdc4e1e4a047cfc99cbecab3c062446f8ed27e5aca59e205d15e67efc4a00d0"
+          "png_sha256": "c547abbc9eaa4467d98affcac5b6135e5dc3ff2c0ad53fb1d38af0f4f31b36bb"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR71.png",
           "size": 96,
-          "png_sha256": "56a7e108358068f6ecf2f33b5f52e1b6b6e0a38bf7de41192a3ddfca941663e6"
+          "png_sha256": "d163808dd9c91b02b985e8268fa15f40b3f7a924890cd181561648081bd90bf0"
         }
       },
-      "png_sha256": "e7d1f6a6f80c42ca3a5d8f939ce81429a45ae8e64bf32a47d2595d5c770f894e"
+      "png_sha256": "1f609085c21f4e1b13a79f3c5c6232b1b04bf08b2e37b009bdc8c2585d7d4d7d"
     },
     "WR72": {
       "name": "セラフランス",
       "slot": "weapon_r",
       "rig_set": "LNB",
       "source_model": "models/modular/LNB_Lance.glb",
-      "source_sha256": "be72b1db4b21e64e86acc96712cbfb6796a92682590fb4f1925056bea4068b7b",
+      "source_sha256": "e76f1570fc7b2057cbf9e16c9364c9667915f46bb701c70a67e5e3f12c65d759",
       "capture": "LNB lance game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR72.png",
           "size": 82,
-          "png_sha256": "2d863b13152903585ff889d179cd2265c6cbf48d2ed3ca7eec0a2504d2379b08"
+          "png_sha256": "f6ea82b9078f71df0ba964154f130faafbd42d6725ab99330467e4b393346bd2"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR72.png",
           "size": 96,
-          "png_sha256": "2d7030a769afb5bc9f887c73576048664644dc64cf6f05777b36280a893cbc03"
+          "png_sha256": "09d689304d58b64f3d2399bace337a7cffe1e2c14eccc2afc608c947c3f0644b"
         }
       },
-      "png_sha256": "470763ce3649b65800663f71d10a0db2c07c23cc62b50af1f6607e5367310204"
+      "png_sha256": "e5869a42537490e99357e7b9430bd57c690e5c1d71bf77a3d630a7c7bb7c2551"
     },
     "WR73": {
       "name": "バスティオンランス",
       "slot": "weapon_r",
       "rig_set": "LND",
       "source_model": "models/modular/LND_Lance.glb",
-      "source_sha256": "5c9076adc39caa28ef35fe5487a622befb4a44a429b2af3784f8a5b4cf879092",
+      "source_sha256": "62891016684ef15b23cb3cfe32693fe47acb22a9ef36b4ff260f116d4c5858fc",
       "capture": "LND lance game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR73.png",
           "size": 82,
-          "png_sha256": "83b80a853315d5223165829454582b8715860fab18ce9f43168b6210577fe435"
+          "png_sha256": "25faa51794b620d0be6677029dd11298ce5433f9ba210712d2e5952e42776182"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR73.png",
           "size": 96,
-          "png_sha256": "46d42ffb3191af37be01e7984e2da97920a61f9fd16a5e8e90fd49f9977127e1"
+          "png_sha256": "28b238e77a9238062ab7d2930036d8149672f632de6247c9ad80ba1d049bf2df"
         }
       },
-      "png_sha256": "9c559407726b63e3d684425be42e0aa13583db5675b1c28af2d8f16222babb0f"
+      "png_sha256": "741b910564d30b72931871fb8f50f6c66264ae5bf77e2a394ace18559bdd30bd"
     },
     "WR74": {
       "name": "ヘリックスランス",
       "slot": "weapon_r",
       "rig_set": "LNE",
       "source_model": "models/modular/LNE_Lance.glb",
-      "source_sha256": "237ad68c676f1c0f4455614097711593992a893339d9c5d189af1dcdc4a001f8",
+      "source_sha256": "933219791e553f407c7a4b8bc33186e670ea0036add6d6fe41c9f16904553e12",
       "capture": "LNE lance game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR74.png",
           "size": 82,
-          "png_sha256": "c7c4247ae042cc894aca33b6f836c59c8bad4f1fd3a8a0b65997a24cd3335b5a"
+          "png_sha256": "2b0b768f1e1142e76c9e35d14285093d5294814668125a67e9f405c901ba5b74"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR74.png",
           "size": 96,
-          "png_sha256": "6523da29eea2f0d7750a9c7396285a94f64b45892e48d7d678f7ca45466f8ece"
+          "png_sha256": "597d4daeb356e7aa796a930448c6271a3312bb18f40c8a05c47db4f8c1680e54"
         }
       },
-      "png_sha256": "bc9102c32f3b9a191a764006944e8cc9f99af80669e67ce708d36d769669d838"
+      "png_sha256": "0daf923be2c42fb49af5770a74980733732abec4a8b23e368d3ddf15ada831db"
     },
     "WR75": {
       "name": "ブリーチパイルバンカー",

@@ -11,7 +11,7 @@ func _initialize() -> void:
     var out := {}
     for arms in args[1].split(","):
         var one := {}
-        for weapon in ["AMB", "AXD", "GS"]:
+        for weapon in ["AMB", "GS"]:
             var player := CharacterBody3D.new()
             root.add_child(player)
             var rig: Node3D = Rig.new()
@@ -29,7 +29,7 @@ func _initialize() -> void:
                 rig._process(1.0/60.0)
             if gear.current_for("arms") == arms and gear.current_for("weapon_r") == weapon:
                 var hand: Transform3D = rig.find_child("Hand_R", true, false).global_transform.orthonormalized()
-                var back := Transform3D(Basis.IDENTITY, -HandShapes.seat(arms, weapon)) if weapon != "GS" else Transform3D.IDENTITY
+                var back := Transform3D(Basis.IDENTITY, -HandShapes.seat(arms)) if weapon != "GS" else Transform3D.IDENTITY
                 var list := []
                 for m: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
                     if m.mesh == null or not m.is_visible_in_tree() or String(m.get_meta("sera_equipment_slot", "")) != "weapon_r":
