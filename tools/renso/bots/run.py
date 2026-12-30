@@ -10,7 +10,7 @@ def one(a, fights, k):
     r = subprocess.run([a.godot, '--headless', '--fixed-fps', '60', '--audio-driver', 'Dummy', '--path', a.game, '-s', 'res://tools/renso/bots/run.gd', '--', d+'/job.json'], capture_output=True, text=True, env=env, timeout=a.timeout); shutil.rmtree(d, ignore_errors=True)
     s = r.stdout+r.stderr; got = [json.loads(l[6:]) for l in s.splitlines() if l.startswith('FIGHT ')]
     bad = [l for l in s.splitlines() if 'SCRIPT ERROR' in l or 'Parse Error' in l or '          at:' in l and 'res://' in l]
-    if len(got) < len(fights): print('!! 途中で止まった', k, len(got), '/', len(fights), s[-1500:])
+    if len(got) < len(fights): print('!! 途中で止まった', k, len(got), '/', len(fights), s[-4500:])
     if bad: print('!!', collections.Counter(bad).most_common(4))
     return got
 def table(R):
@@ -22,6 +22,7 @@ def table(R):
         L.append(f"{NAMES[k[0]]}{'/'+k[1] if k[1] != 'free' else ''}{'/'+k[2] if k[2] else ''}: 勝率 {100*len(W)/len(G):.0f}% ({len(W)}/{len(G)}) 勝った時 {tm:.0f}秒 残り体力 {100*st.mean(r['left'] for r in W) if W else 0:.0f}% 負けた時のボス残り {100*st.mean(r['boss']/r['boss_full'] for r in G if not r['win']) if len(W) < len(G) else 0:.0f}% 被弾 {st.mean(r['hits'] for r in G):.1f}回 時間切れ {sum(r['timeout'] for r in G)} 攻撃の空き最長 {max(r['quiet'] for r in G):.1f}秒 背後の与ダメ {100*sum(r['dealt']['back'] for r in G)/max(1, sum(r['dealt']['open']+r['dealt']['other'] for r in G)):.0f}%")
         L.append('   受けたダメージ: '+' '.join(f'{n} {100*v/tot:.0f}%' for n, v in hurt.most_common(12)))
         cs = collections.Counter(); [cs.update(r.get('causes', {})) for r in G]; L.append(f"   当たった訳(1戦あたり) EN不足で避けられず {st.mean(r['starved'] for r in G):.1f}回 避けた {st.mean(r['steps'] for r in G):.0f}回: "+' '.join(f'{n} {v/len(G):.1f}' for n, v in cs.most_common(9)))
+        rm = {k: sum(r['room'][k] for r in G) for k in ('near', 'mid', 'far')}; L.append('   間合いの時間: '+' '.join(f"{n} {100*rm[k]/max(1, sum(rm.values())):.0f}%" for k, n in (('near', '2m未満'), ('mid', '2〜5m'), ('far', '5m以上'))))
         L.append('   出した回数: '+' '.join(f'{n} {v/len(G):.1f}' for n, v in use.most_common(16)))
     return '\n'.join(L)
 if __name__ == '__main__':

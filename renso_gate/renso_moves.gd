@@ -581,7 +581,7 @@ func _m_lob() -> void:
 		guns = ["L"]
 	_gait = false
 	for s: String in guns:
-		_to(s + ".el", 64.0, 0.75, "back")
+		_to(s + ".el", 50.0, 0.75, "back")
 		_to(s + ".shield", 18.0, 0.5)
 	_to("pitch", 5.0, 0.7)
 	_to("y", -0.30, 0.6)
@@ -610,7 +610,7 @@ func _m_lob() -> void:
 # 4 子機展開 / 12 全機展開 -------------------------------------------------------
 func _bloom(s: String, t: float) -> void:
 	_at(t, func() -> void:
-		_to(s + ".el", 38.0, 0.5, "back")
+		_to(s + ".el", 30.0, 0.5, "back")
 		_to(s + ".shield", 26.0, 0.5)
 		fire.sound("servo", 2.0))
 	_at(t + 0.40, func() -> void:
@@ -665,10 +665,22 @@ func _m_drones() -> void:
 	_bloom(s, 0.10)
 	_at(1.15, func() -> void:
 		_kick("pitch", -14.0)
-		_kick("y", -0.8))
+		_kick("y", -0.8)
+		if _gap(_player) < 3.5:
+			_shove_off())
 	_at(1.55, func() -> void: _open(0.75, 1.1))
 	_at(1.75, func() -> void: _relax(0.6))
 	_length = 2.3
+
+
+## 子機を放った勢いで、貼り付いた相手から離れる。離れた所から子機に攻めさせる
+func _shove_off() -> void:
+	_halt()
+	var turn := _bearing(_player)
+	var back := -_ahead().rotated(Vector3.UP, deg_to_rad(clampf(turn, -50.0, 50.0)))
+	_leap(back * 8.0, 0.72, 0.85)
+	_to("y", 0.30, 0.24, "out")
+	_at_late(0.26, func() -> void: _to("y", -0.45, 0.30, "in"))
 
 
 func _m_all() -> void:
@@ -985,7 +997,7 @@ func _m_recoil() -> void:
 		fire.sound("cannon")
 		_recoil(s, 1.0)
 		_actor.look.lamp("Collar_" + s, 1.0)
-		_leap(-_ahead() * 6.5, 0.62, 1.05)
+		_leap(-_ahead() * 9.0, 0.74, 1.05)
 		_to("y", 0.42, 0.24, "out")           # 前を跳ね上げて宙に浮き、後ろの鋤から着く
 		_to("pitch", 9.0, 0.22, "out")
 		_at_late(0.26, func() -> void:
@@ -1241,7 +1253,24 @@ func _choices() -> Array:
 		out.append([11, 1.4, ""])
 	if both and off < 40.0 and gap >= 3.4:
 		out.append([8, 1.2, ""])
+	_favour_guns(out, off, gap, gun_free, near_gun, any)
 	return out
+
+
+## 砲で戦うボスにする。足は、砲を向ける間を作るための物で、続けては踏まない
+func _favour_guns(out: Array, off: float, gap: float, gun_free: bool, gun: String, any: bool) -> void:
+	for c: Array in out:
+		match int(c[0]):
+			5: c[1] = float(c[1]) * (0.45 if not 5 in _recent else 0.25)
+			1: c[1] = float(c[1]) * 1.35
+			10: c[1] = float(c[1]) * 1.7
+			9: c[1] = float(c[1]) * 1.3
+	if gun_free and off >= 40.0 and off < 75.0:
+		out.append([9, 1.2, gun])                       # 斜めに貼り付かれたら、砲を下へ撃って離れる
+		if gap > 1.4:
+			out.append([1, 1.2, gun])
+			if furious and not any:
+				out.append([10, 1.2, ""])
 
 
 ## 鋤の付け根からの距離
@@ -1329,7 +1358,7 @@ func begin() -> void:
 			_to(s + ".shield", 26.0, 0.45, "back")
 			_to(s + ".collar", 30.0, 0.4)
 			_to(s + ".vent", 45.0, 0.4)
-			_to(s + ".el", 60.0 if s == "L" else 48.0, 0.65, "back")
+			_to(s + ".el", 48.0 if s == "L" else 38.0, 0.65, "back")
 		_vent_steam(0.6)
 		fire.sound("load"))
 	_at(2.62, func() -> void:
@@ -1455,7 +1484,7 @@ func fall() -> void:
 	fire.clear()
 	_to("pitch", 8.0, 0.25, "out")
 	fire.sound("crash")
-	_to("R.el", 58.0, 0.9, "back")            # 右の砲は撃ち上げかけた姿のまま止まる
+	_to("R.el", 46.0, 0.9, "back")            # 右の砲は撃ち上げかけた姿のまま止まる
 	_at(0.42, func() -> void:                 # 先に左の前脚が折れて、左前へ大きく傾く
 		_to("pitch", -8.5, 0.70, "in")
 		_to("roll", 11.0, 0.70, "in")
@@ -1581,14 +1610,14 @@ func _think(dt: float, stunned: bool) -> void:
 	_stand += dt
 	var gap := _gap(_player)
 	var turn := _bearing(_player)
-	# 間合い: 近すぎれば向き直るだけ、遠ければ歩いて詰める
 	var want := 0.0
-	if gap > 10.0:
+	# 砲の間合い(5〜9m)を保つ。詰められたら、砲を向けたまま後ずさる
+	if gap > 12.0:
 		want = 2.1
-	elif gap > 7.5:
+	elif gap > 9.0:
 		want = WALK
-	elif gap > 5.0:
-		want = WALK * 0.55
+	elif gap < (6.0 if drones.working() else 4.0) and absf(turn) < 60.0:
+		want = -WALK * (1.1 if drones.working() else 0.8)
 	if absf(turn) > 55.0:
 		want *= 0.35
 	_velocity = _velocity.move_toward(_ahead() * want, dt * 1.6)

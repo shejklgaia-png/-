@@ -23,6 +23,8 @@ func _load(r: Dictionary) -> void:
             w = current_scene.get_node_or_null("CompletedFrameContainer/CompletedBattleFrame/BittaranBattleWorld")
             if w != null and w.get("_live") == true: break
     w._moves.seed_with(int(r.get("seed", 1)) * 7 + 1)
+    for x: String in job.get("put", {}): load(job.tuning).set(x, job.put[x])
+    if job.get("clean", true): w.set("show_dev", false)
 
 func _shot(path: String) -> void:
     clock.draw(); await RenderingServer.frame_post_draw

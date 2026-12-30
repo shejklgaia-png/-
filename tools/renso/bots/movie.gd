@@ -19,6 +19,7 @@ func _run() -> void:
 			if w != null and w.get("_live") == true: break
 	print("START ", Engine.get_process_frames())
 	w._moves.seed_with(int(a[2]) * 7 + 1)
+	w.set("show_dev", false)
 	var view: RefCounted = load("res://tools/renso/bots/renso_view.gd").new(); view.setup(w)
 	var pilot := Pilot.new(); pilot.setup(w, view, a[0], "free", int(a[2]))
 	var after := 0.0; var t := 0.0

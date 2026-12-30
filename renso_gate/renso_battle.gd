@@ -5,6 +5,7 @@ const Actor = preload("res://renso_gate/renso_actor.gd")
 const Parts = preload("res://renso_gate/renso_parts.gd")
 const Moves = preload("res://renso_gate/renso_moves.gd")
 const Tuning = preload("res://renso_gate/renso_tuning.gd")
+const Stage = preload("res://renso_gate/renso_stage.gd")
 const MUSIC := "res://assets/neural_flow_loop.ogg"
 const ENTRY_Z := -12.5
 const STEP_TICK_MAX := 0.5
@@ -13,7 +14,7 @@ const JOLT_SCREEN := 0.036
 const JOLT_BOUNCES := 7.5
 const JOLT_DECAY := 9.0
 ## 画面に収める範囲。砲を上げた先と、飛んでいる子機は、画面の端へ出てよい
-const FRAME := [Vector3(2.7, 0.0, 2.6), Vector3(2.7, 0.0, -3.4), Vector3(2.6, 6.6, 1.2), Vector3(2.6, 6.8, -3.0)]
+const FRAME := [Vector3(2.7, 0.0, 2.6), Vector3(2.7, 0.0, -3.4), Vector3(2.6, 7.6, 1.2), Vector3(2.6, 7.8, -3.0)]
 const POST := {"L": 0.62, "R": 0.62, "l": 0.42, "r": 0.42}
 var _actor := Actor.new()
 var _parts := Parts.new()
@@ -32,6 +33,10 @@ var _corners := PackedVector3Array()
 var _drawn := false
 # 技デバッグ
 var _debug_toggle: Button
+var show_dev := Edition.dev():       # 技の名前と技デバッグ。見せる動画では消す
+	set(on):
+		show_dev = on
+		if _debug_toggle != null: _debug_toggle.visible = on
 var _debug_panel: GridContainer
 
 
@@ -156,6 +161,11 @@ func _build_target() -> void:
 
 
 ## 前脚と鋤の柱。足が床の近くにある間だけ、自機を止める
+## 旧防衛線の床に、砲座の跡を描き足した背景
+func _make_battle_stage() -> Node3D:
+	return Stage.build_for(self)
+
+
 func _add_post(k: String) -> AnimatableBody3D:
 	var body := AnimatableBody3D.new()
 	body.name = "Post_" + k + ("_front" if k in ["L", "R"] else "_rear")
@@ -233,7 +243,7 @@ func _refresh_labels() -> void:
 		action = "鋤破壊"
 	elif stagger_remaining > 0.0:
 		action = "よろけ"
-	var top := "ドレッドノート" + ("  HARD" if Tuning.level == "hard" else "") + ("   /   " + action if Edition.dev() and not action.is_empty() else "")
+	var top := "ドレッドノート" + ("  HARD" if Tuning.level == "hard" else "") + ("   /   " + action if show_dev and not action.is_empty() else "")
 	var low := "SPADE     " + _parts.status_line()
 	if top != _last_text[0]:
 		_last_text[0] = top
@@ -537,7 +547,7 @@ func _make_debug(layer: CanvasLayer) -> void:
 	_debug_toggle = _debug_button("RensoDebugToggle", "技デバッグ", 18, _toggle_debug)
 	layer.add_child(_debug_toggle)
 	_pin_debug(_debug_toggle, -146, 239, -14, 285)
-	_debug_toggle.visible = Edition.dev()
+	_debug_toggle.visible = show_dev
 
 
 func _toggle_debug() -> void:
