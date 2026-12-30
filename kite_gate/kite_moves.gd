@@ -183,6 +183,7 @@ var wind: Wind
 var _root: Node3D
 var _actor: Actor
 var _jets: Jets
+var _wing_jets: Jets          # 背中の炎。点火した後だけ
 var _ground: Fx
 var _quake: Fx
 var _m: Dictionary = {}
@@ -243,6 +244,9 @@ func setup(world: Node3D, target: Node3D, actor: Actor, floor_origin: Vector3) -
     # 炎も石片も機体の下に置く。枠線より後に描かれ、機体の線が上に出ない
     _jets = Jets.new([_actor.joints.Foot_L, _actor.joints.Foot_R] as Array[Node3D])
     Shots.under(_jets, _actor.model)
+    # 背中の排気口から、上と後ろへなびく。正面からも、後半に入った事が見える
+    _wing_jets = Jets.new([_actor.joints.VentBar_L, _actor.joints.VentBar_R] as Array[Node3D], Vector3(0.0, 0.04, -0.05), true, 0.15, 1.7)
+    Shots.under(_wing_jets, _actor.model)
     _ground = Fx.new(1.7 + SERA_RADIUS, 0.45)
     _quake = Fx.new(2.7 + SERA_RADIUS, 0.70)
     world.add_child(_ground)
@@ -299,6 +303,7 @@ static func name_of(n: int) -> String:
 func stop() -> void:
     if _jets != null:
         _jets.quiet()
+        _wing_jets.quiet()
         _ground.reset()
         _quake.reset()
     phase = "stopped"
@@ -751,6 +756,7 @@ func _ambience(dt: float) -> void:
     _takeoff = maxf(0.0, _takeoff - dt)
     var power := maxf(_burning(), 0.6 if _takeoff > 0.0 else 0.0)
     _jets.advance(power, dt)
+    _wing_jets.advance(0.0 if not _lit or phase == "fall" else (1.0 if phase == "fury" and clip_time < 1.9 else 0.42 + 0.5 * clampf(power - 0.2, 0.0, 1.0)), dt)
     var glow := (1.35 if _lit else 1.0) + 0.9 * clampf(power - 0.12, 0.0, 1.0)
     if exposed():
         # 隙の合図。背中の噴射口が、冷えるまで明るく脈打つ

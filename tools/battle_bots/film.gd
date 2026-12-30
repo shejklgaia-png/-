@@ -55,7 +55,9 @@ func _run() -> void:
             if kind == "fall": w.target_hp = 1; w.locked_target_part_id = ""; w._apply_target_part_damage("melee", 50, 0.0, 0.0, 0.0)
             elif kind == "fury": m._ignite()
             elif kind == "idle": pass
-            else: m._begin(int(r.move))
+            else:
+                if r.has("fury"): m.furious = true; m._lit = true          # 点火した後の姿で出す
+                m._begin(int(r.move))
         if kind == "fight":
             var view: RefCounted = load(job.view).new(); view.setup(w); pilot = Pilot.new(); pilot.setup(w, view, r.get("who", "expert"), r.get("habit", "free"), int(r.get("seed", 1)))
         var times: Array = r.get("times", [])
