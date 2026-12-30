@@ -35,7 +35,7 @@ func threat() -> Dictionary:
     for i in list.size():
         if t < float(list[i][1]) and not (i < move.hit.size() and m._spent.has(i)):
             var a: Array = answers.get(move.clip, [])
-            return {"key": "%s/%d/%d" % [move.clip, _nth, i], "eta": float(list[i][0]) - t, "chained": i > 0,
+            return {"key": "%s/%d/%d" % [move.clip, _nth, i], "eta": float(list[i][0]) - t, "ends": float(list[i][1]) - t, "chained": i > 0,
                 "answers": (a[mini(i, a.size() - 1)] if not a.is_empty() else PLAIN), "guard": not move.has("grab")}
     return {}
 

@@ -47,6 +47,7 @@ func _fight(f: Dictionary) -> Dictionary:
     if OS.get_environment("SERA_GEAR") != "" and world != null:
         for v: Node in root.find_children("*", "", true, false):
             if v.get("equipment_handler") != null: print("GEAR ", v.equipment_handler.selected)
+    if OS.get_environment("SERA_EN") == "B": world.part_stats["attack_energy"] = [0.0, 0.0, 0.0]      # 試しに、通常攻撃のEN消費を無くして比べる時だけ使う
     var limit: float = float(job.get("limit", 420.0))
     if f.has("put"):                       # 試しに変える数字(調整の周回で使う)
         for k: String in f.put: load(str(job.tuning)).set(k, f.put[k])

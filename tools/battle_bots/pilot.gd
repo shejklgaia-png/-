@@ -124,7 +124,7 @@ func _act(threat: Dictionary, out: Vector3) -> void:
         "step":
             if not step(way): _plan["dry"] = b.energy < b._step_energy_cost(); _run_way = way; _run_until = now + 0.35; run(way)
         "run": _run_way = way; _run_until = now + float(_plan.get("for", 0.6)); run(way)
-        "guard": guard(float(_plan.get("hold", 0.6)))
+        "guard": guard(maxf(float(_plan.get("hold", 0.6)), float(threat.get("ends", 0.0)) + 0.05))      # 通り過ぎるまでは、盾を下ろさない
 
 func _fight(threat: Dictionary, out: Vector3, ahead: Vector3, facing: float) -> void:
     var d := gap()

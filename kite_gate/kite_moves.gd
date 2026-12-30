@@ -49,6 +49,7 @@ const ZONE_AT := [3.2, 6.6, 11.0]
 const ZONE_AIM := [0.34, 0.38, 0.28]
 const ZONE_MOVES := [[], [3, 5, 6, 7, 9], [5, 6, 7, 8, 9]]
 const RETREAT := 14
+const CLAWS := 12
 const STRAFE := 4.2
 const TILT := 6.0
 const PULL := 2.6
@@ -150,14 +151,14 @@ const MOVES := {
         "hit": [[0.63, 0.76, [["knee_r", "foot_r"]], 0.26, 18]],
         "burn": [[0.52, 0.70, 0.9]], "beat": [[0.30, "dust", "Foot_L", 0.5]],
         "pass": [[0.50, 1.10]], "air": [], "trail": [[0.54, 0.70]]},
-    12: {"clip": "爪の連打", "range": Vector2(0.0, 4.6), "weight": 2.2, "rest": 0.40, "hold": 1.72, "tall": 4.4,
+    12: {"clip": "爪の連打", "range": Vector2(0.0, 4.6), "weight": 1.7, "rest": 0.40, "hold": 1.72, "tall": 4.4,
         "aim": [[0.0, 0.44, 3.2], [0.88, 1.10, 3.2], [1.46, 1.76, 3.4], [2.04, 2.50, 4.4], [4.78, 5.45, 3.0]],
         "go": [{"kind": "reach", "t": [0.46, 0.77], "at": 0.76, "site": 1.45, "x": -1.75, "z": Vector2(0.0, 2.2)},
             {"kind": "reach", "t": [1.02, 1.33], "at": 1.32, "site": 1.45, "x": 1.75, "z": Vector2(0.0, 1.7)},
             {"kind": "reach", "t": [1.74, 1.98], "at": 1.97, "site": 1.90, "x": 1.05, "z": Vector2(0.0, 2.0)},
             {"kind": "pass", "t": [2.50, 3.60], "past": 6.4, "z": Vector2(8.0, 18.0)}],
-        "hit": [[0.70, 0.86, [["elbow_r", "hand_r"]], 0.26, 14], [1.26, 1.42, [["elbow_l", "hand_l"]], 0.26, 14], [1.94, 2.08, [["knee_l", "foot_l"]], 0.24, 18],
-            [2.60, 3.06, [["body", "nose"], ["wing_l", "root_l"], ["wing_r", "root_r"]], 0.26, 32]], "blow": 3,
+        "hit": [[0.70, 0.86, [["elbow_r", "hand_r"]], 0.26, 10], [1.26, 1.42, [["elbow_l", "hand_l"]], 0.26, 10], [1.94, 2.08, [["knee_l", "foot_l"]], 0.24, 15],
+            [2.60, 3.06, [["body", "nose"], ["wing_l", "root_l"], ["wing_r", "root_r"]], 0.26, 27]], "blow": 3,
         "open": [3.56, 4.68, "back", 1.7],
         "burn": [[1.88, 2.20, 0.8], [2.50, 3.02, 1.0], [3.20, 3.46, 0.5], [4.66, 5.00, 0.5]],
         "beat": [[0.76, "dust", "Foot_L", 0.5], [1.28, "dust", "Foot_R", 0.5], [1.96, "dust", "Foot_R", 0.9], [3.54, "strike", "Foot_L", 0.7]],
@@ -183,7 +184,7 @@ const MOVES := {
         "hit": [[0.0, 0.84, [["body", "nose"]], 0.50, 60]], "blow": true, "open": [1.50, 3.50, "back", 1.8],
         "burn": [[0.0, 0.86, 1.0], [0.95, 1.20, 0.5], [3.50, 3.86, 0.5]], "beat": [[1.28, "strike", "Foot_L", 0.9]],
         "skid": [[0.30, 0.80, ["Shell"], 0.9], [1.28, 1.60, ["Foot_L", "Foot_R"], 0.6]], "pass": [[0.0, 4.00]], "air": [[0.0, 1.00]], "trail": [[0.0, 0.86]]},
-    17: {"clip": "錐揉み・連", "sided": true, "range": Vector2(0.0, 60.0), "need": "one", "fury": true, "weight": 0.0, "rest": 0.55, "tick": 8, "last": 44, "marks": ["nose", "body"],
+    17: {"clip": "錐揉み・連", "sided": true, "range": Vector2(0.0, 60.0), "need": "one", "fury": true, "weight": 0.0, "rest": 0.55, "tick": 6, "last": 38, "marks": ["nose", "body"],
         "aim": [[4.05, 4.70, 3.0]], "go": [], "hit": [], "blow": true, "open": [1.90, 3.92, "back", 1.8],
         "burn": [[0.00, 1.06, 1.0], [1.25, 1.54, 0.5], [3.92, 4.28, 0.5]], "beat": [[0.82, "dust", "Shell", 1.0], [1.66, "strike", "Foot_L", 0.9]],
         "skid": [[0.05, 0.80, ["Shell"], 0.8], [1.66, 1.98, ["Foot_L", "Foot_R"], 0.6]], "pass": [[0.00, 4.40]], "air": [[0.00, 1.20]], "trail": [[0.00, 1.10]]},
@@ -473,6 +474,8 @@ func _allowed(n: int) -> bool:
 func _in_zone(distance: float) -> int:
     if _zone == 0 or not _flying():
         return _choose(distance)
+    if distance < 4.6 and not _recent.slice(-4).has(CLAWS) and _rng.randf() < 0.35:
+        return CLAWS                 # 爪の連打は、最後の突進で自分から離れる。近くから間合いを開ける時の、もう1つの出方
     if distance < 4.2 and _allowed(RETREAT) and _backed >= 3:
         _backed = 0
         return RETREAT
