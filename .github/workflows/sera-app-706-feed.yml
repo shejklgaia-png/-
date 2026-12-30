@@ -1,0 +1,98 @@
+# 土台706: 署名済みのアプリを照合し、最初の空の更新(公開してよい2つ)だけを base-706/ に置く。APKは公開の枝に置かない。
+name: Check SERA app 706 and open its update feed
+on:
+  push:
+    branches: [sera-android-signer]
+    paths: [reviewed-content/dispatch-app-706-feed.txt]
+permissions: {}
+concurrency:
+  group: feed-sera-app-706
+  cancel-in-progress: false
+env:
+  APP_RUN: '52755923901'
+  PUB_SHA: a9c47d1d1d45a080471270e5f67650576d0bdad2a59b3a73c4747c6c8ca11753
+  LIST_SHA: 4ee045cded042061154df22ba8c62f3c04ea3f66580e1639431ea0642ef87b1a
+jobs:
+  check:
+    if: github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer' && github.event.before == '493f721e9f1c7d587e48138cd196cbed6d353f95' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: reviewed-content/app-706-expected-content.txt
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: sera-app-706-signed
+          path: ${{ runner.temp }}/app
+          run-id: ${{ env.APP_RUN }}
+          github-token: ${{ github.token }}
+      - name: Compare the app with the locally built content
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' "$LIST_SHA" reviewed-content/app-706-expected-content.txt | sha256sum --check --strict
+          apk="$RUNNER_TEMP/app/SERA-game-706.apk"
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/3[5-9].* | sort -V | tail -1)"
+          "$tools/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/certs"
+          note() { echo "::notice title=$1::$2"; }
+          note apk "$(stat -c %s "$apk") bytes sha256 $(sha256sum "$apk" | cut -d' ' -f1)"
+          note cert "$(grep -m1 'certificate SHA-256' "$RUNNER_TEMP/certs")"
+          note badge "$("$tools/aapt2" dump badging "$apk" | grep -m1 '^package:')"
+          python3 - "$apk" <<'PY'
+          import hashlib, sys, zipfile
+          want = dict(reversed(x.rstrip("\n").split("  ", 1)) for x in open("reviewed-content/app-706-expected-content.txt", encoding="utf-8"))
+          z = zipfile.ZipFile(sys.argv[1]); have = {n[7:]: hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if n.startswith("assets/") and not n.endswith("/")}
+          lost = sorted(set(want) - set(have)); more = sorted(set(have) - set(want)); diff = sorted(k for k in want if k in have and want[k] != have[k])
+          print(f"::notice title=content::same {sum(want[k] == have.get(k) for k in want)} of {len(want)}, app has {len(have)}, missing {len(lost)}, extra {len(more)}, different {len(diff)}")
+          for name, x in (("missing", lost), ("extra", more), ("different", diff)):
+              if x: print(f"::notice title={name}::" + " | ".join(x[:40]))
+          PY
+      - name: Check the empty first update
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/app"
+          openssl x509 -in app-certificate.pem -noout -pubkey > "$RUNNER_TEMP/pub.pem"
+          test "$(openssl pkey -pubin -in "$RUNNER_TEMP/pub.pem" -outform DER | sha256sum | cut -d' ' -f1)" = "$PUB_SHA"
+          printf 'SERA-PCK-1\nbase=706\nversion=313\nbytes=132\nsha256=%s\npack=sera-313.pck\n' "$(sha256sum sera-313.pck | cut -d' ' -f1)" | cmp - <(sed '$d' latest.manifest)
+          test "$(stat -c %s sera-313.pck)" = 132
+          sed -n 's/^signature=//p' latest.manifest | base64 --decode > "$RUNNER_TEMP/sig"
+          openssl dgst -sha256 -verify "$RUNNER_TEMP/pub.pem" -signature "$RUNNER_TEMP/sig" <(sed '$d' latest.manifest)
+          mkdir "$RUNNER_TEMP/feed"; cp latest.manifest sera-313.pck "$RUNNER_TEMP/feed/"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sera-app-706-feed
+          path: ${{ runner.temp }}/feed/
+          if-no-files-found: error
+          retention-days: 3
+  open:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: sera-android-updates
+          sparse-checkout: base-705/latest.manifest
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: sera-app-706-feed
+          path: ${{ runner.temp }}/feed
+      - name: Open the feed
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '1e3abae8cfeb031c78da7f5a34cc262a8f108f21'
+          test -z "$(git ls-tree --name-only HEAD base-706/)"
+          mkdir base-706
+          install -m 644 "$RUNNER_TEMP/feed/latest.manifest" "$RUNNER_TEMP/feed/sera-313.pck" base-706/
+          git add --sparse -- base-706/latest.manifest base-706/sera-313.pck
+          test "$(git diff --cached --name-only | wc -l)" -eq 2
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Open the update feed for SERA app 706'
+          git push origin HEAD:refs/heads/sera-android-updates
