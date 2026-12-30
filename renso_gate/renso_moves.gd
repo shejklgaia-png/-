@@ -439,7 +439,7 @@ func _land_shot(s: String, up: float, land: float) -> void:
 		_to(s + ".shield", 30.0, 0.3)
 		_track = {"gun": [s], "low": 0.55, "lead": 0.30, "twist": 24.0, "quick": 22.0, "until": land - 0.12, "steady": land})
 	_at(land + 0.01, func() -> void:
-		_cannon(s, 15.0, true)                 # 何度も出る一発なので、伏せ撃ちより軽い
+		_cannon(s, 18.0, true)                 # 何度も出る一発なので、伏せ撃ちより軽い
 		_skid(1.1, 0.42))
 	_will(land, land + 0.30, "shell", {"side": s})
 
@@ -1472,7 +1472,7 @@ func _advance_ram(dt: float, player: Vector3) -> void:
 	var p := ground().affine_inverse() * _flat(player)
 	var front := RAM_FRONT + maxf(0.0, _val.z)
 	if absf(p.x) < 2.3 and p.z > 0.0 and p.z < front + 0.35 and player.y < 2.4:
-		fire.hit(27.0, _flat(player - _root.global_position), true, clip)
+		fire.hit(23.0, _flat(player - _root.global_position), true, clip)
 		fire.dust.dust(_flat(player), 1.2, _ahead())
 		fire.sound("stomp", 3.0, 0.8)
 		jolts.append([_flat(player), 0.9])
