@@ -929,33 +929,45 @@ func _m_sweep() -> void:
 	var k := _side.to_lower()
 	var s := Actor.foot_side(k)
 	_gait = false
-	# 相手のいる側から遠い端に構え、そこから反対の端まで払う
+	# 後ろ寄りの相手は前から後ろへ、横に居る相手は後ろから前へ払う。どちらも、当たる時に腕が伸び切る
+	var back := _lane(k) != -1
 	var hub := ground() * (Actor.TURRET + Vector3(s * Actor.SHOULDER.x, 0, Actor.SHOULDER.z))
-	var off := ground().basis.inverse() * (_flat(_player) - _flat(hub))
-	var from := 92.0             # 胴も同じ側へひねって構えるので、胴から見れば68度
-	var to := 184.0
-	# 相手までの長さに腕を合わせる。肩のすぐ下は、前腕の下をくぐれる
-	var far := clampf(Vector2(off.x, off.z).length(), 4.9, 5.4)      # 腕を伸ばし切って払う
+	var far := clampf(_flat(_player).distance_to(_flat(hub)), 4.9, 5.4)
+	var from := 82.0 if back else 192.0      # 胴も同じ側へひねって構える。胴から見て58〜214度の中
+	var to := 184.0 if back else 80.0
+	var wind := 24.0 * s if back else -22.0 * s
 	_at(0.0, func() -> void:
-		_swing(k, _arc(k, from, 4.3, 2.3), deg_to_rad(from) * s + _root.rotation.y, 0.58, 30.0, Callable(), "out")
-		_to("yaw", 24.0 * s, 0.55)
+		_swing(k, _arc(k, from + (4.0 if back else -4.0), 2.9, 2.2), deg_to_rad(from) * s + _root.rotation.y, 0.58, 30.0, Callable(), "out")
+		_to("yaw", wind, 0.55)
 		_to("roll", -3.5 * s, 0.55)
 		_to("pitch", -3.0, 0.55)
 		_actor.look.lamp("Fore_" + _side, 2.0)
 		fire.sound("servo", 2.0))
-	_at(0.62, func() -> void: _step(k, _arc(k, from - 6.0, far - 0.1, 1.2), deg_to_rad(from) * s + _root.rotation.y, 0.20, 0.0, 34.0, Callable()))
+	_at(0.62, func() -> void: _step(k, _arc(k, from, 2.7, 1.5), deg_to_rad(from) * s + _root.rotation.y, 0.24, 0.0, 34.0, Callable()))      # ひじを曲げて引き切り、いったん止まる
 	_at(0.98, func() -> void:
-		_sweep = {"k": k, "from": from - 6.0, "to": to, "t": 0.0, "dur": 0.42, "far": far, "last": []}
-		_to("yaw", -22.0 * s, 0.40, "in")
-		_to("roll", 3.0 * s, 0.42)
+		_sweep = {"k": k, "from": from, "to": to, "t": 0.0, "dur": 0.46, "far": far, "last": []}
+		_to("yaw", -wind, 0.42, "in" if back else "io")
+		_to("roll", -6.0 * s, 0.20)              # 腕と逆へ胴を傾け、肩を上げて腕を遠くまで出す
+		_at_late(0.32, func() -> void: _to("roll", 3.0 * s, 0.40))
 		fire.sound("sweep"))
-	_will(1.05, 1.38, "sweep", {"side": _side, "way": s})
+	_will(1.05, 1.38, "sweep", {"side": _side, "way": s if back else -s})
 	_at(1.44, func() -> void: _open(1.0, 1.25))
 	_at(1.74, func() -> void:
 		_step(k, _home(k, ground()), Actor.home_yaw(k) + _root.rotation.y, 0.45, 0.35, 0.0, _stepped.bind(k))
 		_actor.look.lamp("Fore_" + _side, 1.0)
 		_relax(0.6))
 	_length = 2.37
+
+
+## 鋤払いが届くか。1 前から後ろへ、-1 後ろから前へ、-2 届かない
+func _lane(k: String) -> int:
+	var s := Actor.foot_side(k)
+	for way: int in [1, -1]:
+		var lane := ground().basis.inverse() * (_flat(_player) - _flat(_shoulder_at(k, (24.0 if way > 0 else 12.0) * s)))
+		var turn := fposmod(rad_to_deg(atan2(lane.x * s, lane.z)), 360.0)
+		if lane.length() > 3.9 and lane.length() < 6.4 and turn > (96.0 if way > 0 else 82.0) and turn < (184.0 if way > 0 else 160.0):
+			return way
+	return -2
 
 
 ## 肩を中心に、横へ開いた角度(前が0、後ろが180)と、出した長さの所
@@ -975,12 +987,13 @@ func _advance_sweep(dt: float) -> void:
 	var u := float(w.t) / float(w.dur)
 	var turn := lerpf(w.from, w.to, _curve(u, "io"))
 	var f: Dictionary = _foot[w.k]
-	f.at = _arc(w.k, turn, w.far, 1.18)
+	# 胴の回りに腕が遅れて付いて来て、払いながら伸び、相手の前で伸び切る
+	f.at = _arc(w.k, turn, lerpf(2.7, w.far, smoothstep(0.0, 0.25, u)), lerpf(1.5, 1.18, smoothstep(0.0, 0.3, u)))
 	f.yaw = deg_to_rad(turn) * Actor.foot_side(w.k) + _root.rotation.y
 	f.tip = 34.0
 	f.dur = 0.0
 	fire.dust.sweep(_flat(f.at) + (f.at - _arc(w.k, turn, 0.0, 1.18)).normalized() * 0.6)
-	w["live"] = u > 0.04 and u < 0.98
+	w["live"] = u > 0.2 and u < 0.98
 	if u >= 1.0:
 		fire.dust.end_sweep()
 		_sweep = {}
@@ -1002,7 +1015,7 @@ func _sweep_contact(player: Vector3) -> void:
 		var a: Vector3 = (last[0] as Vector3).lerp(now[0], u)
 		var b: Vector3 = (last[1] as Vector3).lerp(now[1], u)
 		var c: Vector3 = (last[2] as Vector3).lerp(now[2], u)
-		if Fire.touches(a, b, player, 0.34) or Fire.touches(b, c, player, 0.42):
+		if Fire.touches(a, b, player, 0.50) or Fire.touches(b, c, player, 0.42):
 			var out := _flat(player) - _flat(_root.global_position)
 			fire.hit(26.0, _flat(now[1] - last[1]).normalized() * 1.2 + out.normalized(), true, clip)
 			_sweep["hit"] = true
@@ -1508,9 +1521,8 @@ func _choices() -> Array:
 			out.append([5, 1.1, side])
 		if off > 62.0 and _spade[k] and _within_spade(k):
 			out.append([6, 1.3, side])
-		var wide := _flat(_shoulder_at(k, 24.0 * Actor.foot_side(k))).distance_to(_flat(_player))
-		if off > 62.0 and _spade[k] and wide > 4.0 and wide < 6.4:
-			out.append([7, 1.8, side])         # 払う刃の通り道に居る時だけ
+		if off > 62.0 and _spade[k] and _lane(k) > -2:
+			out.append([7, 3.0, side])         # 払う刃の通り道に居る時だけ
 		if not any and drones.cool <= 0.0 and not _fury_due and gap > 3.0:
 			out.append([4, 1.3, side])
 		if gap > 2.0 and gun_free:

@@ -26,8 +26,10 @@ func _run() -> void:
 	while is_instance_valid(w) and t < 330.0 and after < 5.5:
 		await physics_frame
 		t += 1.0 / 60.0
-		if is_instance_valid(w) and w._moves.clip != was:
-			was = w._moves.clip; print("MOVE ", snappedf(t, 0.01), " ", Engine.get_process_frames(), " ", was, " 間 ", snappedf(view.gap(), 0.1), " hp ", roundi(w.player_hp))
+		if not is_instance_valid(w) or not is_instance_valid(w._moves): break
+		if w.player_hp <= 0.0 and a.size() > 3: print("LOST ", snappedf(t, 0.1)); quit(3); return      # 4つ目に何か書くと、負けた時すぐ止める
+		if w._moves.clip != was:
+			was = w._moves.clip; print("MOVE ", snappedf(t, 0.01), " ", Engine.get_process_frames(), " ", was, " 間 ", snappedf(w._moves._gap(w.player.global_position), 0.1), " hp ", roundi(w.player_hp))
 		if w._finished: after += 1.0 / 60.0
 		else: pilot.tick(1.0 / 60.0)
 	print("END ", Engine.get_process_frames(), " t ", snappedf(t, 0.1), " hp ", w.player_hp if is_instance_valid(w) else -1.0, " boss ", w.target_hp if is_instance_valid(w) else -1)
