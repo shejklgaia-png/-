@@ -1,14 +1,18 @@
 extends Node
-## 白色工廠・最適化版だけの音源。戦闘中はファイルを開かない。
+## 戦闘共通のプレイヤー音源と白色工廠の専用音源。戦闘中はファイルを開かない。
 ## SeraAudioMix がシーン内の AudioStreamPlayer を SERA SE バスへ振り分ける。
 const ROOT := "res://works_gate/slim_se/"
-const LOOPS := ["idle", "drive", "turn", "focus", "piston", "drag", "fill", "beam", "run", "jet"]
-const HITS := [
+var include_boss := false
+const PLAYER_LOOPS := ["run", "jet"]
+const BOSS_LOOPS := ["idle", "drive", "turn", "focus", "piston", "drag", "fill", "beam"]
+const BOSS_HITS := [
     "start", "stride", "brace", "foot_a", "foot_b", "foot_c", "foot_d",
     "raise", "fold", "swing_load", "aim", "plunge", "flick", "arc", "stomp",
     "gouge", "scrape", "connect", "brake_boss", "return", "open", "shut",
     "buckle", "break", "plate", "spark", "collapse", "bounce", "recover_boss",
-    "mount", "charge", "pin", "fire", "discharge", "death", "sag", "dying", "off",
+    "mount", "charge", "pin", "fire", "discharge", "death", "sag", "dying", "off"
+]
+const PLAYER_HITS := [
     "step_a", "step_b", "ignite", "engage", "brake", "dash", "jump", "land", "draw",
     "swing1", "swing2", "swing3", "cut_hit", "finish_hit", "bash", "bash_hit",
     "kick", "kick_hit", "flip", "guard_up", "guard_down", "block", "beam_block",
@@ -25,17 +29,22 @@ var active := false
 
 
 func _ready() -> void:
-    for key: String in LOOPS + HITS:
+    var loops := PLAYER_LOOPS.duplicate()
+    var hits := PLAYER_HITS.duplicate()
+    if include_boss:
+        loops.append_array(BOSS_LOOPS)
+        hits.append_array(BOSS_HITS)
+    for key: String in loops + hits:
         var data := FileAccess.get_file_as_bytes(ROOT + key + ".snd")
         var clip := AudioStreamOggVorbis.load_from_buffer(data)
         if clip == null:
             push_error("White Works SE: " + key)
             continue
-        clip.loop = key in LOOPS
+        clip.loop = key in loops
         _bank[key] = clip
     for i in VOICES:
         _pool.append(_channel("Hit%d" % i))
-    for key: String in LOOPS:
+    for key: String in loops:
         if key != "beam" and key != "jet": # 砲とノズルは親のフェードを使う
             _motors[key] = channel(key, -80.0)
             _gain[key] = 0.0

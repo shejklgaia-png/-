@@ -228,6 +228,7 @@ func _begin_training_ko() -> void:
     if not _finished: super._begin_training_ko(); climb.keep_point(); _finish("作戦終了", 2.0)
 func _finish(text: String, sec: float) -> void:
     if _finished: return
+    _stop_player_audio()
     _finished = true; climb.over = true; climb.gen += 1; _caption.text = text; _hint.text = ""; hands_off(); await get_tree().create_timer(sec, false).timeout
     if is_inside_tree() and not _returning_to_nexus: _request_return_to_nexus()
 
