@@ -25,6 +25,10 @@ func _load(r: Dictionary) -> void:
     w._moves.seed_with(int(r.get("seed", 1)) * 7 + 1)
     for x: String in job.get("put", {}): load(job.tuning).set(x, job.put[x])
     if job.get("clean", true): w.set("show_dev", false)
+    if job.get("shade", false):            # 影絵。ボスの形だけを、白い背景で撮る(film.py の shoot が黒く塗る)
+        w.battle_stage.visible = false; w.player.visible = false
+        for v: Node in root.find_children("*", "CanvasLayer", true, false): v.visible = false
+        for v: Node in root.find_children("*", "WorldEnvironment", true, false): v.environment.background_mode = Environment.BG_COLOR; v.environment.background_color = Color.WHITE; v.environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR; v.environment.adjustment_enabled = false
 
 func _shot(path: String) -> void:
     clock.draw(); await RenderingServer.frame_post_draw
