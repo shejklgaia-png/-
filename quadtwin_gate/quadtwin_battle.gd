@@ -13,7 +13,7 @@ const JOLT_SCREEN := 0.036
 const JOLT_BOUNCES := 7.5
 const JOLT_DECAY := 9.0
 ## 画面に収める範囲。長い砲の先は、画面の端へ出てよい
-const FRAME := [Vector3(3.5, 0.0, 3.3), Vector3(3.5, 0.0, -3.4), Vector3(2.9, 5.6, 1.6), Vector3(2.0, 6.6, -2.4)]
+const FRAME := [Vector3(3.5, 0.0, 3.3), Vector3(3.5, 0.0, -3.4), Vector3(2.9, 5.6, 1.6), Vector3(2.0, 6.6, -2.4), Vector3(0.4, 5.5, 4.6)]
 const POST := {"FL": 0.62, "FR": 0.62, "RL": 0.62, "RR": 0.62}
 var _actor := Actor.new()
 var _parts := Parts.new()

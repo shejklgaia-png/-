@@ -820,8 +820,21 @@ func _topple(t: float) -> void:
 ## 駆け抜けた先で車体を振り回して向き直り、もう一度来る。最後は熱を吐いて長く止まる
 func _m_return() -> void:
 	var left := 3 if furious else 2
-	_run_over(_on_wheels(), 0.42, 0.66, false)
+	var t := _on_wheels()
+	_run_over(t, 0.62, 0.50, false)
 	_track["again"] = left - 1
+	# 1回だけの突撃と見分ける合図: 伏せる前に、砲を立てて前を持ち上げ、左右へ2度首を振る
+	_at(t + 0.01, func() -> void:
+		_to("pitch", 12.0, 0.26, "back")
+		_to("el", 0.0, 0.2)
+		_to("yaw", 13.0, 0.17)
+		_lights_to = 2.6
+		_burn_out(420.0, -420.0))
+	_at(t + 0.19, func() -> void:
+		_to("yaw", -13.0, 0.22)
+		_burn_out(-420.0, 420.0)
+		fire.sound("squeal", -3.0, 1.15))
+	_at(t + 0.42, func() -> void: _to("yaw", 0.0, 0.20))
 
 
 func _advance_return() -> void:
@@ -1225,7 +1238,8 @@ func _stamp(n: String, t: float) -> void:
 		_step(n, _flat(home) + out * 0.45 + Vector3.UP * 3.45, 0.50, 0.0, Callable(), "out")
 		_to("pile" + n, -0.22, 0.4)
 		_to("roll", 7.5 * s, 0.50, "back")       # 上げた脚と反対へ、体を預ける
-		_to("pitch", 9.5 * f, 0.50, "back")
+		_to("pitch", 7.0 * f, 0.50, "back")
+		_to("el", -1.0, 0.4)
 		_to("x", -0.42 * s, 0.50)
 		_to("z", -0.34 * f, 0.50)
 		_to("high", Actor.STAND + 0.10, 0.45)
@@ -1234,7 +1248,7 @@ func _stamp(n: String, t: float) -> void:
 	_at(t + 0.51, func() -> void:
 		_step(n, (_foot[n].at as Vector3) + Vector3.UP * 0.28, 0.24, 0.0, Callable(), "lin")
 		_to("roll", 9.5 * s, 0.24)
-		_to("pitch", 12.0 * f, 0.24)
+		_to("pitch", 8.5 * f, 0.24)
 		_to("high", Actor.STAND + 0.18, 0.24))
 	_at(t + 0.76, func() -> void:
 		var home := _home(n, ground())
@@ -1297,8 +1311,8 @@ func _m_rockets() -> void:
 		_turn_to(0.0, 8.0)
 	_to("arm", 1.0, 0.36, "back")
 	_to("pod", 62.0, 0.50, "back")
-	_to("pitch", 12.0, 0.55, "back")
-	_to("el", 14.0, 0.5)
+	_to("pitch", 9.0, 0.55, "back")      # 砲は立てない(画面の上の文字に重なる)
+	_to("el", -1.0, 0.4)
 	if mode == "stand":
 		_to("high", Actor.STAND - 0.60, 0.55, "back")
 		_to("z", -0.30, 0.5)
@@ -1746,6 +1760,7 @@ func fall() -> void:
 		_to("roll", 7.0, 0.20, "out")
 		_to("tyaw", 14.0, 0.3, "out")
 	_fall_from = t
+	t -= 0.22
 	_at(t + 0.40, func() -> void:
 		_gait = false
 		_tween.erase("high")

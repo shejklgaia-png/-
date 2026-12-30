@@ -1,7 +1,7 @@
 """python3 weigh.py 写しの場所 [場所2 ...] [--list] [--size 720x1600] : 決めた場面の重さを、版ごとに並べる。時間はほかの計算が動いていない時だけ信じる"""
 import json, os, sys, film
-SC = [dict(move='idle', dist=5, times=[.3], tag='近くで構える'), dict(move='idle', dist=12, times=[.3], tag='離れて見る'), dict(move=1, dist=9, side='L', times=[1.50], tag='伏せ撃ちの瞬間'), dict(move=4, dist=8, side='L', plan=['stab'], times=[3.55], tag='子機が刺さる'),
-      dict(move='fury', dist=9, times=[4.6], tag='子機12基'), dict(move=10, dist=9, furious=True, times=[1.9], tag='両砲斉射'), dict(move='entry', times=[1.2], tag='登場'), dict(move='fall', dist=6, times=[2.1], tag='撃破')]
+SC = [dict(move='idle', dist=5, times=[.3], tag='近くで構える'), dict(move='idle', dist=12, times=[.3], tag='離れて見る'), dict(move=1, dist=8, times=[2.0], tag='空転'), dict(move=6, dist=10, times=[1.88], tag='杭撃ちの瞬間'),
+      dict(move=9, dist=8, times=[2.4], tag='ロケットが落ちる'), dict(move=10, dist=8, times=[1.95], tag='跳び杭の着地'), dict(move='entry', times=[1.2], tag='登場'), dict(move='fall', dist=6, times=[2.1], tag='撃破')]
 def weigh(game, size=(720, 1600), draw=6, sc=SC, **k):
     film.GAME = game; old = film.subprocess.run
     def run(cmd, **kw): return old([c.replace('film.gd', 'weigh.gd') if isinstance(c, str) else c for c in cmd], **kw)
