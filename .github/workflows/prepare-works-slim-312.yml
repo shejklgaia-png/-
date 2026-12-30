@@ -1,0 +1,66 @@
+name: Package SERA 705 Bittaran update 312
+on:
+  push:
+    branches: [build/works-slim-705-312]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e266659c55d1fb6f617fa4b79230a7a8b4fc965d
+      - name: Export main and prepare the release bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin +refs/heads/sera-android-updates:refs/remotes/origin/sera-android-updates +refs/heads/sera-android-signer:refs/remotes/origin/sera-android-signer
+          git fetch --depth=1 --filter=blob:none origin 9673853596a60a633dcd09620b3bdad8923c8fb7 08354af672f57f32d4d24879e6ef4fff0bde6451
+          test "$(git rev-parse origin/sera-android-updates)" = 4c1fcf17b6e9c32438e9ae738ed943bd156ba340
+          test "$(git rev-parse origin/sera-android-signer)" = 95d56224bbf82356c9e15d2818efe70bee145ef0
+          test "$(git rev-parse HEAD)" = e266659c55d1fb6f617fa4b79230a7a8b4fc965d
+          python3 -m pip install zstandard pillow pyoxipng
+          curl --retry 3 -fsSL https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o /tmp/g.zip
+          echo '9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  /tmp/g.zip' | sha512sum --check --strict
+          unzip /tmp/g.zip -d /tmp
+          python3 tools/android_pack/export_filter.py
+          python3 tools/android_pack/make_update.py --app 705 --godot /tmp/Godot_v4.7.2-stable_linux.x86_64 --out /tmp/ready --message 'SERA v834 optimized 1M Bittaran battle sound overhaul and machine revisions'
+          git show origin/sera-android-updates:base-705/sera-311.pck > /tmp/previous.pck
+          python3 tools/android_pack/signer_rebuild.py /tmp/previous.pck /tmp/ready/signer/reviewed-content/u312 /tmp/ready/signer/reviewed-content/sera-312-overlay.json /tmp/rebuilt.pck /tmp/ready/signer/reviewed-content/sera-312-allowlist.json
+          cmp /tmp/rebuilt.pck /tmp/ready/sera-312.pck
+          test "$(git rev-parse origin/sera-android-updates)" = 4c1fcf17b6e9c32438e9ae738ed943bd156ba340
+          test "$(git rev-parse origin/sera-android-signer)" = 95d56224bbf82356c9e15d2818efe70bee145ef0
+          cd /tmp/ready
+          python3 - <<'PY'
+          import hashlib, json, subprocess, os
+          from pathlib import Path
+          content = Path('signer/reviewed-content')
+          plan = json.loads((content/'sera-312-overlay.json').read_text())
+          allow = json.loads((content/'sera-312-allowlist.json').read_text())
+          assert plan['base'] == allow['base'] == 705
+          assert plan['version'] == allow['version'] == 312
+          assert plan['game_commit'] == 'e266659c55d1fb6f617fa4b79230a7a8b4fc965d'
+          assert plan['base_pck_sha256'] == 'ada6a230b3a9b6e133bdd559319198115caf0379fea85f954cfa0380541d17c5'
+          root=Path(os.environ['GITHUB_WORKSPACE'])
+          sound={str(x.relative_to(root)):hashlib.sha256(x.read_bytes()).hexdigest() for x in (root/'works_gate/slim_se').glob('*.snd')}
+          assert len(sound)==81 and all(allow['paths'].get(k)==v for k,v in sound.items())
+          for part in ['battle','machine','sound','wreck']:
+              path='works_gate/works_slim_'+part+'.gd'
+              assert path+'.remap' in allow['paths'] and (content/'u312'/(path+'c')).read_bytes().startswith(b'GDSC')
+          print('SERA_AUDIO_MATCH',len(sound), 'PCK_ENTRIES',len(allow['paths']),'CHANGED',len(plan['changed']), 'REMOVED',len(plan['removed']))
+          print("PCK",allow["bytes"],allow["sha256"])
+          for path in sorted(Path('signer').rglob('*')):
+              if path.is_file():
+                  print('RELEASE_BLOB', subprocess.check_output(['git','hash-object','--no-filters',str(path)]).decode().strip(), path.relative_to('signer'))
+          PY
+          sha256sum sera-312.pck
+          zip -qr /tmp/plan.zip signer
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sera-705-312-works-plan
+          path: /tmp/plan.zip
+          if-no-files-found: error
+          retention-days: 1
+
