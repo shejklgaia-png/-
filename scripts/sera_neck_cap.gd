@@ -13,7 +13,7 @@ const DROP := {
     "D02": {"BAN": 14, "RIN": 8, "VAL": 6},
     "DME": {"BAN": 16, "RIN": 10, "SND": 2, "VAL": 8, "WHL": 2},
     "DOM": {"BAN": 14, "RIN": 8, "VAL": 6},
-    "FLR": {"FIN": 8, "IVR": 42},
+    "FLR": {"BAN": 36, "D02": 4, "DOM": 66, "FIN": 8, "HKG": 16, "HWK": 38, "IVR": 42, "KAM": 34, "OBS": 24, "PAK": 2, "RBG": 6, "RIN": 44, "SHR": 24, "SND": 36, "TIN": 6, "VAL": 36, "WHL": 30, "WHT": 4},
     "FUJ": {"BAN": 14, "IVR": 6, "RIN": 8, "VAL": 6},
     "GAI": {"BAN": 22, "BLD": 4, "DOM": 32, "FIN": 2, "HKG": 8, "HWK": 42, "IVR": 36, "KAM": 18, "OBS": 34, "RBG": 6, "RIN": 40, "SND": 44, "VAL": 32, "WHL": 24},
     "GRN": {"BAN": 48, "D02": 24, "DOM": 50, "FIN": 22, "HKG": 4, "HWK": 36, "IVR": 32, "KAM": 32, "LNX": 6, "OBS": 28, "PAK": 8, "RBG": 2, "RIN": 38, "RNG": 6, "SHR": 24, "SND": 38, "TIN": 2, "TWN": 2, "VAL": 34, "VSP": 2, "WHL": 38, "WHT": 24},

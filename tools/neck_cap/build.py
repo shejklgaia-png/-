@@ -8,7 +8,7 @@ import numpy as np
 LIMIT = 60          # 見える首の上限 mm
 PX, HALF, LOW, HIGH = .002, .03, .9, 2.7   # 正面から見た中央6cmの幅で測る
 # 目で見て決めた、下げてよい上限 mm。ボイラーは首の代わりに太い筒が付いていて、下げすぎると筒が胸の表面を割る
-MOST = {"KAM": {"AST": 30, "SPK": 30, "RBC": 60, "NEON": 50, "IVR": 40, "KRG": 40, "SWF": 15, "WHL": 20, "RBH": 10, "RAI": 0, "RNG": 0}}
+MOST = {"KAM": {"AST": 30, "SPK": 30, "RBC": 60, "NEON": 50, "IVR": 40, "KRG": 40, "SWF": 15, "WHL": 20, "RBH": 10, "RAI": 0, "RNG": 0, "FLR": 34}}
 OUT = Path(__file__).resolve().parents[2]/"scripts/sera_neck_cap.gd"
 
 def load(path):
