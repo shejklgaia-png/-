@@ -4,6 +4,7 @@ extends RefCounted
 ## 表に無い機体でも、材質名と色から区分を決めるので、新しい機体もそのまま塗れる。
 const Data = preload("res://assets/sera_paint_zone_data.gd")
 const Glass := preload("res://scripts/sera_visor_depth.gd")
+const Smoke := preload("res://scripts/sera_visor_glass.gd")
 const ZONES: Array[String] = ["armor", "armor_sub", "frame", "frame_sub", "key", "accent", "joint"]
 const LABELS: Array[String] = ["装甲", "副装甲", "フレーム", "副フレーム", "キーカラー", "アクセント", "ジョイント"]
 const NOTES: Array[String] = [
@@ -26,6 +27,8 @@ static func describe(slot: String, set_id: String, mesh: MeshInstance3D, base: M
     var cells: Array = Data.CELLS.get(set_id + "/" + slot, [])
     if not cells.is_empty() and bool(mesh.get_meta("sera_textured_emission_housing", false)):
         return {"kind": "cells", "zones": cells}
+    if Smoke.is_glass(base):
+        return {"kind": "single", "bright": 1.0, "zones": [index_of("accent")]}
     if Glass.is_glass(base):
         return {"kind": "single", "bright": 1.0, "zones": [index_of(Glass.zone(base))]}
     var joint := is_joint(str(mesh.get_parent().name) if mesh.get_parent() != null else "")

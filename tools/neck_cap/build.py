@@ -9,6 +9,8 @@ LIMIT = 60          # 見える首の上限 mm
 PX, HALF, LOW, HIGH = .002, .03, .9, 2.7   # 正面から見た中央6cmの幅で測る
 # 目で見て決めた、下げてよい上限 mm。ボイラーは首の代わりに太い筒が付いていて、下げすぎると筒が胸の表面を割る
 MOST = {"KAM": {"AST": 30, "SPK": 30, "RBC": 60, "NEON": 50, "IVR": 40, "KRG": 40, "SWF": 15, "WHL": 20, "RBH": 10, "RAI": 0, "RNG": 0, "FLR": 34}}
+# 首の付け根が胴から浮く組だけ、短くても下げる量 mm。サクラバニーの頭とベテランの胴は、下げないと5.5mm離れる
+LEAST = {"RAI": {"GRN": 8}}
 OUT = Path(__file__).resolve().parents[2]/"scripts/sera_neck_cap.gd"
 
 def load(path):
@@ -57,6 +59,7 @@ def main():
         gap = visible_neck(*(moved(d, up, back) for d in head[h]), torso[t])
         if h == t: continue     # 元の機体の姿は変えない
         drop = min(max(0, gap-LIMIT), MOST.get(h, {}).get(t, 999))
+        drop = max(drop, LEAST.get(h, {}).get(t, 0))
         if drop: table.setdefault(t, {})[h] = drop
         before.append(gap); after.append(gap-drop)
     count = sum(map(len, table.values())); lines = ["    \"%s\": {%s}," % (t, ", ".join(f'"{h}": {mm}' for h, mm in sorted(table[t].items()))) for t in sorted(table)]

@@ -196,9 +196,9 @@ MATERIALS = {
     "DME": dict(Armor=A, ArmorSub=AS, Frame=F, FrameSub=FS, FrameLink=J, KeyColor=K, Glow=X, Visor=X),
     "SOH": dict(Armor=A, ArmorSub=AS, Frame=F, FrameSub=FS, KeyColor=K, Glow=X),
     # サクラ・タルト・フジ：黒い装甲（core）は副装甲。桃色の光がキーカラー、目の光がアクセント
-    "RAI": dict(rai_armor=A, rai_core=AS, rai_face=F, rai_frame=F, rai_framesub=FS, rai_glow=K, rai_lens=X),
-    "TAR": dict(tar_armor=A, tar_core=AS, tar_face=F, tar_frame=F, tar_framesub=FS, tar_accent=FS, tar_glow=K, tar_lens=X),
-    "FUJ": dict(fuj_armor=A, fuj_armorsub=AS, fuj_core=F, fuj_face=F, fuj_frame=F, fuj_framesub=FS, fuj_accent=X, fuj_lens=K),
+    "RAI": dict(rai_armor=A, rai_core=AS, rai_face=F, rai_frame=F, rai_framesub=FS, rai_glow=K, rai_lens=X, rai_glass=X),
+    "TAR": dict(tar_armor=A, tar_core=AS, tar_face=F, tar_frame=F, tar_framesub=FS, tar_accent=FS, tar_glow=K, tar_lens=X, tar_glass=X),
+    "FUJ": dict(fuj_armor=A, fuj_armorsub=AS, fuj_core=F, fuj_face=F, fuj_frame=F, fuj_framesub=FS, fuj_accent=X, fuj_lens=K, fuj_glass=X),
     "LPS": dict(lps_armor=A, lps_window=AS, lps_metal=J, lps_frame=F, lps_dome=F, lps_void=F, lps_framesub=FS, lps_crystal=K, lps_crystallight=K, lps_crystaldeep=K, lps_deepgem=K, lps_deepdome=F, lps_glow=X, lps_deeplamp=X),
     "SHR": dict(shr_glow=X, shr_glowsub=X, shr_lens=X),
     "FLR": dict(armor=A, armorsub=AS, frame=F, framesub=FS, key=K, glow=X, accent=J),  # 金の輪は小さいので「ジョイント」

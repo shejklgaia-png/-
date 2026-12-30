@@ -393,9 +393,9 @@ const SOURCES := {
     "SHR": "res://models/modular/shr_r05.glb",
     "FLR": "res://models/modular/flr_r01.glb",
     "CRW": "res://models/modular/crw_r01.glb",
-    "RAI": "res://models/modular/rai_r04.glb",
-    "TAR": "res://models/modular/tar_r04.glb",
-    "FUJ": "res://models/modular/fuj_r04.glb",
+    "RAI": "res://models/modular/rai_r05.glb",
+    "TAR": "res://models/modular/tar_r05.glb",
+    "FUJ": "res://models/modular/fuj_r05.glb",
     "HKG": "res://models/modular/hkg_r02.glb",
     IVR: "res://models/modular/ivr_r02.glb",
     DME: "res://models/modular/dme_r01.glb",
@@ -785,7 +785,7 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
                 piece.scale = Vector3.ONE * float(HEAD_FIT[set_id][0])
             if part["slot"] == "booster" and BodyShape.has(set_id):
                 piece.scale = Vector3.ONE * BodyShape.pack(set_id)
-            piece.material_override = preload("res://scripts/sera_visor_depth.gd").dress(set_id, part["material"], part["label"])
+            piece.material_override = preload("res://scripts/sera_visor_glass.gd").dress(preload("res://scripts/sera_visor_depth.gd").dress(set_id, part["material"], part["label"]))
             if set_id == NeonArmor.SET:
                 NeonArmor.tag_panel(piece, part["label"], part["material"])
             if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR", "CRW", "FLR"] or set_id in Letters.IDS) and (part["material"] as StandardMaterial3D).emission_enabled:
