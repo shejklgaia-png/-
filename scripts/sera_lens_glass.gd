@@ -12,6 +12,10 @@ const SHAPES := {
         "light_color": Color(0.04, 0.42, 1.0), "hot_color": Color(0.86, 1.0, 1.0),
         "light_shape": [Vector2(-41.38, 7.32), Vector2(-9.78, 12.03), Vector2(18.43, 7.32), Vector2(47.28, -0.34), Vector2(40.0, -10.29), Vector2(7.87, -8.93), Vector2(-24.19, -5.24), Vector2(-38.24, -1.86)],
         "glass_shape": [Vector2(-45.9, 9.14), Vector2(-10.72, 15.99), Vector2(18.5, 11.01), Vector2(50.66, 1.3), Vector2(39.48, -12.83), Vector2(5.06, -11.85), Vector2(-27.16, -8.0), Vector2(-43.17, -3.6)]},
+    "dom_lens": {"uv_mm": 100.0, "light_depth": 5.0, "halo": 1.0, "reflection": 0.3,
+        "light_color": Color(1, 0.5, 0.05), "hot_color": Color(1, 0.8, 0.33), "tint": Color(0.24, 0.105, 0.03),
+        "light_shape": [Vector2(-35.24, -17.1), Vector2(-18.2, -19.18), Vector2(-6.87, -16.99), Vector2(17.57, -5.38), Vector2(28.45, 3.61), Vector2(32.73, 17.29), Vector2(-0.2, 9.59), Vector2(-28.6, -5.17)],
+        "glass_shape": [Vector2(-46.98, -17.35), Vector2(-26.13, -24.66), Vector2(0.62, -21.23), Vector2(26.04, -9.03), Vector2(47.34, 6), Vector2(79.43, 33.91), Vector2(-3.11, 18.75), Vector2(-26.12, 8.12)]},
 }
 static var _made: Dictionary = {}
 
