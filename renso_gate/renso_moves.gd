@@ -1214,8 +1214,8 @@ func _choices() -> Array:
 			out.append([4, 1.3, side])
 		if gap > 2.0 and gun_free:
 			out.append([3, 0.8, ""])
-	if _astern > (3.2 if _lost() == 0 else 2.4) and gap < 7.0:
-		out.append([13, 1.2 + 0.7 * _lost(), ""])
+	if _astern > (4.6 if _lost() == 0 else 3.0) and gap < 7.0:
+		out.append([13, 0.9 + 0.7 * _lost(), ""])
 	if _hug > 2.2 and gap < 1.6:
 		out.append([11, 1.4, ""])
 	if both and off < 40.0 and gap >= 3.4:
@@ -1327,8 +1327,10 @@ func menacing() -> bool:
 	return false
 
 
-func open_rate(_from: Vector3) -> float:
+func open_rate(from: Vector3) -> float:
 	var rate := slack_rate if slack > 0.0 else 1.0
+	if absf(_bearing(from)) > 100.0:      # 前は厚い装甲、後ろは放熱板。後ろから斬ると深く入る
+		rate *= Tuning.rear
 	if drones.count_out() > 0:
 		rate *= Tuning.thin
 	return rate
@@ -1426,28 +1428,32 @@ func fall() -> void:
 	fire.clear()
 	_to("pitch", 8.0, 0.25, "out")
 	fire.sound("crash")
-	_at(0.42, func() -> void:
-		_to("pitch", -7.0, 0.75, "in")
-		_to("roll", 5.0, 0.75, "in")
-		_to("y", -0.62, 0.75, "in"))
-	_at(1.17, func() -> void:
-		_kick("pitch", 26.0)
+	_to("R.el", 58.0, 0.9, "back")            # 右の砲は撃ち上げかけた姿のまま止まる
+	_at(0.42, func() -> void:                 # 先に左の前脚が折れて、左前へ大きく傾く
+		_to("pitch", -8.5, 0.70, "in")
+		_to("roll", 9.0, 0.70, "in")
+		_to("y", -0.60, 0.70, "in"))
+	_at(1.12, func() -> void:
+		_kick("pitch", 30.0)
+		_kick("roll", -34.0)
 		_kick("y", 1.2)
 		fire.sound("stomp")
-		fire.dust.thud(ground() * Vector3(-1.6, 0, 3.0), 1.5)
-		jolts.append([_flat(_root.global_position), 0.8])
-		_to("L.el", -8.0, 0.5, "in")
-		_to("R.el", -8.0, 0.65, "in"))
-	_at(1.5, func() -> void:
-		_to("y", -1.28, 0.42, "in")
-		_to("roll", 1.5, 0.42, "in")
-		_to("pitch", -2.5, 0.42, "in")
+		fire.dust.thud(ground() * Vector3(-1.6, 0, 3.0), 1.7)
+		jolts.append([_flat(_root.global_position), 0.9])
+		_to("L.el", -10.0, 0.42, "in"))
+	_at(1.75, func() -> void:                 # 残りの脚も支えきれず、車体ごと床に落ちる
+		_to("y", -1.28, 0.36, "in")
+		_to("roll", 4.0, 0.36, "in")
+		_to("pitch", -3.0, 0.36, "in")
 		for s: String in ["L", "R"]:
-			_to(s + ".shield", 34.0, 0.5, "in"))
-	_at(1.92, func() -> void:
+			_to(s + ".shield", 36.0, 0.5, "in"))
+	_at(2.11, func() -> void:
 		fire.sound("crash", -2.0, 0.85)
 		fire.dust.collapse(ground() * Vector3(0, 0, MIDDLE), Vector2(3.0, 3.6))
-		_kick("y", 0.9)
+		_kick("y", 1.0)
+		_kick("roll", 16.0)
+		_to("R.vent", 55.0, 0.10, "out")      # 抜けた圧で右の砲の放熱板が開く。砲は空を指したまま残る
+		_to("R.collar", 30.0, 0.16, "out")
 		jolts.append([_flat(_root.global_position), 1.0]))
 	_length = 99.0
 

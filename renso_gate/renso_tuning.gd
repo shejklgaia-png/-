@@ -3,17 +3,17 @@ extends RefCounted
 ## 値は、腕前を固定した仮想プレイヤー(tools/battle_bots/players.gd)の勝率と時間の目標に合わせて決める。1つだけ変えると釣り合いが崩れる。
 ## 自機の回避・EN・盾の手触りは、ビットタラン戦と同じ物(bittaran_tuning.gd)を借りる。
 const SETTINGS := "user://renso_tuning.cfg"
-const NORMAL := {"sera_hp": 800.0, "guard_cost": 0.6, "boss_hp": 2600.0, "power": 1.2, "rest": 1.0, "feint": 0.12, "tempo": 1.0}
-const HARD := {"sera_hp": 600.0, "guard_cost": 0.5, "boss_hp": 2800.0, "power": 1.8, "rest": 0.72, "feint": 0.24, "tempo": 1.06}
+const NORMAL := {"sera_hp": 800.0, "guard_cost": 0.6, "guard_heavy": 2.0, "boss_hp": 2600.0, "power": 1.6, "rest": 1.0, "feint": 0.12, "tempo": 1.0}
+const HARD := {"sera_hp": 600.0, "guard_cost": 0.5, "guard_heavy": 3.6, "boss_hp": 2800.0, "power": 1.8, "rest": 0.72, "feint": 0.24, "tempo": 1.06}
 static var level := "normal"
 static var force := ""             # 試行の道具だけが使う。入っていれば、選んだ難しさより先に効く
 static var sera_hp := 800.0        # 標準機(320)の体力。ほかの機体は比で変わる
 static var guard_cost := 0.6
-static var guard_heavy := 1.6     # 重い一撃を盾で受けた時の、削られる倍率
+static var guard_heavy := 2.0     # 重い一撃を盾で受けた時の、削られる倍率
 static var boss_hp := 2600.0
 static var spade_hp := 340.0       # 鋤1本の耐久
 static var spade_burst := 220.0    # 鋤が折れた時に本体へ入る損傷
-static var power := 1.2            # 攻撃の威力
+static var power := 1.6            # 攻撃の威力
 static var rest := 1.0             # 技と技の間の長さ
 static var feint := 0.12           # 溜めを伸ばす最大の秒数
 static var tempo := 1.0            # 技の速さ
@@ -21,6 +21,7 @@ static var fury := 0.5             # 全機展開する体力の割合
 static var fury_tempo := 1.06
 static var fury_rest := 0.8
 static var thin := 1.25            # 子機が出払った側がある間、本体が受ける損傷の倍率
+static var rear := 1.25            # 後ろ(放熱板の側)から斬った時の倍率
 static var _picked := "?"
 
 

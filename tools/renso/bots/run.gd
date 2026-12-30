@@ -10,6 +10,9 @@ var out: Array = []
 
 func _initialize() -> void:
     job = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
+    if OS.has_environment("SERA_GEAR"):   # 右手の武器だけを替えて測る(保存の無い新しい場所で走るので、ほかは標準のまま)
+        var cfg := ConfigFile.new(); cfg.set_value("equipment", "schema_version", 2); cfg.set_value("equipment", "legs", "WHT"); cfg.set_value("equipment", "weapon_r", OS.get_environment("SERA_GEAR"))
+        cfg.save("user://sera_equipment.cfg")
     _run.call_deferred()
 
 func _run() -> void:
@@ -44,11 +47,11 @@ func _fight(f: Dictionary) -> Dictionary:
     if f.has("trick"):
         var t: Script = load("res://tools/renso/bots/tricks.gd")
         pilot.trick = t.new(); pilot.trick.setup(world, view, str(f.trick))
-    if f.has("weapon"): pass
     var m: Object = world._moves
     var hp: float = world.player_hp
     var full := hp
     var boss_full: int = world.target_hp
+    if OS.has_environment("SERA_GEAR"): print("GEAR ", world.rig.call("get_equipment_selection", "weapon_r"))
     var t := 0.0
     var hurt := {}; var struck := {}; var used := {}; var guarded := {}
     var last_id := 0; var last_clip := 0.0; var last_name := ""; var quiet := 0.0; var quiet_max := 0.0
