@@ -63,8 +63,6 @@ static func _measure(stats: Dictionary, selected: Dictionary) -> Array[Dictionar
         _average(stats.get("attack_damage", [])))
     _add(candidates, "weapon", "破壊", _average(stats.get("break_damage", [])))
     _add(candidates, "weapon", "怯み", _average(stats.get("stagger_gain", [])))
-    _add(candidates, "weapon", "攻撃EN消費",
-        _average(stats.get("attack_energy", [])), "EN")
 
     # WEAPON DEFENSE / ASSIST: hide left-hand status for two-handed weapons.
     if _has_left_weapon(selected):

@@ -4829,8 +4829,9 @@ func _launch_arms() -> bool:
         _finish_strike_and_release_queued_kick()
         _start_attack()
         return true
-    # 派生は STEP と同じ EN を使う。足りなければ出さない
-    if _arms().clip_info(found[0]).has("derive") and not _spend_energy(15.0 * float(part_stats.get("energy_cost_mult", 1.0)) / maxf(0.01, float(part_stats.get("movement_en_efficiency", 1.0)))):
+    # 武器の攻撃はENを使わない(2026-12-31 ユーザー指示)。斬らずに避けるだけの派生は、STEP と同じ EN を使い、足りなければ出さない
+    var branch: Dictionary = _arms().clip_info(found[0])
+    if branch.has("derive") and (branch.hits as Array).is_empty() and not _spend_energy(15.0 * float(part_stats.get("energy_cost_mult", 1.0)) / maxf(0.01, float(part_stats.get("movement_en_efficiency", 1.0)))):
         _warn_flick_out_of_energy()
         return false
     arms_go = found[0]
@@ -5262,12 +5263,6 @@ func _start_strike(stage: int = 0) -> void:
     if not _has_usable_right_weapon():
         return
     var next_stage: int = clampi(stage, 0, _strike_stage_count() - 1)
-    var costs: Array = part_stats.get("attack_energy", [0.0, 0.0, 0.0])
-    var goes := str((_arms().combo().stages as Array)[0]) if arms_go.is_empty() and _arms_equipped() else arms_go
-    var free_start: bool = not goes.is_empty() and (_arms().clip_info(goes).has("derive") or str(_arms().clip_info(goes).get("charge", "")) == "tap") # 溜め始めはENを使わない。斬る時に使う
-    if not free_start and not _spend_energy(float(costs[mini(next_stage, costs.size() - 1)])):
-        _cancel_attack()
-        return
     if next_stage == 1 and _katana_equipped():
         katana_drop_y = maxf(player.position.y, 0.0)
     strike_index = next_stage
