@@ -20,6 +20,7 @@ const ARM_LONG := 5.3
 const DIG := 0.60                # 鋤が床へ入る深さ
 const CLOSE := 3.6               # 相手がこれより近ければ、前へ大きく倒れて足元を撃つ
 const STRETCH := 0.95            # その時の、後ろの脚の伸び(1で一直線)
+const RECOIL := 0.95             # 砲身が後ろへ引く長さ(m)
 const BEND := 13.0               # その時に胴をひねれる角度
 const STEEP := -0.42             # 砲がこれより下を向いていれば、弾は砲口のすぐ先の床で爆ぜる
 const HALF := Vector2(2.3, 2.9)
@@ -70,6 +71,8 @@ var _hold_at := -1.0
 var _track := {}
 var _side := "L"
 var _spot := Vector3.ZERO
+var _buck_until := -1.0
+var _buck_from: Array = [0.0, 0.0, 0.0]
 var _mark := Vector3.ZERO        # 砲の狙う所
 var _sweep := {}
 var _bullets := {}
@@ -186,6 +189,8 @@ static func _curve(u: float, ease: String) -> float:
 			return 1.0 + v * v * (2.4 * v + 1.4)
 		"lin":
 			return u
+		"skid":
+			return u * (1.6 - 0.6 * u)
 	return u * u * (3.0 - 2.0 * u)
 
 
@@ -374,22 +379,29 @@ func _raise_spades(dur: float, high := 7.0) -> void:
 func _stoop(dur: float, dug: float) -> void:
 	_gait = false
 	_halt()
-	var lean := lerpf(-37.0, -28.0, clampf(_gap(_player) / CLOSE, 0.0, 1.0))
-	var back := -0.4
+	var gap := _gap(_player)
+	var lean := lerpf(-39.0, -28.0, clampf(gap / CLOSE, 0.0, 1.0))
+	var back := lerpf(-1.0, -0.4, clampf(gap / CLOSE, 0.0, 1.0))
 	var g := ground()
+	# 足元に居る相手は砲口の内側に入るので、その分だけ後ろへ下がりながら構える
+	var give := clampf(1.7 - gap, 0.0, 1.7) if absf(_bearing(_player)) < 60.0 else 0.0
+	if give > 0.05:
+		_slide = {"by": -_ahead() * give, "t": 0.0, "dur": dur * 0.8, "from": g.origin}
+		g.origin -= _ahead() * give
 	var to := {}
 	for k: String in ["l", "r"]:
 		to[k] = _home(k, g)
+		to[k] += g.basis * Vector3(0.0, 0.0, (back + 0.4) * 0.8)       # 体を引いた分、後ろの脚も遠くへ突く
 		to[k].y = Actor.HINGE - dug if _spade[k] else 0.34
 	for k: String in ["L", "R"]:              # 前脚も、ふだんの立ち位置へそろえる
 		to[k] = _home(k, g)
 		if (_foot[k].at as Vector3).distance_to(to[k]) > 0.08 or float(_foot[k].dur) > 0.0:
 			_step(k, to[k], Actor.home_yaw(k) + _root.rotation.y, dur * 0.6, 0.25, 0.0, _stepped.bind(k))
 	# 脚が伸び切る手前まで、胴を持ち上げる。鋤が折れて脚が短い時は、倒れ方を浅くする
-	var high := _stoop_high(lean, back, to)
-	while high < 0.05 and lean < -20.0:
+	var high := _stoop_high(g, lean, back, to)
+	while high < 0.0 and lean < -20.0:
 		lean += 2.0
-		high = _stoop_high(lean, back, to)
+		high = _stoop_high(g, lean, back, to)
 	for k: String in ["l", "r"]:
 		_step(k, to[k], Actor.home_yaw(k) + _root.rotation.y, dur * 0.8, 0.1, 0.0, (_dug if _spade[k] and dug > 0.3 else _stepped).bind(k), "in")
 	_to("pitch", lean, dur)
@@ -399,11 +411,11 @@ func _stoop(dur: float, dug: float) -> void:
 
 
 ## その傾きで、4本の脚が届く一番高い胴の高さ(ふだんとの差)。胴をひねって狙う分も入れる
-func _stoop_high(lean: float, back: float, feet: Dictionary) -> float:
+func _stoop_high(g: Transform3D, lean: float, back: float, feet: Dictionary) -> float:
 	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-lean))
 	var high := 0.9
 	for k: String in Actor.LEGS:
-		var foot := ground().affine_inverse() * (feet[k] as Vector3)
+		var foot := g.affine_inverse() * (feet[k] as Vector3)
 		var reach := (Actor.BOOM + Actor.FORE) * STRETCH if Actor.is_spade(k) else (Actor.THIGH + Actor.SHIN) * 0.96
 		for turn: float in [-BEND, BEND]:
 			var hub := Basis(Vector3.UP, deg_to_rad(turn)) * tilt * Actor.root_of(k) + Vector3(0.0, Actor.BASE_Y, back)
@@ -426,7 +438,9 @@ func _land_shot(s: String, up: float, land: float) -> void:
 		_to(s + ".collar", 30.0, 0.3)
 		_to(s + ".shield", 30.0, 0.3)
 		_track = {"gun": [s], "low": 0.55, "lead": 0.30, "twist": 24.0, "quick": 22.0, "until": land - 0.12, "steady": land})
-	_at(land, func() -> void: _cannon(s, 20.0, true))      # 何度も出る一発なので、伏せ撃ちより軽い
+	_at(land + 0.01, func() -> void:
+		_cannon(s, 20.0, true)                 # 何度も出る一発なので、伏せ撃ちより軽い
+		_skid(1.1, 0.42))
 	_will(land, land + 0.30, "shell", {"side": s})
 
 
@@ -444,6 +458,8 @@ func _pull_out(dur := 0.42) -> void:
 		if float(_foot[k].dur) <= 0.0 and (_foot[k].at as Vector3).y < Actor.HINGE - 0.05 and _spade[k]:
 			_step(k, _home(k, ground()), Actor.home_yaw(k) + _root.rotation.y, dur, 0.55, 0.0, _stepped.bind(k))
 			fire.dust.dust(_flat(_foot[k].at), 0.8, Vector3.ZERO)
+		elif float(_foot[k].dur) <= 0.0 and _flat(_foot[k].at).distance_to(_flat(_home(k, ground()))) > 0.2:
+			_step(k, _home(k, ground()), Actor.home_yaw(k) + _root.rotation.y, dur, 0.35, 0.0, _stepped.bind(k))
 	_stuck = ""
 
 
@@ -667,10 +683,14 @@ func _cannon(s: String, damage: float, big: bool, burst := "shell") -> void:
 		jolts.append([_flat(m.origin), 0.45 if big else 0.25])
 
 
-func _recoil(s: String, power: float) -> void:
-	_to(s + ".rec", 0.70 * power, 0.05, "out")
+func _recoil(s: String, power: float, thrown := true) -> void:
+	_to(s + ".rec", RECOIL * power, 0.05, "out")
 	_to(s + ".vent", 55.0 * power, 0.12, "out")
-	_at_late(0.09, func() -> void: _to(s + ".rec", 0.0, 0.62))
+	_at_late(0.14, func() -> void: _to(s + ".rec", 0.0, 0.70))
+	if thrown:
+		_buck(power)
+		if float(_buck_from[0]) < -15.0 and _slide.is_empty():
+			_skid(0.55 * power, 0.30)           # 前へ倒れた構えは、足ごと押し下げられる
 	_at_late(0.75, func() -> void: _to(s + ".vent", 0.0, 0.5))
 	_kick("z", -8.0 * power)
 	_kick("y", -2.4 * power)
@@ -678,6 +698,36 @@ func _recoil(s: String, power: float) -> void:
 	_kick("roll", (16.0 if s == "L" else -16.0) * power)
 	for k: String in ["l", "r"]:
 		fire.dust.dust(_flat(_foot[k].at), 0.9 * power, -_ahead())
+
+
+## 撃った勢いで上体がのけぞり、脚が曲がって沈み、ゆっくり戻る
+func _buck(power: float) -> void:
+	if _clock > _buck_until:                   # 続けて撃つ時も、戻る所は初めの構え
+		_buck_from = [_val.pitch, _val.y, _val.z]
+	_buck_until = _clock + 0.95
+	var from := _buck_from
+	var braced := float(from[0]) < -15.0
+	_to("pitch", float(from[0]) + (15.0 if braced else 13.0) * power, 0.09, "out")
+	_to("z", float(from[2]) - (0.30 if braced else 0.45) * power, 0.10, "out")
+	_to("y", maxf(-0.96, float(from[1]) - (0.55 if braced else 0.40) * power), 0.16, "out")
+	_at_late(0.24, func() -> void:
+		_to("pitch", from[0], 0.70)
+		_to("z", from[2], 0.75)
+		_to("y", from[1], 0.70))
+
+
+## 着いた勢いと反動で、4本の足が床を削りながら後ろへ滑る
+func _skid(far: float, dur: float) -> void:
+	var by := -_ahead() * far
+	_slide = {"by": by, "t": 0.0, "dur": dur, "from": ground().origin}
+	for k: String in Actor.LEGS:
+		var tip: float = _foot[k].tip
+		_step(k, (_foot[k].at as Vector3) + by, _foot[k].yaw, dur, 0.0, tip, Callable(), "skid")
+	for i in 3:
+		_at_late(0.02 + dur * 0.28 * i, func() -> void:
+			for k: String in Actor.LEGS:
+				fire.dust.dust(_flat(_foot[k].at), 1.0 - 0.25 * i, -_ahead()))
+	fire.sound("sweep", -6.0, 0.7)
 
 
 # 2 交互射撃 ------------------------------------------------------------------
@@ -720,7 +770,9 @@ func _m_pair() -> void:
 		_will(when, when + 0.35, "light", {"side": s})
 	var last := t + 0.78 * (free.size() - 1)
 	_at(last + 0.25, func() -> void: _open(1.0, 1.15))
-	_at(last + 0.45, func() -> void: _relax(0.7))
+	_at(last + 0.45, func() -> void:
+		_pull_out()
+		_relax(0.7))
 	_length = last + 1.3
 
 
@@ -1108,7 +1160,7 @@ func _m_strafe() -> void:
 	_face(50.0, 0.55)
 	_at(0.55, func() -> void:
 		_gait = false
-		_to("yaw", way * 35.0, 0.44, "back")      # 胴を大きくひねり、砲を高くどけて、胴の機銃だけを残す
+		_to("yaw", way * (35.0 if _lost() == 0 else 20.0), 0.44, "back")      # 胴を大きくひねり、砲を高くどけて、胴の機銃だけを残す
 		_to("roll", -8.0 * way, 0.44)
 		_to("y", 0.10, 0.45)
 		_to("pitch", -9.0, 0.45)
@@ -1185,7 +1237,7 @@ func _m_recoil() -> void:
 		fire.muzzle(m.origin, m.basis.z, 1.35)
 		fire.wave(_floor_at(s), "big", 24.0, true, clip, 1.0)
 		fire.sound("cannon")
-		_recoil(s, 1.0)
+		_recoil(s, 1.0, false)                 # 体は跳び退く勢いになる
 		_actor.look.lamp("Collar_" + s, 1.0)
 		_leap(-_ahead() * 9.0, 0.74, 1.05, true)
 		_to("z", 0.0, 0.4)
