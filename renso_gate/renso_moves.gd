@@ -1498,7 +1498,7 @@ func _advance_ram(dt: float, player: Vector3) -> void:
 	var p := ground().affine_inverse() * _flat(player)
 	var front := RAM_FRONT + maxf(0.0, _val.z)
 	if absf(p.x) < 2.3 and p.z > 0.0 and p.z < front + 0.35 and player.y < 2.4:
-		fire.hit(27.0 if id == 16 else 23.0, _flat(player - _root.global_position), true, clip)
+		fire.hit(25.0 if id == 16 else 23.0, _flat(player - _root.global_position), true, clip)
 		fire.dust.dust(_flat(player), 1.2, _ahead())
 		fire.sound("stomp", 3.0, 0.8)
 		jolts.append([_flat(player), 0.9])
@@ -1816,7 +1816,7 @@ func _choices() -> Array:
 		if _cling > CLING and not rear.is_empty():
 			return rear
 		for c: Array in rear:                 # 貼り付かれて間もないうちも、たまに出す
-			c[1] = float(c[1]) * 0.6
+			c[1] = float(c[1]) * 0.3
 		out.append_array(rear)
 	if drones.working():
 		# 後半だけ。子機の合間に、短い技を重ねる
@@ -1907,9 +1907,9 @@ func _rear_choices(turn: float, k: String, both: bool, any: bool) -> Array:
 	if not any and drones.cool <= 4.0 and not _fury_due:
 		out.append([17, 1.2, side])
 	if absf(turn) > 128.0 and _spade[k]:
-		out.append([18, 2.4, side])
+		out.append([18, 4.0, side])
 	elif absf(turn) > 155.0 and _spade["r" if k == "l" else "l"]:
-		out.append([18, 2.4, "R" if side == "L" else "L"])      # その側の鋤が折れていれば、反対の足で尻の後ろを横切る
+		out.append([18, 3.0, "R" if side == "L" else "L"])      # その側の鋤が折れていれば、反対の足で尻の後ろを横切る
 	return out
 
 

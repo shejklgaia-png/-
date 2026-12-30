@@ -13,7 +13,7 @@ const TOP := 6.9                 # 機体の上を越える高さ
 const SHOT_DAMAGE := 6.0
 const COMB_DAMAGE := 16.0
 const STAB_DAMAGE := 11.5
-const REAR_DAMAGE := 10.0
+const REAR_DAMAGE := 9.0
 const COMB_PITCH := 2.1
 const NAMES := {"chase": "追い撃ち", "comb": "櫛", "stab": "突き立て", "rear": "背後撃ち"}
 
