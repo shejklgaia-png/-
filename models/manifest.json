@@ -455,56 +455,6 @@
       "runtime_sha256": "f46fbb2812635ea69131750b558aa391c1cb9bb698e1fc23efa1eec31ad7c7ad",
       "adapter": "scripts/sera_modular_armor.gd"
     },
-    "H07": {
-      "blueprint": "H07",
-      "slot": "head",
-      "rig_set": "ARIA",
-      "source": "models/modular/H07.bbmodel",
-      "runtime": "models/modular/aria_r8.glb",
-      "source_sha256": "2d500fca6f209fe701f7f45499371ac44f56d0c6dac5d35602372330639a9184",
-      "runtime_sha256": "cbcb99a28c15dcf5b5716e8d5429736821bbbb04681c8761dd9ed7138b10d4d2",
-      "adapter": "scripts/sera_modular_armor.gd"
-    },
-    "T05": {
-      "blueprint": "T05",
-      "slot": "torso",
-      "rig_set": "ARIA",
-      "source": "models/modular/T05.bbmodel",
-      "runtime": "models/modular/aria_r8.glb",
-      "source_sha256": "30c89e513f335d894ea4bdd090f3d6afb88fe4aed3c90e9364b41fdecd5a31f8",
-      "runtime_sha256": "cbcb99a28c15dcf5b5716e8d5429736821bbbb04681c8761dd9ed7138b10d4d2",
-      "adapter": "scripts/sera_modular_armor.gd"
-    },
-    "A05": {
-      "blueprint": "A05",
-      "slot": "arms",
-      "rig_set": "ARIA",
-      "source": "models/modular/A05.bbmodel",
-      "runtime": "models/modular/aria_r8.glb",
-      "source_sha256": "5b7b179f18b5f06ff29a1e1f89a1f173c790c952b3f3d72b5a7d2b3208cbfdd3",
-      "runtime_sha256": "cbcb99a28c15dcf5b5716e8d5429736821bbbb04681c8761dd9ed7138b10d4d2",
-      "adapter": "scripts/sera_modular_armor.gd"
-    },
-    "L06": {
-      "blueprint": "L06",
-      "slot": "legs",
-      "rig_set": "ARIA",
-      "source": "models/modular/L06.bbmodel",
-      "runtime": "models/modular/aria_r8.glb",
-      "source_sha256": "c5801c92b28d9ef4c42ab2f41a32ba28da7a9a124468f2f9adc61b11c28a85dd",
-      "runtime_sha256": "cbcb99a28c15dcf5b5716e8d5429736821bbbb04681c8761dd9ed7138b10d4d2",
-      "adapter": "scripts/sera_modular_armor.gd"
-    },
-    "B04": {
-      "blueprint": "B04",
-      "slot": "booster",
-      "rig_set": "ARIA",
-      "source": "models/modular/B04.bbmodel",
-      "runtime": "models/modular/aria_r8.glb",
-      "source_sha256": "33311fecd3289da861ed44f0644ef5dbc3ac1218d842e90ee03742c12c1c8886",
-      "runtime_sha256": "cbcb99a28c15dcf5b5716e8d5429736821bbbb04681c8761dd9ed7138b10d4d2",
-      "adapter": "scripts/sera_modular_armor.gd"
-    },
     "WR04": {
       "blueprint": "WR04",
       "slot": "weapon_r",
