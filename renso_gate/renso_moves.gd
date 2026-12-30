@@ -13,6 +13,10 @@ const PAUSE := 0.06
 const WALK := 1.25
 const TURN := 21.0               # 歩いている間に向きを変える速さ(度/秒)
 const TWIST := 15.0              # 足を置いたまま胴をひねれる角度
+const RAM_FULL := 0.13           # 体当たりで、胴が前へ伸び切るまでの秒
+const WIND := 30.0               # 鋤を振る前の胴のひねり(度)
+const ARM_SHORT := 4.1           # 鋤が当たる時の、肩から刃までの床の上の長さ。これより近いとひじが曲がったまま当たる
+const ARM_LONG := 5.3
 const DIG := 0.60                # 鋤が床へ入る深さ
 const HALF := Vector2(2.3, 2.9)
 const MIDDLE := -0.45
@@ -68,13 +72,15 @@ var _slide := {}
 var _wait := 0.0
 var _far_count := 0
 const RAM_FRONT := 2.75        # 体当たりで当たる、胴の前の面(機体の中心から)
-const LEAP_REST := 5.0           # 一度跳び退いたら、この秒数は跳び退かない(逃げ続けない)
+const LEAP_REST := 4.5           # 一度跳び退いたら、この秒数は跳び退かない(逃げ続けない)
 var _sprung := 0.0
 var leaps := 0
 var _ram := {}
 var _down_for := 0.0             # 吹っ飛んだ相手が、起きて動けるまでの秒
 var _delay := 0.0                # 砲撃の始まりを待つ秒
 var _last_gun := 0
+const PATIENCE := 2.4             # 貼り付かれてこの秒を過ぎたら、次は必ず間を空ける
+var _volley := 0                 # 間を空けた後に、続けて撃った技の数
 var _since_far := 0.0            # 貼り付かれている秒
 var _leapt := false              # 跳び退いた直後。次は砲を使う
 var _hug := 0.0
@@ -232,6 +238,7 @@ func _step(k: String, to: Vector3, yaw: float, dur: float, lift: float, tip := 0
 	f["lift"] = lift
 	f["land"] = land
 	f["ease"] = ease
+	f.erase("swing")
 
 
 func _swinging() -> bool:
@@ -251,16 +258,41 @@ func _advance_feet(dt: float) -> void:
 		var e := _curve(u, f.ease)
 		var at := (f.from as Vector3).lerp(f.to, e)
 		at.y += float(f.lift) * sin(PI * minf(1.0, u * 1.06 if u < 0.94 else 1.0))
+		if f.has("swing"):
+			at = _swung(k, f, e)
 		f.at = at
 		f.yaw = lerpf(f.yaw0, f.yaw1, e)
 		f.tip = lerpf(f.tip0, f.tip1, e)
 		if u >= 1.0:
 			f.dur = 0.0
+			f.erase("swing")
 			f.at = f.to
 			f.yaw = f.yaw1
 			f.tip = f.tip1
 			if (f.land as Callable).is_valid():
 				(f.land as Callable).call()
+
+
+## 鋤の腕の付け根(世界)。胴のひねりと傾きも入る
+func _shoulder(k: String) -> Vector3:
+	return ground() * (_actor.body_frame() * Actor.root_of(k))
+
+
+## 腕を伸ばしたまま、付け根を中心にした弧で振る。まっすぐ動かすと、途中で腕が畳まれて弱く見える
+func _swing(k: String, to: Vector3, yaw: float, dur: float, tip: float, land := Callable(), ease := "io") -> void:
+	_step(k, to, yaw, dur, 0.0, tip, land, ease)
+	_foot[k]["swing"] = (_foot[k].at as Vector3) - _shoulder(k)
+
+
+func _swung(k: String, f: Dictionary, e: float) -> Vector3:
+	var hub := _shoulder(k)
+	var a: Vector3 = f.swing
+	var b := (f.to as Vector3) - hub
+	var up_a := atan2(a.y, Vector2(a.x, a.z).length())
+	var up_b := atan2(b.y, Vector2(b.x, b.z).length())
+	var turn := lerp_angle(atan2(a.x, a.z), atan2(b.x, b.z), e)
+	var up := lerpf(up_a, up_b, e)
+	return hub + Vector3(sin(turn) * cos(up), sin(up), cos(turn) * cos(up)) * lerpf(a.length(), b.length(), e)
 
 
 ## 対角の足2本ずつの歩み。体の行き先を読んで、着く時の真下より半歩先へ置く
@@ -397,8 +429,13 @@ func _finish() -> void:
 	_rest(0.62)
 	if last == 13:
 		_astern = 0.0
-	if last in [9, 14, 15] and _gap(_player) > 2.6 and _chain():
-		return
+	if last in [9, 14, 15]:
+		_volley = 0
+		if _gap(_player) > 2.6 and _chain():
+			return
+	elif last in [1, 2, 3, 10] and _volley == 1 and _gap(_player) > 2.8 and _chain():
+		return                    # まだ遠ければ、違う砲でもう一度
+	_volley = 0
 	_down_for = 0.0
 	if last == 9 or last == 13:
 		# 跳び退いて間合いが開いたら、すぐ次の砲を向ける
@@ -812,23 +849,27 @@ func _m_drop() -> void:
 	var k := _side.to_lower()
 	var s := Actor.foot_side(k)
 	_gait = false
+	var twist := _wind(k, _player)
 	_at(0.0, func() -> void:
-		var g := ground()
-		var out := g.basis * Vector3(s * 1.1, 0, -1.3)
-		_step(k, _home(k, g) + Vector3.UP * 3.0 + out * 0.35, Actor.home_yaw(k) + _root.rotation.y, 0.60, 0.0, 22.0, Callable(), "out")
-		_to("pitch", -5.5, 0.55)
-		_to("roll", -4.5 * s, 0.55)
-		_to("y", -0.15, 0.5)
+		# 胴をひねって肩を相手から遠ざけ、腕を伸ばしたまま、空へ高く振り上げる
+		var spot := _chop_spot(k, _player, twist)
+		var hub := _shoulder_at(k, twist)
+		var out := _flat(spot - hub).normalized()
+		_swing(k, hub + out * 3.3 + Vector3.UP * 4.0, atan2(out.x, out.z), 0.62, 24.0, Callable(), "out")
+		_to("yaw", twist, 0.58, "back")
+		_to("pitch", -5.5 if absf(_bearing(_player)) < 120.0 else 6.0, 0.55)
+		_to("roll", -5.0 * s, 0.55)
+		_to("y", 0.05, 0.5)
 		fire.sound("servo", 2.0)
 		_actor.look.lamp("Fore_" + _side, 2.0))
-	_at(0.84, func() -> void:
-		_spot = _reach(k, _player + _run * 0.18)
+	_at(0.82, func() -> void:
+		_spot = _chop_spot(k, _player + _run * 0.18, twist)
 		var to := _spot + Vector3.UP * (Actor.HINGE - DIG - 0.12)
-		var out := _spot - _flat(ground() * (Actor.TURRET + Vector3(s * Actor.SHOULDER.x, 0, Actor.SHOULDER.z)))
-		_step(k, to, atan2(out.x, out.z), 0.15, 0.0, 0.0, _dropped.bind(k), "in")
-		_to("pitch", 5.0, 0.16, "in")
-		_to("roll", 4.0 * s, 0.16, "in")
-		_to("y", -0.40, 0.16, "in"))
+		var out := _spot - _shoulder_at(k, twist)
+		_swing(k, to, atan2(out.x, out.z), 0.17, 0.0, _dropped.bind(k), "in")
+		_to("pitch", 4.0, 0.17, "in")
+		_to("roll", 5.0 * s, 0.17, "in")
+		_to("y", -0.45, 0.17, "in"))
 	_will(0.99, 1.13, "drop", {"side": _side})
 	_at(1.10, func() -> void: _open(1.25, 1.35))
 	# 抜こうとして2度揺する
@@ -845,20 +886,38 @@ func _m_drop() -> void:
 	_length = 2.75
 
 
-## 鋤の届く所。肩からの距離と、横へ開ける角度の中で、相手にいちばん近い所
-func _reach(k: String, p: Vector3) -> Vector3:
+## 胴をひねった時の、鋤の腕の付け根(床の上)
+func _shoulder_at(k: String, twist: float) -> Vector3:
+	var at := Actor.TURRET + Vector3(Actor.foot_side(k) * Actor.SHOULDER.x, Actor.SHOULDER.y + Actor.BASE_Y, Actor.SHOULDER.z)
+	return ground() * at.rotated(Vector3.UP, deg_to_rad(twist))
+
+
+## 腕が伸び切って当たるように、胴をどちらへひねるか。肩が相手からいちばん離れる向き
+func _wind(k: String, p: Vector3) -> float:
+	var best := 0.0
+	var far := 0.0
+	for t: float in [-WIND, 0.0, WIND]:
+		var d := minf(ARM_LONG, _flat(_shoulder_at(k, t)).distance_to(_flat(p)))
+		if d > far + 0.05:
+			far = d
+			best = t
+	return best
+
+
+## 鋤が刺さる所。腕がほぼ伸び切る長さの中で、相手にいちばん近い所
+func _chop_spot(k: String, p: Vector3, twist: float) -> Vector3:
 	var s := Actor.foot_side(k)
-	var g := ground()
-	var hub := g * (Actor.TURRET + Vector3(s * Actor.SHOULDER.x, 0, Actor.SHOULDER.z))
-	var off := g.basis.inverse() * (_flat(p) - _flat(hub))
-	var turn := clampf(rad_to_deg(atan2(off.x * s, off.z)), 62.0, 205.0)
-	var far := clampf(Vector2(off.x, off.z).length(), 1.7, 4.7)
-	return _flat(hub) + g.basis * (Vector3(sin(deg_to_rad(turn)) * s, 0, cos(deg_to_rad(turn))) * far)
+	var turned := ground().basis.rotated(Vector3.UP, deg_to_rad(twist))
+	var hub := _flat(_shoulder_at(k, twist))
+	var off := turned.inverse() * (_flat(p) - hub)
+	var turn := clampf(rad_to_deg(atan2(off.x * s, off.z)), 62.0, 205.0) if off.x * s > 0.0 or off.z < 0.0 else 62.0
+	var far := clampf(Vector2(off.x, off.z).length(), ARM_SHORT, ARM_LONG)
+	return hub + turned * (Vector3(sin(deg_to_rad(turn)) * s, 0, cos(deg_to_rad(turn))) * far)
 
 
 func _dropped(k: String) -> void:
 	_stuck = k
-	fire.wave(_flat(_foot[k].at), "shell", 38.0, false, clip, 0.9)
+	fire.wave(_flat(_foot[k].at), "big", 38.0, false, clip, 1.1)
 	fire.sound("spade", 2.0, 0.85)
 	fire.sound("stomp", -5.0)
 	_kick("y", -1.0)
@@ -873,21 +932,21 @@ func _m_sweep() -> void:
 	# 相手のいる側から遠い端に構え、そこから反対の端まで払う
 	var hub := ground() * (Actor.TURRET + Vector3(s * Actor.SHOULDER.x, 0, Actor.SHOULDER.z))
 	var off := ground().basis.inverse() * (_flat(_player) - _flat(hub))
-	var from := 70.0
-	var to := 212.0
+	var from := 92.0             # 胴も同じ側へひねって構えるので、胴から見れば68度
+	var to := 184.0
 	# 相手までの長さに腕を合わせる。肩のすぐ下は、前腕の下をくぐれる
-	var far := clampf(Vector2(off.x, off.z).length(), 3.2, 4.7)
+	var far := clampf(Vector2(off.x, off.z).length(), 4.9, 5.4)      # 腕を伸ばし切って払う
 	_at(0.0, func() -> void:
-		_step(k, _arc(k, from, 3.0, 2.1), deg_to_rad(from) * s + _root.rotation.y, 0.58, 0.5, 30.0, Callable(), "out")
-		_to("yaw", 6.0 * s, 0.55)
+		_swing(k, _arc(k, from, 4.3, 2.3), deg_to_rad(from) * s + _root.rotation.y, 0.58, 30.0, Callable(), "out")
+		_to("yaw", 24.0 * s, 0.55)
 		_to("roll", -3.5 * s, 0.55)
 		_to("pitch", -3.0, 0.55)
 		_actor.look.lamp("Fore_" + _side, 2.0)
 		fire.sound("servo", 2.0))
-	_at(0.62, func() -> void: _step(k, _arc(k, from - 6.0, far - 0.3, 1.0), deg_to_rad(from) * s + _root.rotation.y, 0.16, 0.0, 34.0, Callable()))
+	_at(0.62, func() -> void: _step(k, _arc(k, from - 6.0, far - 0.1, 1.2), deg_to_rad(from) * s + _root.rotation.y, 0.20, 0.0, 34.0, Callable()))
 	_at(0.98, func() -> void:
 		_sweep = {"k": k, "from": from - 6.0, "to": to, "t": 0.0, "dur": 0.42, "far": far, "last": []}
-		_to("yaw", -11.0 * s, 0.42)
+		_to("yaw", -22.0 * s, 0.40, "in")
 		_to("roll", 3.0 * s, 0.42)
 		fire.sound("sweep"))
 	_will(1.05, 1.38, "sweep", {"side": _side, "way": s})
@@ -903,7 +962,7 @@ func _m_sweep() -> void:
 func _arc(k: String, degrees: float, far: float, high: float) -> Vector3:
 	var s := Actor.foot_side(k)
 	var g := ground()
-	var hub := g * (Actor.TURRET + Vector3(s * Actor.SHOULDER.x, 0, Actor.SHOULDER.z))
+	var hub := _shoulder(k)
 	var a := deg_to_rad(degrees)
 	return _flat(hub) + g.basis * (Vector3(sin(a) * s, 0, cos(a)) * far) + Vector3.UP * high
 
@@ -1198,9 +1257,15 @@ func _m_ram() -> void:
 		_to("z", -1.25, 0.40, "back")          # 後ろへ引いて、前脚が伸び、尻が沈む
 		_to("y", -0.72, 0.40, "back")
 		_to("pitch", 9.0, 0.40, "back")
-		_to("yaw", 44.0 * lead, 0.40, "back")
+		_to("yaw", 36.0 * lead, 0.40, "back")
 		_to("roll", 9.0 * lead, 0.40, "back")
 		fire.sound("servo", 4.0, 0.75))
+	# 胴を引いてひねる分だけ、前の2本を後ろへ踏み直す。床を引っかくように、片足ずつ
+	for i in 2:
+		var k: String = ["L", "R"][i] if lead > 0.0 else ["R", "L"][i]
+		_at(0.34 + 0.13 * i, func() -> void:
+			var base := ground() * Transform3D(Basis(Vector3.UP, deg_to_rad(30.0 * lead)), Vector3(0, 0, -1.15))
+			_step(k, _home(k, base), Actor.home_yaw(k) + _root.rotation.y + deg_to_rad(30.0 * lead), 0.20, 0.34, 0.0, _stepped.bind(k)))
 	_hold_at = 0.92
 	_at(1.00, func() -> void:
 		var g := ground()
@@ -1208,16 +1273,19 @@ func _m_ram() -> void:
 		var dur := 0.26 + 0.035 * far
 		var there := Transform3D(g.basis, g.origin + _ahead() * far)
 		_slide = {"by": _ahead() * far, "t": 0.0, "dur": dur, "from": g.origin}
-		_ram = {"left": dur + 0.05}
+		_ram = {"left": dur + 0.05, "wait": RAM_FULL - 0.02}
 		_spot = g.origin
 		for k: String in Actor.LEGS:
-			_step(k, _home(k, there), Actor.home_yaw(k) + _root.rotation.y, dur + (0.05 if Actor.is_spade(k) else 0.0), 0.42, 0.0, _landed.bind(k), "lin")
 			fire.dust.dust(_flat(_foot[k].at), 1.3, -_ahead())
-		_to("z", 0.75, 0.16, "in")
-		_to("y", -0.18, 0.14)
-		_to("pitch", -11.0, 0.18, "in")
-		_to("yaw", -14.0 * lead, 0.22, "in")
-		_to("roll", -5.0 * lead, 0.20, "in")
+			if not Actor.is_spade(k):
+				_step(k, _home(k, there), Actor.home_yaw(k) + _root.rotation.y, dur * 0.85, 0.42, 0.0, _landed.bind(k), "out")
+			else:                         # 鋤脚は床に残して体を押し出し、伸び切ってから引き寄せる
+				_at_late(0.07, func() -> void: _step(k, _home(k, there), Actor.home_yaw(k) + _root.rotation.y, dur - 0.07 + 0.12, 0.42, 0.0, _landed.bind(k), "lin"))
+		_to("z", 0.75, RAM_FULL)
+		_to("y", -0.18, RAM_FULL)
+		_to("pitch", -11.0, RAM_FULL)
+		_to("yaw", -14.0 * lead, RAM_FULL)
+		_to("roll", -5.0 * lead, RAM_FULL)
 		for s: String in ["L", "R"]:
 			_to(s + ".shield", 20.0, 0.14)
 		fire.sound("sweep", 3.0, 0.7)
@@ -1229,7 +1297,7 @@ func _m_ram() -> void:
 			if _down_for <= 0.0:                  # 空振り。行き過ぎて止まる
 				_open(1.35, 1.25)))
 	_sprung = LEAP_REST
-	_will(1.06, 1.34, "ram")
+	_will(1.12, 1.36, "ram")
 	_at(2.55, func() -> void: _relax(0.6))
 	_length = 3.0
 
@@ -1239,6 +1307,9 @@ func _advance_ram(dt: float, player: Vector3) -> void:
 	if _ram.is_empty():
 		return
 	_ram.left = float(_ram.left) - dt
+	_ram.wait = float(_ram.wait) - dt
+	if float(_ram.wait) > 0.0:
+		return                    # 胴が伸び切る前には当てない
 	var p := ground().affine_inverse() * _flat(player)
 	var front := RAM_FRONT + maxf(0.0, _val.z)
 	if absf(p.x) < 2.3 and p.z > 0.0 and p.z < front + 0.35 and player.y < 2.4:
@@ -1273,7 +1344,7 @@ func _m_back() -> void:
 			_to(s + ".el", 8.0, 0.34)
 	_at(0.46, func() -> void:
 		var turn := _bearing(_player)
-		_leap(-_ahead().rotated(Vector3.UP, deg_to_rad(clampf(turn, -45.0, 45.0))) * 9.5, 0.70, 1.35)
+		_leap(-_ahead().rotated(Vector3.UP, deg_to_rad(clampf(turn, -45.0, 45.0))) * 11.5, 0.78, 1.5)
 		for k: String in Actor.LEGS:
 			fire.dust.dust(_flat(_foot[k].at), 1.4, _ahead())
 		fire.sound("sweep", 2.0, 0.8)
@@ -1290,20 +1361,23 @@ func _m_back() -> void:
 
 ## 間合いが空いた後の砲撃。同じ物を続けない。撃てる砲が無ければ false
 func _chain() -> bool:
-	if drones.away("L") and drones.away("R"):
-		return false
+	if (drones.away("L") and drones.away("R")) or (drones.working() and not furious):
+		return false              # 子機が撃っている。前半は砲を重ねない
 	var bag: Array = [1, 2, 3] + ([10] if furious and not drones.busy() else [])
 	bag.erase(_last_gun)
 	var pick: int = bag[_rng.randi() % bag.size()]
+	if _down_for <= 0.0 and not drones.busy() and drones.cool <= 0.0 and not _fury_due:
+		pick = 4                  # 子機は、離れた所から放つ。寄って来る相手を、本体の前で足止めする
 	_last_gun = pick
 	var side := "L" if _bearing(_player) >= 0.0 else "R"
 	if drones.away(side):
 		side = "R" if side == "L" else "L"
 	# 倒れている相手には、起き上がってから避けられる時間に着くように始める
-	var lead: float = {1: 1.42, 2: 1.30, 3: 3.0, 10: 1.75}[pick]
+	var lead: float = {1: 1.42, 2: 1.30, 3: 3.0, 4: 0.0, 10: 1.75}[pick]
 	var spare := maxf(0.0, _down_for * Tuning.tempo - lead)
 	_down_for = 0.0
 	_begin(pick, side)
+	_volley += 1
 	_delay = spare
 	_since_far = 0.0
 	return true
@@ -1403,6 +1477,8 @@ func _choices() -> Array:
 			out.append([6, 0.8, side])
 		if _astern > 3.0:
 			out.append([13, 0.8, ""])
+		if _sprung <= 0.0 and gap < 3.0 and off < 80.0 and _since_far > PATIENCE:
+			return [[15, 1.0, ""]] + ([[14, 1.5, ""]] if off < 38.0 else [])        # 子機が攻めている間も、貼り付かれたままにはしない
 		return out
 	if off < 40.0:
 		if gap < 3.4:
@@ -1419,16 +1495,17 @@ func _choices() -> Array:
 			out.append([10, 1.5, ""])
 		if gap > 4.0 and gun_free:
 			out.append([3, 1.2, ""])
-		if not any and drones.cool <= 0.0 and not _fury_due:
+		if not any and drones.cool <= 0.0 and not _fury_due and gap > 3.0:
 			out.append([4, 1.0, side])
 	else:
 		if off < 100.0 and gap < 2.6:
 			out.append([5, 1.1, side])
 		if off > 62.0 and _spade[k] and _within_spade(k):
 			out.append([6, 1.3, side])
-			if _hub_gap(k) > 2.5:
-				out.append([7, 1.4, side])
-		if not any and drones.cool <= 0.0 and not _fury_due:
+		var wide := _flat(_shoulder_at(k, 24.0 * Actor.foot_side(k))).distance_to(_flat(_player))
+		if off > 62.0 and _spade[k] and wide > 4.0 and wide < 6.4:
+			out.append([7, 1.8, side])         # 払う刃の通り道に居る時だけ
+		if not any and drones.cool <= 0.0 and not _fury_due and gap > 3.0:
 			out.append([4, 1.3, side])
 		if gap > 2.0 and gun_free:
 			out.append([3, 1.1, ""])
@@ -1439,11 +1516,13 @@ func _choices() -> Array:
 	if both and off < 40.0 and gap >= 3.4:
 		out.append([8, 1.2, ""])
 	_favour_guns(out, off, gap, gun_free, near_gun, any)
-	if _sprung <= 0.0 and gap < 3.0 and not drones.working() and gun_free:
+	if _sprung <= 0.0 and gap < 3.0 and off < 80.0:
 		# 貼り付かれている時間が長いほど、体当たりか飛び退きで間を空ける
 		var eager := 0.5 + 0.9 * minf(_since_far, 5.0)
+		if _since_far > PATIENCE:
+			out.clear()
 		if off < 38.0:
-			out.append([14, 1.0 * eager, ""])
+			out.append([14, 1.5 * eager, ""])
 		out.append([15, 0.7 * eager, ""])
 	return out if _sprung <= 0.0 else out.filter(func(c: Array) -> bool: return c[0] != 9)
 
@@ -1464,14 +1543,8 @@ func _favour_guns(out: Array, off: float, gap: float, gun_free: bool, gun: Strin
 				out.append([10, 1.2, ""])
 
 
-## 鋤の付け根からの距離
-func _hub_gap(k: String) -> float:
-	var hub := ground() * (Actor.TURRET + Vector3(Actor.foot_side(k) * Actor.SHOULDER.x, 0, Actor.SHOULDER.z))
-	return _flat(hub).distance_to(_flat(_player))
-
-
 func _within_spade(k: String) -> bool:
-	return _reach(k, _player).distance_to(_player) < 1.6
+	return _chop_spot(k, _player, _wind(k, _player)).distance_to(_flat(_player)) < 2.3
 
 
 func _choose() -> bool:
@@ -1824,9 +1897,10 @@ func _think(dt: float, stunned: bool) -> void:
 	var spin := clampf(deg_to_rad(turn) * 1.6, -rate, rate) if absf(turn) > 5.0 else 0.0
 	_spin = move_toward(_spin, spin, dt * 1.6)
 	_gait = true
-	if _wait > 0.0:
+	var stuck := _sprung <= 0.0 and _since_far > PATIENCE and _gap(_player) < 3.0 and absf(_bearing(_player)) < 80.0      # 後ろは死角。回り込んだ相手からは、すぐには離れられない
+	if _wait > 0.0 and not stuck:
 		return
-	if _swinging() and _stand < 6.0:
+	if _swinging() and _stand < 6.0 and not stuck:
 		return
 	if _forced != 0:
 		var n := _forced
@@ -1847,6 +1921,9 @@ func _think(dt: float, stunned: bool) -> void:
 	# 子機が撃っている間、本体は砲も脚も止めて操るのに専念する。後半は、子機の合間に短い技を重ねる
 	if drones.working():
 		if not furious or drones.pressing():
+			if stuck:
+				_begin(14 if absf(_bearing(_player)) < 38.0 and _rng.randf() < 0.6 else 15)      # 子機に攻めさせている間に、間を空け直す
+				return
 			_wait = 0.15
 			return
 	if not _choose():

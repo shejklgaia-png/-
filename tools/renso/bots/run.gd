@@ -56,7 +56,7 @@ func _fight(f: Dictionary) -> Dictionary:
     var hurt := {}; var struck := {}; var used := {}; var guarded := {}
     var last_id := 0; var last_clip := 0.0; var last_name := ""; var quiet := 0.0; var quiet_max := 0.0
     var broke: Array = []; var hits := 0; var dealt := {"open": 0, "other": 0, "back": 0}; var bhp := boss_full
-    var lost := {"boss": 0.0, "me": 0.0, "far": 0.0, "gun": 0.0, "check": 0.0}; var leap_at := -99.0; var leap_min := 999.0; var leap_n := 0; var room := {"near": 0.0, "mid": 0.0, "far": 0.0}; var shield: float = world.shield; var stage_at := {}; var causes := {}
+    var lost := {"boss": 0.0, "me": 0.0, "far": 0.0, "gun": 0.0, "check": 0.0}; var leap_at := -99.0; var leap_min := 999.0; var leap_n := 0; var room := {"near": 0.0, "mid": 0.0, "far": 0.0}; var near_in := {}; var shield: float = world.shield; var stage_at := {}; var causes := {}
     while t < limit and is_instance_valid(world) and not world._finished:
         await physics_frame
         t += 1.0 / 60.0
@@ -65,6 +65,7 @@ func _fight(f: Dictionary) -> Dictionary:
             var n: String = m.name_of(m.id); used[n] = int(used.get(n, 0)) + 1
         var apart: float = view.gap() if view.has_method("gap") else pilot.gap()
         room["near" if apart < 2.0 else ("mid" if apart < 5.0 else "far")] += 1.0 / 60.0
+        if apart < 2.0: near_in[world._moves.clip] = near_in.get(world._moves.clip, 0.0) + 1.0 / 60.0
         if t > 6.0 and world.camera != null:     # 画面から外れた時間。ボスの胴、自機、砲の先
             var box: Rect2 = world.get_viewport().get_visible_rect(); var cam: Camera3D = world.camera
             var see := func(p: Vector3) -> bool: return not cam.is_position_behind(p) and box.has_point(cam.unproject_position(p))
@@ -97,7 +98,7 @@ func _fight(f: Dictionary) -> Dictionary:
     var ok := is_instance_valid(world)
     var r := {"who": f.who, "habit": f.get("habit", "free"), "trick": f.get("trick", ""), "seed": f.seed, "win": ok and world.target_hp <= 0, "time": snappedf(t, 0.1),
         "left": snappedf(maxf(0.0, world.player_hp) / full, 0.01) if ok else 0.0, "full": full, "boss": world.target_hp if ok else -1, "boss_full": boss_full, "hurt": hurt, "struck": struck, "used": used, "guarded": guarded,
-        "hits": hits, "causes": causes, "steps": pilot.steps, "starved": pilot.starved, "taps": pilot.taps, "quiet": snappedf(quiet_max, 0.1), "front": snappedf(pilot.front / maxf(t, 0.1), 0.01), "back": snappedf(pilot.back / maxf(t, 0.1), 0.01), "dealt": dealt, "room": room, "lost": lost, "leaps": leap_n, "leap_min": snappedf(leap_min, 0.1), "broke": broke, "timeout": t >= limit}
+        "near_in": near_in, "hits": hits, "causes": causes, "steps": pilot.steps, "starved": pilot.starved, "taps": pilot.taps, "quiet": snappedf(quiet_max, 0.1), "front": snappedf(pilot.front / maxf(t, 0.1), 0.01), "back": snappedf(pilot.back / maxf(t, 0.1), 0.01), "dealt": dealt, "room": room, "lost": lost, "leaps": leap_n, "leap_min": snappedf(leap_min, 0.1), "broke": broke, "timeout": t >= limit}
     world = null
     return r
 
