@@ -1,0 +1,66 @@
+{
+  "base": 705,
+  "base_pck_sha256": "0e27f16bb62eb5653b9900f6fb6c94949d19d3d49468cc763011471cf27ad4e7",
+  "base_entries": 1172,
+  "merged_entries": 1181,
+  "version": 313,
+  "game_commit": "82acc64137f7fb75d9a4b70b4d1ac4485dbe076d",
+  "changed": [
+    {
+      "path": "scripts/sera_equipment_paint.gdc",
+      "before": "a67647aea4d895baef56e000a68c1b1915462af5f120782be51822ebf23710a7",
+      "sha256": "809ba228b19740d66ed88857e9f94fa0148d473ecce8a173233c1c5f0c16532f"
+    },
+    {
+      "path": "scripts/sera_equipment_paint_ui.gdc",
+      "before": "8864869c444794d7693c8263163b082f6c181997f7b7585d35484bb11bbed629",
+      "sha256": "2116dd3613db9fba18d077f089bc2a3e722bf987f162b40467603985921c5b5c"
+    },
+    {
+      "path": "scripts/sera_paint_finish.gd.remap",
+      "before": null,
+      "sha256": "fc590f98ea62589a1524cfc261767b058803cb978fd85b946a6076c2a37a1925"
+    },
+    {
+      "path": "scripts/sera_paint_finish.gdc",
+      "before": null,
+      "sha256": "b24bfceaf05a6dbe42fa3aa96f39b79a8dd9adf8655c1d7010508ba0f2fa6ee0"
+    },
+    {
+      "path": "scripts/sera_paint_parts.gd.remap",
+      "before": null,
+      "sha256": "627a45f048595800c7ec11fb49de3d6875f5778d1804ff7f575a5eba99b7d69e"
+    },
+    {
+      "path": "scripts/sera_paint_parts.gdc",
+      "before": null,
+      "sha256": "619931c8d47fb31040fac16f4d11db6fb60c619fbfd115a6fb6f95de07bc95c2"
+    },
+    {
+      "path": "scripts/sera_paint_weapons.gd.remap",
+      "before": null,
+      "sha256": "c2d15c4692400bbc1cea6df34e97586b8c6829254dad80e7eba526e09c015242"
+    },
+    {
+      "path": "scripts/sera_paint_weapons.gdc",
+      "before": null,
+      "sha256": "676f69091cd8ab890bd80d3dbcd78cf03a114a51277104ae0e1c0822e0ab2e0c"
+    },
+    {
+      "path": "scripts/sera_texture_part_source.gd.remap",
+      "before": null,
+      "sha256": "d08e81fb401214e077cb464517a497c7c71fb2fd5c665a3673af6646a37602f0"
+    },
+    {
+      "path": "scripts/sera_texture_part_source.gdc",
+      "before": null,
+      "sha256": "4f7011ef6b5873b1f0bca456833c2364b46f4b9e58190270c763317efcbaaadc"
+    },
+    {
+      "path": "shaders/sera_paint_finish.gdshaderinc",
+      "before": null,
+      "sha256": "ae7d39885416983ee3acf2c0963adaab1a8dbd520d4ceafb207a9c069de21b50"
+    }
+  ],
+  "removed": []
+}
