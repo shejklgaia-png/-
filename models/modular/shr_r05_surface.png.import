@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0ed888sbbulf"
-path="res://.godot/imported/shr_r04_shr_detail.png-d62ddefe8ea6af6b1da13c56b9f5adbe.ctex"
+uid="uid://ni75k1ismqoc"
+path="res://.godot/imported/shr_r05_surface.png-f72f171de494ae842fd1b874d5c3b018.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "24dd8676ef6d65f2c11555de2fe58204"
+"md5": "7ad138a84683373750e329d1edb614c8"
 }
 
 [deps]
 
-source_file="res://models/modular/shr_r04_shr_detail.png"
-dest_files=["res://.godot/imported/shr_r04_shr_detail.png-d62ddefe8ea6af6b1da13c56b9f5adbe.ctex"]
+source_file="res://models/modular/shr_r05_surface.png"
+dest_files=["res://.godot/imported/shr_r05_surface.png-f72f171de494ae842fd1b874d5c3b018.ctex"]
 
 [params]
 

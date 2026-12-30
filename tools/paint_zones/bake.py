@@ -260,7 +260,7 @@ MATERIALS = {
     "TAR": dict(tar_armor=A, tar_core=AS, tar_face=F, tar_frame=F, tar_framesub=FS, tar_accent=FS, tar_glow=K, tar_lens=X),
     "FUJ": dict(fuj_armor=A, fuj_armorsub=AS, fuj_core=F, fuj_face=F, fuj_frame=F, fuj_framesub=FS, fuj_accent=X, fuj_lens=K),
     "LPS": dict(lps_armor=A, lps_window=AS, lps_metal=J, lps_frame=F, lps_dome=F, lps_void=F, lps_framesub=FS, lps_crystal=K, lps_crystallight=K, lps_crystaldeep=K, lps_deepgem=K, lps_deepdome=F, lps_glow=X, lps_deeplamp=X),
-    "SHR": dict(shr_armor=A, shr_armorsub=AS, shr_frame=F, shr_framesub=FS, shr_metal=FS, shr_accent=K, shr_accentsub=X, shr_glow=X, shr_glowsub=X, shr_core=J),
+    "SHR": dict(shr_glow=X, shr_glowsub=X, shr_lens=X),
     "FLR": dict(armor=A, armorsub=AS, frame=F, framesub=FS, key=K, glow=X, accent=J),  # 金の輪は小さいので「ジョイント」
     "CRW": dict(crw_window=K, crw_lens=X),  # 絵の付いた面は ready.json。胸と脚の光る窓が差し色、目がアクセント
     "S01": dict(white=A, ivory=A, ice=AS, gray=AS, frame=F, steel=FS, blue=K, navy=K, azure=K, copper=X, amber=X,
