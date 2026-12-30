@@ -1046,7 +1046,7 @@ func _chop_spot(k: String, p: Vector3, twist: float) -> Vector3:
 
 func _dropped(k: String) -> void:
 	_stuck = k
-	fire.wave(_flat(_foot[k].at), "big", 38.0, false, clip, 1.1)
+	fire.wave(_flat(_foot[k].at), "big", 48.0, false, clip, 1.1)
 	fire.sound("spade", 2.0, 0.85)
 	fire.sound("stomp", -5.0)
 	_kick("y", -1.0)
@@ -1554,7 +1554,7 @@ func _chain() -> bool:
 
 func _hopped(k: String, strikes: bool) -> void:
 	if strikes:
-		fire.wave(_foot[k].at, "shell", 27.0, false, clip, 1.0)
+		fire.wave(_foot[k].at, "shell", 35.0, false, clip, 1.0)
 		fire.sound("stomp")
 	else:
 		fire.dust.thud(_foot[k].at, 1.0)
