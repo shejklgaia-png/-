@@ -55,9 +55,10 @@ func _try(m: Object, n: int, d: float, act: String, way: String, lead: float) ->
         out = (pilot.me() - pilot.boss()).normalized()
         if k < goes.size() and m.clip_time >= goes[k] - lead:
             k += 1
-            if act == "step": pilot.step(pilot.way_of(way, out))
+            if act == "step" or act.begins_with("go") and way != "stand": pilot.step(pilot.way_of(way, out))
             elif act == "guard": pilot.guard(9.0)
         if act == "run": pilot.run(pilot.way_of(way, out))
+        elif act.begins_with("go"): pilot.run(Vector3.UP.cross(out) * (0.5 if act.begins_with("go+") else -0.5) - out)   # 横へ回りながら詰め寄る途中で避け、避けた後もまた詰め寄る(仮想プレイヤーの普段の足)
         if w._held: hits += 1; w._release_grab(); m._idle(9.0); break
         if w.player_hp < hp - 0.01: hits += 1; hp = w.player_hp
     return "12345"[mini(hits, 5) - 1] if hits > 0 else "."
