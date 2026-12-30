@@ -7,7 +7,7 @@ const DROP := {
     "AST": {"BAN": 30, "D02": 14, "DOM": 50, "FIN": 24, "HWK": 28, "IVR": 54, "MAR": 30, "OBS": 30, "R07": 2, "RIN": 62, "SHR": 20, "SND": 34, "TWN": 36, "VAL": 6, "WHL": 10, "WHT": 14},
     "BAN": {"DOM": 16, "FIN": 2, "HWK": 4, "IVR": 20, "MAR": 8, "OBS": 2, "RIN": 24, "SHR": 10, "SND": 18, "TWN": 26, "VAL": 16, "WHL": 2},
     "BEN": {"RIN": 8, "SND": 2, "TWN": 24, "VAL": 2},
-    "BLD": {"BAN": 28, "DOM": 14, "FIN": 6, "HWK": 22, "IVR": 24, "MAR": 8, "OBS": 16, "RIN": 36, "SHR": 24, "SND": 32, "TWN": 26, "VAL": 20},
+    "BLD": {"BAN": 28, "DOM": 14, "FIN": 6, "HWK": 22, "IVR": 24, "MAR": 8, "OBS": 16, "RIN": 36, "SHR": 22, "SND": 32, "TWN": 26, "VAL": 20},
     "C": {"ARIA": 8, "BAN": 12, "DOM": 66, "HKG": 36, "HWK": 52, "OBS": 46, "RBG": 12, "RIN": 58, "S04": 22, "SND": 58, "SWF": 22, "TIN": 6, "VAL": 48},
     "CRW": {"BAN": 8, "DOM": 24, "HWK": 4, "IVR": 34, "RIN": 42, "SHR": 12, "SND": 22, "TWN": 30},
     "D02": {"RIN": 6, "TWN": 26, "VAL": 2},

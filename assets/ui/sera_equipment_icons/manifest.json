@@ -7159,7 +7159,7 @@
       "slot": "head",
       "rig_set": "SHR",
       "source_model": "models/modular/shr_r05.glb",
-      "source_sha256": "6647e0ed12a843c7021f48a5765a358365fc08ee51813c6c3c639d0209f91ff9",
+      "source_sha256": "bbbb4cd4766804b3adbbd6188cc1aa1627f61f6d4f6c22e977f8426f89f4c0f4",
       "capture": "SHR R05 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
@@ -7180,7 +7180,7 @@
       "slot": "torso",
       "rig_set": "SHR",
       "source_model": "models/modular/shr_r05.glb",
-      "source_sha256": "6647e0ed12a843c7021f48a5765a358365fc08ee51813c6c3c639d0209f91ff9",
+      "source_sha256": "bbbb4cd4766804b3adbbd6188cc1aa1627f61f6d4f6c22e977f8426f89f4c0f4",
       "capture": "SHR R03 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
@@ -7201,28 +7201,28 @@
       "slot": "arms",
       "rig_set": "SHR",
       "source_model": "models/modular/shr_r05.glb",
-      "source_sha256": "6647e0ed12a843c7021f48a5765a358365fc08ee51813c6c3c639d0209f91ff9",
+      "source_sha256": "bbbb4cd4766804b3adbbd6188cc1aa1627f61f6d4f6c22e977f8426f89f4c0f4",
       "capture": "SHR R03 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/A53.png",
           "size": 82,
-          "png_sha256": "2c24444fd7ac6c1917bbbaf75ec630cbfaf4978f01e680c7caaba28c66b37696"
+          "png_sha256": "f87487e9c010905ba39340d9b1f01ac3e3127084fe8e7f5f64c40cf8e4302d48"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/A53.png",
           "size": 96,
-          "png_sha256": "659ef8454b59b5373322f05c871992e4af609126c87c1fc11e5890f00bcd4f7c"
+          "png_sha256": "65867b4604ffbb39b69f602097e80b4f8c20820f7eddb570cac6892926e66515"
         }
       },
-      "png_sha256": "354d4af7bd0e808f1707a240d756c19b7cad9a867b412997133b9b40e43fa89c"
+      "png_sha256": "1ad9fa0e23cb6aee95a8a2c3858bd1bcf475ba18f2e219fd43538d1c4fedfe7c"
     },
     "L54": {
       "name": "百舌機 脚部",
       "slot": "legs",
       "rig_set": "SHR",
       "source_model": "models/modular/shr_r05.glb",
-      "source_sha256": "6647e0ed12a843c7021f48a5765a358365fc08ee51813c6c3c639d0209f91ff9",
+      "source_sha256": "bbbb4cd4766804b3adbbd6188cc1aa1627f61f6d4f6c22e977f8426f89f4c0f4",
       "capture": "SHR R03 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
