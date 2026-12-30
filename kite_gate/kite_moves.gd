@@ -19,6 +19,7 @@ const ENTRY_FROM := 0.9
 ## この秒で足が床に着く。ここから斬れる
 const ENTRY_LAND := 3.04
 const FURY := "点火"
+const DOUBLE := 8            # 返し斬り。点火した後だけの技
 const BROKEN := {"l": "翼折れ", "r": "翼折れ・右"}
 const SERA_RADIUS := 0.29
 const LINK := 0.26
@@ -56,26 +57,26 @@ const MOVES := {
     1: {"clip": "翼薙ぎ", "range": Vector2(0.0, 5.0), "need": "l", "weight": 1.1, "rest": 0.55, "hold": 0.62, "lead": 0.10,
         "aim": [[0.0, 0.70, 3.2]],
         "go": [{"kind": "reach", "t": [0.72, 1.02], "at": 0.95, "site": 2.4, "z": Vector2(0.5, 2.9)}],
-        "hit": [[0.82, 1.12, [["wing_l", "root_l"]], 0.26, 21]], "open": [1.20, 2.00, "back", 1.6], "link": [2, 4], "cut": 1.42,
+        "hit": [[0.82, 1.12, [["wing_l", "root_l"]], 0.26, 18]], "open": [1.20, 2.00, "back", 1.6], "link": [2, 4], "cut": 1.42,
         "burn": [[0.72, 0.98, 0.7]], "beat": [[0.40, "dust", "Foot_L", 0.6], [0.95, "dust", "Foot_L", 0.8]], "sweep": [0.80, 1.10, "wing_l"],
         "pass": [[0.60, 1.60]], "air": [], "trail": [[0.80, 1.14]]},
     2: {"clip": "翼薙ぎ・右", "range": Vector2(0.0, 5.0), "need": "r", "weight": 1.1, "rest": 0.55, "hold": 0.62, "lead": 0.10,
         "aim": [[0.0, 0.70, 3.2]],
         "go": [{"kind": "reach", "t": [0.72, 1.02], "at": 0.95, "site": 2.4, "z": Vector2(0.5, 2.9)}],
-        "hit": [[0.82, 1.12, [["wing_r", "root_r"]], 0.26, 21]], "open": [1.20, 2.00, "back", 1.6], "link": [1, 4], "cut": 1.42,
+        "hit": [[0.82, 1.12, [["wing_r", "root_r"]], 0.26, 18]], "open": [1.20, 2.00, "back", 1.6], "link": [1, 4], "cut": 1.42,
         "burn": [[0.72, 0.98, 0.7]], "beat": [[0.40, "dust", "Foot_R", 0.6], [0.95, "dust", "Foot_R", 0.8]], "sweep": [0.80, 1.10, "wing_r"],
         "pass": [[0.60, 1.60]], "air": [], "trail": [[0.80, 1.14]]},
     3: {"clip": "杭落とし", "lead": 0.35, "tall": 4.4, "range": Vector2(1.6, 9.0), "weight": 0.9, "rest": 0.50, "hold": 0.90,
         "aim": [[0.0, 1.00, 3.0]],
         "go": [{"kind": "reach", "t": [0.42, 1.18], "at": 1.18, "site": 0.12, "z": Vector2(0.0, 8.8)}],
-        "hit": [[1.06, 1.19, [["knee_r", "foot_r"]], 0.24, 48]], "shock": [1.18, "foot_r", 1.7, 30], "open": [1.32, 2.30, "any", 1.3],
+        "hit": [[1.06, 1.19, [["knee_r", "foot_r"]], 0.24, 64]], "shock": [1.18, "foot_r", 1.7, 40], "open": [1.32, 2.30, "any", 1.3],
         "burn": [[0.42, 0.70, 0.9], [1.00, 1.16, 1.0], [1.84, 1.96, 0.5], [2.26, 2.50, 0.8]], "beat": [[0.44, "dust", "Foot_L", 0.8], [2.30, "dust", "Foot_R", 0.7]],
         "pass": [[0.50, 1.40]], "air": [], "trail": [[1.02, 1.18]]},
     4: {"clip": "二段蹴り", "range": Vector2(0.0, 3.8), "weight": 0.9, "rest": 0.55, "hold": 0.48,
         "aim": [[0.0, 0.52, 3.0], [0.80, 1.00, 3.4]],
         "go": [{"kind": "reach", "t": [0.54, 0.78], "at": 0.66, "site": 2.2, "z": Vector2(0.0, 2.6)},
             {"kind": "reach", "t": [1.02, 1.34], "at": 1.14, "site": 2.1, "z": Vector2(0.0, 2.8)}],
-        "hit": [[0.58, 0.74, [["knee_l", "foot_l"]], 0.22, 10], [1.05, 1.26, [["knee_r", "foot_r"]], 0.24, 12]], "link": [1, 2], "cut": 1.56,
+        "hit": [[0.58, 0.74, [["knee_l", "foot_l"]], 0.22, 8], [1.05, 1.26, [["knee_r", "foot_r"]], 0.24, 9]], "link": [1, 2], "cut": 1.56,
         "burn": [[0.54, 0.68, 0.7], [1.02, 1.22, 0.8]], "beat": [[0.30, "dust", "Foot_R", 0.5], [0.98, "dust", "Foot_L", 0.5]],
         "pass": [[0.50, 1.50]], "air": [], "trail": [[0.58, 0.72], [1.05, 1.24]]},
     5: {"clip": "通過斬り", "lead": 0.42, "range": Vector2(5.0, 18.0), "need": "both", "weight": 1.2, "rest": 0.45, "hold": 1.00,
@@ -97,7 +98,7 @@ const MOVES := {
         "hit": [[1.44, 2.02, [["wing_l", "root_l"], ["body", "nose"]], 0.26, 36]], "open": [2.54, 3.78, "back", 1.8],
         "burn": [[0.70, 1.18, 0.5], [1.20, 1.96, 1.0], [2.10, 2.36, 0.5], [3.76, 4.10, 0.5]], "beat": [[1.22, "dust", "Pelvis", 0.8], [2.52, "strike", "Foot_R", 0.7]],
         "skid": [[1.50, 1.96, ["Shell"], 0.40], [2.54, 2.84, ["Foot_L", "Foot_R"], 0.5]], "sweep": [1.46, 1.98, "wing_l"], "pass": [[0.30, 2.90]], "air": [[1.24, 2.10]], "trail": [[1.42, 2.02]]},
-    8: {"clip": "返し斬り", "lead": 0.42, "range": Vector2(5.0, 16.0), "need": "both", "fury": true, "weight": 1.3, "rest": 0.45, "hold": 0.94,
+    8: {"clip": "返し斬り", "lead": 0.42, "range": Vector2(5.0, 16.0), "need": "both", "fury": true, "weight": 2.4, "rest": 0.45, "hold": 0.94,
         "aim": [[0.0, 1.02, 2.4], [1.74, 2.50, 4.5], [5.00, 5.70, 3.0]],
         "go": [{"kind": "gap", "t": [0.16, 1.02], "d": Vector2(8.0, 11.0)},
             {"kind": "pass", "t": [1.04, 1.94], "past": 7.0, "z": Vector2(12.0, 18.5)},
@@ -111,13 +112,13 @@ const MOVES := {
     9: {"clip": "逆落とし", "lead": 0.30, "range": Vector2(0.0, 14.0), "need": "both", "weight": 0.6, "rest": 0.50,
         "aim": [[0.0, 0.90, 2.4], [1.50, 2.20, 60.0]],
         "go": [{"kind": "over", "t": [1.05, 2.34], "site": 1.25, "speed": 11.0}],
-        "hit": [[2.54, 2.67, [["hand_l", "hand_r"], ["elbow_l", "hand_l"], ["elbow_r", "hand_r"]], 0.30, 40]], "shock": [2.67, "hands", 2.3, 18], "blow": true, "open": [2.95, 3.80, "any", 1.4],
+        "hit": [[2.54, 2.67, [["hand_l", "hand_r"], ["elbow_l", "hand_l"], ["elbow_r", "hand_r"]], 0.30, 50]], "shock": [2.67, "hands", 2.3, 22], "blow": true, "open": [2.95, 3.80, "any", 1.4],
         "burn": [[0.50, 0.82, 0.6], [0.84, 1.50, 1.0], [2.10, 2.52, 1.0], [3.80, 4.10, 0.7]], "beat": [[0.86, "dust", "Pelvis", 1.0]],
         "pass": [[0.30, 3.00]], "air": [], "trail": [[2.36, 2.66]]},
     10: {"clip": "天鉤", "tall": 5.9, "range": Vector2(1.2, 5.0), "weight": 0.5, "rest": 0.70, "hold": 0.70,
         "aim": [[0.0, 0.78, 2.6]],
         "go": [{"kind": "reach", "t": [0.82, 1.17], "at": 1.04, "site": 1.62, "z": Vector2(0.0, 4.4)}],
-        "hit": [], "grab": [1.00, 1.17, 0.20], "throw": 2.265, "damage": 46, "open": [1.42, 2.36, "any", 1.4],
+        "hit": [], "grab": [1.00, 1.17, 0.20], "throw": 2.265, "damage": 38, "open": [1.42, 2.36, "any", 1.4],
         "burn": [[0.82, 1.02, 0.8], [1.40, 1.80, 1.0], [2.13, 2.25, 1.0]],
         "beat": [[0.58, "dust", "Foot_R", 0.5], [2.265, "strike", "Hand_R", 1.4]],
         "pass": [[0.80, 3.30]], "air": [], "trail": [[2.14, 2.265]]},
@@ -132,7 +133,7 @@ const MOVES := {
         "go": [{"kind": "reach", "t": [0.46, 0.72], "at": 0.64, "site": 1.9, "z": Vector2(0.7, 1.8)},
             {"kind": "reach", "t": [0.94, 1.20], "at": 1.12, "site": 1.9, "z": Vector2(0.6, 1.6)},
             {"kind": "reach", "t": [1.46, 1.76], "at": 1.68, "site": 1.6, "z": Vector2(0.7, 1.9)}],
-        "hit": [[0.54, 0.78, [["elbow_r", "hand_r"]], 0.26, 14], [1.02, 1.24, [["elbow_l", "hand_l"]], 0.26, 14], [1.62, 1.80, [["elbow_l", "hand_l"], ["elbow_r", "hand_r"], ["hand_l", "hand_r"]], 0.26, 24]],
+        "hit": [[0.54, 0.78, [["elbow_r", "hand_r"]], 0.26, 16], [1.02, 1.24, [["elbow_l", "hand_l"]], 0.26, 16], [1.62, 1.80, [["elbow_l", "hand_l"], ["elbow_r", "hand_r"], ["hand_l", "hand_r"]], 0.26, 26]],
         "open": [1.90, 2.60, "any", 1.3], "link": [10, 3], "cut": 1.96,
         "burn": [[0.46, 0.60, 0.5], [0.94, 1.08, 0.5], [1.48, 1.64, 0.8]], "beat": [[0.64, "dust", "Foot_L", 0.6], [1.12, "dust", "Foot_R", 0.6], [1.78, "strike", "Hand_R", 0.9]],
         "pass": [[0.50, 2.00]], "air": [], "trail": [[0.54, 0.76], [1.02, 1.22], [1.60, 1.78]]},
@@ -461,6 +462,8 @@ func _blaze(dt: float) -> void:
         _lit = true
     if clip_time >= _actor.clip_length(FURY):
         _idle(0.15)
+        if _allowed(DOUBLE):
+            _forced = [DOUBLE]       # 点いた最初の一撃は、この姿だけの技で始める
 
 func pace() -> float:
     return Tuning.tempo * (Tuning.fury_tempo if furious else 1.0)

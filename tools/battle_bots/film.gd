@@ -69,9 +69,11 @@ func _run() -> void:
                 k += 1; n += 1
             await process_frame                       # 撮ったコマでも時間を1コマ進める(進めないと動画が遅くなる)
             t += 1.0 / 60.0
+            for h: float in r.get("hit", []):             # 隙に斬り返す所も見せる時の、攻撃を押す秒
+                if absf(t - h) < 0.0084 and w.has_method("_start_attack"): w._start_attack()
             if pilot != null and not w._finished: pilot.tick(1.0 / 60.0)
             elif go.has(r.get("player", "stand")): w.gesture_active = true; w.gesture_max_travel = 300.0; w.direction_input = go[r.player]; w.pointer_origin = Vector2(200, 900); w.pointer_location = w.pointer_origin + go[r.player] * 90.0
-            elif str(r.get("player", "")).begins_with("step") and t >= float(r.get("when", 0.5)) and not r.has("done"): r["done"] = true; w._start_omni_step({"L": Vector2(-1, 0), "R": Vector2(1, 0), "B": Vector2(0, 1), "F": Vector2(0, -1)}[str(r.player).right(1)])
+            elif str(r.get("player", "")).begins_with("step") and (t >= float(r.get("when", 0.5)) and not r.has("done") or r.has("twice") and absf(t - float(r.twice)) < 0.0084): r["done"] = true; w._start_omni_step({"L": Vector2(-1, 0), "R": Vector2(1, 0), "B": Vector2(0, 1), "F": Vector2(0, -1)}[str(r.player).right(1)])
         print("RUN ", kind, " t ", snappedf(t, 0.01), " hp ", w.player_hp if is_instance_valid(w) else -1, " boss ", w.target_hp if is_instance_valid(w) else -1)
         RenderingServer.render_loop_enabled = true
     print("SHOTS ", n); quit()
