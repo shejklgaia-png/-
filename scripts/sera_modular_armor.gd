@@ -375,7 +375,7 @@ const SOURCES := {
     FIN: "res://models/modular/fin_r13.glb",
     R07: "res://models/modular/heavy_white_r23.glb",
     ORG: "res://models/modular/orange_r05.glb",
-    PAK: "res://models/modular/pak_r01.glb",
+    PAK: "res://models/modular/pak_r02.glb",
     TIN: "res://models/modular/tin_r01.glb",
     KRG: "res://models/modular/krg_r04.glb",
     GAI: "res://models/modular/gai_r01.glb",
