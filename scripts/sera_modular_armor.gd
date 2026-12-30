@@ -796,6 +796,9 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
                 piece.set_meta("sera_outline_group", "%d_ivr_chest" % rig.get_instance_id())
             elif set_id == IVR and str(part["label"]).get_slice("__", 2) in ["Armor", "Accent"] and str(part["label"]).get_slice("__", 0) in ["arms", "legs"]:
                 piece.set_meta("sera_outline_group", "%d_ivr_%s" % [rig.get_instance_id(), str(part["label"]).get_slice("__", 1)])
+            if set_id in [BEN, BAN] and part["slot"] in ["arms", "legs"] and not String(part["label"]).ends_with("__Armor") and not String(part["joint"]).begins_with("Hand") and not String(part["joint"]).begins_with("Foot"):
+                # 細い棒と管の束は、束の外側だけに線を引く(戦闘で黒い針金に見えないように)
+                piece.set_meta("sera_outline_group", "%d_%s_%s_%s" % [rig.get_instance_id(), set_id, part["slot"], String(part["joint"]).right(1)])
             piece.set_meta("sera_equipment_slot", part["slot"])
             piece.set_meta("sera_equipment_set", set_id)
             piece.set_meta("sera_graphics_outline_category", "part")

@@ -1,7 +1,7 @@
 extends RefCounted
 ## パーツごとの動きの調整値。sera-motion のアプリの書き出しをそのまま入れる。
 ## 空なら、どの動きも調整前と変わらない。入れ替えたら VERSION を1つ上げる。
-const VERSION := 29
+const VERSION := 30
 const ENTRIES := [
     {"slot": "arms", "part": "RAI", "motion": "run", "weapon": "*", "torso": "*", "v": {"L_open": 5, "L_elbow": -46}},
     {"slot": "arms", "part": "RAI", "motion": "melee1", "weapon": "*", "torso": "*", "v": {"L_open": -5, "L_elbow": -16}},
@@ -146,6 +146,7 @@ const ENTRIES := [
     {"slot": "arms", "part": "IVR", "motion": "Heavy_02", "weapon": "GSA", "torso": "*", "v": {"grip_x": 25, "grip_y": -25}},
     {"slot": "arms", "part": "IVR", "motion": "Heavy_02", "weapon": "GSB", "torso": "*", "v": {"grip_x": 25, "grip_y": -25}},
     {"slot": "arms", "part": "IVR", "motion": "Heavy_02", "weapon": "GSC", "torso": "*", "v": {"grip_x": 25, "grip_y": -25}},
+    {"slot": "legs", "part": "GAI", "motion": "Melee2", "weapon": "*", "torso": "*", "v": {"knee_out": 16}},
     {"slot": "arms", "part": "GAI", "motion": "*", "weapon": "GS", "torso": "*", "v": {"hold": 100.0}},
     {"slot": "arms", "part": "GAI", "motion": "*", "weapon": "GSA", "torso": "*", "v": {"hold": 100.0}},
     {"slot": "arms", "part": "GAI", "motion": "*", "weapon": "GSB", "torso": "*", "v": {"hold": 100.0}},

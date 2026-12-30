@@ -157,66 +157,6 @@ def D(m, c, t, e):  # H02の16×16の絵
     return near(c, [((184, 190, 196), A), ((93, 95, 96), FS), ((53, 54, 55), F), ((43, 141, 173), X)])
 
 
-# 碍子機・釜胴機・紅甲機・板バネ機・巻上機。錆の色むらに引きずられないよう、画素ではなく部品ごとに決める。
-def GAI(m, c, t, e):  # 差し色は白い碍子
-    h, s, v = hsv(t)
-    j = e["joint"]
-    if m == "gai_metal":
-        return X if j == "Chest" else FS  # 胸の中の銅のコイル
-    if m == "gai_frame":
-        return np.where(v > .26, FS, F)
-    base = A if j in ("Chest", "Head") or "Foot" in j or "ShoulderArmor" in j else AS
-    return np.where((v > .6) & (s < .32), K, base)
-
-
-def KAM(m, c, t, e):  # 差し色は焚き口の扉と、肩・前腕の黄色い輪
-    h, s, v = hsv(t)
-    j = e["joint"]
-    if m == "kam_metal":
-        return FS
-    if m == "kam_frame":
-        return np.where(v > .3, FS, F)
-    if j == "Chest" and e["z"] < -.42 and e["y"] < 1.4:
-        return K
-    base = A if j in ("Chest", "Head") or "ShoulderArmor" in j or "Hand" in j else AS
-    if j == "Head" and e["area"] < .06:
-        return np.where(s > .57, X, AS)
-    return np.where((v > .55) & (j != "Head"), K, base)
-
-
-def BEN(m, c, t, e):  # 差し色は太い排気管
-    v = lum(t)
-    j = e["joint"]
-    if m == "ben_metal":
-        return K if j.startswith("BOOSTER") or (j == "Chest" and e["y"] < 1.3) else FS
-    if m == "ben_frame":
-        return np.where(v > .25, FS, F)
-    red_plate = "ShoulderArmor" in j or "LowerLeg" in j or "Forearm" in j or "Thigh" in j or j == "Head"
-    return A if red_plate and e["z"] < .11 else AS
-
-
-def BAN(m, c, t, e):  # 差し色は真ちゅうの筒
-    v = lum(t)
-    j = e["joint"]
-    if m == "ban_metal":
-        return AS if "Shoulder" in j else FS  # 肩の板バネ
-    if m == "ban_frame":
-        return np.where(v > .25, FS, F)
-    if re.search("Thigh|LowerLeg|Forearm|UpperArm", j):
-        return np.where(v > .38, K, FS)
-    return A if j in ("Chest", "Head") and e["y"] > 1.2 and e["z"] < .06 or "Foot" in j else AS
-
-
-def MAK(m, c, t, e):  # 差し色は胸の縄とフック
-    v = lum(t)
-    j = e["joint"]
-    if m == "mak_metal":
-        return K
-    if m == "mak_frame":
-        return A if j == "Head" else np.where(v > .26, FS, F)
-    return A if j in ("Chest", "Head") or "ShoulderArmor" in j or "Forearm" in j or "Hand" in j else AS
-
-
 def HKG(m, c, t, e):  # ファング。差し色は胸の両脇の柱と腹の金具。前腕と腰の白は副装甲
     j = e["joint"]
     if m == "hkg_metal":
