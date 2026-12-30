@@ -44,6 +44,10 @@ const CLAW_REACH := 0.32
 const RELEASE_AT := 2.60
 const ROLL := 0.52
 var _held := false
+## 重い技を盾で受けた時に、攻撃の向きへ押し下げられる距離(m)と、残り。受けても、そのまま斬り返せる近さには残れない
+const SHOVE := 3.2
+const SHOVES := [3, 5, 6, 7, 8, 9, 13]
+var _shove := Vector3.ZERO
 var _held_gap := Vector3.ZERO
 var _held_time := 0.0
 var _held_way := Vector3.BACK
@@ -268,6 +272,10 @@ func _advance_target_motion(delta: float) -> void:
     if not _live or _returning_to_nexus or hit_stop_remaining > 0.0:
         return
     _moves.health = float(target_hp) / maxf(1.0, Tuning.boss_hp)
+    if _shove.length_squared() > 0.0004 and not _held:
+        var slide := _shove * (1.0 - exp(-9.0 * delta))
+        _shove -= slide
+        player.move_and_collide(slide)
     var stunned := stagger_remaining > 0.0 or part_break_remaining > 0.0
     if not stunned:
         _visual_dt = delta
@@ -340,9 +348,14 @@ func _update_enemy_fire_eligibility() -> void:
     if not _live or _returning_to_nexus or target_hp <= 0 or player_hp <= 0.0:
         return
     var power := float(hit.damage) / float(ENEMY_ATTACK_HP_DAMAGE[2])
+    var shielded := guard_active
     incoming_blow = hit.get("blow", false)
     _on_enemy_projectile_hit(player.global_position, hit.direction, false, 2, false, power)
     incoming_blow = false
+    if shielded:
+        _moves.blocked()
+        if int(hit.id) in SHOVES and guard_active:
+            _shove = (hit.direction as Vector3) * SHOVE
 
 # --- 天鉤・反転落とし ----------------------------------------------------
 

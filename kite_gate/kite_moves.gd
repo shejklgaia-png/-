@@ -133,10 +133,10 @@ const MOVES := {
             {"kind": "reach", "t": [0.94, 1.20], "at": 1.12, "site": 1.9, "z": Vector2(0.6, 1.6)},
             {"kind": "reach", "t": [1.46, 1.76], "at": 1.68, "site": 1.6, "z": Vector2(0.7, 1.9)}],
         "hit": [[0.54, 0.78, [["elbow_r", "hand_r"]], 0.26, 14], [1.02, 1.24, [["elbow_l", "hand_l"]], 0.26, 14], [1.62, 1.80, [["elbow_l", "hand_l"], ["elbow_r", "hand_r"], ["hand_l", "hand_r"]], 0.26, 24]],
-        "open": [1.90, 2.60, "any", 1.3],
+        "open": [1.90, 2.60, "any", 1.3], "link": [10, 3], "cut": 1.96,
         "burn": [[0.46, 0.60, 0.5], [0.94, 1.08, 0.5], [1.48, 1.64, 0.8]], "beat": [[0.64, "dust", "Foot_L", 0.6], [1.12, "dust", "Foot_R", 0.6], [1.78, "strike", "Hand_R", 0.9]],
         "pass": [[0.50, 2.00]], "air": [], "trail": [[0.54, 0.76], [1.02, 1.22], [1.60, 1.78]]},
-    13: {"clip": "低い突進", "lead": 0.30, "range": Vector2(2.6, 14.0), "ground": true, "weight": 2.4, "rest": 0.40, "hold": 0.66,
+    13: {"clip": "低い突進", "lead": 0.30, "range": Vector2(2.6, 60.0), "ground": true, "weight": 2.4, "rest": 0.40, "hold": 0.66,
         "aim": [[0.0, 0.72, 3.0], [2.44, 2.86, 3.0]],
         "go": [{"kind": "pass", "t": [0.78, 1.86], "past": 4.6, "z": Vector2(7.5, 16.0)}],
         "hit": [[0.84, 1.38, [["elbow_l", "hand_l"], ["hood", "body"], ["root_l", "root_r"]], 0.28, 38]], "blow": true, "open": [1.52, 2.44, "back", 1.8],
@@ -153,6 +153,8 @@ const WHIFF_BEAT := [[1.40, "strike", "Hand_R", 0.7], [2.36, "dust", "Hand_R", 0
 const LANDS := {"Down": 0.36, "Hit_Ground": 0.0, "翼折れ": 0.40, "翼折れ・右": 0.40}
 const GRAVITY := 26.0
 const FALL_BEAT := [[0.36, "strike", "Foot_L", 0.8], [0.38, "dust", "Foot_R", 0.7], [1.46, "strike", "Shin_R", 0.5]]
+## 盾で受け続ける相手には、振り終わりから崩しへつなぐ。先頭から順に、間合いに合う方を出す
+const BREAKERS := [10, 3]
 ## つかんだ瞬間と叩きつけた瞬間だけ、機体が止まる秒
 const BITE := 0.05
 const SLAM := 0.09
@@ -225,6 +227,8 @@ var _drift := Vector3.ZERO
 var _pace := Vector3.ZERO
 var _push := Vector3.ZERO
 var _recent: Array[int] = []
+var _blocked := 0.0       # 最近、盾で受けられた数。毎秒0.12ずつ忘れる
+var _parried := false     # 今の技を受けられたか
 var _still := 0.0
 var _player_last := Vector3.INF
 var _player_run := Vector3.ZERO
@@ -396,13 +400,18 @@ func _choose(distance: float, only: Array = []) -> int:
             var back := _recent.size() - ago
             w *= [0.0, 0.0, 0.2, 0.45, 0.7, 0.85][mini(back, 5)]
         if n == GRAB:
-            # 固まって待つ相手への答え
-            w *= 4.0 if _still > 0.9 else 0.8
+            # 固まって待つ相手と、盾で受け続ける相手への答え
+            w *= (4.0 if _still > 0.9 else 0.8) * (1.0 + 1.2 * _blocked)
         if w > 0.0:
             total += w
             pool.append(n)
             odds.append(w)
     if pool.is_empty():
+        # 届く技が直前の1つしか無い時は、もう一度出す。離れられたまま手が止まらないように
+        if only.is_empty() and not _recent.is_empty() and _allowed(_recent.back()) and not MOVES[_recent.back()].has("side"):
+            var band: Vector2 = MOVES[_recent.back()].range
+            if distance >= band.x and distance <= band.y:
+                return _recent.back()
         return 0
     var roll := _rng.randf() * total
     for i in pool.size():
@@ -421,6 +430,7 @@ func _begin(n: int) -> void:
     _held = 0.0
     _wave = -1.0
     _forced = []
+    _parried = false
     phase = "attack"
     lift = 0.0
     _base = _root.rotation.y
@@ -868,6 +878,7 @@ func advance(dt: float, player_pos: Vector3, left: bool, right: bool, stunned: b
         _still = _still + dt if run.length() < 0.6 else 0.0
         _player_run = _player_run.lerp(run.limit_length(4.5), 1.0 - exp(-dt * 9.0))
     _player_last = player_pos
+    _blocked = maxf(0.0, _blocked - dt * 0.12)
     var off := _floor(player_pos - _root.global_position)
     _behind = off.length() < 3.6 and off.normalized().dot(_forward()) < -0.25
     match phase:
@@ -905,6 +916,11 @@ func advance(dt: float, player_pos: Vector3, left: bool, right: bool, stunned: b
     _lean(dt)
     _ambience(dt)
     return hit
+
+## 盾で受けられた
+func blocked() -> void:
+    _parried = true
+    _blocked = minf(4.0, _blocked + 1.0)
 
 func _advance_attack(dt: float, player_pos: Vector3) -> Dictionary:
     if _stall > 0.0:
@@ -964,6 +980,15 @@ func _advance_attack(dt: float, player_pos: Vector3) -> Dictionary:
         # 手が空を切った。前へ流れて大きな隙をさらす
         _missed = true
         _show(WHIFF, t)
+    if _parried and _m.has("link") and not _over and automatic and _chain < 2 and t0 < float(_m.cut) and t >= float(_m.cut) and _rng.randf() < minf(0.85, 0.25 + 0.2 * _blocked):
+        # 受けられた。盾のまま待っていると、つかむか杭を落とす。見て避ければ大きな隙になる
+        var reach := _floor(player_pos - _root.global_position).length()
+        for n: int in BREAKERS:
+            if _allowed(n) and reach <= float(MOVES[n].range.y):
+                _chain += 1
+                _pace = Vector3.ZERO
+                _begin(n)
+                return hit
     if furious and _m.has("link") and not _over and automatic and _chain < 2 and t0 < float(_m.cut) and t >= float(_m.cut) and _rng.randf() < Tuning.chain:
         # 点火した後は、振り終わりから次の技へつなぐ。3つ目で必ず切れる
         var gap_now := _floor(player_pos - _root.global_position).length()

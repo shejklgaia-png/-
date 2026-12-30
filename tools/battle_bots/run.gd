@@ -13,6 +13,14 @@ func _initialize() -> void:
     _run.call_deferred()
 
 func _run() -> void:
+    var gear := OS.get_environment("SERA_GEAR")      # 右手の武器の型式。間合いの違う武器でも試す時
+    if gear != "":
+        var rules: GDScript = load("res://scripts/sera_hand_equipment_rules.gd")
+        var kit := ConfigFile.new()
+        kit.set_value("equipment", "schema_version", 2)
+        kit.set_value("equipment", "weapon_r", gear)
+        if rules.get_script_constant_map().TWO_HANDED.has(gear): kit.set_value("equipment", "weapon_l", "NONE")
+        kit.save("user://sera_equipment.cfg")
     for f: Dictionary in job.fights:
         out.append(await _fight(f))
         print("FIGHT ", JSON.stringify(out[-1]))
@@ -36,6 +44,9 @@ func _fight(f: Dictionary) -> Dictionary:
     if job.get("bare", true):              # 描くだけの係を止める。動き、当たり、数字には関わらない(同じ種で結果が同じ事を確かめた)
         for v: Node in root.find_children("*", "", true, false):
             if v.get_script() != null and v.get_script().resource_path.get_file() in ["sera_scene_id_outlines.gd", "sera_far_side.gd", "sera_battle_stage.gd", "kite_ground_fx.gd", "kite_motion_trails.gd", "sera_clean_training_hud.gd", "kite_jets.gd", "sera_runtime_perf.gd"]: v.set_process(false)
+    if OS.get_environment("SERA_GEAR") != "" and world != null:
+        for v: Node in root.find_children("*", "", true, false):
+            if v.get("equipment_handler") != null: print("GEAR ", v.equipment_handler.selected)
     var limit: float = float(job.get("limit", 420.0))
     if f.has("put"):                       # 試しに変える数字(調整の周回で使う)
         for k: String in f.put: load(str(job.tuning)).set(k, f.put[k])
