@@ -112,16 +112,6 @@ def R07(m, c, t, e):
     return np.where(warm(c, .4, .4), K, z)
 
 
-def S04(m, c, t, e):
-    v = lum(c)
-    cream = (c[..., 0] > c[..., 2] * 1.05) & (v > .45)
-    base = np.where(lum(t) > .82, A, AS)
-    if e["joint"] == "Chest" and e["z"] < -.1 and e["x"] > .15:  # 胸の左右の丸い筒
-        base = AS
-    z = np.where(cream, base, np.where(v > .30, FS, F))
-    return np.where(cool(c, .55, .35), X, np.where(warm(c, .45, .45), K, z))
-
-
 def S13(m, c, t, e):
     if "core" in m:
         return J
@@ -170,12 +160,6 @@ def ORG(m, c, t, e):
     z = {"org_core": J, "org_frame": F, "org_framesub": FS, "org_metal": FS, "org_armorsub": AS, "org_armor": A,
          "org_accent": K}[m]
     return np.where(warm(c, .5, .5), K, z)
-
-
-def KRG(m, c, t, e):
-    if m == "frame":
-        return np.where(lum(t) > .52, FS, F)
-    return {"armorMain": A, "armorDark": AS, "bronze": K, "connector": J}[m]
 
 
 def AST(m, c, t, e):
@@ -250,14 +234,13 @@ def MAK(m, c, t, e):  # 差し色は胸の縄とフック
     return A if j in ("Chest", "Head") or "ShoulderArmor" in j or "Forearm" in j or "Hand" in j else AS
 
 
-def HKG(m, c, t, e):  # 白牙機。差し色は胸の両脇の柱と腹の金具
-    v = lum(t)
+def HKG(m, c, t, e):  # ファング。差し色は胸の両脇の柱と腹の金具。前腕と腰の白は副装甲
     j = e["joint"]
     if m == "hkg_metal":
         return K if j == "Chest" or "Abdomen" in j else FS
     if m == "hkg_frame":
-        return K if j == "Chest" and e["x"] > .23 else np.where(v > .3, FS, F)
-    return AS if "Forearm" in j or j == "Waist" or e["area"] < .004 else np.where(v > .55, A, AS)
+        return K if j == "Chest" and e["x"] > .23 else np.where(lum(t) > .26, FS, F)
+    return AS if "Forearm" in j or j == "Waist" else A
 
 
 # 環翼機・単眼機・棘冠機・尾刃機・長刃機・車輪機。土台は材質で決め、絵の中の金の輪は差し色、灯りはアクセントに分ける。
@@ -280,6 +263,7 @@ def MNO(m, c, t, e):  # 単眼機に金の輪は無い。装甲の赤い線を�
 # 1つの材質が1つの区分になる機体と、区分図の絵とは別の絵を使う材質。
 # 光る材質（目・噴射口・灯り）は、ここに無ければアクセントになる。
 MATERIALS = {
+    "KRG": dict(armorMain=A, armorDark=AS, frame=F, bronze=K, connector=J, glow=X),
     "IVR": dict(ivr_armor=A, ivr_metal=AS, ivr_frame=F, ivr_framesub=FS, ivr_accent=K, ivr_core=J),
     "SUI": dict(sui_teal=A, sui_teallight=A, sui_tealmid=A, sui_tealdeep=A, sui_pearl=AS, sui_navy=K, sui_navymid=K, sui_navydark=F, sui_dark=F, sui_void=F, sui_glass=F, sui_eyehalo=F, sui_gun=FS, sui_steel=FS, sui_bronze=FS, sui_lens=X, sui_glow=X, sui_glowdim=X, sui_eye=X),
     "MAR": dict(mar_armor=A, mar_armorsub=AS, mar_core=J, mar_eye=X, mar_frame=F, mar_framesub=FS, mar_glow=X, mar_glowdim=K, mar_steel=FS, mar_visor=F),
@@ -313,7 +297,7 @@ CELLS = {}
 # さびや塗装のはがれが面をおおう材質。白い地が少しでも残る三角形は、代表色をその白にする。
 WORN = {("D02", "Ceramic_and_Frame")}
 # 平塗りの絵は、これより細い線を区分に数えない（画素）。差し色の線は残す。
-SPECK = {"S04": 5, "VSP": 7, "WHT": 0, "D": 0}
+SPECK = {"VSP": 7, "WHT": 0, "D": 0}
 
 
 # 区分図を機体の制作の時に作り、assets/paint_zones/ に入れてある機体。計算し直さず、ready.json の値をそのまま表へ書く。

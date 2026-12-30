@@ -113,6 +113,10 @@ void fragment() {
             flat_normal = -flat_normal;
         }
     }
+    // 丸い所の印(UV2.x = 1)がある頂点だけ、入れてある向きでなめらかに描く。印の無い形は今までどおり平ら。
+    if (UV2.x > 0.5) {
+        flat_normal = authored_normal;
+    }
     vec3 world_normal = normalize((INV_VIEW_MATRIX *
         vec4(flat_normal, 0.0)).xyz);
     float illumination = clamp(

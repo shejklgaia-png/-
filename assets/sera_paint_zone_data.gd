@@ -10,13 +10,12 @@ const MAPS := {
     "D02": {"": ["d02", 1.0, 0.886, 0.796, 0.29, 0.431, 0.482, 0.114, 0.337], "booster": ["d02_booster", 1.0, 0.576, 1.0, 0.165, 1.0, 1.0, 1.0, 1.0]},
     "VSP": {"": ["vsp", 1.0, 0.996, 0.839, 0.173, 0.357, 1.0, 1.0, 1.0]},
     "R07": {"": ["r07", 1.0, 0.914, 0.808, 0.251, 0.522, 0.988, 1.0, 1.0], "booster": ["r07_booster", 1.0, 0.898, 0.808, 0.188, 0.494, 0.678, 1.0, 1.0]},
-    "S04": {"": ["s04", 1.0, 0.894, 0.78, 0.294, 0.392, 0.918, 0.765, 1.0]},
+    "S04": {"": ["s04", 1.0, 0.892, 0.527, 0.269, 0.375, 0.914, 1.0, 1.0]},
     "S13": {"": ["s13", 1.0, 0.91, 0.91, 0.8, 0.675, 0.906, 0.941, 0.718]},
     "FIN": {"": ["fin", 1.0, 0.69, 0.353, 0.18, 0.447, 1.0, 1.0, 1.0]},
     "TIN": {"": ["tin", 1.0, 0.937, 0.922, 0.58, 0.294, 0.769, 0.788, 1.0]},
     "PAK": {"": ["pak", 1.0, 0.871, 0.875, 0.635, 0.745, 0.91, 0.812, 0.522]},
     "ORG": {"": ["org", 1.0, 0.902, 0.827, 0.337, 0.486, 0.957, 1.0, 0.149]},
-    "KRG": {"": ["krg", 1.0, 0.733, 0.725, 0.549, 0.706, 0.729, 1.0, 0.737]},
     "AST": {"": ["ast", 1.0, 0.949, 0.808, 0.4, 0.655, 0.871, 0.733, 1.0]},
     "RBA": {"": ["rba", 1.0, 0.937, 0.859, 0.463, 0.565, 0.91, 0.953, 1.0]},
     "RBC": {"": ["rbc", 1.0, 0.953, 0.8, 0.404, 0.557, 0.863, 0.922, 1.0]},
@@ -28,7 +27,7 @@ const MAPS := {
     "BEN": {"": ["ben", 1.0, 0.514, 0.455, 0.231, 0.365, 0.439, 1.0, 1.0]},
     "BAN": {"": ["ban", 1.0, 0.522, 0.455, 0.231, 0.392, 0.635, 1.0, 1.0]},
     "MAK": {"": ["mak", 1.0, 0.49, 0.427, 0.243, 0.388, 0.557, 1.0, 1.0]},
-    "HKG": {"": ["hkg", 1.0, 0.898, 0.878, 0.204, 0.388, 0.38, 1.0, 1.0]},
+    "HKG": {"": ["hkg", 1.0, 0.882, 0.882, 0.176, 0.353, 0.451, 1.0, 1.0]},
     "RNG": {"": ["rng", 1.0, 0.996, 0.988, 0.459, 0.392, 0.847, 0.569, 0.29]},
     "MNO": {"": ["mno", 1.0, 0.996, 0.98, 0.416, 0.502, 0.827, 1.0, 0.208]},
     "SPK": {"": ["spk", 1.0, 0.996, 0.988, 0.42, 0.502, 0.522, 1.0, 0.298]},
@@ -41,6 +40,7 @@ const MATERIALS := {
     "C": {"R02_frame": 7, "R02_steel": 4, "core": 3, "emitter": 6, "inner_shingle": 2, "joint": 7, "oblique_dark": 3, "oblique_trim": 5, "plate": 1, "rear_lap": 2, "secondary": 2, "steel": 4, "underlap": 4},
     "D02": {"Amber_Core": 5, "D02 exposed fracture layers": 2},
     "FIN": {"fin_glow_yellow": 5},
+    "KRG": {"armorDark": 2, "armorMain": 1, "bronze": 5, "connector": 7, "frame": 3, "glow": 6},
     "IVR": {"ivr_accent": 5, "ivr_armor": 1, "ivr_core": 7, "ivr_frame": 3, "ivr_framesub": 4, "ivr_metal": 2},
     "SHR": {"shr_accent": 5, "shr_accentsub": 6, "shr_armor": 1, "shr_armorsub": 2, "shr_core": 7, "shr_frame": 3, "shr_framesub": 4, "shr_glow": 6, "shr_glowsub": 6, "shr_metal": 4},
     "LPS": {"lps_armor": 1, "lps_crystal": 5, "lps_crystaldeep": 5, "lps_crystallight": 5, "lps_dome": 3, "lps_frame": 3, "lps_framesub": 4, "lps_glow": 6, "lps_metal": 7, "lps_void": 3, "lps_window": 2},
@@ -59,7 +59,7 @@ const MATERIALS := {
     "SPK": {"GlowLine": 5},
 }
 ## 上のうち絵の付いた材質の明るさの基準 {セット/材質名: 明るさ}
-const BRIGHT := {"D02/D02 exposed fracture layers": 0.412, "DME/Armor": 0.941, "DME/Frame": 0.412, "DME/FrameSub": 0.925, "DME/Visor": 0.925, "DME/KeyColor": 0.933, "DME/ArmorSub": 0.929, "DME/FrameLink": 0.925, "SOH/Armor": 0.925, "SOH/Frame": 0.749, "SOH/KeyColor": 0.91, "SOH/FrameSub": 0.922, "SOH/ArmorSub": 0.929, "RAI/rai_core": 0.792, "RAI/rai_face": 0.176, "RAI/rai_frame": 0.808, "RAI/rai_armor": 0.969, "RAI/rai_framesub": 0.808, "TAR/tar_core": 0.761, "TAR/tar_face": 0.176, "TAR/tar_frame": 0.792, "TAR/tar_framesub": 0.761, "TAR/tar_accent": 0.875, "TAR/tar_armor": 0.953, "FUJ/fuj_face": 0.141, "FUJ/fuj_framesub": 0.761, "FUJ/fuj_accent": 0.89, "FUJ/fuj_armor": 0.953, "FUJ/fuj_armorsub": 0.89, "FUJ/fuj_frame": 0.808, "FUJ/fuj_core": 0.776, "SHR/shr_armor": 0.412, "SHR/shr_armorsub": 0.647, "SHR/shr_core": 0.22, "SHR/shr_frame": 0.451, "SHR/shr_metal": 0.631, "SHR/shr_framesub": 0.49, "SHR/shr_accent": 0.522, "SHR/shr_accentsub": 0.584}
+const BRIGHT := {"D02/D02 exposed fracture layers": 0.412, "KRG/armorDark": 0.541, "KRG/armorMain": 0.671, "KRG/bronze": 0.78, "KRG/frame": 0.2, "KRG/connector": 0.6, "DME/Armor": 0.941, "DME/Frame": 0.412, "DME/FrameSub": 0.925, "DME/Visor": 0.925, "DME/KeyColor": 0.933, "DME/ArmorSub": 0.929, "DME/FrameLink": 0.925, "SOH/Armor": 0.925, "SOH/Frame": 0.749, "SOH/KeyColor": 0.91, "SOH/FrameSub": 0.922, "SOH/ArmorSub": 0.929, "RAI/rai_core": 0.792, "RAI/rai_face": 0.176, "RAI/rai_frame": 0.808, "RAI/rai_armor": 0.969, "RAI/rai_framesub": 0.808, "TAR/tar_core": 0.761, "TAR/tar_face": 0.176, "TAR/tar_frame": 0.792, "TAR/tar_framesub": 0.761, "TAR/tar_accent": 0.875, "TAR/tar_armor": 0.953, "FUJ/fuj_face": 0.141, "FUJ/fuj_framesub": 0.761, "FUJ/fuj_accent": 0.89, "FUJ/fuj_armor": 0.953, "FUJ/fuj_armorsub": 0.89, "FUJ/fuj_frame": 0.808, "FUJ/fuj_core": 0.776, "SHR/shr_armor": 0.412, "SHR/shr_armorsub": 0.647, "SHR/shr_core": 0.22, "SHR/shr_frame": 0.451, "SHR/shr_metal": 0.631, "SHR/shr_framesub": 0.49, "SHR/shr_accent": 0.522, "SHR/shr_accentsub": 0.584}
 ## 材質名の無い機体。部位の名前に先に当たった行を使う。
 const PARTS := {
     "E": [["AuxLightFrame|OpticBezel", 5], ["MonoLens|AuxLight", 6], ["Neck|Bearing|Axle", 7], ["ArmorMount|Cooling", 4], ["ArmorChin|CheekBridge|TempleInfill", 2], ["Armor", 1], ["", 3]],
@@ -111,10 +111,10 @@ const NATIVE := {
         "torso": {1: "e6e6e8", 2: "cbcbce", 3: "3a3b3e", 4: "7e7f83", 5: "f9a930", 6: "ffad30"},
     },
     "S04": {
-        "arms": {1: "e3ddd1", 2: "c7c0b4", 3: "3b404a", 4: "525b64", 5: "e9a638"},
-        "head": {1: "e3ddd1", 2: "c7c0b4", 3: "3c414b", 4: "515a63", 5: "eaa638", 6: "bdb3a9", 7: "202331"},
-        "legs": {1: "e3ddd1", 2: "c7c0b4", 3: "3c414b", 4: "525b64", 5: "eba739"},
-        "torso": {1: "e3ddd1", 2: "c7c0b4", 3: "3c414b", 4: "525b64", 5: "a16937"},
+        "arms": {1: "e3e0d0", 2: "86837e", 3: "373e45", 4: "4d5a60", 5: "e9a834"},
+        "head": {1: "e3e0d0", 2: "86837e", 3: "373e45", 4: "4d5a60", 5: "e9a834", 6: "bdb3aa", 7: "373e45"},
+        "legs": {1: "e3e0d0", 2: "86837e", 3: "373e45", 4: "4d5a60", 5: "e9a834"},
+        "torso": {1: "e3e0d0", 2: "86837e", 3: "373e45", 4: "4d5a60", 5: "e9a834"},
     },
     "NEON": {
         "arms": {1: "ff3092", 2: "08cdee", 3: "3e363a", 4: "769896", 5: "ffde0a", 6: "ff9628", 7: "3e363a"},
@@ -164,11 +164,11 @@ const NATIVE := {
         "torso": {1: "e4e5e6", 2: "cdcfd3", 3: "56504e", 4: "70635d", 5: "f4882a", 6: "ff9930", 7: "252426"},
     },
     "KRG": {
-        "arms": {1: "606473", 2: "424551", 3: "1b1b1d", 4: "27272a", 5: "6a594f", 7: "616165"},
-        "booster": {1: "606373", 2: "454854", 3: "18181a", 4: "232326", 5: "68574d", 6: "2c0405", 7: "646469"},
-        "head": {1: "5c5f6f", 2: "434653", 3: "19191c", 4: "202023", 6: "2c0405", 7: "2a2a2e"},
-        "legs": {1: "616474", 2: "444754", 3: "18181b", 4: "27272a", 5: "69584e", 6: "2c0405", 7: "2b2b2f"},
-        "torso": {1: "626576", 2: "434652", 3: "1b1b1d", 4: "252529", 5: "67574d", 6: "2c0405", 7: "5c5c60"},
+        "arms": {1: "444651", 2: "31333c", 3: "1d1d20", 5: "4b4038", 7: "1d1d20"},
+        "booster": {1: "444651", 2: "31333c", 3: "1d1d20", 5: "4b4038", 6: "200304"},
+        "head": {1: "444651", 2: "31333c", 3: "1d1d20", 5: "4b4038", 6: "200304", 7: "1d1d20"},
+        "legs": {1: "444651", 2: "31333c", 3: "1d1d20", 5: "4b4038", 6: "200304", 7: "1d1d20"},
+        "torso": {1: "444651", 2: "31333c", 3: "1d1d20", 5: "4b4038", 6: "200304", 7: "444447"},
     },
     "AST": {
         "arms": {1: "e3dee7", 2: "b1abba", 3: "45424b", 4: "64616b", 5: "c9995a", 7: "5f5c64"},
@@ -278,10 +278,10 @@ const NATIVE := {
         "torso": {1: "523c30", 3: "271f19", 4: "554135", 5: "624b3a"},
     },
     "HKG": {
-        "arms": {1: "dcd7d3", 2: "d1ccc9", 3: "2d2725", 4: "514a48", 7: "322a27"},
-        "head": {1: "d8d4d1", 3: "201d1b", 4: "4e433f", 6: "554b49", 7: "191514"},
-        "legs": {1: "d5d0ce", 2: "dbd6d2", 3: "292422", 4: "534846", 7: "2a2423"},
-        "torso": {1: "dedad7", 3: "312b28", 4: "62544f", 5: "483c3a"},
+        "arms": {1: "d6cece", 2: "baafad", 3: "26201e", 4: "524d47", 7: "312d26"},
+        "head": {1: "cbc1bd", 3: "161210", 4: "4a4542", 6: "6b5d58", 7: "312e29"},
+        "legs": {1: "cbc1bd", 2: "d6cecb", 3: "211c19", 4: "524c45", 7: "2c2721"},
+        "torso": {1: "c5bab5", 3: "24201e", 4: "524c45", 5: "5a5147"},
     },
     "RNG": {
         "arms": {1: "ecdad1", 2: "dfcdc5", 3: "584d46", 5: "a16e37", 7: "4b413b"},
