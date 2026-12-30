@@ -58,6 +58,7 @@ var _player_source_keys: Dictionary = {}
 var _seen_meshes: Dictionary = {} # source id -> mesh its ID copy was made from
 var _next_id: int = 1
 var _shared_id: int = 0 # 番号が足りない時に共用する番号
+var _group_lead: Dictionary = {} # 線を引かない組(親の機体と組の名前) -> 先頭の部品
 var _id_allocations: Dictionary = {} # source id -> {first, count}
 var _free_ranges: Array[Dictionary] = []
 var _base_scene: WeakRef
@@ -1575,6 +1576,13 @@ func _rescan() -> bool:
                     allocation_count = 0
                     _shared_id = _shared_id % MAX_IDENTIFIED_MESHES + 1
                     identification = _shared_id
+            if source.has_meta(&"sera_outline_group"):
+                # 動く継ぎ目でも1枚に見せる部品は、同じ番号にして間の線を引かない
+                var group: String = source.get_meta(&"sera_outline_group")
+                if _id_allocations.has(_group_lead.get(group, 0)):
+                    identification = int(_id_allocations[_group_lead[group]]["first"])
+                else:
+                    _group_lead[group] = key
         elif is_contact:
             identification = _contact_id_for(key)
             if identification <= 0:

@@ -1,11 +1,14 @@
 shader_type spatial;
-// 巨大重機の専用描画。1部品=1描画命令で済むよう、色と影は頂点、板目は8層の1枚に入れてある。
-// 使う場所ごとに、要らない計算を外した版を作る(mega_kit.gd の shade)。OUT=外の機体と雑魚 / ROOM=内部の部屋と臓器 / GUARD=ガーディアン。何も付けないと全部入り。
-// 画面の1点ごとに走るので、重さはここで決まる。色の計算は mediump(スマホは2倍速い)、位置と絵の座標だけ highp。直したら Mali の計算量を数えること(docs/ledger 参照)
+// 巨大重機の専用描画。1部品=1描画命令。
+// 重さの決まり: 画素ごとの計算は、絵2枚と影と、色を混ぜるだけ。面の向き、高さ、距離、部屋の光で決まる色は、全部、頂点で済ませる(60fpsが出ているビットタラン戦と同じ考え方)。
+// 溝、溶接、へこみの陰と、雨の筋は、絵に焼いてある(mega_skin.bin。作り方は SERA_knowledge の mega_machine_rebuild_20261230/tools/skin_tex.py)。画素ごとに向きを求め直さない。
+// 使う場所ごとに、要らない計算を外した版を作る(mega_kit.gd の shade)。OUT=外の機体と雑魚 / ROOM=内部の部屋と臓器 / GUARD=ガーディアン / CORE=核
 render_mode unshaded, cull_back, depth_draw_opaque;
-// 赤=明暗 緑=塗膜のはげやすさ(値が 1-√A を超える広さが、ちょうど A になる) 青=雨だれ。8枚目=大きなむら 9枚目=注意書き
-uniform mediump sampler2DArray plates : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform mediump sampler2DArray bumps : filter_linear_mipmap_anisotropic, repeat_enable;      // 分割線の溝の傾き
+#if defined(ROOM) || defined(CORE)
+#define INSIDE
+#endif
+// 赤=色の明るさ(1.5倍まで。溝の陰と雨の筋も入っている) 緑=塗膜のはげやすさ(値が 1-√A を超える広さが、ちょうど A になる)。8枚目は赤=大きなむら 緑=雨だれと油じみ。3枚目(縞)と9枚目(文字)は、赤が柄
+uniform mediump sampler2DArray skin : filter_linear_mipmap, repeat_enable;
 uniform mediump vec3 haze_color : source_color = vec3(0.65,0.55,0.47);
 uniform mediump vec2 haze_range = vec2(50.0, 260.0);
 uniform mediump float haze_max = 0.50;
@@ -14,6 +17,7 @@ uniform mediump float heat = 0.0;      // 狙う場所の点灯
 uniform mediump float flash = 0.0;     // 命中の白
 uniform mediump float wear = 1.0;      // 使い込みの強さ。顔は控えめ
 uniform mediump float power = 1.0;      // 光る所の点灯。0=眠っている
+uniform mediump float relief = 1.0;    // 肌の凹凸の強さ。小さい相手は浅く
 uniform mediump float solid = 0.0;        // 頭と首そのものは抜かない
 #ifdef OUT
 const mediump vec4 lamp = vec4(0.0); const mediump float dim = 1.0; const mediump float beat = 0.0; const mediump vec2 alert = vec2(0.0);
@@ -23,23 +27,22 @@ uniform mediump float dim = 1.0;
 uniform mediump float beat = 0.0;       // 核の鼓動(0..1)。光の管と照り返しが、核から外へ脈打つ
 uniform highp vec2 alert = vec2(0.0);  // 核の部屋の警報。x: 赤さ(1を超えた分は、灯りの落ちた暗さ) y: 回る灯りの向き
 #endif
-#if defined(OUT) || defined(GUARD)
-const mediump float baked = 0.0;
-#else
+#ifdef INSIDE
 uniform mediump float baked = 0.0;      // 中の部品だけ: 光る所からの照り返しが頂点に焼いてある
-#endif
-#if defined(ROOM) || defined(GUARD)
-const mediump float dust = 0.0;
 #else
+const mediump float baked = 0.0;
+#endif
+#ifdef OUT
 uniform mediump float dust = 0.0;       // 足元の土ぼこり。外の重機だけ
-#endif
-#if defined(OUT) || defined(ROOM)
-const mediump float neutral = 0.0; const mediump float core = 0.0;
-#elif defined(GUARD)
-const mediump float neutral = 1.0; const mediump float core = 0.0;
 #else
-uniform mediump float neutral = 0.0;    // 1=灰色の塗装。影を赤茶に寄せず、灰色のまま落とす
-uniform mediump float core = 0.0;       // 核。正面ほど白く、縁ほど深い青に、面ごとに段をつける
+const mediump float dust = 0.0;
+#endif
+#ifdef CORE
+uniform mediump float neutral = 0.0; uniform mediump float core = 0.0;       // 核。正面ほど白く、縁ほど深い青に、面ごとに段をつける
+#elif defined(GUARD)
+const mediump float neutral = 1.0; const mediump float core = 0.0;      // 1=灰色の塗装。影を赤茶に寄せず、灰色のまま落とす
+#else
+const mediump float neutral = 0.0; const mediump float core = 0.0;
 #endif
 // セラとカメラの間に入った所を網目で抜く。me は、カメラから見たセラの胸の位置
 global uniform highp vec4 mega_me;
@@ -50,20 +53,29 @@ global uniform highp mat4 mega_sun;
 uniform mediump sampler2D mega_sun_tex : filter_nearest, repeat_disable, hint_default_white;
 global uniform highp vec4 mega_sun_k;
 global uniform highp vec3 mega_sun_d;
-varying highp vec3 wp;
-varying highp vec3 rp;       // 重機の座標で見た位置。登ると場面の方が下がるので、画面の高さでは高さを測れない
-varying mediump vec3 wn;
-varying mediump vec4 ed;      // xyz: 面の輪郭3本までの距離(m) w: 継ぎ目を引く深さ(0=なし, 0.01=縁だけ)
-varying flat mediump float layer;
-varying flat mediump float emit;
-varying mediump vec2 fl_v;
-varying mediump vec2 glow_v;     // x: 炉の暖かい光 y: 光の管の青い光
-// 自作の関数の戻り値は、書き出しで highp に戻される。まわりの計算まで遅くなるので、段の計算は組み込みの smoothstep だけを使う
+varying highp vec3 sq;            // 影の絵での位置と奥行き
+varying mediump vec3 ca;          // 日陰の色(灯りの面では、灯りの色そのもの)
+varying mediump vec3 cb;          // 日なたの色
+varying mediump vec4 veil;        // かすみ、土、命中の白をまとめて重ねる。rgb=足す色 a=元の色の残り
+varying mediump vec4 lt;          // x: 日の当たる向き y: 日陰の明るさ z: 照り w: 奥まりの陰
+varying mediump vec3 worn;        // はげの広さ(下地, むらの分)と、汚れの濃さ
+varying mediump float rain;       // 雨だれの出やすさ
+varying flat mediump vec4 steel;  // 地金の色と、錆びやすさ
+varying flat mediump vec4 kind;   // 絵の層、灯りか、その層の平均の明るさ、凹凸の強さ
+#ifndef FULL
+varying highp float hi_y;
+#endif
+#ifndef OUT
+varying mediump vec3 pa;          // 部屋の光を受ける塗りの色
+varying mediump vec3 pb;          // 頂点で決まる、足す光
+varying mediump vec4 rl;          // x: 円の光 y: 線の光 z: 縁(ガーディアン)か、光る所の照り返し w: つやか、彩度の下限
+varying highp vec3 rp;            // 重機の座標で見た位置
+varying mediump vec3 rn;          // 重機の座標で見た向き
+#endif
 // 奥行きは赤緑青に5桁ずつ。暗い側は描画の変換で削れるので使わず、1段を5/255あけて、読む時に丸める
 highp float sun_z(highp vec2 uv) { return dot(round(texture(mega_sun_tex, uv).rgb * 51.0 - 17.8), vec3(1024.0, 32.0, 1.0)); }
-mediump float seen_by_sun(highp vec3 p) {      // 1=日なた 0=影。4点をなめらかに混ぜて、縁だけをぼかす
-    highp vec3 q = (mega_sun * vec4(p, 1.0)).xyz; mediump vec2 lim = abs(q.xy - 0.5);
-    if (max(lim.x, lim.y) > 0.496) return 1.0;
+mediump float seen_by_sun(highp vec3 q) {      // 1=日なた 0=影。4点をなめらかに混ぜて、縁だけをぼかす
+    mediump vec2 lim = abs(q.xy - 0.5); if (max(lim.x, lim.y) > 0.496) return 1.0;
     highp float e = mega_sun_k.z; highp vec2 g = q.xy / e - 0.5; highp vec2 b = floor(g); mediump vec2 f = g - b; highp vec2 o = (b + 0.5) * e;
     mediump vec4 s = step(vec4(q.z * 32767.0), vec4(sun_z(o), sun_z(o + vec2(e, 0.0)), sun_z(o + vec2(0.0, e)), sun_z(o + vec2(e, e))));
     mediump vec2 m = mix(s.xz, s.yw, f.x); mediump float t = clamp(mix(m.x, m.y, f.y) * 1.2 - 0.1, 0.0, 1.0); return t * t * (3.0 - 2.0 * t);
@@ -90,23 +102,76 @@ mediump vec2 floor_light(highp vec3 p, mediump vec3 m) {      // p, m: 重機の
     return out_;
 }
 #endif
+vec3 shaded(vec3 tint, float chroma, float up, float mi, float bt) {      // 影は黒でなく色で落とす。灰色の鋼は青紫へ、黄や銅の塗装は赤茶へ。日の当たる面は金色へ寄せる
+    if (neutral > 0.5) return tint * mix(vec3(0.96, 0.98, 1.05), vec3(1.0), bt);
+    return tint * mix(mix(vec3(0.95, 0.98, 1.06), vec3(1.01, 0.95, 0.96), chroma), mix(vec3(1.0), vec3(1.07, 1.01, 0.91), mi), bt) * mix(mix(vec3(0.99, 0.95, 0.94), vec3(1.06, 0.94, 0.86), chroma), mix(vec3(0.97, 1.0, 1.045), vec3(0.98, 0.98, 1.02), chroma), up);
+}
 void vertex() {
-    wn = normalize(mat3(MODEL_MATRIX) * NORMAL); wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; rp = (mega_room * vec4(wp, 1.0)).xyz;
-    layer = floor(UV2.x * 8.0);
-    emit = step(0.6, UV2.y); ed = CUSTOM0;
-    if (ed.x + ed.y + ed.z == 0.0 && ed.w == 1.0) ed.w = 0.0;      // 作り直した形は、縁までの距離を持たない(持たない時の既定の値は 0,0,0,1)
-    glow_v = vec2(0.0); fl_v = vec2(0.0);
-#ifndef OUT
-    if (baked > 0.5) glow_v = vec2(UV2.y * 2.04 * (1.0 - emit), clamp((fract(UV2.x * 8.0) - 0.04) / 0.92, 0.0, 1.0) * (1.0 - emit));
-    if (lamp.w > 0.0 && neutral > 0.5) fl_v = floor_light(rp, mat3(mega_room) * wn);      // 動く相手は面が細かいので、頂点ごとで足りる(画素ごとより軽い)
+    vec3 n = normalize(mat3(MODEL_MATRIX) * NORMAL); vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 mp = (mega_room * vec4(wp, 1.0)).xyz; vec3 away3 = wp - CAMERA_POSITION_WORLD; float away = length(away3); vec3 eye = away3 / away;
+#ifndef FULL
+    hi_y = wp.y;
 #endif
+    float layer = floor(UV2.x * 8.0); float emit = step(0.6, UV2.y); int lay = int(layer + 0.5); kind = vec4(layer, emit, lay == 1 ? 0.64 : lay == 2 ? 0.74 : lay == 4 ? 0.57 : lay == 6 ? 0.71 : lay == 5 ? 0.865 : 0.84, baked > 0.5 ? 0.55 : lamp.w > 0.0 ? 0.70 : relief); vec3 tint = COLOR.rgb; float ao = COLOR.a; float dark = dot(tint, vec3(0.333));
+    vec3 sd = mega_sun_d; if (lamp.w > 0.0) sd = vec3(-0.426162, 0.615568, 0.662919);
+    float key = dot(n, sd); float kd = dot(n, mega_sun_d); sq = (mega_sun * vec4(wp + n * (mega_sun_k.y * (1.2 + 1.6 * clamp(1.0 - kd, 0.0, 1.0))) + mega_sun_d * mega_sun_k.y * 0.8, 1.0)).xyz;
+    float occ = mix(0.35, 1.0, smoothstep(0.02, 0.82, ao)); float wall = 1.0 - smoothstep(0.45, 0.75, abs(n.y)); worn = vec3(0.0); rain = 0.0; steel = vec4(0.150, 0.138, 0.134, 0.8);
+#ifndef GUARD
+    if (wear > 0.0 && neutral < 0.5 && emit < 0.5 && lay != 7) {      // 使い込みの出やすさ: 層と、低さと、面取りの縁かどうかで決まる
+        float rim_ = lay == 5 && tint.b < 0.60 && baked < 0.5 ? smoothstep(0.21, 0.31, dark) : 0.0; float low = dust * clamp(1.0 - mp.y / 7.0, 0.0, 1.0); float seen = clamp(1.4 - away * 0.032, 0.0, 1.0);
+        if (lay == 2) worn.xy = vec2(0.002, 0.016); else if (lay == 4) worn.xy = vec2(0.006, 0.060); else if (lay == 5) worn.xy = vec2(0.002 + 0.03 * low + 0.04 * rim_, 0.030 + 0.32 * rim_); else if (lay == 6) worn.xy = vec2(0.003, 0.026); else worn.xy = vec2(0.0010, 0.0060 + 0.03 * low);
+        worn.xy *= wear * seen * seen; steel.rgb = lay == 1 || lay == 5 && dark < 0.30 ? vec3(0.30, 0.295, 0.30) : lay == 6 ? vec3(0.31, 0.305, 0.31) : lay == 2 ? vec3(0.42, 0.41, 0.42) : steel.rgb; steel.rgb = mix(steel.rgb, vec3(0.37, 0.365, 0.36), rim_);
+        steel.a = (lay == 2 || lay == 6 ? 0.20 : lay == 5 ? 0.45 : 0.80) * (1.0 - 0.85 * rim_);
+        if (lay == 0) { worn.z = 0.80 * (1.0 - smoothstep(0.35, 0.95, ao)); rain = 0.62 * wall; } else if (lay == 6 || lay == 5 && dark < 0.14 || lay == 1) worn.z = 0.95 * (1.0 - smoothstep(0.45, 0.95, ao)); if (lay != 0) rain = (lay == 5 ? 0.12 : 0.30) * wall;
+        if (dust > 0.0 && lay != 2) tint = mix(tint, vec3(0.150, 0.112, 0.082), dust * 0.62 * (1.0 - smoothstep(1.3, 4.6, mp.y)));      // 足元の泥はね
+        if (lay == 6) { float open_ = smoothstep(0.45, 0.95, ao); tint = mix(tint, vec3(0.36, 0.35, 0.345), 0.28 * open_); worn.x += 0.05 * open_ * wear; }      // 地面と擦れる鋼は、磨かれて光る
+    }
+#endif
+    float chroma = neutral > 0.5 ? 0.0 : clamp((tint.r - tint.b) / max(max(tint.r, tint.g), 0.001) * 1.35 - 0.25, 0.0, 1.0); float up = clamp(n.y * 0.5 + 0.5, 0.0, 1.0); vec3 deep_ = mix(mix(vec3(0.94, 0.97, 1.08), vec3(1.06, 0.93, 0.92), chroma), vec3(1.0), occ) * occ;
+    vec3 t0 = tint; vec3 t1 = tint;
+#ifdef GUARD
+    float edge_ = (0.30 + 0.70 * smoothstep(0.10, 0.32, dark)) * (1.0 - emit) * (0.4 + 0.6 * occ); vec3 more = tint * 0.014 + vec3(0.1466, 0.1422, 0.1444); t0 += more * edge_ * 0.35; t1 += more * edge_;      // 今の形で見慣れた明るさの灰色。黒い関節と隙間だけは、原画のように深く残す
+#endif
+    ca = shaded(t0, chroma, up, 0.0, 0.12) * deep_; cb = shaded(t1, chroma, up, 1.0, 1.0) * deep_;
+    float lift = lamp.w <= 0.0 ? 0.13 * smoothstep(0.55, 0.95, n.y) : 0.0; cb *= 0.96 / (0.96 + lift);
+    lt = vec4(key, 0.58 + 0.04 * key + lift, dot(reflect(eye, n), sd), occ);
+    if (neutral < 0.5 && lamp.w <= 0.0) { float far = mix(1.0, 0.80, smoothstep(30.0, 90.0, away)); ca = mix(vec3(dot(ca, vec3(0.30, 0.56, 0.14))), ca, mix(1.0, 0.54, chroma) * far); cb = mix(vec3(dot(cb, vec3(0.30, 0.56, 0.14))), cb, mix(1.0, 0.94, chroma) * far); }      // 彩度の配分。色は光の当たる所と灯りのそばだけに使う
+    if (dust > 0.0) {      // 低い所ほど、上を向いた面ほど、土がのる
+        float d = clamp(1.0 - mp.y / 9.0, 0.0, 1.0); d = d * d * 0.65 + smoothstep(0.75, 0.95, n.y) * 0.06 * clamp(1.0 - mp.y / 30.0, 0.0, 1.0); d = dust * clamp(d, 0.0, 0.62) * (1.0 - emit); vec3 e = vec3(0.30, 0.215, 0.155) * occ; ca = mix(ca, e, d); cb = mix(cb, e, d); worn.xy *= 1.0 - d;
+    }
+#ifndef OUT
+    pa = vec3(0.0); pb = vec3(0.0); rl = vec4(0.0); rp = mp; rn = mat3(mega_room) * n;
+    if (lamp.w > 0.0) {      // 核に向いた面だけ、段のついた青い光を受ける
+        vec2 g = vec2(0.0); if (baked > 0.5) g = vec2(UV2.y * 2.04 * (1.0 - emit), clamp((fract(UV2.x * 8.0) - 0.04) / 0.92, 0.0, 1.0) * (1.0 - emit));
+        vec3 ld = lamp.xyz - wp; float ll = length(ld); float nd = dot(n, ld / ll); float fa = clamp(1.0 - ll / 40.0, 0.0, 1.0); float live = clamp(lamp.w / 40.0, 0.0, 1.6);
+        rl.xy = floor_light(mp, rn) * live;
+        if (neutral > 0.5) {
+            ca *= dim * vec3(0.94, 0.96, 1.04); cb *= dim * vec3(0.94, 0.96, 1.04); pa = tint * mix(0.45, 1.0, occ);
+            pb = pa * vec3(0.30, 0.78, 1.0) * live * fa * fa * 0.13 * smoothstep(0.02, 0.10, nd); pa *= vec3(0.78, 0.88, 0.92);
+        } else {
+            float up_ = baked * smoothstep(8.5, 21.0, mp.y); vec3 paint = mix(tint, vec3(0.27), 0.52) * mix(1.0, 0.74, chroma) * mix(0.45, 1.0, occ);
+            vec3 k = dim * mix(mix(vec3(0.62, 0.74, 1.06), vec3(0.62, 0.70, 0.82), baked * smoothstep(0.85, 0.95, n.y)), vec3(0.56, 0.47, 0.52), chroma) * mix(1.0, 0.50, up_); ca *= k; cb *= k;                  // 光の届かない所の、うっすら青い暗さ
+            pa = paint * mix(vec3(0.40, 0.90, 1.02), vec3(1.02, 0.88, 0.62), chroma); pb = paint * mix(vec3(0.30, 0.78, 1.0), vec3(0.95, 0.85, 0.66), chroma) * (live * fa * fa * mix(0.13, 0.20 + 0.20 * smoothstep(0.44, 0.52, nd), baked) * smoothstep(0.02, 0.10, nd));
+            if (baked > 0.5) pb += paint * mix(vec3(1.0), tint * 1.6, 0.35) * (g.x * vec3(3.10, 1.20, 0.28) + g.y * vec3(0.34, 1.20, 1.45)) * (live * (0.82 + 0.30 * beat));
+            rl.z = max(g.x * 1.25, g.y * 0.9) * baked; rl.w = mix(0.24, 0.16, up_);
+        }
+    }
+#ifdef GUARD
+    vec3 rf = reflect(eye, n); rl.z = 1.0 - abs(dot(n, eye)); rl.w = rf.y + 0.22 * rf.x;
+#endif
+#endif
+    float hz = 1.0 - clamp((away - haze_range.x) / (haze_range.y - haze_range.x), 0.0, 1.0); hz = (1.0 - hz * hz) * haze_max * (1.0 - 0.7 * emit * (1.0 - burn) * power); vec3 hc = haze_color;
+#ifndef OUT
+    if (baked > 0.5) hc *= mix(vec3(0.95, 1.12, 1.08), vec3(0.95, 0.82, 1.02), smoothstep(8.0, 22.0, mp.y));      // 奥へ行くほど霞み、床の近くは青緑、天井は青紫に沈む
+#endif
+    veil = vec4(0.0, 0.0, 0.0, 1.0); veil.rgb = mix(veil.rgb, vec3(1.0, 0.36, 0.05), heat); veil.rgb = mix(veil.rgb, vec3(1.0), flash); veil.a = (1.0 - heat) * (1.0 - flash); if (emit < 0.5) { veil.rgb = mix(veil.rgb, hc, hz); veil.a *= 1.0 - hz; } else { ca = tint; cb = hc; worn.z = hz; }
 }
 mediump float net(highp vec2 at) {      // 網目の順番(4×4)
     int qx = int(at.x) & 3; int qy = int(at.y) & 3; int qz = qx ^ qy; return (float(((qz & 1) << 3) | ((qy & 1) << 2) | (qz & 2) | ((qy & 2) >> 1)) + 0.5) / 16.0;
 }
 void fragment() {
-    highp float away_ = length(VERTEX); mediump float away = away_;
-    if (mega_me.w > 0.5 && solid < 1.5 && wp.y > 0.3) {      // solid=2: 自機の前でも抜かない(作業ロボ)
+#ifndef FULL
+    highp float away = length(VERTEX);
+    if (mega_me.w > 0.5 && solid < 1.5 && hi_y > 0.3) {      // solid=2: 自機の前でも抜かない(作業ロボ)
         highp float t = clamp(dot(VERTEX, mega_me.xyz) / dot(mega_me.xyz, mega_me.xyz), 0.0, 1.0); mediump float a = smoothstep(1.2, 3.4, away);
         if (t < 0.88) { mediump float r = 1.0 + 0.75 * t; a = min(a, smoothstep(r, r * 1.5, length(VERTEX - mega_me.xyz * t))); }
         if (mega_face.w > 0.5 && solid < 0.5) {
@@ -116,165 +181,13 @@ void fragment() {
         if (a < 1.0) { if (a < net(FRAGCOORD.xy)) discard; }
     }
     if (solid > 1.5 && away < 5.0) { if (smoothstep(2.4, 5.0, away) < net(FRAGCOORD.xy)) discard; }      // 作業ロボは、カメラのすぐ前に来た時だけ網目で透ける
-    mediump vec3 n = normalize(wn); mediump float px_ = away * 0.0016;      // 1画素の大きさ
-    mediump vec3 eye = (wp - CAMERA_POSITION_WORLD) / away_; mediump float face_ = abs(dot(n, eye));      // 面がどれだけ正面を向いているか
-    // 位置だけで決まる光を先に済ませる。結果は数個の数なので、後ろの塗りの計算が作業場所を広く使える(スマホで同時に進む点が増える)
-#ifdef OUT
-    mediump vec3 sd = mega_sun_d; mediump float key = dot(n, sd);
-#else
-    mediump vec3 sd = mega_sun_d; if (lamp.w > 0.0) sd = vec3(-0.426162, 0.615568, 0.662919); mediump float key = dot(n, sd);
 #endif
-#ifdef GUARD
-    mediump vec3 st = clamp(key * vec3(4.5, 4.5, 6.0) + vec3(1.85, 0.05, -3.04), 0.0, 1.0);      // 明暗の境は、曲面の装甲が粗い三角でまだらに見えないよう幅を持たせる
-#else
-    mediump vec3 st = clamp(key * vec3(12.5, 12.5, 16.666667) + vec3(4.25, -0.75, -9.333333), 0.0, 1.0);
-#endif
-    st = st * st * (3.0 - 2.0 * st);      // 影・日なた・いちばん明るい所の3段
-    mediump float sun = 1.0;
-#ifndef OUT
-    mediump vec2 fl = vec2(0.0);
-    if (lamp.w > 0.0) fl = neutral > 0.5 ? fl_v : floor_light(rp, mat3(mega_room) * n);
-    if (mega_sun_k.x > 0.0 && (lamp.w <= 0.0 || fl.x > 0.0))
-#else
-    if (mega_sun_k.x > 0.0 && st.x > 0.0)      // 日に背を向けた面は、影の絵を読んでも何も変わらない
-#endif
-    {   // 日の向きと面が並ぶ所は、自分の影の縁が影の絵の画素で刻まれる。そこは絵を読まず、面の向きだけでなめらかに影へ入れる
-        mediump float kd = dot(n, mega_sun_d); mediump float sl = clamp(1.0 - kd, 0.0, 1.0); mediump float k = mega_sun_k.x; mediump float turn_ = lamp.w > 0.0 ? 1.0 : smoothstep(0.05, 0.13, kd); mediump float lit_ = 0.0; if (turn_ > 0.0) lit_ = min(turn_, seen_by_sun(wp + n * (mega_sun_k.y * (1.2 + 1.6 * sl)) + mega_sun_d * mega_sun_k.y * 0.8)); sun = 1.0 - k + k * lit_; }
-    mediump float core_sun = sun; if (lamp.w > 0.0) sun = 1.0;      // 内部では、核の光だけがさえぎられる
-    mediump vec3 tint = COLOR.rgb;   // 読み込みの時に線形へ直っている
-    mediump vec3 raw = texture(plates, vec3(UV, layer)).rgb; mediump float grain = raw.r * (raw.r * (raw.r * 0.305306011 + 0.682171111) + 0.012522878); mediump vec3 plate = vec3(grain); int lay = int(layer + 0.5);
-    if (lay == 3) { plate = mix(vec3(0.020, 0.018, 0.016), vec3(0.86, 0.52, 0.045), raw.r); grain = 0.9; }
-    mediump vec3 dn = vec3(0.0);      // 溝の壁の傾きで、面の向きが変わる分
-#ifndef GUARD
-    if ((lay == 1 || lay == 2 || lay == 4) && emit < 0.5) {      // 分割線は色で引かず、溝の傾きで出す。絵の向きは画素の差から求めるので、左右を鏡に写した面でも、へこみのまま
-        highp vec3 bX = dFdx(wp); highp vec3 bY = dFdy(wp); highp vec2 bu = vec2(dFdx(UV.x), dFdy(UV.x)); highp vec2 bv = vec2(dFdx(UV.y), dFdy(UV.y)); highp float ba = dot(bX, bX); highp float bb = dot(bX, bY); highp float bc = dot(bY, bY);
-        highp vec3 tU = bX * (bc * bu.x - bb * bu.y) + bY * (ba * bu.y - bb * bu.x); highp vec3 tV = bX * (bc * bv.x - bb * bv.y) + bY * (ba * bv.y - bb * bv.x);
-        mediump vec2 sl_ = (texture(bumps, vec3(UV, lay == 4 ? 2.0 : float(lay) - 1.0)).rg * 255.0 - 127.5) * 0.012; sl_ -= sign(sl_) * min(abs(sl_), vec2(0.006));
-        dn = normalize(n - vec3(tU * inversesqrt(max(dot(tU, tU), 1e-20))) * sl_.x - vec3(tV * inversesqrt(max(dot(tV, tV), 1e-20))) * sl_.y) - n;
-    }
-#endif
-    mediump float edge_ = 0.0; mediump float lamp_ = 1.0; mediump float lo_ = min(ed.x, min(ed.y, ed.z));
-    bool lens_ = emit > 0.5 && UV.y > 50.0; mediump vec2 gu = vec2(UV.x, UV.y < 70.0 ? UV.y - 60.0 : UV.y - 80.0); bool glass_ = lens_ && UV.y < 90.0; if (glass_) lamp_ = 1.0 - (UV.y < 70.0 ? length(gu) : max(abs(gu.x), abs(gu.y))); else if (lens_) lamp_ = smoothstep(0.08, 0.50, UV.x);      // 作り直した形の灯りは、縁からの近さを絵の座標に持つ
-    if (ed.w > 0.0) {      // 塗装の縁・板の継ぎ目・角のボルト。輪郭からの距離で描くので、必ず部品の形に沿う
-        if (emit > 0.5) lamp_ = smoothstep(0.10, 0.50, lo_ / ed.w);
-        else {
-            mediump float px = px_ / max(0.22, face_);      // 斜めに見るほど、1画素が広い範囲を受け持つ
-            mediump float far_ = clamp(1.0 - px / 0.09, 0.0, 1.0); mediump float rough = (plate.r - 0.86) * 0.5; mediump float w0 = (ed.w > 0.02 ? 0.055 : 0.035) - rough * 0.3; mediump float ip = 1.0 / px;
-            edge_ = far_ - far_ * smoothstep(0.0, 1.0, (lo_ - w0) * ip);
-            if (ed.w > 0.02) {
-                mediump float gw = max(0.020, px * 0.55); mediump float k = far_ * min(1.0, 0.024 / (px * 0.4 + 0.012));
-                mediump vec3 t = clamp(vec3(abs(lo_ - ed.w) - gw, abs(lo_ - ed.w - 0.045) - gw, (lo_ - ed.w + px) * 0.5) * ip, 0.0, 1.0); t = t * t * (3.0 - 2.0 * t);
-                plate *= (1.0 - 0.46 * k * (1.0 - t.x)) * (1.0 + 0.13 * k * (1.0 - t.y)) * (0.945 + 0.055 * t.z);      // 継ぎ目 / その内側の光る縁 / 外の枠は一段沈む
-                if (ed.w > 0.184 && px < 0.045) {      // 細い板では、左右の縁の釘が中央で重なるので打たない
-                    mediump float md = max(min(ed.x, ed.y), min(max(ed.x, ed.y), ed.z)); mediump vec2 q = vec2(lo_, md) - (ed.w + 0.13); mediump float r = length(q); mediump float fade = clamp(1.5 - px / 0.03, 0.0, 1.0);
-                    mediump vec2 b = clamp(vec2(r - 0.040, r - 0.056) * ip, 0.0, 1.0); b = (1.0 - b * b * (3.0 - 2.0 * b)) * fade;
-                    plate *= (1.0 - 0.50 * b.y) * mix(1.0, q.x + q.y > 0.0 ? 1.75 : 2.25, b.x);
-                }
-            }
-        }
-    }
-    // 使い込み: 塗装 → 下塗りの輪 → 地金と錆。縁と低い所ほど大きくはげ、同じ面の中でも場所でむらが出る
-    mediump float soot = 0.6; mediump float bare = 0.0; mediump float run = 0.0; mediump float oil = 0.0; mediump float lift = 0.0; mediump float shine = 0.0;
-#ifndef GUARD
-    if (wear > 0.0 && neutral < 0.5 && emit < 0.5 && lay != 7) {
-        mediump vec2 mq = texture(plates, vec3(UV * 0.173 + vec2(0.31, 0.57) * (layer + 1.0), 8.0)).gb; soot = smoothstep(0.25, 0.75, mq.x) * 0.7 + 0.6 * raw.g; mediump float m2 = mq.x * mq.x;
-        mediump float low = dust * clamp(1.0 - rp.y / 7.0, 0.0, 1.0); mediump float A;
-        if (lay == 2) A = 0.002 + 0.016 * m2 * mq.x;                            // 床
-        else if (lay == 4) A = 0.006 + 0.045 * m2;                                                       // 錆びた鋼
-        else if (lay == 5) A = 0.002 + 0.030 * m2 * mq.x + 0.03 * low;                                  // 面取りの縁・管
-        else if (lay == 9) A = 0.03 + 0.16 * m2;                                                       // 吹き付けた文字
-        else if (lay == 6) A = 0.003 + 0.020 * m2;                                                       // 履板
-        else A = 0.0004 + 0.0035 * m2 * m2 * mq.x + 0.02 * low * mq.x;     // 塗装の面
-        mediump float seen = clamp(1.4 - px_ / 0.05, 0.0, 1.0); mediump float ring_ = 0.0; mediump float rub = 0.0; mediump float dark = dot(tint, vec3(0.333));
-        mediump float d = raw.g - 1.0 + sqrt(clamp(A * wear, 0.0, 0.85));
-        {
-            highp vec2 gr = vec2(dFdx(raw.g), dFdy(raw.g)); highp float gl = length(gr); mediump float iw = 0.5 / max(gl * 0.7, 0.012);
-            mediump vec2 b = clamp(vec2(d, d + 0.045) * iw + 0.5, 0.0, 1.0); b = b * b * (3.0 - 2.0 * b) * seen; bare = b.x; ring_ = b.y - b.x;
-            lift = clamp(gr.y / max(gl, 1e-4), -1.0, 1.0) * ring_;                                          // 塗膜の段差。下の縁が光を拾い、上の縁は影になる
-        }
-        if (ed.w > 0.0) {      // 角の擦れ: 縁に沿って細く続き、ぶつかりやすい所だけ少し太い。面の中へは広がらない
-            mediump float hw = (0.003 + 0.020 * smoothstep(0.42, 0.85, mq.x) + 0.016 * raw.g * raw.g) * wear * (lay == 2 ? 0.5 : 1.0); mediump float ew = max(px_ * 0.6, 0.004);
-            rub = (1.0 - smoothstep(hw - ew, hw + ew, lo_)) * clamp(hw / (px_ * 0.7), 0.0, 1.0) * seen * (1.0 - bare);
-        }
-        mediump float rot = smoothstep(0.05, 0.16, d + (raw.b - 0.3) * 0.05) * (lay == 2 || lay == 6 ? 0.20 : lay == 5 ? 0.45 : 0.80);
-        mediump vec3 steel = lay == 1 || lay == 5 && dark < 0.30 ? vec3(0.30, 0.295, 0.30) : lay == 6 || lay == 2 ? vec3(0.42, 0.41, 0.42) : vec3(0.150, 0.138, 0.134);
-        mediump vec3 metal = mix(steel, vec3(0.150, 0.070, 0.036), rot); shine = step(0.2, metal.b);
-        run = raw.b * (0.30 + 0.90 * mq.x) * (1.0 - smoothstep(0.55, 0.80, abs(n.y))) * (lay == 5 ? 0.35 : 1.0) * wear; oil = smoothstep(0.70, 0.735, mq.y) * (lay == 2 ? 1.0 : 0.35) * wear;
-        if (lay == 9) { if (raw.r < 0.5 || bare > 0.5) discard; bare = 0.0; ring_ = 0.0; plate = vec3(0.92); grain = 0.92; }
-        tint = mix(tint, dark < 0.30 ? vec3(0.44, 0.435, 0.44) : mix(tint * 1.25, vec3(0.86, 0.82, 0.74), 0.45), rub * 0.62); plate = mix(plate, vec3(1.0), rub * 0.5);      // すれて地が光る角。黒い縁取りは付けない
-        tint = mix(tint * (1.0 - ring_ * vec3(0.40, 0.448, 0.464)), metal, bare); plate = mix(plate, vec3(1.0), bare * 0.7); edge_ *= 1.0 - bare;
-    }
-#endif
-    mediump float mi = st.y * sun; mediump float hi = st.z * sun;
-    plate *= 1.0 + clamp(dot(dn, mix(vec3(0.42, 0.78, 0.46), sd, mi)) * mix(0.85, 1.25, mi), -0.45, 0.70);      // 溝の、光に向いた壁は明るく、背を向けた壁は暗い。日陰では空の光で
-    mediump float band = 0.58 + st.x * (0.14 - 0.15 * (1.0 - sun)) + 0.24 * (mi + hi) + 0.04 * key;
-    if (lamp.w <= 0.0) band += 0.13 * smoothstep(0.55, 0.95, n.y) * (1.0 - mi);      // 日陰の床は、空の光で少し持ち上がる(足元が読めるように)
-    // 影は黒でなく色で落とす。灰色の鋼は青紫へ、黄や銅の塗装は緑に濁らないよう赤茶へ。日の当たる面は金色へ寄せる
-    mediump float chroma = neutral > 0.5 ? 0.0 : clamp((tint.r - tint.b) / max(max(tint.r, tint.g), 0.001) * 1.35 - 0.25, 0.0, 1.0); mediump float bt = clamp((band - 0.56) / 0.38, 0.0, 1.0);
-    mediump float occ = mix(0.35, 1.0, smoothstep(0.02, 0.82, COLOR.a)); mediump vec3 warm;
-    // 空からの青い回り込みと、地面からの赤茶の照り返し
-    if (neutral > 0.5) warm = mix(vec3(0.96, 0.98, 1.05), vec3(1.0), bt);
-    else warm = mix(mix(vec3(0.95, 0.98, 1.06), vec3(1.01, 0.95, 0.96), chroma), mix(vec3(1.0), vec3(1.07, 1.01, 0.91), mi), bt) * mix(mix(vec3(0.99, 0.95, 0.94), vec3(1.06, 0.94, 0.86), chroma), mix(vec3(0.97, 1.0, 1.045), vec3(0.98, 0.98, 1.02), chroma), clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
-#ifdef GUARD
-    if (ed.w <= 0.0 && emit < 0.5) { edge_ = 0.30 + 0.70 * smoothstep(0.10, 0.32, dot(tint, vec3(0.333))); plate = mix(vec3(0.90), plate, 0.35) * 0.945; }      // 今の形で見慣れた明るさの灰色。黒い関節と隙間だけは、原画のように深く残す
-#endif
-    tint = mix(tint, tint * 1.014 + vec3(0.1466, 0.1422, 0.1444), edge_ * (0.35 + 0.65 * mi) * (0.4 + 0.6 * occ));
-    mediump vec3 c = tint * plate * warm * mix(mix(vec3(0.94, 0.97, 1.08), vec3(1.06, 0.93, 0.92), chroma), vec3(1.0), occ) * (band * occ * (1.0 + 0.55 * lift * (0.35 + 0.65 * mi)));
-#ifndef GUARD
-    c *= 1.0 - clamp(run, 0.0, 1.0) * mix(0.50, 0.30, chroma) * (1.0 - bare) * vec3(0.38, 0.56, 0.66);                         // 錆の流れた跡
-    c *= 1.0 - oil * vec3(0.10, 0.105, 0.10);                                                                      // 油じみ
-    c += bare * hi * (0.10 + 0.16 * step(0.80, key)) * shine * vec3(1.0, 0.97, 0.92);                 // こすれた鋼の照り
-#endif
-    mediump float spend = 1.0;      // 彩度の配分。色は光の当たる所と灯りのそばだけに使い、広い面は無彩に近づけて休ませる
-#ifndef OUT
-    mediump float red_ = 0.0;
-    if (lamp.w > 0.0) {               // 核に向いた面だけ、段のついた青い光を受ける
-        highp vec3 ld = lamp.xyz - wp; mediump float ll = length(ld); mediump float nd = dot(n, ld / ll); mediump float fa = clamp(1.0 - ll / 40.0, 0.0, 1.0); mediump float live = clamp(lamp.w / 40.0, 0.0, 1.6); fl *= live;
-        // 色の設計: 影は青紫、床と核の光は水色、壁の奥の炉は橙。黄や銅の塗装は、水色を浴びると緑に濁るので、色味の強い塗装ほど光の色を抜く
-        if (neutral > 0.5) {
-            mediump vec3 paint = tint * plate * mix(0.45, 1.0, occ); c *= dim * vec3(0.94, 0.96, 1.04);
-            c += paint * vec3(0.78, 0.88, 0.92) * (fl.x * 1.05 * mix(0.25, 1.0, core_sun) + fl.y * 0.55);
-            c += paint * vec3(0.30, 0.78, 1.0) * live * fa * fa * 0.13 * smoothstep(0.02, 0.10, nd);
-            mediump float rim = smoothstep(0.60, 0.72, 1.0 - face_); c += rim * mix(vec3(0.36, 0.17, 0.05), vec3(0.15, 0.27, 0.31), smoothstep(-0.15, 0.45, n.y)) * mix(0.4, 1.0, occ);      // 動く相手の縁だけは、必ず拾う
-        } else {
-            mediump float up_ = baked * smoothstep(8.5, 21.0, rp.y);
-            mediump vec3 paint = mix(tint, vec3(0.27), 0.52) * mix(1.0, 0.74, chroma) * plate * mix(0.45, 1.0, occ);
-            c *= dim * mix(mix(vec3(0.62, 0.74, 1.06), vec3(0.62, 0.70, 0.82), baked * smoothstep(0.85, 0.95, n.y)), vec3(0.56, 0.47, 0.52), chroma) * mix(1.0, 0.50, up_);                  // 光の届かない所の、うっすら青い暗さ
-            mediump vec3 lit = mix(vec3(0.40, 0.90, 1.02), vec3(1.02, 0.88, 0.62), chroma) * (fl.x * 1.55 * mix(0.25, 1.0, core_sun) + fl.y * 1.05);
-            lit += mix(vec3(0.30, 0.78, 1.0), vec3(0.95, 0.85, 0.66), chroma) * (live * fa * fa * mix(0.13, 0.20 + 0.20 * smoothstep(0.44, 0.52, nd), baked) * smoothstep(0.02, 0.10, nd));   // 頭上の核は、ごく弱く
-            spend = mix(mix(0.24, 0.16, up_), 1.0, smoothstep(0.30, 1.05, fl.x * 1.15 + fl.y * 0.75 + max(glow_v.x * 1.25, glow_v.y * 0.9) * baked));
-            if (baked > 0.5) lit += mix(vec3(1.0), tint * 1.6, 0.35) * (glow_v.x * vec3(3.10, 1.20, 0.28) + glow_v.y * vec3(0.34, 1.20, 1.45)) * (live * (0.82 + 0.30 * beat));
-            c += paint * lit;
-        }
-        if (alert.x > 0.0) {      // 警報: 明るさは残して色だけを赤へ寄せ、回る灯りが壁をなめていく
-            mediump float al = min(alert.x, 1.0); mediump vec3 rn = mat3(mega_room) * n; highp vec2 rd = rp.xz - vec2(0.0, rp.z > 14.6 ? 27.0 : 2.0); mediump float rl = max(length(rd), 0.3);
-            mediump float r2 = max(0.0, dot(rd / rl, vec2(cos(alert.y), sin(alert.y)))); r2 *= r2; mediump float r4 = r2 * r2; mediump float ray = r4 * r4 * r2 * smoothstep(-0.35, 0.35, 0.25 - dot(normalize(vec3(rd.x, rn.y * 2.0, rd.y)), rn)) * clamp(1.3 - rl / 16.0, 0.0, 1.0);
-            mediump float y = dot(c, vec3(0.30, 0.56, 0.14)); mediump float dk = mix(0.60, 1.0, smoothstep(0.10, 0.55, y)); c = mix(c, y * dk * vec3(1.22, 0.74, 0.70) + vec3(0.010, 0.0, 0.0), al * mix(0.85, 0.40, neutral)); c += (tint * plate * 0.55 + 0.09) * vec3(1.45, 0.17, 0.10) * (ray * al * (2.0 - max(alert.x, 1.0)) * occ * 1.5); red_ = al; spend = max(spend, 0.8);
-        }
-    } else
-#endif
-    if (neutral < 0.5) spend = mix(1.0, mix(0.54, 0.94, mi), chroma) * mix(1.0, 0.80, smoothstep(30.0, 90.0, away));      // 外の塗装: 日陰では色が抜け、日なたの面だけ黄色が立つ
-#ifndef GUARD
-    c = mix(vec3(dot(c, vec3(0.30, 0.56, 0.14))), c, spend);
-#endif
-#if !defined(ROOM) && !defined(GUARD)
-    if (dust > 0.0) {                 // 低い所ほど、上を向いた面ほど、土がのる。段をつけて塗り分ける
-        mediump float d = clamp(1.0 - rp.y / 9.0, 0.0, 1.0); d = d * d * 0.62 + smoothstep(0.75, 0.95, n.y) * 0.06 * clamp(1.0 - rp.y / 30.0, 0.0, 1.0); d += (0.9 - grain) * 0.5 * d;
-        c = mix(c, vec3(0.30, 0.215, 0.155) * band * occ, dust * clamp(d, 0.0, 0.62) * (1.0 - emit));
-    }
-#endif
-#ifdef GUARD
-    if (emit < 0.5) {      // 装甲のつや。絵には描かず、天井の灯りの映り込みを見る向きで動かす。
-        mediump vec3 rf = reflect(eye, n); mediump float gl = smoothstep(0.66, 0.94, rf.y + 0.22 * rf.x);
-        c += (tint * 0.34 + 0.012) * vec3(0.92, 0.98, 1.06) * (gl * occ * plate.r) * clamp(1.15 - 1.1 * c, 0.10, 1.0);
-    }
-#endif
-    if (burn > 0.0) { mediump float bk = clamp(burn * (0.55 + 0.75 * soot) + 0.35 * burn * (1.0 - occ), 0.0, 1.0); c = mix(c, c * vec3(0.30, 0.265, 0.255) + vec3(0.008), bk); }      // すすは、むらを付けて残す
-    c = mix(mix(c, vec3(1.0, 0.36, 0.05), heat), vec3(1.0), flash);
-    mediump float glow = 0.0;
-    if (emit > 0.5) {
-        c *= mix(1.0, 0.32, 1.0 - power); glow = (1.0 - burn) * power;
-        mediump vec3 hot = tint * 1.25 + vec3(0.10, 0.05, 0.0); if (ed.w > 0.0 || lens_) hot = mix(tint * (tint.b > tint.r ? vec3(0.20, 0.34, 0.48) : vec3(0.62, 0.50, 0.45)), mix(hot, vec3(1.0, 0.93, 0.74), 0.55 * smoothstep(0.55, 0.95, lamp_)), smoothstep(0.0, 0.6, lamp_));      // 灯りは、枠・硝子・芯の順に明るい
+    mediump vec2 s = texture(skin, vec3(UV, kind.x)).rg; mediump vec3 c;
+    if (kind.y > 0.5) {      // 灯り。数が少ないので、奥行きのある硝子まで画素ごとに描く
+        mediump vec3 tint = ca; mediump vec3 n = normalize(mat3(INV_VIEW_MATRIX) * NORMAL); highp vec3 wp = mat3(INV_VIEW_MATRIX) * VERTEX; highp float away_ = length(wp); mediump vec3 eye = wp / away_; mediump float px_ = away_ * 0.0016; mediump float lamp_ = 1.0; mediump float red_ = min(alert.x, 1.0);
+        bool lens_ = UV.y > 50.0; mediump vec2 gu = vec2(UV.x, UV.y < 70.0 ? UV.y - 60.0 : UV.y - 80.0); bool glass_ = lens_ && UV.y < 90.0; if (glass_) lamp_ = 1.0 - (UV.y < 70.0 ? length(gu) : max(abs(gu.x), abs(gu.y))); else if (lens_) lamp_ = smoothstep(0.08, 0.50, UV.x);      // 灯りは、縁からの近さを絵の座標に持つ
+        mediump float glow = (1.0 - burn) * power; c = tint * lt.w * (0.62 + 0.30 * smoothstep(0.06, 0.14, lt.x)) * mix(1.0, 0.32, 1.0 - power) * (1.0 - 0.7 * burn);
+        mediump vec3 hot = tint * 1.25 + vec3(0.10, 0.05, 0.0); if (lens_) hot = mix(tint * (tint.b > tint.r ? vec3(0.20, 0.34, 0.48) : vec3(0.62, 0.50, 0.45)), mix(hot, vec3(1.0, 0.93, 0.74), 0.55 * smoothstep(0.55, 0.95, lamp_)), smoothstep(0.0, 0.6, lamp_));      // 灯りは、枠・硝子・芯の順に明るい
         highp vec3 gX = dFdx(wp); highp vec3 gY = dFdy(wp); mediump float front = max(0.30, -dot(n, eye)); mediump vec3 slip = (eye + n * -dot(n, eye)) / front;      // 奥の物は、見る向きの分だけ表面をすべって見える
         highp float ga = dot(gX, gX); highp float gb = dot(gX, gY); highp float gc = dot(gY, gY); highp float gd = max(ga * gc - gb * gb, 1e-12);
         mediump vec3 rf = reflect(eye, n); mediump float sky = smoothstep(0.24, 0.28, rf.y + 0.25 * rf.x) * (1.0 - smoothstep(0.44, 0.48, rf.y + 0.25 * rf.x)) + 0.6 * smoothstep(0.55, 0.58, rf.y + 0.25 * rf.x) * (1.0 - smoothstep(0.63, 0.66, rf.y + 0.25 * rf.x));      // 硝子の表の細い映り込み。見る向きで動く
@@ -288,13 +201,13 @@ void fragment() {
             in_ *= 0.30 + 0.70 * smoothstep(0.03, 0.12, e0); in_ += vec3(0.42, 0.46, 0.50) * sky * 0.40 * smoothstep(0.04, 0.09, e0); hot = mix(in_, tint * 0.95 + vec3(0.06, 0.03, 0.0), smoothstep(0.20, 0.55, lm * px_));      // 小さく見える時は、ならした色でちらつかせない
         }
 #ifdef GUARD
-        if (lens_ && UV.y > 110.0) {      // 兜の目: 暗く透ける硝子の奥で、左右の目が光る。UV は左右の角度と上下(-1〜1、120 を足した値)。作り方は SERA_knowledge の mega_machine_rebuild_20261230/tools/glass.py
-            highp vec2 a3 = vec2(dFdx(UV.x), dFdy(UV.x)); highp vec2 b3 = vec2(dFdx(UV.y), dFdy(UV.y)); highp vec3 vA = (gX * (gc * a3.x - gb * a3.y) + gY * (ga * a3.y - gb * a3.x)) / gd; highp vec3 vB = (gX * (gc * b3.x - gb * b3.y) + gY * (ga * b3.y - gb * b3.x)) / gd; highp float lv = max(length(vB), 1e-3);
-            mediump vec2 v0 = vec2(UV.x, UV.y - 120.0); mediump vec2 v2 = v0 + vec2(dot(vA, slip), dot(vB, slip)) * (0.55 / lv); mediump float ax = min(abs(v2.x), 1.2); mediump float far2 = smoothstep(0.10, 0.35, lv * px_);
-            mediump float ex = (ax - 0.33) * 3.6; mediump float ey = (v2.y + 0.10 - 0.16 * ax) / (0.44 - 0.17 * clamp(ex, -1.0, 1.0)); mediump vec2 e2 = vec2(ex + 0.35 * ey, ey); e2 *= e2; mediump float ds = sqrt(sqrt(dot(e2, e2))); mediump float halo = 1.0 / (1.0 + 1.5 * max(ds - 0.7, 0.0)); halo *= halo;      // 左右1つずつ、外へ細く切れ上がる目
-            hot = vec3(0.045, 0.018, 0.008) + vec3(0.80, 0.27, 0.030) * halo;      // 奥の灯りが、硝子の中へにじむ
-            hot = mix(hot, vec3(1.0, 0.46, 0.06), 1.0 - smoothstep(0.80, 1.0 + 0.3 * far2, ds)); hot = mix(hot, vec3(1.0, 0.90, 0.58), 1.0 - smoothstep(0.50, 0.68, ds));
-            mediump float rim_ = smoothstep(0.0, 0.22, 1.0 - abs(v0.y)); hot *= 0.35 + 0.65 * rim_; mediump float sl = v0.x + 0.16 * v0.y + 1.6 * dot(vA, slip) / max(length(vA), 1e-3); mediump float gl = (smoothstep(-0.50, -0.47, sl) * (1.0 - smoothstep(-0.36, -0.33, sl)) + 0.6 * smoothstep(-0.29, -0.27, sl) * (1.0 - smoothstep(-0.24, -0.22, sl))) * smoothstep(-0.55, 0.9, v0.y) + 0.35 * (1.0 - rim_); hot += vec3(0.30, 0.34, 0.38) * gl * 0.55; c = vec3(0.026, 0.020, 0.020) + vec3(0.30, 0.34, 0.38) * gl;      // 消えている時も、映り込みのある暗い硝子
+        if (lens_ && UV.y > 110.0) {      // 兜のバイザー: 暗く透ける硝子の奥で、1枚の灯りが光る。UV は左右の角度と上下(-1〜1、120 を足した値)。作り方は SERA_knowledge の mega_machine_rebuild_20261230/tools/glass.py
+            mediump vec2 v0 = vec2(UV.x, UV.y - 120.0); mediump float turn_ = eye.x * n.z - eye.z * n.x;      // turn_ は、面を横からのぞく向き。映り込みがこれですべる
+            // 目は作らない(本人の指示)。硝子の奥の1枚の灯りが、面いっぱいに光る。縁だけが沈み、奥の真ん中の帯がいちばん明るい。帯は、見上げると上へ、見下ろすと下へずれる
+            mediump float ends_ = 1.0 - smoothstep(0.30, 1.04, abs(v0.x)); mediump float dy_ = v0.y - 0.10 + 0.45 * eye.y; mediump float mid_ = exp(-dy_ * dy_ * 1.5);
+            hot = mix(vec3(0.70, 0.150, 0.012), vec3(1.0, 0.46, 0.060), smoothstep(0.08, 0.62, mid_)); hot = mix(hot, vec3(1.0, 0.78, 0.40), smoothstep(0.62, 1.0, mid_) * (0.35 + 0.65 * ends_));
+            mediump float rim_ = smoothstep(0.0, 0.20, 1.0 - abs(v0.y)); hot *= (0.30 + 0.70 * rim_) * (0.50 + 0.50 * ends_); mediump float sl = v0.x + 0.22 * v0.y - 1.1 * turn_;
+            mediump float gl = (smoothstep(-0.52, -0.47, sl) * (1.0 - smoothstep(-0.34, -0.29, sl)) + 0.6 * smoothstep(-0.25, -0.22, sl) * (1.0 - smoothstep(-0.18, -0.15, sl))) * smoothstep(-0.55, 0.9, v0.y) + 0.35 * (1.0 - rim_); hot += vec3(0.30, 0.34, 0.38) * gl * 0.40; c = vec3(0.026, 0.020, 0.020) + vec3(0.30, 0.34, 0.38) * gl;      // 消えている時も、映り込みのある暗い硝子
         }
 #endif
         if (core > 0.0) { mediump float f = -dot(n, eye) + 0.10 * n.y; hot = mix(vec3(0.02, 0.30, 0.50), vec3(0.05, 0.62, 0.85), smoothstep(0.30, 0.34, f)); hot = mix(hot, vec3(0.22, 0.92, 1.0), smoothstep(0.62, 0.66, f)); hot = mix(hot, vec3(0.80, 1.0, 1.0), smoothstep(0.90, 0.93, f)); }
@@ -303,13 +216,73 @@ void fragment() {
         if (alert.x > 1.0) hot *= mix(1.0, 0.03, alert.x - 1.0);
 #endif
         if (alert.x > 1.0) c *= mix(1.0, 0.17, alert.x - 1.0);
-        c = mix(c, hot, glow);
-    } else if (alert.x > 1.0) c *= mix(1.0, 0.17, alert.x - 1.0);      // 灯りが落ちた部屋
-    mediump float hz = 1.0 - clamp((away - haze_range.x) / (haze_range.y - haze_range.x), 0.0, 1.0);
-    hz = (1.0 - hz * hz) * haze_max * (1.0 - 0.7 * glow);
-    mediump vec3 hc = haze_color;
-#ifndef OUT
-    if (baked > 0.5) hc *= mix(vec3(0.95, 1.12, 1.08), vec3(0.95, 0.82, 1.02), smoothstep(8.0, 22.0, rp.y));      // 奥へ行くほど霞み、床の近くは青緑、天井は青紫に沈む
+        if (alert.x > 1.0) c *= mix(1.0, 0.17, alert.x - 1.0);
+        c = mix(c, hot, glow); c = c * veil.a + veil.rgb; ALBEDO = mix(c, cb, worn.z);
+    } else {
+        mediump vec2 w = texture(skin, vec3(UV * vec2(0.13, 0.16) + vec2(0.31, 0.57) * kind.x, 8.0)).rg;      // 大きなむらと、離れても読める雨だれ
+#ifdef GUARD
+        mediump vec3 st = clamp(lt.x * vec3(4.5, 4.5, 6.0) + vec3(1.85, 0.05, -3.04), 0.0, 1.0);      // 明暗の境は、曲面の装甲が粗い三角でまだらに見えないよう幅を持たせる
+#else
+        mediump vec3 st = clamp(lt.x * vec3(12.5, 12.5, 16.666667) + vec3(4.25, -0.75, -9.333333), 0.0, 1.0);
 #endif
-    ALBEDO = mix(c, hc, hz);
+        st = st * st * (3.0 - 2.0 * st);      // 影・日なた・いちばん明るい所の3段
+        mediump float sun = 1.0;
+#ifdef OUT
+        if (st.x > 0.0) {      // 日に背を向けた面は、影の絵を読んでも何も変わらない。日の向きと面が並ぶ所は、面の向きだけでなめらかに影へ入れる
+            mediump float t = clamp(lt.x * 12.5 - 0.625, 0.0, 1.0); if (t > 0.0 && mega_sun_k.x > 0.0) t = min(t, seen_by_sun(sq)); sun = 1.0 - mega_sun_k.x * (1.0 - t);
+        }
+#else
+        mediump vec2 fl = rl.xy; mediump float cs = 1.0;
+        if (lamp.w <= 0.0) { if (mega_sun_k.x > 0.0 && st.x > 0.0) sun = 1.0 - mega_sun_k.x * (1.0 - seen_by_sun(sq)); }
+        else {
+#ifndef GUARD
+            if (rn.y > 0.85 && rp.y < 5.6) fl = floor_light(rp, vec3(0.0, 1.0, 0.0)) * clamp(lamp.w / 40.0, 0.0, 1.6);      // 床に落ちる光の形だけは、画素ごと
+#endif
+            if (mega_sun_k.x > 0.0 && fl.x > 0.02) cs = 1.0 - mega_sun_k.x * (1.0 - seen_by_sun(sq));      // 内部では、核の光だけがさえぎられる
+        }
+#endif
+        mediump float mi = st.y * sun; mediump float hi = st.z * sun; mediump float band = lt.y + st.x * (0.14 - 0.15 * (1.0 - sun)) + 0.24 * (mi + hi);
+        mediump float r = s.r * 1.5; mediump vec3 stripe = vec3(1.0); mediump float gz_ = 0.0;
+#ifdef GUARD
+        r = (r - kind.z) * mix(0.36, 0.09, smoothstep(0.55, 0.85, cb.g)); gz_ = r; r += 0.85;      // 小さい相手なので、肌は細かく浅い
+#else
+        if (kind.x > 2.5 && kind.x < 3.5) { stripe = mix(vec3(0.020, 0.018, 0.016), vec3(0.86, 0.52, 0.045), s.r); r = 1.0; } else r = kind.z + (r - kind.z) * (kind.w + 0.55 * mi * kind.w);      // 日なたでは、溝の陰が濃い
+#endif
+        c = mix(ca, cb, mi) * stripe * (band * r);
+#ifndef GUARD
+#ifndef FULL
+        if (kind.x > 8.5) { if (s.r < 0.5) discard; c = ca * band * 0.92; }      // 吹き付けた文字
+#endif
+        mediump float grime = worn.z * (0.30 + 0.90 * w.r * w.r) + rain * w.g; c *= (0.93 + 0.14 * w.r) * (1.0 - clamp(grime, 0.0, 0.9) * vec3(0.58, 0.66, 0.72));
+        mediump float d = s.g - 1.0 + sqrt(worn.x + worn.y * w.r * w.r * w.r); mediump float iw = 0.55 / max(fwidth(s.g), 0.014);      // 使い込み: 塗装 → 下塗りの輪 → 地金と錆
+        mediump vec2 b = clamp(vec2(d, d + 0.045) * iw + 0.5, 0.0, 1.0) * step(1e-5, worn.x); mediump vec3 metal = mix(steel.rgb, vec3(0.150, 0.070, 0.036), steel.a * clamp(d * 9.0 - 0.45, 0.0, 1.0));
+        c = mix(c * (1.0 - (b.y - b.x) * vec3(0.40, 0.448, 0.464)), metal * (band * lt.w) + hi * lt.w * 0.12, b.x);
+#endif
+        
+#ifndef GUARD
+        gz_ = r - kind.z;
+#endif
+        mediump float gs = clamp(lt.z + gz_ * 0.8, 0.0, 1.0); gs *= gs; gs *= gs; c += (cb * 0.30 + 0.05) * (gs * gs * mi * lt.w * 0.55);      // 鋼の鈍い照り。肌の凹凸で割れて、厚い鉄に見える
+#ifndef OUT
+        if (lamp.w > 0.0) {
+            mediump float cx = fl.x * mix(0.25, 1.0, cs);
+#ifdef GUARD
+            c += (pa * (cx * 1.05 + fl.y * 0.55) + pb) * r; c += smoothstep(0.60, 0.72, rl.z) * mix(vec3(0.36, 0.17, 0.05), vec3(0.15, 0.27, 0.31), smoothstep(-0.15, 0.45, rn.y)) * mix(0.4, 1.0, lt.w);      // 動く相手の縁だけは、必ず拾う
+#else
+            c += (pa * (cx * 1.55 + fl.y * 1.05) + pb) * r; mediump float spend = mix(rl.w, 1.0, smoothstep(0.30, 1.05, fl.x * 1.15 + fl.y * 0.75 + rl.z)); if (alert.x > 0.0) spend = max(spend, 0.8); c = mix(vec3(dot(c, vec3(0.30, 0.56, 0.14))), c, spend);
+#endif
+            if (alert.x > 0.0) {      // 警報: 明るさは残して色だけを赤へ寄せ、回る灯りが壁をなめていく
+                mediump float al = min(alert.x, 1.0); highp vec2 rd = rp.xz - vec2(0.0, rp.z > 14.6 ? 27.0 : 2.0); mediump float rll = max(length(rd), 0.3);
+                mediump float r2 = max(0.0, dot(rd / rll, vec2(cos(alert.y), sin(alert.y)))); r2 *= r2; mediump float r4 = r2 * r2; mediump float ray = r4 * r4 * r2 * smoothstep(-0.35, 0.35, 0.25 - dot(normalize(vec3(rd.x, rn.y * 2.0, rd.y)), rn)) * clamp(1.3 - rll / 16.0, 0.0, 1.0);
+                mediump float y = dot(c, vec3(0.30, 0.56, 0.14)); mediump float dk = mix(0.60, 1.0, smoothstep(0.10, 0.55, y)); c = mix(c, y * dk * vec3(1.22, 0.74, 0.70) + vec3(0.010, 0.0, 0.0), al * mix(0.85, 0.40, neutral)); c += (ca * r * 0.55 + 0.09) * vec3(1.45, 0.17, 0.10) * (ray * al * (2.0 - max(alert.x, 1.0)) * lt.w * 1.5);
+                if (alert.x > 1.0) c *= mix(1.0, 0.17, alert.x - 1.0);      // 灯りが落ちた部屋
+            }
+        }
+#endif
+#ifdef GUARD
+        c += (cb * 0.36 + 0.012) * vec3(0.92, 0.98, 1.06) * (smoothstep(0.66, 0.94, rl.w) * r) * clamp(1.15 - 1.1 * c, 0.10, 1.0);      // 装甲のつや。天井の灯りの映り込みを、見る向きで動かす
+#endif
+        if (burn > 0.0) c = mix(c, c * vec3(0.30, 0.265, 0.255) + vec3(0.008), clamp(burn * (0.55 + 0.75 * w.r) + 0.35 * burn * (1.0 - lt.w), 0.0, 1.0));      // すすは、むらを付けて残す
+        ALBEDO = c * veil.a + veil.rgb;
+    }
 }

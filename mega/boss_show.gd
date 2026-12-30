@@ -69,6 +69,10 @@ static func mirror(m: Mesh) -> ArrayMesh:
     a[Mesh.ARRAY_INDEX] = flip.call(a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))); var far := {}
     for l in coarse(m): far[l[0]] = flip.call(l[1])
     var o := ArrayMesh.new(); o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], far, same_kind(m))
+    if m.has_meta("cells"):
+        var c: PackedFloat32Array = m.get_meta("cells").duplicate()
+        for i in range(0, c.size(), 6): var x := c[i]; c[i] = -c[i + 3]; c[i + 3] = -x
+        o.set_meta("cells", c)
     for k in ["hit", "shade"]: if m.has_meta(k) and (m.get_meta(k) as Mesh).get_surface_count() > 0: o.set_meta(k, mirror(m.get_meta(k)))
     return o
 func turn_face(side: float) -> void:
@@ -116,6 +120,7 @@ static func cut(m: Mesh, cond: Callable) -> Array:      # 条件に合う三角�
         for z in far.size(): if set_[z + 1].size() > 0: lod[far[z][0]] = set_[z + 1]
         if set_[0].size() > 0: am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b, [], lod, same_kind(m))
         o.append(am)
+    if m.has_meta("cells"): for q in o: q.set_meta("cells", m.get_meta("cells"))
     for k in ["hit", "shade"]: if m.has_meta(k) and (m.get_meta(k) as Mesh).get_surface_count() > 0: var c := cut(m.get_meta(k), cond); for i in 2: if c[i].get_surface_count() > 0: o[i].set_meta(k, c[i])
     return o
 func _bones() -> void:
@@ -712,7 +717,7 @@ func near(v: int) -> void:
     if v == near_v: return
     unseen("")
     near_v = v
-    for n in trim: n.visible = v > 0; n.material_override = n.get_parent().material_override      # 焼けや傾きの見え方は、付いている部品と同じにする
+    for n in trim: n.visible = v > 0; n.material_override = Kit.real(n.get_parent().material_override)      # 焼けや傾きの見え方は、付いている部品と同じにする
     for q in veil: if is_instance_valid(q[0]): q[0].layers = q[1]
     veil.clear()
     if v == 0: return

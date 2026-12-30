@@ -5,7 +5,7 @@ const BIT := 1 << 19; const KEY := Vector3(-0.45, 0.65, 0.70)
 ## 影の絵を描く時は、奥行きだけを書く軽い材質の写し(名前 sd_)を使う。塗りの材質で描くと、影のためだけに画面の何倍もの計算が走る
 const DEPTH := "shader_type spatial;\nrender_mode unshaded, cull_back, depth_draw_opaque, shadows_disabled;\nglobal uniform mat4 mega_sun;\nvarying highp float z;\nvoid vertex() { z = (mega_sun * (MODEL_MATRIX * vec4(VERTEX, 1.0))).z; }\nvoid fragment() { float q = floor(clamp(z, 0.0, 1.0) * 32767.0); float a = floor(q / 1024.0); q -= a * 1024.0; float b = floor(q / 32.0); ALBEDO = (vec3(a, b, q - b * 32.0) * 5.0 + 89.0) / 255.0; }"
 var vp := SubViewport.new(); var cam := Camera3D.new(); var on := true; var ink := ShaderMaterial.new(); var pairs := []
-func _init(res := 1536) -> void:
+func _init(res := 1024) -> void:
     if not Engine.has_meta("mega_sun"):
         Engine.set_meta("mega_sun", true)
         RenderingServer.global_shader_parameter_add("mega_sun", RenderingServer.GLOBAL_VAR_TYPE_MAT4, Projection())
@@ -51,9 +51,13 @@ func same() -> void:
         if not is_instance_valid(a) or not is_instance_valid(pairs[i][1]): pairs.remove_at(i)
         elif a.mesh != pairs[i][2]: pairs[i][1].mesh = thin(a.mesh); pairs[i][2] = a.mesh
 ## 見ている点 at のまわり w m四方を写す。d は光の来る向き
+var last := -9; var seen_at := Vector3.ZERO; var seen_w := 0.0; var seen_d := Vector3.ZERO; var seen_k := 0.0
 func look(at: Vector3, w: float, d := KEY, k := 1.0, deep := 160.0) -> void:
-    vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on and k > 0.0 else SubViewport.UPDATE_DISABLED
-    if not on or k <= 0.0: RenderingServer.global_shader_parameter_set("mega_sun_k", Vector4.ZERO); return
+    if not on or k <= 0.0: vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; last = -9; RenderingServer.global_shader_parameter_set("mega_sun_k", Vector4.ZERO); return
+    # 影の絵は1コマおきに描く。描かないコマは、前の絵と、その時の置き場所をそのまま使う(1コマのずれは影の1画素より小さい)。場面が切り替わった時は、待たずに描く
+    var f := Engine.get_process_frames()
+    if f == last + 1 and at.distance_to(seen_at) < 3.0 and absf(w - seen_w) < 0.1 and d.normalized().dot(seen_d) > 0.9995 and absf(k - seen_k) < 0.05: vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; return
+    last = f; seen_at = at; seen_w = w; seen_d = d.normalized(); seen_k = k; vp.render_target_update_mode = SubViewport.UPDATE_ONCE
     same(); var b := Basis.looking_at(-d.normalized(), Vector3.UP if absf(d.normalized().y) < 0.98 else Vector3.FORWARD); var px := w / vp.size.x
     var l := b.inverse() * at; l = Vector3(snappedf(l.x, px), snappedf(l.y, px), l.z)      # 画素の単位で動かし、影の縁がちらつかないようにする
     cam.size = w; cam.far = deep; cam.global_transform = Transform3D(b, b * l + b.z * deep * 0.5)

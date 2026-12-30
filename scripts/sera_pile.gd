@@ -4,7 +4,7 @@ extends RefCounted
 const WRIST := 0.06 # 杭の軸の原点から手首まで
 const RAIL := 0.135 # 前腕の甲の面から杭の軸まで
 # 前腕の横の張り出しが当て板に当たる腕で、足す高さ(m)
-const LIFT := {"NEON": 0.012, "S01": 0.024, "LPS": 0.024, "SND": 0.033, "SHR": 0.053, "HKG": 0.010}
+const LIFT := {"NEON": 0.012, "S01": 0.024, "LPS": 0.024, "LNX": 0.024, "SND": 0.033, "SHR": 0.053, "CRW": 0.053, "FLR": 0.053, "HKG": 0.010}
 const STROKE := 0.44 # 杭が出る長さ
 const RECOIL := 0.066 # 後座体が下がる長さ
 const OPEN := deg_to_rad(52.0) # 爪が開く角度

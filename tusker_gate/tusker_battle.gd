@@ -2,6 +2,7 @@ extends "res://scripts/main.gd"
 ## 六輪牙獣の出撃先。戦闘形態で爪・牙・砲とつかみを使い、トラック形態へ変形して突進する。
 ## 操作、武器、ガード、ENは共通の戦闘がそのまま受け持つ。
 const Actor = preload("res://tusker_gate/tusker_actor.gd")
+const Look = preload("res://tusker_gate/tusker_look.gd")
 const Body = preload("res://tusker_gate/tusker_body.gd")
 const Moves = preload("res://tusker_gate/tusker_moves.gd")
 const MUSIC := "res://assets/neural_flow_loop.ogg"
@@ -96,9 +97,7 @@ func _build_target() -> void:
     _body.name = "TuskerBody"
     target_parts = _body
     target.add_child(_body)
-    _body.bind(_actor.meshes)
-    for mesh in _actor.meshes:
-        WorldCelShading.apply_imported_character_surfaces(mesh)
+    _body.bind(Look.attach(_actor.model))      # 塗りもここで付く
     var ink := OUTLINE_SCRIPT.new()
     ink.name = "ViewEdges"
     _actor.model.add_child(ink)

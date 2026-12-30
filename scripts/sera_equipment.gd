@@ -8,7 +8,7 @@ const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 # combinations (2026-12-14). Keep a single source for both render paths.
 const IRIS_SEAT_Y := {
     "A": -0.023, "B": -0.023, "C": -0.011,
-    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "AST": -0.070, "IVR": -0.070, "RBA": -0.07, "RBC": -0.07, "RBD": -0.07, "RBG": -0.07, "RBH": -0.07, "LPS": -0.07, "SHR": -0.07, "RAI": -0.07, "TAR": -0.07, "FUJ": -0.07, "HKG": -0.07, "SUI": -0.07, "GAI": -0.07, "KAM": -0.07, "BEN": -0.07, "BAN": -0.07, "MAK": -0.07, "MAR": -0.07, "TWN": -0.07, "DME": -0.07, "SOH": -0.07, "S13": -0.065, "RNG": -0.07, "MNO": -0.07, "SPK": -0.07, "TAL": -0.07, "BLD": -0.07, "WHL": -0.07, "HWK": -0.070, "DOM": -0.070, "RIN": -0.070, "VAL": -0.070, "OBS": -0.070, "SND": -0.070, "SWF": -0.070,
+    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "AST": -0.070, "IVR": -0.070, "RBA": -0.07, "RBC": -0.07, "RBD": -0.07, "RBG": -0.07, "RBH": -0.07, "LPS": -0.07, "LNX": -0.07, "SHR": -0.07, "CRW": -0.07, "FLR": -0.07, "RAI": -0.07, "TAR": -0.07, "FUJ": -0.07, "HKG": -0.07, "SUI": -0.07, "GAI": -0.07, "KAM": -0.07, "BEN": -0.07, "BAN": -0.07, "MAK": -0.07, "MAR": -0.07, "TWN": -0.07, "DME": -0.07, "SOH": -0.07, "S13": -0.065, "RNG": -0.07, "MNO": -0.07, "SPK": -0.07, "TAL": -0.07, "BLD": -0.07, "WHL": -0.07, "HWK": -0.070, "DOM": -0.070, "GRN": -0.070, "RIN": -0.070, "VAL": -0.070, "OBS": -0.070, "SND": -0.070, "SWF": -0.070,
 }
 # IRIS has no separate Neck mesh. The centre of its flat bottom face is
 # authoring-space (0,-0.2,3.4), transformed by the existing 0.66 fit.
@@ -29,7 +29,10 @@ const LOWER_BODY_D_EMBEDDED = preload("res://assets/sera_lower_body_d_data.gd")
 const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
 const NeckCap = preload("res://scripts/sera_neck_cap.gd")
+const JointFit = preload("res://scripts/sera_joint_fit.gd")
 const ShoulderRelay = preload("res://scripts/sera_shoulder_relay.gd")
+const HandShapes = preload("res://scripts/sera_hand_shapes.gd")
+var hand_shapes: RefCounted = HandShapes.new()
 const SplitJoints = preload("res://scripts/sera_split_joints.gd")
 const PartTuning = preload("res://scripts/sera_part_tuning.gd")
 const StrikeAim = preload("res://scripts/sera_strike_aim.gd")
@@ -53,12 +56,14 @@ const S13Stabilizer = preload("res://scripts/sera_s13_stabilizer.gd")
 var s13_stabilizer := S13Stabilizer.new()
 const KrgPack = preload("res://scripts/sera_krg_pack.gd")
 var krg_pack := KrgPack.new()
+const CrwCape = preload("res://scripts/sera_crw_cape.gd")
+var crw_cape := CrwCape.new()
 const AstPack = preload("res://scripts/sera_ast_pack.gd")
 var ast_pack := AstPack.new()
 var ast_reach := preload("res://scripts/sera_ast_reach.gd").new()
 var ast_wrist := preload("res://scripts/sera_ast_wrist.gd").new()
 
-const SAVE_PATH: String = "user://sera_equipment.cfg"
+const SAVE_PATH: String = PrototypeCatalog.UNSAVED_GEAR
 const SLOTS = ["head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l"]
 # v291: weapon occupation is a SHARED rule for both hands. A future
 # left-hand two-handed set disables RIGHT WEAPON in exactly the same way.
@@ -508,6 +513,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         _fit_mar(torso, arms)
     if ModularArmor.TWN in [torso, arms]:
         _fit_twn(torso, arms)
+    _fit_s13_pack_width(torso)
     if ModularArmor.Rabbit.SETS.has(torso) or ModularArmor.Rabbit.SETS.has(arms) or ModularArmor.Rabbit.SETS.has(current_for("booster")):
         _fit_rabbit(torso, arms)
     if ModularArmor.Scrap.any([torso, arms, current_for("legs"), current_for("booster")]) or ModularArmor.Scrap.WAIST_OTHER.has(current_for("legs")):
@@ -518,6 +524,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         ModularArmor.HEAD_BIND["Head"], ModularArmor.SHOULDER_BIND)
     _seat_old_shoulders(torso, arms)
     _fit_shoulder_relay(torso, arms)
+    _fit_joint_gaps(torso, arms)
     if arms != HandRules.VESPA_ARMS:
         _fit_modular_weapons()
     if preview_arm_adapter != null:
@@ -545,6 +552,8 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
                 not HandRules.is_katana(right) or is_katana_drawn()), 1.0 if (HandRules.ARMS.has(right) or not HandRules.combo_for(right).is_empty()) and not empty_hands else 0.0)
         hand_thumb_pose.update(rig, arms, available.get(arms, {}).get("arms", []),
             current_for("weapon_r"), current_for("weapon_l"), is_katana_drawn(), empty_hands)
+    hand_shapes.update(rig, arms, available.get(arms, {}).get("arms", []),
+        current_for("weapon_r"), current_for("weapon_l"), is_katana_drawn(), empty_hands)
     if not empty_hands:
         if arms == "C" and preview_arm_adapter != null and _f1_moved(torso):
             _settle_slim_f1_grasp()
@@ -553,13 +562,14 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
     # Within a gameplay frame this waits for the remaining pose writers.
     split_joints.apply()
     krg_pack.present()
+    crw_cape.present()
     ast_pack.present()
     present_s13_pack()
 
 
 # Pure selection policy also used by the existing NEXUS exhibit path.
 func neck_seat_y(head_set: String, torso_set: String) -> float:
-    var seat := _base_neck_seat_y(head_set, torso_set) - NeckCap.drop(head_set, torso_set)
+    var seat := _base_neck_seat_y(head_set, torso_set) - NeckCap.drop(head_set, torso_set) - JointFit.head(torso_set, head_set)
     seat += ModularArmor.BodyShape.collar(torso_set)
     if head_set != "ARIA":
         return seat
@@ -809,7 +819,7 @@ const PACK_ON_AST := {
     "C": Vector3(0, 0, -0.008), "VSP": Vector3(0, 0, -0.046), "PAK": Vector3(0, 0, -0.020), "R07": Vector3(0, 0, -0.008),
 }
 const AST_HEAD_ON := {}
-const HEAD_ON_AST := {"SHR": -0.0125, "WHT": -0.012, "D02": -0.012, "VSP": -0.043, "S04": -0.010, "TIN": -0.008, "PAK": -0.030, "ORG": -0.037, "NEON": -0.040, "KRG": -0.018}
+const HEAD_ON_AST := {"SHR": -0.0125, "CRW": -0.037, "FLR": -0.031, "WHT": -0.012, "D02": -0.012, "VSP": -0.043, "S04": -0.010, "TIN": -0.008, "PAK": -0.030, "ORG": -0.037, "NEON": -0.040, "KRG": -0.018}
 
 func _fit_ast(torso: String, arms: String) -> void:
     var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
@@ -880,6 +890,13 @@ func _fit_ivr(torso: String, arms: String) -> void:
     var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
     if rear != null:
         attachment_runtime.translate_local(rear, IVR_BACK_DELTAS.get(pack, Vector3.ZERO))
+
+
+# モノリスの背部は左右に分かれている。細い胴では幅を詰めて、両脇に付ける。ほかの胴では元の幅へ戻す。
+func _fit_s13_pack_width(torso: String) -> void:
+    var rear := rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_S13") as Node3D
+    if rear != null:
+        rear.scale.x = float(ModularArmor.Rabbit.SETS.get(torso, {}).get("s13_pack_wide", 1.0)) * JointFit.S13_WIDE.get(torso, 100) * 0.01
 
 
 # うさぎ機。肩の軸と背中の座が機体ごとに違う。混成では肩ごと動かし、腕の長さは変えない。
@@ -1092,15 +1109,20 @@ func _settle_slim_f1_grasp() -> void:
     preview_arm_adapter.call("align_weapon_mounts")
 
 # A03の腕(rig_set C)を前からある胴に付けた時に、肩を内へ寄せる量(m)。肩の高さと前後、腕の長さは変えない。
-const F1_INSET := {"LPS": 0.032, "RBD": 0.138, "DOM": 0.158, "S13": 0.13, "RBC": 0.12, "RIN": 0.098, "RBG": 0.088, "HWK": 0.086, "OBS": 0.086, "VAL": 0.1, "MAR": 0.068, "SND": 0.08, "KRG": 0.078, "FIN": 0.066, "RBA": 0.074, "RBH": 0.074, "TWN": 0.05, "AST": 0.05, "DME": 0.048, "TIN": 0.04, "SWF": 0.05, "PAK": 0.046, "SUI": 0.068, "KAM": 0.038, "WHT": 0.03, "D02": 0.03, "BAN": 0.058, "VSP": 0.03, "GAI": 0.018, "IVR": 0.05, "MAK": 0.01, "ARIA": 0.029}
+const F1_INSET := {"LPS": 0.032, "LNX": 0.032, "RBD": 0.138, "DOM": 0.158, "GRN": 0.158, "S13": 0.13, "RBC": 0.12, "RIN": 0.098, "RBG": 0.088, "HWK": 0.086, "OBS": 0.086, "VAL": 0.1, "MAR": 0.068, "SND": 0.08, "KRG": 0.078, "FIN": 0.066, "RBA": 0.074, "RBH": 0.074, "TWN": 0.05, "AST": 0.05, "DME": 0.048, "TIN": 0.04, "SWF": 0.05, "PAK": 0.046, "SUI": 0.068, "KAM": 0.038, "WHT": 0.03, "D02": 0.03, "BAN": 0.058, "VSP": 0.03, "GAI": 0.018, "IVR": 0.05, "MAK": 0.01, "ARIA": 0.029}
 # A03の腕は、振ると肩の円盤が弧を描いて動く。肩の小さい胴では攻撃の途中で外れるので、円盤を元の位置へ戻す割合(1で動かない)。
 const F1_HOLD := {"KRG": 1.0, "RBC": 1.0, "SUI": 0.9, "S01": 1.0, "RBH": 0.8, "OBS": 0.7, "AST": 0.6, "NEON": 0.6, "PAK": 0.6, "RBA": 0.5, "BEN": 0.5, "MAK": 0.4, "VSP": 0.4, "IVR": 0.3, "S04": 0.3, "SND": 0.3, "ARIA": 0.3}
 const F1_SWING := 0.092 # 回る中心から円盤までの距離(m)
 # 前からある機体どうしで、まだ肩が離れていた組み合わせの寄せ(m、内へ)。[胴][腕]
-const PAIR_INSET := {"FIN": {"S04": 0.055}, "WHT": {"VSP": 0.024}, "D02": {"VSP": 0.024}, "NEON": {"KRG": 0.028, "ARIA": 0.006},
-    "S01": {"S04": 0.026}, "WHL": {"MAR": 0.007}, "SND": {"HKG": 0.007}, "C": {"ARIA": 0.018}}
+const PAIR_INSET := {"FIN": {"S04": 0.055}, "WHT": {"VSP": 0.024, "GAI": 0.009, "MAK": 0.03}, "D02": {"VSP": 0.024, "GAI": 0.01, "MAK": 0.031},
+    "NEON": {"KRG": 0.028, "ARIA": 0.006}, "S01": {"S04": 0.026}, "WHL": {"MAR": 0.007, "KAM": 0.009, "MAK": 0.025}, "SND": {"HKG": 0.007, "MAK": 0.019},
+    "C": {"ARIA": 0.018}, "RBA": {"KAM": 0.012, "MAK": 0.014}, "RBC": {"MAK": 0.009}, "SUI": {"MAK": 0.011}, "IVR": {"MAK": 0.018}, "ORG": {"MAK": 0.01},
+    "PAK": {"MAK": 0.025}, "TIN": {"MAK": 0.03}, "VSP": {"MAK": 0.018}, "MAK": {"WHT": 0.013, "VSP": 0.018},
+    "BAN": {"WHT": 0.009, "D02": 0.009, "NEON": 0.017, "GAI": 0.032, "KAM": 0.023, "BEN": 0.014, "MAK": 0.027, "LNX": 0.035}, "LPS": {"KAM": 0.012},
+    "GAI": {"NEON": 0.01}, "BLD": {"MAK": 0.022}, "TAL": {"MAK": 0.018}, "RNG": {"MAK": 0.012}, "SWF": {"MAK": 0.009}, "OBS": {"MAK": 0.016}, "VAL": {"MAK": 0.012},
+    "RIN": {"MAK": 0.026}, "BEN": {"KAM": 0.013}}
 # 前からある腕を、T03の胴の肩の輪へ直接合わせる時の、輪の中心から肩軸までの距離(m、右肩。左は鏡。外・上・後ろが正)
-const R24_SEAT := {"LPS": Vector3(0.08, 0.0, 0.0), "RBH": Vector3(0.059, 0.029, 0.016), "RBC": Vector3(0.047, 0.006, -0.013), "AST": Vector3(-0.026, 0, 0), "SWF": Vector3(0.048, 0, 0.002), "RBA": Vector3(0.055, 0.011, 0.003), "NEON": Vector3(-0.015, 0.002, -0.006), "TIN": Vector3(-0.03, -0.01, 0), "SND": Vector3(0.067, 0, 0), "RBD": Vector3(0.075, -0.007, -0.015), "KRG": Vector3(0, 0, 0), "MAR": Vector3(0.051, 0, 0), "SUI": Vector3(0.021, 0, 0), "IVR": Vector3(0.097, 0, 0)}
+const R24_SEAT := {"LPS": Vector3(0.08, 0.0, 0.0), "LNX": Vector3(0.08, 0.0, 0.0), "RBH": Vector3(0.059, 0.029, 0.016), "RBC": Vector3(0.047, 0.006, -0.013), "AST": Vector3(-0.026, 0, 0), "SWF": Vector3(0.048, 0, 0.002), "RBA": Vector3(0.055, 0.011, 0.003), "NEON": Vector3(-0.015, 0.002, -0.006), "TIN": Vector3(-0.03, -0.01, 0), "SND": Vector3(0.067, 0, 0), "RBD": Vector3(0.075, -0.007, -0.015), "KRG": Vector3(0, 0, 0), "MAR": Vector3(0.051, 0, 0), "SUI": Vector3(0.021, 0, 0), "IVR": Vector3(0.097, 0, 0)}
 var r24_ring: Dictionary = {}
 var f1_before: Dictionary = {}
 
@@ -1192,6 +1214,25 @@ func _seat_old_shoulders(torso: String, arms: String) -> void:
             attachment_runtime.translate_local(joint, r24_ring[joint] + joint.basis.orthonormalized() * out - joint.position)
 
 
+# 最後に残った隙間を、測った量だけ閉じる(sera_joint_fit.gd)。
+func _fit_joint_gaps(torso: String, arms: String) -> void:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null:
+        return
+    var inward := JointFit.arms(torso, arms)
+    if inward != 0.0:
+        _s04_shoulder_shift(chest, -inward, 0.0, 0.0)
+    var pack := current_for("booster")
+    var back := JointFit.pack(torso, pack)
+    var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+    if rear != null and not back.is_zero_approx():
+        attachment_runtime.translate_local(rear, back)
+    var down := JointFit.waist(torso, current_for("legs"))
+    var spine := rig.get_node_or_null("Waist/Torso") as Node3D
+    if spine != null and down != 0.0:
+        attachment_runtime.translate_local(spine, Vector3.DOWN * down)
+
+
 # 中継ぎ。肩の寄せが全部済んだ後に、要る組だけ肩を外へ(下へ)出し、間の部品を付ける。
 # この後で武器の握りと両手の位置を合わせるので、手は柄から離れない。
 func _fit_shoulder_relay(torso: String, arms: String) -> void:
@@ -1243,14 +1284,14 @@ func _fit_mech_six(torso: String, arms: String) -> void:
 #   head_on: この頭を別の胴へ / on_head: 別の頭をこの胴へ (首の上下 m)
 const OWN_SEATS := {
     "DME": {"seat": Vector3(-0.00934, 0.017627, 0.012022),
-        "arms_on": {"NEON": Vector3(-0.045, 0.0, 0.0), "DOM": Vector3(-0.022, 0.0, 0.0), "SPK": Vector3(-0.055, 0.0, 0.0), "WHL": Vector3(-0.045, 0.0, 0.0)},
+        "arms_on": {"NEON": Vector3(-0.045, 0.0, 0.0), "DOM": Vector3(-0.022, 0.0, 0.0), "GRN": Vector3(-0.022, 0.0, 0.0), "SPK": Vector3(-0.055, 0.0, 0.0), "WHL": Vector3(-0.045, 0.0, 0.0)},
         "on_arms": {"S04": Vector3(-0.026, 0.0, 0.0), "NEON": Vector3(-0.022, 0.0, 0.0)},
         "back": {"RIN": Vector3(0.0, 0.0, -0.004)},
         "pack_on": {},
         "head_on": {"S01": -0.04, "VSP": -0.016, "KRG": -0.03, "AST": -0.046},
         "on_head": {}},
     "SOH": {"seat": Vector3(-0.03234, 0.030627, 0.006422),
-        "arms_on": {"NEON": Vector3(-0.045, 0.0, 0.0), "DOM": Vector3(-0.022, 0.0, 0.0), "SPK": Vector3(-0.055, 0.0, 0.0), "WHL": Vector3(-0.045, 0.0, 0.0)},
+        "arms_on": {"NEON": Vector3(-0.045, 0.0, 0.0), "DOM": Vector3(-0.022, 0.0, 0.0), "GRN": Vector3(-0.022, 0.0, 0.0), "SPK": Vector3(-0.055, 0.0, 0.0), "WHL": Vector3(-0.045, 0.0, 0.0)},
         "on_arms": {},
         "back": {},
         "pack_on": {"R07": Vector3(0.0, 0.0, -0.03), "SUI": Vector3(0.0, 0.0, -0.03)},
@@ -1329,7 +1370,7 @@ const S13_LID_ON := {
     "PAK": Vector3(0, -0.146, 0.037),
     "ORG": Vector3(0, -0.140, 0.037),
     "C": Vector3(0, -0.065, 0.037),
-    "KRG": Vector3(0, -0.127, 0),
+    "KRG": Vector3(0, -0.07, 0),
     "IVR": Vector3(0, -0.127, 0),
     "DME": Vector3(0.0, -0.127, 0.0),
     "SOH": Vector3(0.0, -0.127, 0.0),
@@ -1341,6 +1382,7 @@ const S13_LID_ON := {
     "WHL": Vector3(0.0, -0.104436, 0.027972),
     "HWK": Vector3(0.0, -0.1463, 0.0),
     "DOM": Vector3(0.0, -0.127, 0.0),
+    "GRN": Vector3(0.0, -0.127, 0.0),
     "RIN": Vector3(0.0, -0.127, 0.0),
     "VAL": Vector3(0.0, -0.1507, 0.0),
     "OBS": Vector3(0.0, -0.1698, 0.0),
@@ -1352,15 +1394,17 @@ const S13_LID_ON := {
     "RBG": Vector3(0.0, -0.130594, 0.02),
     "RBH": Vector3(0.0, -0.203694, 0.0456),
     "LPS": Vector3(0.0, -0.248, 0.0),
-    "SHR": Vector3(0.0, -0.04, 0.04),
+    "LNX": Vector3(0.0, -0.248, 0.0),
+    "SHR": Vector3(0.0, -0.04, 0.04), "CRW": Vector3(0.0, -0.077, 0.04),
+    "FLR": Vector3(0.0, -0.163, 0.037),
     "RAI": Vector3(0.0, -0.243114, 0.06826),
     "TAR": Vector3(0.0, -0.279094, 0.0632),
     "FUJ": Vector3(0.0, -0.275794, 0.0668),
     "HKG": Vector3(0.0, -0.2118, 0.0023),
     "SUI": Vector3(0.0, -0.18, 0.03),
     "GAI": Vector3(0.0, -0.142, 0.0),
-    "KAM": Vector3(0.0, -0.029, 0.0),
-    "BEN": Vector3(0.0, -0.137, 0.0),
+    "KAM": Vector3(0.0, 0.078, 0.0),
+    "BEN": Vector3(0.0, -0.154, 0.0),
     "BAN": Vector3(0.0, -0.157, 0.0),
     "MAK": Vector3(0.0, -0.167, 0.0),
     "MAR": Vector3(0.0, -0.03, -0.04),
@@ -1432,7 +1476,7 @@ func _fit_r07(torso: String, arms: String) -> void:
 const R07_ARMS_ON := {"NEON": Vector3(-0.144, 0, 0), "": Vector3(0.0, 0.0, 0.0), "WHT": Vector3(-0.052, 0.0, 0.0), "D02": Vector3(-0.052, 0.0, 0.0), "VSP": Vector3(-0.031, 0.0, 0.0), "FIN": Vector3(-0.04, 0.0, 0.0), "S01": Vector3(-0.01, 0.0, 0.0), "S13": Vector3(-0.068, 0.0, 0.0), "KRG": Vector3(-0.025, 0.0, 0.0)}
 const R07_TORSO_WITH := {"": Vector3(0.0, 0.0, 0.0)}
 const R07_BACK := {"": Vector3(0.0, 0.15, 0.36), "WHT": Vector3(0.0, 0.15, 0.312), "D02": Vector3(0.0, 0.15, 0.312), "ARIA": Vector3(0.0, 0.15, 0.299), "VSP": Vector3(0.0, 0.15, 0.336), "S13": Vector3(0.0, 0.15, 0.228), "S01": Vector3(0.0, 0.15, 0.297), "PAK": Vector3(0.0, 0.15, 0.347), "FIN": Vector3(0.0, 0.15, 0.355)}
-const R07_PODS_ON := {"": Vector3(0.0, 0.0, 0.0)}
+const R07_PODS_ON := {"": Vector3(0.0, -0.250, -0.260)}
 const R07_LEGS_UNDER := {"": Vector3(0.0, 0.0, 0.0), "WHT": Vector3(0.0, -0.011, 0.0), "D02": Vector3(0.0, -0.011, 0.0), "NEON": Vector3(0.0, -0.041, 0.0), "S13": Vector3(0.0, -0.024, 0.0)}
 const R07_TORSO_OVER := Vector3(0.0, 0.0, 0.0)
 const R07_HEAD_ON := Vector3(0.0, 0.0, 0.0)
@@ -1616,6 +1660,8 @@ func _right_grip(arms: String) -> Vector3:
         grip_target = Vector3(0.139, -0.002, -0.009)
     if arms == NeonArmor.SET and not HandRules.is_katana(current_for("weapon_r")):
         grip_target = NeonArmor.SWORD_CONTACT
+    if current_for("weapon_r") in ModularArmor.AMBER_SOCKET:
+        grip_target += HandShapes.seat(arms)
     return grip_target * ModularArmor.BodyShape.hand(arms)
 
 ## 刀の握りを置く所(納刀の合わせ込みが読む)
@@ -1839,7 +1885,7 @@ func _fit_stock_booster_size(modular_torso: bool) -> void:
 
 
 func _uses_modular_shoulder_mount() -> bool:
-    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "SHR"] or current_for("arms") in ModularArmor.Letters.IDS or HandRules.is_weapon_arm(selected) or (
+    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR", "CRW", "FLR"] or current_for("arms") in ModularArmor.Letters.IDS or HandRules.is_weapon_arm(selected) or (
         ModularArmor.is_modular(current_for("torso")) and ModularArmor.is_modular(current_for("arms")))
 
 
@@ -1898,7 +1944,7 @@ func _apply_part_visibility() -> void:
     for shield_set: String in ModularArmor.MECH_SHIELDS:
         var mechanical: Dictionary = available.get(shield_set, {})
         for shield: MeshInstance3D in mechanical.get("weapon_l", []):
-            ModularArmor.seat_mechanical_shield(shield, current_for("arms"))
+            ModularArmor.seat_mechanical_shield(shield, current_for("arms"), current_for("weapon_r"))
     _hide_hands_for_claw()
     update_katana_visibility(str(rig.get("current_clip")), float(rig.get("clip_time")))
     var katana := current_for("weapon_r") if HandRules.is_katana(current_for("weapon_r")) else "K"
@@ -2717,8 +2763,10 @@ func _finish_modular_family(set_id: String) -> void:
             _install_modular_exhaust(ModularArmor.FIN, Vector3(0.129, -0.02, 0.05) * ModularArmor.BodyShape.pack(ModularArmor.FIN))
         ModularArmor.ORG:
             _install_modular_exhaust(ModularArmor.ORG, Vector3(0.195, 0.0135, 0.089))
-        "RBA", "RBC", "RBD", "RBG", "RBH", "LPS", "SHR":
+        "RBA", "RBC", "RBD", "RBG", "RBH", "LPS", "LNX", "SHR", "FLR":
             _install_rabbit_exhaust(set_id)
+        ModularArmor.R07:
+            _install_modular_exhaust(ModularArmor.R07, Vector3(0.1911, 0.0455, 0.5597))
         ModularArmor.SUI:
             _install_modular_exhaust(ModularArmor.SUI, Vector3(0.135, -0.086, 0.06))
         "RNG":
@@ -2729,6 +2777,8 @@ func _finish_modular_family(set_id: String) -> void:
             _install_modular_exhaust(ModularArmor.SOH, Vector3(0.279, 0.104, 0.023))
         ModularArmor.PAK:
             _install_modular_exhaust(ModularArmor.PAK, Vector3(0.137, -0.045, 0.15))
+        "CRW":
+            crw_cape.setup(rig, self, available.get("CRW", {}).get("booster", []))
         ModularArmor.KRG:
             if krg_pack.setup(rig, self, available.get(ModularArmor.KRG, {}).get("booster", [])):
                 var krg_fx: Array = []
@@ -2792,6 +2842,7 @@ func _install_modular_armor() -> void:
     split_joints.setup(rig, self)
     _finish_modular_family("VSP")
     _finish_modular_family(ModularArmor.FIN)
+    _finish_modular_family(ModularArmor.R07)
     _finish_modular_family(ModularArmor.ORG)
     _finish_modular_family(ModularArmor.PAK)
     _finish_modular_family("RNG")
@@ -2799,6 +2850,7 @@ func _install_modular_armor() -> void:
     _finish_modular_family(ModularArmor.SUI)
     _finish_modular_family(ModularArmor.SOH)
     _finish_modular_family(ModularArmor.KRG)
+    _finish_modular_family("CRW")
     _finish_modular_family(ModularArmor.AST)
     _finish_modular_family(ModularArmor.GAI)
     _finish_modular_family(ModularArmor.KAM)
@@ -3255,7 +3307,7 @@ static func read_restore_requests(target_rig: Node3D) -> Dictionary:
     var request: Dictionary = {}
     # Active v1 local profiles are migrated to the new v2 leg IDs by SeraSave.
     var archive: Node = target_rig.get_node_or_null("/root/SeraSave")
-    if archive != null and int(archive.get("active_slot")) > 0:
+    if archive != null and (int(archive.get("active_slot")) > 0 or bool(archive.get("high_model_mode"))):
         var working: Dictionary = archive.call("get_working_equipment")
         for slot in SLOTS:
             var target := str(working.get(slot, PrototypeCatalog.default_rig_set(slot)))
@@ -3295,14 +3347,17 @@ func _restore_saved() -> void:
 
 func _save_selection() -> void:
     var archive: Node = rig.get_node_or_null("/root/SeraSave")
+    var path := SAVE_PATH
     if archive != null:
         for slot in SLOTS:
             archive.call("update_working_equipment", slot, str(selected.get(slot, "A")))
+        if bool(archive.get("high_model_mode")):
+            path = PrototypeCatalog.UNSAVED_HIGH_GEAR
     var cfg := ConfigFile.new()
     for slot in SLOTS:
         cfg.set_value("equipment", slot, selected.get(slot, "A"))
     cfg.set_value("equipment", "schema_version", 2)
-    if cfg.save(SAVE_PATH) != OK:
+    if cfg.save(path) != OK:
         push_warning("SERA equipment: unable to save selection")
 
 func _sync_afterimage_visibility() -> void:

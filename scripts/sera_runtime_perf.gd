@@ -38,6 +38,17 @@ func _ready() -> void:
     Settings.apply_cel_strength(Settings.get_cel_strength())
     process_mode = Node.PROCESS_MODE_ALWAYS
     process_priority = 9000
+    set_dev_stats(Settings.get_enabled("dev_stats"))
+
+
+## 開発用の数字(fps、計算と描く時間、描く回数、三角形)。切の時は節を置かない
+func set_dev_stats(enabled: bool) -> void:
+    var shown := get_node_or_null("SeraDevStats")
+    if enabled and shown == null:
+        add_child(load("res://scripts/sera_dev_stats.gd").new())
+    elif not enabled and shown != null:
+        shown.queue_free()
+
 
 func set_adaptive_enabled(enabled: bool) -> void:
     adaptive_enabled = enabled

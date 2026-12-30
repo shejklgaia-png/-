@@ -51,6 +51,8 @@ const OWN_PROFILES := {
         "knee_armor": {"near": Vector3(0.0, -0.11081707, -0.00510213), "share": [0.5],
             "tuck": Vector3(0.0, 0.015, 0.06)},
         "hip_armor": {"near": Vector3(-0.16, 0.137, 0.158), "share": [0.25]},
+        "toe": {"pivot": Vector3(0.0, -0.20427, -0.24206), "sole": 0.030, "length": 0.237,
+            "up": 0.96, "down": 0.31},
         "abdomen": {"pivots": [Vector3(0.0, 0.14720738, -0.0189945),
             Vector3(0.0, 0.2105, -0.016), Vector3(0.0, 0.264, -0.0127)],
             "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]},
@@ -87,7 +89,7 @@ const OWN_PROFILES := {
         "stance": {"rise": 0.5},
         "front_plate": {"near": Vector3(0.0, 0.023839, -0.28607), "share": [0.75]},
         "rear_plate": {"near": Vector3(-0.257341, 0.000748, -0.039547), "share": [1.0, 0.5]},
-        "pauldron": {"share": [0.55]},
+        "pauldron": {"share": [0.55], "raised_share": 1.0, "clear_turn": Vector3(0.088, 0.070, -0.161), "clear_move": Vector3(0.026, -0.018, 0.013)},
         "abdomen": {"pivots": [Vector3(0.0, 0.103303, 0.0), Vector3(0.0, 0.212009, 0.003973), Vector3(0.0, 0.320398, 0.007946)], "stages": [[0.5, 0.0], [0.5, 0.0], [0.0, 1.0]]},
     },
     # ブリキ機 R01。肘60px・膝65px間隔の二重関節、腹部は胸と別に二段。
@@ -357,13 +359,41 @@ const OWN_PROFILES := {
         "abdomen": {"pivots": [Vector3(0.0, 0.0638, 0.0116), Vector3(0.0, 0.1392, 0.0174), Vector3(0.0, 0.2146, 0.0232)],
             "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
     },
+    "LNX": {
+        "elbow": {"near": Vector3(0.015, 0.0, 0.0), "far": Vector3(-0.015, 0.0, 0.0), "share": HALF},
+        "knee": {"near": Vector3(0.0, 0.022, 0.0), "far": Vector3(0.0, -0.022, 0.0), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.6},
+        "hip_armor": {"near": Vector3(-0.16827, 0.05751, 0.01065), "share": [0.72], "aside": 0.75, "flare": 0.14},
+        "abdomen": {"pivots": [Vector3(0.00000, 0.07029, 0.00000), Vector3(0.00000, 0.16614, 0.00426), Vector3(0.00000, 0.21726, 0.01917)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
     # 百舌機。肘と膝は二重関節。膝の当て板と肩の球は追従する。腹部は二段（支点3つ）。
+    "CRW": {
+        "elbow": {"near": Vector3(0.0005, 0.0, 0.0), "far": Vector3(-0.0005, 0.0, 0.0), "share": HALF},
+        "knee": {"near": Vector3(0.0, 0.0005, 0.0), "far": Vector3(0.0, -0.0005, 0.0), "share": HALF},
+        "knee_armor": {"near": Vector3(0.0, 0.0005, 0.0), "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.0)},
+        "shoulder_armor": {"share": [0.5], "follow": 0.9, "clear": {"out": 0.05, "along": 0.03, "roll": 20.0}},
+        "hip_armor": {"near": Vector3(-0.13000, 0.13000, -0.02000), "front": Vector3(0.00000, 0.13000, -0.12000), "share": [0.72], "aside": 0.75, "flare": 0.10},
+        "abdomen": {"pivots": [Vector3(0.00000, 0.15000, -0.01500), Vector3(0.00000, 0.23000, -0.01500), Vector3(0.00000, 0.30500, -0.01000)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
     "SHR": {
         "elbow": {"near": Vector3(0.02592, 0.0, 0.0), "far": Vector3(-0.02592, 0.0, 0.0), "share": HALF},
         "knee": {"near": Vector3(0.0, 0.04105, -0.00216), "far": Vector3(0.0, -0.04105, 0.00216), "share": HALF},
         "knee_armor": {"near": Vector3(0.0, 0.04105, -0.00216), "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.0)},
         "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.5},
         "abdomen": {"pivots": [Vector3(0.0, 0.15, -0.01512), Vector3(0.0, 0.22776, -0.01512), Vector3(0.0, 0.30552, -0.01512)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
+    "FLR": {
+        "elbow": {"near": Vector3(0.022, 0.0, 0.0), "far": Vector3(-0.022, 0.0, 0.0), "share": HALF},
+        "knee": {"near": Vector3(0.0, 0.03, 0.0), "far": Vector3(0.0, -0.03, 0.0), "share": HALF},
+        "knee_armor": {"near": Vector3(0.0, 0.03, 0.0), "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.0)},
+        "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.5},
+        "hip_armor": {"near": Vector3(-0.1368, 0.054, -0.0144), "share": [1.2], "aside": 0.8, "flare": 0.25},
+        "front_plate": {"near": Vector3(0.0, 0.0, -0.1), "share": [0.0]},
+        "rear_plate": {"near": Vector3(-0.144, 0.0612, 0.0432), "share": [1.0, 0.0], "aside": 0.9, "flare": 0.22},
+        "abdomen": {"pivots": [Vector3(0.0, 0.09, 0.0), Vector3(0.0, 0.1584, -0.0216), Vector3(0.0, 0.2124, -0.0108)],
             "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
     },
     # バックパック機 R01。膝は股と足首を結ぶ直線上の2軸。円盤は中間リンクで半分だけ回る。
@@ -758,6 +788,17 @@ func probe(look: Callable) -> Variant:
     return seen
 
 
+const ArmLimits = preload("res://scripts/sera_arm_limits.gd")
+var arm_limits: RefCounted = ArmLimits.new()
+func _limit_arms() -> void:
+    var weapon := String(equipment.call("current_for", "weapon_r"))
+    var held: Array = []
+    if HandRules.swings_greatsword(weapon):
+        var heavy := rig.get("greatsword") as RefCounted
+        if heavy != null and is_instance_valid(heavy.get("sword")):
+            held.append(heavy.get("sword"))
+    arm_limits.apply(rig, _nodes, _source, weapon, String(equipment.call("current_for", "arms")), held)
+
 func apply() -> void:
     if hold or not is_instance_valid(rig):
         return
@@ -772,6 +813,7 @@ func apply() -> void:
         _raise_hips()
     if PROFILES.has(lower) and PROFILES[lower].has("stance"):
         _rise(float(PROFILES[lower]["stance"]["rise"]))
+    _limit_arms()
     for kind: String in LIMBS:
         var limb: Dictionary = LIMBS[kind]
         var set_id := String(equipment.call("current_for", limb["slot"]))
@@ -1064,7 +1106,22 @@ func _follow_upper_arms(set_id: String, spec: Dictionary) -> void:
             continue
         var axis := Vector3.LEFT if side == "L" else Vector3.RIGHT
         var bend := split_twist(source(upper).basis.get_rotation_quaternion(), axis)[0]
-        plate.transform = Transform3D(Basis(Quaternion.IDENTITY.slerp(bend, float(spec["share"][0]))), upper.position)
+        var share := float(spec["share"][0])
+        if spec.has("raised_share"):
+            # 肩ごと持ち上げた時は、上腕の振りへ全部付いて行かせる。肩当てが背中の砲へ入る深さが減る。
+            var lifted := ((_nodes["Chest"] as Node3D).global_basis.orthonormalized().inverse() * shoulder.global_basis.orthonormalized() * axis).y
+            share = lerpf(share, float(spec["raised_share"]), smoothstep(0.33, 0.5, lifted))
+        var turn := Quaternion.IDENTITY.slerp(bend, share)
+        var at := upper.position
+        if spec.has("clear_turn"):
+            # 腕を前へ出すほど、肩当てを少し外へ倒して前へ送り、兜の横を空ける。値は右肩、左は鏡。
+            var ahead := smoothstep(0.35, 0.7, -(bend * axis).z)
+            var mirror := -1.0 if side == "L" else 1.0
+            var tilt := (spec["clear_turn"] as Vector3) * Vector3(1.0, mirror, mirror) * ahead
+            if tilt.length() > 0.0001:
+                turn = Quaternion(tilt.normalized(), tilt.length()) * turn
+            at += (spec["clear_move"] as Vector3) * Vector3(mirror, 1.0, 1.0) * ahead
+        plate.transform = Transform3D(Basis(turn), at)
 
 
 func _follow(link: Node3D, limb: Dictionary, side: String, spec: Dictionary) -> void:

@@ -44,13 +44,12 @@ const R07_SHOULDER_BIND := {
     "UpperArm_L": Vector3(-0.148995, -0.039732, 0.015893),
     "UpperArm_R": Vector3(0.148995, -0.039732, 0.015893),
 }
-# 背部 B06 だけは、これまでの R07 Fit の中央ユニットを使う。
-const R07_PACK := "res://models/modular/r07_fit_split.glb"
-const R07_GRIP := Vector3(0.1481, -0.0583, 0.013)
+const R07_GRIP := Vector3(0.1460, -0.0660, 0.0)
 const ORG := "ORG"
 const PAK := "PAK"
 const TIN := "TIN"
 const Rabbit = preload("res://scripts/sera_rabbit_sets.gd")
+const CarrySeat = preload("res://scripts/sera_carry_seat.gd")
 const KRG := "KRG"
 # 廃材機5体。骨の位置と合わせは sera_scrap_fit.gd。
 const Scrap = preload("res://scripts/sera_scrap_fit.gd")
@@ -372,8 +371,8 @@ const SOURCES := {
     "D02": "res://models/modular/white_d02.glb",
     "VSP": "res://models/modular/vespa_r10.glb",
     S13: "res://models/modular/s13_heavy_r05.glb",
-    FIN: "res://models/modular/fin_r13.glb",
-    R07: "res://models/modular/heavy_white_r23.glb",
+    FIN: "res://models/modular/fin_r14.glb",
+    R07: "res://models/modular/heavy_white_r24.glb",
     ORG: "res://models/modular/orange_r05.glb",
     PAK: "res://models/modular/pak_r02.glb",
     TIN: "res://models/modular/tin_r01.glb",
@@ -388,13 +387,16 @@ const SOURCES := {
     "RBD": "res://models/modular/rbd_r01.glb",
     "RBG": "res://models/modular/rbg_r01.glb",
     "RBH": "res://models/modular/rbh_r01.glb",
-    "LPS": "res://models/modular/lps_r01.glb",
-    "SHR": "res://models/modular/shr_r04.glb",
-    "RAI": "res://models/modular/rai_r04.glb",
-    "TAR": "res://models/modular/tar_r04.glb",
-    "FUJ": "res://models/modular/fuj_r04.glb",
+    "LPS": "res://models/modular/lps_r02.glb",
+    "LNX": "res://models/modular/lnx_r01.glb",
+    "SHR": "res://models/modular/shr_r05.glb",
+    "FLR": "res://models/modular/flr_r01.glb",
+    "CRW": "res://models/modular/crw_r01.glb",
+    "RAI": "res://models/modular/rai_r05.glb",
+    "TAR": "res://models/modular/tar_r05.glb",
+    "FUJ": "res://models/modular/fuj_r05.glb",
     "HKG": "res://models/modular/hkg_r02.glb",
-    IVR: "res://models/modular/ivr_r01.glb",
+    IVR: "res://models/modular/ivr_r02.glb",
     DME: "res://models/modular/dme_r01.glb",
     SOH: "res://models/modular/soh_r01.glb",
     "RNG": "res://models/modular/rng_r01.glb",
@@ -406,9 +408,10 @@ const SOURCES := {
     SUI: "res://models/modular/sui_r01.glb",
     MAR: "res://models/modular/mar_r01.glb",
     TWN: "res://models/modular/twn_r01.glb",
-    AST: "res://models/modular/ast_r01.glb",
+    AST: "res://models/modular/ast_r02.glb",
     "HWK": "res://models/modular/hwk_r01.glb",
-    "DOM": "res://models/modular/dom_r01.glb",
+    "DOM": "res://models/modular/dom_r02.glb",
+    "GRN": "res://models/modular/grn_r01.glb",
     "RIN": "res://models/modular/rin_r01.glb",
     "VAL": "res://models/modular/val_r01.glb",
     "OBS": "res://models/modular/obs_r01.glb",
@@ -435,7 +438,9 @@ const REQUIRED := {
     "RBG": ["head", "torso", "arms", "legs", "booster"],
     "RBH": ["head", "torso", "arms", "legs", "booster"],
     "LPS": ["head", "torso", "arms", "legs", "booster"],
-    "SHR": ["head", "torso", "arms", "legs"],
+    "LNX": ["head", "torso", "arms", "legs", "booster"],
+    "SHR": ["head", "torso", "arms", "legs"], "CRW": ["head", "torso", "arms", "legs", "booster"],
+    "FLR": ["head", "torso", "arms", "legs"],
     "RAI": ["head", "torso", "arms", "legs"],
     "TAR": ["head", "torso", "arms", "legs"],
     "FUJ": ["head", "torso", "arms", "legs"],
@@ -455,6 +460,7 @@ const REQUIRED := {
     AST: ["head", "torso", "arms", "legs", "booster"],
     "HWK": ["head", "torso", "arms", "legs"],
     "DOM": ["head", "torso", "arms", "legs"],
+    "GRN": ["head", "torso", "arms", "legs"],
     "RIN": ["head", "torso", "arms", "legs", "booster"],
     "VAL": ["head", "torso", "arms", "legs"],
     "OBS": ["head", "torso", "arms", "legs"],
@@ -585,7 +591,7 @@ static func _cover_on_arm(shoulder: Node3D, joint: String, side: float, was: Dic
 static func fit_shoulder_covers(parts: Array, arms: String, torso: String, was: Dictionary = {}, strike: float = -1.0) -> void:
     # The covers sit over the common pivot, but the inherited legacy yaw
     # swings their rear edges into the backpack. Follow lift and roll only.
-    if arms in [S04, NeonArmor.SET, TIN, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", S13, R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "SHR"] or arms in Letters.IDS:
+    if arms in [S04, NeonArmor.SET, TIN, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", S13, R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR", "CRW", "FLR"] or arms in Letters.IDS:
         return
     var wide_collar := arms in ["WHT", "D02"] and torso == "ARIA"
     var clearance := 0.036 if wide_collar else 0.020
@@ -652,7 +658,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
             return []
         # R10 exports an explicit black emissiveFactor. Godot imports that
         # as emission ON, excluding solid armor from cel shading and ID depth.
-        if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "SHR"] or set_id in Letters.IDS) and material.emission_enabled and (
+        if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR", "CRW", "FLR"] or set_id in Letters.IDS) and material.emission_enabled and (
                 material.emission == Color.BLACK and material.emission_texture == null):
             if not solid_materials.has(material):
                 var solid := material.duplicate() as StandardMaterial3D
@@ -663,16 +669,6 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
             "geometry": mesh_node.mesh, "material": material})
         found[key[0]] = true
     model.free()
-    if set_id == R07:
-        var pack := _load_scene(R07_PACK)
-        var pod := pack.get_node_or_null("booster__Chest__Dorsal_Pack") as MeshInstance3D if pack != null else null
-        if pod != null and pod.mesh != null:
-            var skin := (pod.get_active_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
-            skin.emission_enabled = false
-            result.append({"slot": "booster", "joint": "Chest", "label": String(pod.name), "geometry": pod.mesh, "material": skin})
-            found["booster"] = true
-        if pack != null:
-            pack.free()
     if found.size() != REQUIRED[set_id].size():
         return []
     # The masters' separate elbow/knee links were merged into the next part.
@@ -702,12 +698,14 @@ const HEAD_FIT := {
     "PAK": [1.053, 0.0105], # スカベンジャー 6.6 → 6.3頭身
     # 7.5頭身
     "DOM": [0.886, 0.0381], # Lゴーレム 6.8 → 7.5頭身
+    "GRN": [1.0, 0.0364],
     "RNG": [0.925, -0.0754], # オービット 7.0 → 7.5頭身
     "VSP": [0.929, -0.0017], # ベスパ 7.0 → 7.5頭身
     "RBC": [0.936, -0.0956], # ローラーバニー 7.1 → 7.5頭身
     "SUI": [0.946, -0.0766], # エメラルド 7.2 → 7.5頭身
     "RBA": [1.062, -0.0034], # ルナバニー 8.1 → 7.7頭身
     "LPS": [1.071, -0.0141], # ラピス 8.1 → 7.7頭身
+    "LNX": [0.87, -0.036],
     "RIN": [1.069, 0.0492], # Lサイクロン 8.2 → 7.7頭身
     # 9頭身
     "DME": [0.908, -0.1090], # アポロ 8.3 → 9.0頭身
@@ -735,7 +733,7 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
     for set_id: String in SOURCES:
         if only_sets is Array and not only_sets.has(set_id):
             continue
-        if (set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "SHR"] or set_id in Letters.IDS) and bool(rig.get_meta("sera_screening_only", false)):
+        if (set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR", "CRW", "FLR"] or set_id in Letters.IDS) and bool(rig.get_meta("sera_screening_only", false)):
             continue # The film pins separate, damaged cast assets.
         # A finished cut pins its fitted hand geometry separately from the
         # current player part. Keep gameplay's cached resources independent.
@@ -776,13 +774,20 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
                 piece.scale = Vector3.ONE * float(HEAD_FIT[set_id][0])
             if part["slot"] == "booster" and BodyShape.has(set_id):
                 piece.scale = Vector3.ONE * BodyShape.pack(set_id)
-            piece.material_override = preload("res://scripts/sera_visor_depth.gd").dress(set_id, part["material"], part["label"])
+            piece.material_override = preload("res://scripts/sera_visor_glass.gd").dress(preload("res://scripts/sera_visor_depth.gd").dress(set_id, part["material"], part["label"]))
             if set_id == NeonArmor.SET:
                 NeonArmor.tag_panel(piece, part["label"], part["material"])
-            if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "SHR"] or set_id in Letters.IDS) and (part["material"] as StandardMaterial3D).emission_enabled:
+            if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR", "CRW", "FLR"] or set_id in Letters.IDS) and (part["material"] as StandardMaterial3D).emission_enabled:
                 # The luminous optics still hide outlines of objects behind them.
                 piece.set_meta("sera_outline_occluder_only", true)
                 piece.set_meta("sera_outline_emissive_protect", true)
+            if set_id == IVR and part["label"] in ["torso__Chest__Armor", "arms__ShoulderArmor_L__Armor", "arms__ShoulderArmor_R__Armor"]:
+                piece.set_meta("sera_outline_group", "%d_ivr_chest" % rig.get_instance_id())
+            elif set_id == IVR and str(part["label"]).get_slice("__", 2) in ["Armor", "Accent"] and str(part["label"]).get_slice("__", 0) in ["arms", "legs"]:
+                piece.set_meta("sera_outline_group", "%d_ivr_%s" % [rig.get_instance_id(), str(part["label"]).get_slice("__", 1)])
+            if set_id in [BEN, BAN] and part["slot"] in ["arms", "legs"] and not String(part["label"]).ends_with("__Armor") and not String(part["joint"]).begins_with("Hand") and not String(part["joint"]).begins_with("Foot"):
+                # 細い棒と管の束は、束の外側だけに線を引く(戦闘で黒い針金に見えないように)
+                piece.set_meta("sera_outline_group", "%d_%s_%s_%s" % [rig.get_instance_id(), set_id, part["slot"], String(part["joint"]).right(1)])
             piece.set_meta("sera_equipment_slot", part["slot"])
             piece.set_meta("sera_equipment_set", set_id)
             piece.set_meta("sera_graphics_outline_category", "part")
@@ -1032,7 +1037,7 @@ static func _install_hand_part(pivot: Node3D, slot: String, label: String, regis
     register.call(set_id, slot, part)
 
 
-static func seat_mechanical_shield(part: MeshInstance3D, arms: String) -> void:
+static func seat_mechanical_shield(part: MeshInstance3D, arms: String, weapon := "") -> void:
     # Apply this only to the shield mesh. The carrier and wrist keep their pose.
     var mount: Vector2 = SHIELD_MOUNTS.get(arms, Letters.SHIELD.get(arms, Vector2(0.0, SHIELD_CONTACT)))
     var tilt := Basis(Vector3.BACK, deg_to_rad(mount.x))
@@ -1058,6 +1063,7 @@ static func seat_mechanical_shield(part: MeshInstance3D, arms: String) -> void:
         depth += WHITE_SHIELD_SEAT
     if BodyShape.has(arms): # 前腕の厚みが変わった分
         depth += FOREARM_FACE * (BodyShape.forearm(arms) - 1.0)
+    depth -= CarrySeat.shield(arms, "LANCE" if weapon in LANCES else set_id) # 測った浮きの分
     part.position = Vector3(0.0, mount.y, 0.0) + tilt * Vector3(0.0, depth, 0.0)
     if Rabbit.SETS.has(arms):
         part.position.x -= float(Rabbit.SETS[arms].get("shield_out", 0.0))

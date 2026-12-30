@@ -56,7 +56,7 @@ func setup(seed_: int, deep: bool, shared: ShaderMaterial, lift := 0.0) -> void:
             quad(A + T, D + T, C + T, B + T, DECK, 0.0, 2.0); quad(A, A + T, B + T, B, RAW); quad(A, D, D + T, A + T, STEEL); quad(B, B + T, C + T, C, STEEL); quad(A, B, C, D, PIT)
     var am := ArrayMesh.new(); var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = _v; arr[Mesh.ARRAY_NORMAL] = _n; arr[Mesh.ARRAY_COLOR] = _c; arr[Mesh.ARRAY_TEX_UV] = _u; arr[Mesh.ARRAY_TEX_UV2] = _e; arr[Mesh.ARRAY_CUSTOM0] = _z
     am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-    var mi := MeshInstance3D.new(); mi.mesh = am; mat = shared.duplicate(); mi.material_override = mat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); scale = Vector3(1, 1, 0.12); done = true
+    var mi := MeshInstance3D.new(); mi.mesh = am; mat = preload("res://mega/mega_kit.gd").copy(shared); mi.material_override = mat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); scale = Vector3(1, 1, 0.12); done = true
 func m_back(p: Array, q: Array) -> bool: return p[2].y > 0.22 or q[2].y > 0.22      # 大きくめくれた所だけ裏も張る
 func advance(dt: float) -> void:
     var was := t; t += dt; var f := clampf(t / pull, 0.0, 1.0); scale.z = lerpf(0.12, 1.0, 1.0 - (1.0 - f) * (1.0 - f)); var k := clampf(1.0 - (t - 0.15) / cool, 0.0, 1.0); mat.set_shader_parameter("power", k * k * (0.92 + 0.08 * sin(t * 31.0)))

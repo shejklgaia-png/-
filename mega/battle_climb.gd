@@ -11,7 +11,7 @@ func _ready() -> void: pass
 func _physics_process(_d: float) -> void: pass
 func _input(_e: InputEvent) -> void: pass
 func setup(main: Node3D, args: Dictionary) -> void:
-    m = main; opt.merge({"mobs": "2", "sun": "1", "sunres": "1536"}, true); opt.merge(args, true); player = m.player; rig = m.rig; cam = m.camera; stage = m.battle_stage; burst = m.hit_burst; trail = m.sword_trail; air = m.air
+    m = main; opt.merge({"mobs": "2", "sun": "1", "sunres": "1024"}, true); opt.merge(args, true); player = m.player; rig = m.rig; cam = m.camera; stage = m.battle_stage; burst = m.hit_burst; trail = m.sword_trail; air = m.air
     shade = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(76, 116); shade.mesh = pm; var sm := ShaderMaterial.new(); sm.shader = load("res://mega/ground_shade.gdshader"); shade.material_override = sm; shade.set_meta("sera_no_view_edges", true); world.add_child(shade)
     fx = Fx.new(); boss = Boss.new(); boss.fx = fx; boss.set_meta("sera_no_view_edges", true); fx.set_meta("sera_no_view_edges", true); world.add_child(boss); world.add_child(fx); boss.setup(); boss.arms.solids()
     sun_map = load("res://mega/sun.gd").new(int(opt.sunres)); sun_map.on = opt.sun == "1"; add_child(sun_map); sun_map.cast(boss)
@@ -26,7 +26,8 @@ func setup(main: Node3D, args: Dictionary) -> void:
     lock = func(): return Vector3(18, 5, 44)
     reset(); running = true; boss.advance(DT); place(); aims(); _camera(DT); view = cam.global_transform; wear_view()
     var kit := preload("res://mega/mega_kit.gd"); kit.fetch("res://mega/guardian.glb"); preload("res://mega/heartstone.gd").map(); for i in 6: preload("res://mega/guardian.gd").study(i, kit.early["res://mega/guardian.glb"].parts["shield%d" % i].mesh)
-    kit.warm(cam, [preload("res://mega/crater.gd").PITSH, preload("res://mega/sweep.gd").SH, preload("res://mega/quake.gd").SHADE, preload("res://mega/quake.gd").CREST, Fx.DARK], fx.floor_paints() + [[boss.mats.in_arm0, true, boss.parts.u_cable.mesh]], sun_map.cam)
+    var jet: Array = ["back_thruster", "back_thruster_trail"].map(func(k): var q := ShaderMaterial.new(); q.shader = load("res://shaders/%s.gdshader" % k); return [q, false])      # 初めて跳んだ瞬間に、噴射の塗りの組み立てで止まらないように
+    kit.warm(cam, [preload("res://mega/crater.gd").PITSH, preload("res://mega/sweep.gd").SH, preload("res://mega/quake.gd").SHADE, preload("res://mega/quake.gd").CREST, Fx.DARK], fx.floor_paints() + jet + [[boss.mats.in_arm0, true, boss.parts.u_cable.mesh]], sun_map.cam)
 func _exit_tree() -> void: preload("res://mega/mega_kit.gd").drop()
 func say() -> void: super.say(); hint_t = 7.0
 func reset() -> void:

@@ -14,6 +14,7 @@ const OPTIONS: Dictionary = {
     "adaptive_3d_resolution": false,
     "freeze_base_background": false,
     "compact_ui_atlas": false,
+    "dev_stats": false,
 }
 
 static func get_enabled(key: String, path: String = SETTINGS_PATH) -> bool:

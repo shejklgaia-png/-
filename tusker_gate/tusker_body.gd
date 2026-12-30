@@ -1,14 +1,13 @@
 extends "res://scripts/target_parts.gd"
 ## 壊せる部位のない車体の的。車体は細長いので、箱は機体の向きに合わせて回す。
 ## 腕と頭は高い所にあり、下をくぐれる。剣が当たるのは車台と胴。
-const RenderOrder = preload("res://scripts/render_order_policy.gd")
 const HALF := Vector3(2.5, 2.2, 4.4)
 const AIM := Vector3(0.0, 3.0, 0.6)
 const DEFENSE := 0.15
 const PATCH := 1.0
 var _ground := Transform3D.IDENTITY
-var _meshes: Array[MeshInstance3D] = []
-var _tint := StandardMaterial3D.new()
+const TINT := Color(1.0, 0.34, 0.16, 0.33)
+var _look: Node
 var _left := 0.0
 
 
@@ -16,13 +15,8 @@ func _ready() -> void:
     pass # 訓練用の的の部品は作らない。
 
 
-func bind(meshes: Array[MeshInstance3D]) -> void:
-    _meshes = meshes
-    _tint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    _tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    _tint.render_priority = RenderOrder.PHYSICAL_TINTED_ARMOR
-    _tint.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-    _tint.albedo_color = Color(1.0, 0.34, 0.16, 0.33)
+func bind(look: Node) -> void:
+    _look = look
 
 
 func sync_volume(ground: Vector3, yaw: float) -> void:
@@ -86,8 +80,7 @@ func apply_part_hit(id: String, raw_attack: float, _raw_break: float) -> Diction
 
 func trigger_part_hit_fx(_id: String, duration: float) -> void:
     _left = duration * 0.6
-    for mesh in _meshes:
-        mesh.material_overlay = _tint
+    _look.tint(TINT)
 
 func advance_part_hit_fx(delta: float) -> void:
     if _left <= 0.0:
@@ -98,5 +91,5 @@ func advance_part_hit_fx(delta: float) -> void:
 
 func reset_parts() -> void:
     _left = 0.0
-    for mesh in _meshes:
-        mesh.material_overlay = null
+    if _look != null:
+        _look.tint(Color(0.0, 0.0, 0.0, 0.0))
