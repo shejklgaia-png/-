@@ -296,9 +296,9 @@ def drill_by(A):
     # A blade thrown flat across the screen: it was never seen coming, it is simply across the floor with its whole back shown, and gone past. What it cannot do is stop well.
     A.ride = A.k([(0, (0, 0, 0)), (.60, (0, 30.0, 0), 'l'), (.74, (0, 35.6, 0)), (.92, (0, 39.4, 0)), (1.20, (0, 41.6, 0)), (1.62, (0, 42.4, 0), 's'), (3.62, (0, 42.4, 0), 's'), (3.90, (0, 42.4, 90)), (4.22, (0, 42.4, 180), 's'), (4.75, (0, 42.4, 180))])
     drill_out(A, 1.26, [(0, (0, 1.88, 0, 0, 0, TOP)), (.62, (0, 1.88, 0, 0, 0, TOP), 's')], 2.30)
-@S.clip('錐揉み・連', 5.35)
+@S.clip('錐揉み・連', 5.20)
 def drill_in(A):
-    warp(A, [(0, 0), (1.5, .95), (10, 9.45)])
+    warp(A, [(0, 0), (1.5, .80), (10, 9.30)])
     # The same screw with something on its point: it does not go through at once. It bores, and the floor goes by slowly under both of them; then the resistance is gone.
     A.ride = A.k([(0, (0, 0, 0)), (1.50, (0, 7.4, 0), 'l'), (1.66, (0, 12.4, 0)), (1.90, (0, 17.2, 0)), (2.24, (0, 19.4, 0)), (2.70, (0, 20.2, 0), 's'), (4.75, (0, 20.2, 0), 's'), (5.03, (0, 20.2, 90)), (5.35, (0, 20.2, 180), 's'), (5.90, (0, 20.2, 180))])
     # It neither turns nor shakes: the hits are told by stopping. The battle holds this clip still for a moment at each of the twelve (BORE_STOP), and between two stops both of them jump ahead.
