@@ -85,7 +85,7 @@ const WAIST := {
 } # {胴: {脚: 胴から上を下げる量}}
 
 ## ハイモデル版だけ形の違う機体(セラホワイト、破損セラホワイト)がかかわる組の量。上の表の代わりに読む
-const HIGH_ARMS := {"RBD": {"WHT": 3}, "RBG": {"D02": 7}}
+const HIGH_ARMS := {"D02": {"SUI": 3}, "RBD": {"WHT": 3}, "RBG": {"D02": 7}, "WHT": {"SUI": 3}}
 const HIGH_PACK := {"D02": {"KAM": [0, 0, -8]}, "WHT": {"KAM": [0, 0, -8]}}
 
 static func arms(torso: String, set_id: String, high := false) -> float:

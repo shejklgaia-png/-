@@ -189,7 +189,10 @@ def shapes(hand, sword, great, great_l, haft):
         tip = (i[1]+i[2]+m[1]+m[2]*3)/6+lift
         over = tip+A([-.70, .02, -.71])*np.linalg.norm(T[3]-T[2])
         goals = [T[0]+A([.18, -.96, -.16])*np.linalg.norm(T[1]-T[0]), over, tip]
-    out['fist'] = [x for f in fold for x in f]+thumb_to(T, r, goals, None, clear(fold))
+    beside = []
+    if 'fist_thumb' in hand:  # 親指が中指まで届かない手: 曲げた人差し指の横に沿わせる
+        goals, beside = A(hand['fist_thumb']), [(bend(P, A(x)), w) for (P, w), x in zip(digits, fold)]
+    out['fist'] = [x for f in fold for x in f]+thumb_to(T, r, goals, None, beside or clear(fold))
     return seat, {p: [round(float(x), 4) for x in out[p]] for p in POSES}
 
 

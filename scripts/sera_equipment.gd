@@ -1219,7 +1219,7 @@ func _fit_joint_gaps(torso: String, arms: String) -> void:
     var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
     if chest == null:
         return
-    var inward := JointFit.arms(torso, arms, ModularArmor.is_high(arms, rig))
+    var inward := JointFit.arms(torso, arms, ModularArmor.is_high(arms, rig) or ModularArmor.is_high(torso, rig))
     if inward != 0.0:
         _s04_shoulder_shift(chest, -inward, 0.0, 0.0)
     var pack := current_for("booster")
