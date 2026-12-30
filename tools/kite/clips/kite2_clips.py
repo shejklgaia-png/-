@@ -281,7 +281,7 @@ def drill_up(A):
 TOP = -70.        # 天面(背中側の面)を画面の方へ見せる傾き。来る側が逆の時は、左右を入れ替えた動作を使う
 def drill_out(A, land, spin, hold, shake=None):
     """The end both versions share: the screw unwinds, the nose comes up, the machine falls out of its own fold with its back to where it came from and has to let the engine cool."""
-    L = land; U = land+hold; F = A.k(spin+[(L-.52, (0, 2.6, 0, 0, -40, TOP*.55)), (L-.34, (0, 3.18, 0, 0, -20, TOP*.12)), (L-.22, (0, 3.02, 0, 0, -8, 0)), (L-.1, (0, 2.74, 0, 0, 0, 0)), (A.T, (0, 2.5, 0, 0, 0, 0))]); F += 0 if shake is None else shake
+    L = land; U = land+hold; F = A.k(spin+[(L-.52, (0, 2.6, 0, 0, -40, TOP*.55)), (L-.34, (0, 3.18, 0, 0, -20, TOP*.12)), (L-.22, (0, 3.24, 0, 0, -8, 0)), (L-.1, (0, 3.06, 0, 0, 0, 0)), (A.T, (0, 2.5, 0, 0, 0, 0))]); F += 0 if shake is None else shake
     hip = [(0, (0, 2.6, .05)), (L-.10, (0, 2.62, .08)), (L+.02, (0, 2.12, .10)), (L+.16, (0, 1.48, .10)), (L+.42, (0, 1.32, .06), 's'), (U-.30, (0, 1.36, .05), 's'), (U, (0, 1.95, 0)), (U+.40, (0, 2.95, -.05)), (U+.75, H['hip'])]
     pose(A, start=dict(H, fold=1.9999, glide=1., fly=tuple(F[0])), end=H, fold=[(0, 1.9999, 's')]+FOLD_OUT(L-.56, .54), fly=F, glide=[(0, 1), (L-.42, 1, 's'), (L+.02, 0, 's')], hip=hip,
          pel=[(0, (0, 0, 0)), (L, (4, -4, 0)), (L+.16, (6, 16, 0)), (L+.45, (8, 24, 2), 's'), (U-.30, (8, 24, 2), 's'), (U, (2, 12, 0)), (U+.45, (-6, 6, 0)), (U+.75, H['pel'])], chest=[(0, (0, 4, 0)), (L, (0, 6, 0)), (L+.16, (2, 40, 0)), (L+.45, (4, 58, 3), 's'), (L+1.0, (3, 53, 3), 's'), (L+1.5, (4, 58, 3), 's'), (U-.36, (24, 46, 8)), (U, (16, 26, 4)), (U+.45, (-10, 14, 0)), (U+.78, H['chest'])],
