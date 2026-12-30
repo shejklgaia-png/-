@@ -113,6 +113,13 @@ func _place(centre: Vector3) -> void:
                 tip += TAU * smoothstep(0.0, 0.95, blown)
         # 自機に一番近い繰り返しを出す
         var gap := Vector2(fposmod(p.x - centre.x + TILE * 0.5, TILE) - TILE * 0.5, fposmod(p.z - centre.z + TILE * 0.5, TILE) - TILE * 0.5)
+        if push > 0.0 and blown <= 0.0:
+            # 来る側の欠片だけが、先に跳ね続ける。反対側は動かないので、突っ込んで来る向きが分かる
+            var toward := -(gap.x * _way.x + gap.y * _way.z)
+            var part := smoothstep(0.2, 1.0, toward) * smoothstep(0.0, 0.10, push)
+            var bounce := absf(sin((_t - _gust_from) * (15.0 + 6.0 * fmod(i * 0.618, 1.0)) + i * 0.7))
+            up += (0.30 + 0.45 * fmod(i * 0.381, 1.0)) * bounce * part
+            tip += 1.3 * part * sin((_t - _gust_from) * 13.0 + i)
         var seen := smoothstep(0.0, EDGE, TILE * 0.5 - maxf(absf(gap.x), absf(gap.y)))
         var axis := _way.cross(Vector3.UP).normalized() * -1.0 if push > 0.0 else Vector3.RIGHT.rotated(Vector3.UP, _turn[i])
         var pose := Basis(axis, tip) * Basis(Vector3.UP, _turn[i])

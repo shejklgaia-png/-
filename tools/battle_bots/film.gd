@@ -94,8 +94,16 @@ func _aside(path: String, r: Dictionary) -> void:
         _eye = Camera3D.new(); _eye.projection = Camera3D.PROJECTION_ORTHOGONAL; _eye.near = 0.1; _eye.far = 60.0; _eye.size = float(r.get("wide", 9.0)); w.add_child(_eye); _mid = Vector3.INF
     var boss: Vector3 = w.target.global_position
     var goal: Vector3 = (w.player.global_position + boss) * 0.5 * Vector3(1, 0, 1) + Vector3.UP * 1.5
+    var high: float = maxf(0.0, float(w._moves.lift)) if w.get("_moves") != null else 0.0      # 空へ上がる技は、上まで入れる
+    if w.get("_moves") != null and w._moves.has_method("hidden") and (w._moves.hidden() or high - w.player.global_position.y > 7.0):      # 画面の外にいる間は、自機と床だけ
+        boss = w.player.global_position + Vector3(0, 0, 3); high = 0.0
+        goal = w.player.global_position * Vector3(1, 0, 1) + Vector3.UP * 1.5
+    var foot: float = maxf(0.0, w.player.global_position.y)
+    goal += Vector3.UP * (high + foot) * 0.5
+    high = absf(high - foot)
+    var apart: float = Vector2(boss.x - w.player.global_position.x, boss.z - w.player.global_position.z).length()
     _mid = goal if _mid == Vector3.INF else _mid.lerp(goal, 0.35)
-    _eye.size = lerpf(_eye.size, maxf(float(r.get("wide", 9.0)), absf(boss.z - w.player.global_position.z) * 2.4 + 6.0), 0.3); _eye.global_position = _mid + Vector3(r.aside[0], r.aside[1], r.aside[2]); _eye.look_at(_mid)
+    _eye.size = lerpf(_eye.size, maxf(float(r.get("wide", 9.0)), apart * 2.2 + 6.0) + high * 1.1, 0.3); _eye.global_position = _mid + Vector3(r.aside[0], r.aside[1], r.aside[2]) * maxf(1.0, _eye.size / 7.0); _eye.look_at(_mid)
     var ui: Variant = w.get("touch_ui"); var shown: bool = ui != null and ui.visible
     if ui != null: ui.visible = false
     var pace := Engine.time_scale; Engine.time_scale = 0.0          # もう1枚描く間、戦闘の時間を止める
