@@ -41,11 +41,6 @@ const SHAPES := {
         "light_color": Color(1.0, 0.62, 0.05), "hot_color": Color(1.0, 0.84, 0.22),
         "light_shape": [Vector2(-158.0, 6.4), Vector2(158.0, 6.4), Vector2(158.0, 4.1), Vector2(30.0, -6.4), Vector2(-30.0, -6.4), Vector2(-158.0, 4.1)],
         "glass_shape": [Vector2(-204.0, 11.0), Vector2(0.0, 20.0), Vector2(204.0, 11.0), Vector2(204.0, -11.0), Vector2(0.0, -20.0), Vector2(-204.0, -11.0)]},
-    # ヘヴィの砲の箱の窓。奥に縦長の灯り
-    "heavy_window_lens": {"uv_mm": 512.0, "light_depth": 24.0, "halo": 0.9, "reflection": 0.3, "hot_reach": 5.0,
-        "light_color": Color(1.0, 0.62, 0.05), "hot_color": Color(1.0, 0.84, 0.22),
-        "light_shape": [Vector2(-58.0, 11.0), Vector2(58.0, 11.0), Vector2(58.0, -11.0), Vector2(-58.0, -11.0)],
-        "glass_shape": [Vector2(-90.0, 46.0), Vector2(90.0, 46.0), Vector2(90.0, -46.0), Vector2(-90.0, -46.0)]},
     "shr_lens": {"uv_mm": 80.0, "light_depth": 2.4,
         "light_color": Color(1, 0.6, 0.08), "hot_color": Color(1, 0.82, 0.36),
         "light_shape": [Vector2(-36.09, 3.65), Vector2(-12.23, 5.67), Vector2(12.13, 5.72), Vector2(32.69, 3.65), Vector2(19.26, -7.31), Vector2(2.47, -8.19), Vector2(-18.22, -3.19)],

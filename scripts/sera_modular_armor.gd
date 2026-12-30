@@ -44,9 +44,7 @@ const R07_SHOULDER_BIND := {
     "UpperArm_L": Vector3(-0.148995, -0.039732, 0.015893),
     "UpperArm_R": Vector3(0.148995, -0.039732, 0.015893),
 }
-# 背部 B06 は別のGLB（中央の盾形の箱と、光の窓）。
-const R07_PACK := "res://models/modular/r07_pack_r01.glb"
-const R07_GRIP := Vector3(0.1481, -0.0583, 0.013)
+const R07_GRIP := Vector3(0.1460, -0.0660, 0.0)
 const ORG := "ORG"
 const PAK := "PAK"
 const TIN := "TIN"
@@ -671,16 +669,6 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
             "geometry": mesh_node.mesh, "material": material})
         found[key[0]] = true
     model.free()
-    if set_id == R07:
-        var pack := _load_scene(R07_PACK)
-        var pod := pack.get_node_or_null("booster__Chest__Dorsal_Pack") as MeshInstance3D if pack != null else null
-        if pod != null and pod.mesh != null:
-            var skin := (pod.get_active_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
-            skin.emission_enabled = false
-            result.append({"slot": "booster", "joint": "Chest", "label": String(pod.name), "geometry": pod.mesh, "material": skin})
-            found["booster"] = true
-        if pack != null:
-            pack.free()
     if found.size() != REQUIRED[set_id].size():
         return []
     # The masters' separate elbow/knee links were merged into the next part.

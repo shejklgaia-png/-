@@ -208,6 +208,8 @@ func _run() -> void:
         var low := Vector3(10000, 10000, 10000)
         var high := Vector3(-10000, -10000, -10000)
         var corners: Array[Vector3] = []
+        # 胴に付く側が平らな背部は、後ろ（噴射口の側）から写す。
+        var seen_from := Transform3D(Basis(Vector3.UP, PI)) if slot == "booster" and set_id in ["R07"] else Transform3D.IDENTITY
         var mesh_count: int = 0
         var convex_nodes: Array[MeshInstance3D] = []
         for raw in pieces:
@@ -223,7 +225,7 @@ func _run() -> void:
             part.name = "NativePart_%02d" % mesh_count
             part.mesh = source.mesh
             part.material_override = source.material_override
-            part.transform = source.global_transform
+            part.transform = seen_from * source.global_transform
             part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             part.visible = true
             center_shift.add_child(part)
@@ -239,8 +241,7 @@ func _run() -> void:
             # NEON's inner skeleton is thinner than the ink: no ribbons on it.
             # GRN and R07 recessed lamps are the same: ribbons would cover the light.
             var no_ribbon: bool = source.has_meta(NeonArmor.BONE_TAG) or (
-                set_id in ["GRN", "R07"] and "__Glow" in String(source.name)) or (
-                set_id == "R07" and "__Window" in String(source.name))
+                set_id in ["GRN", "R07"] and "__Glow" in String(source.name))
             var convex_mesh: ArrayMesh = null if no_ribbon else (
                 ConvexGeometry._build_overlay(source.mesh))
             if convex_mesh != null:
@@ -248,7 +249,7 @@ func _run() -> void:
                 convex.name = "NativeConvexInk_%02d" % mesh_count
                 convex.mesh = convex_mesh
                 convex.material_override = convex_material
-                convex.transform = source.global_transform
+                convex.transform = seen_from * source.global_transform
                 convex.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
                 convex.set_meta("sera_skip_common_id_outline", true)
                 convex.set_meta("FX_NO_OUTLINE", true)

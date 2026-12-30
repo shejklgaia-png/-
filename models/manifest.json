@@ -236,12 +236,12 @@
       "blueprint": "B06",
       "slot": "booster",
       "rig_set": "R07",
-      "source": "models/modular/r07_pack_r01.glb",
-      "runtime": "models/modular/r07_pack_r01.glb",
-      "source_sha256": "68e8437a734e24c14337ad382ae6835b5a01ae080e3cf1b15ed32e4961c37da7",
-      "runtime_sha256": "68e8437a734e24c14337ad382ae6835b5a01ae080e3cf1b15ed32e4961c37da7",
+      "source": "models/modular/heavy_white_r24.glb",
+      "runtime": "models/modular/heavy_white_r24.glb",
+      "source_sha256": "031b218aa655b353152fb12e1f45f3f3d3591ee60c5a44531bb2a756d75e0039",
+      "runtime_sha256": "031b218aa655b353152fb12e1f45f3f3d3591ee60c5a44531bb2a756d75e0039",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "68e8437a734e24c14337ad382ae6835b5a01ae080e3cf1b15ed32e4961c37da7"
+      "authored_glb_sha256": "031b218aa655b353152fb12e1f45f3f3d3591ee60c5a44531bb2a756d75e0039"
     },
     "H10": {
       "blueprint": "H10",
@@ -249,10 +249,10 @@
       "rig_set": "R07",
       "source": "models/modular/heavy_white_r24.glb",
       "runtime": "models/modular/heavy_white_r24.glb",
-      "source_sha256": "d9812f059bcec520042c6ba82716678e3e379b0f0b912af67995b695ea8a9a85",
-      "runtime_sha256": "d9812f059bcec520042c6ba82716678e3e379b0f0b912af67995b695ea8a9a85",
+      "source_sha256": "031b218aa655b353152fb12e1f45f3f3d3591ee60c5a44531bb2a756d75e0039",
+      "runtime_sha256": "031b218aa655b353152fb12e1f45f3f3d3591ee60c5a44531bb2a756d75e0039",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "d9812f059bcec520042c6ba82716678e3e379b0f0b912af67995b695ea8a9a85"
+      "authored_glb_sha256": "031b218aa655b353152fb12e1f45f3f3d3591ee60c5a44531bb2a756d75e0039"
     },
     "T08": {
       "blueprint": "T08",
@@ -260,10 +260,10 @@
       "rig_set": "R07",
       "source": "models/modular/heavy_white_r24.glb",
       "runtime": "models/modular/heavy_white_r24.glb",
-      "source_sha256": "d9812f059bcec520042c6ba82716678e3e379b0f0b912af67995b695ea8a9a85",
-      "runtime_sha256": "d9812f059bcec520042c6ba82716678e3e379b0f0b912af67995b695ea8a9a85",
+      "source_sha256": "031b218aa655b353152fb12e1f45f3f3d3591ee60c5a44531bb2a756d75e0039",
+      "runtime_sha256": "031b218aa655b353152fb12e1f45f3f3d3591ee60c5a44531bb2a756d75e0039",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "d9812f059bcec520042c6ba82716678e3e379b0f0b912af67995b695ea8a9a85"
+      "authored_glb_sha256": "031b218aa655b353152fb12e1f45f3f3d3591ee60c5a44531bb2a756d75e0039"
     },
     "A08": {
       "blueprint": "A08",
@@ -271,10 +271,10 @@
       "rig_set": "R07",
       "source": "models/modular/heavy_white_r24.glb",
       "runtime": "models/modular/heavy_white_r24.glb",
-      "source_sha256": "d9812f059bcec520042c6ba82716678e3e379b0f0b912af67995b695ea8a9a85",
-      "runtime_sha256": "d9812f059bcec520042c6ba82716678e3e379b0f0b912af67995b695ea8a9a85",
+      "source_sha256": "031b218aa655b353152fb12e1f45f3f3d3591ee60c5a44531bb2a756d75e0039",
+      "runtime_sha256": "031b218aa655b353152fb12e1f45f3f3d3591ee60c5a44531bb2a756d75e0039",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "d9812f059bcec520042c6ba82716678e3e379b0f0b912af67995b695ea8a9a85"
+      "authored_glb_sha256": "031b218aa655b353152fb12e1f45f3f3d3591ee60c5a44531bb2a756d75e0039"
     },
     "L09": {
       "blueprint": "L09",
@@ -282,10 +282,10 @@
       "rig_set": "R07",
       "source": "models/modular/heavy_white_r24.glb",
       "runtime": "models/modular/heavy_white_r24.glb",
-      "source_sha256": "d9812f059bcec520042c6ba82716678e3e379b0f0b912af67995b695ea8a9a85",
-      "runtime_sha256": "d9812f059bcec520042c6ba82716678e3e379b0f0b912af67995b695ea8a9a85",
+      "source_sha256": "031b218aa655b353152fb12e1f45f3f3d3591ee60c5a44531bb2a756d75e0039",
+      "runtime_sha256": "031b218aa655b353152fb12e1f45f3f3d3591ee60c5a44531bb2a756d75e0039",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "d9812f059bcec520042c6ba82716678e3e379b0f0b912af67995b695ea8a9a85"
+      "authored_glb_sha256": "031b218aa655b353152fb12e1f45f3f3d3591ee60c5a44531bb2a756d75e0039"
     },
     "H09": {
       "blueprint": "H09",

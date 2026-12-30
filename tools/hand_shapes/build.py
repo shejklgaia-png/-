@@ -105,8 +105,8 @@ def finger_grip(digits, hilt):
     return out
 
 
-def thumb_to(P, r, goals, hilt=None):
-    """親指の3つの点を行き先へ近づけ、節ごとの回転ベクトルにする"""
+def thumb_to(P, r, goals, hilt=None, fingers=()):
+    """親指の3つの点を行き先へ近づけ、節ごとの回転ベクトルにする。fingers=よける指の[点, 太さ]"""
     L, goals = np.linalg.norm(np.diff(P, axis=0), axis=1), A(goals, float)
 
     def chain(x):
@@ -122,8 +122,14 @@ def thumb_to(P, r, goals, hilt=None):
         if hilt is not None:
             s = hilt.gap(along(Q, 8)[8:], r*.92)
             c += (np.minimum(s, 0)**2).sum()*4e5+(np.maximum(s[5:], 0)**2).sum()*5e3
+        for q, size in walls:
+            far = np.linalg.norm(along(Q, 8)[4:, None]-q[None], axis=2)-r*.95-size*.95
+            c += (np.minimum(far.min(1), 0)**2).sum()*4e5
         return c
-    Q = chain(minimize(cost, np.diff(np.vstack([P[0], goals]), axis=0).ravel()/.05, method='Powell', options=dict(maxiter=4000, xtol=1e-3, ftol=1e-5)).x)
+    walls = [(along(q, 8), size) for q, size in fingers]
+    starts = [goals]+([goals+A(d) for d in ([0, -.05, 0], [0, -.03, -.05], [-.03, -.05, -.03])] if walls else [])
+    tries = [minimize(cost, np.diff(np.vstack([P[0], g]), axis=0).ravel()/.05, method='Powell', options=dict(maxiter=4000, xtol=1e-3, ftol=1e-5)) for g in starts]
+    Q = chain(min(tries, key=lambda m: m.fun).x)
     R, out = np.eye(3), []
     for n in range(3):
         a, b = R@(P[n+1]-P[n]), Q[n+1]-Q[n]
@@ -144,6 +150,8 @@ def shapes(hand, sword, thick, great):
     knuckle = np.mean([P[0][0] for P, _ in digits[:3]])
     out = dict(bare=[x for f in hand.get('bare', [[0, 0, 0]]*4) for x in f]+(thumb_to(T, r, hand['bare_thumb']) if 'bare_thumb' in hand else [0.]*9))
     # 片手剣: 柄の前の面を指の付け根に、上の面を手のひらに合わせて寄せる
+    # "thumb_clear" と書いた機体は、親指が曲げた指へ食い込まない所を通る
+    clear = lambda f: [(bend(P, A(x)), w) for (P, w), x in zip(digits, f)] if hand.get('thumb_clear') else []
     seats = {}
     for name, tri in (('sword', sword), ('thick', thick)):
         x0, x1, y0, y1 = Hilt(tri).box()
@@ -151,18 +159,25 @@ def shapes(hand, sword, thick, great):
         h = Hilt(tri+seat)
         x0, y0, y1 = x0+seat[0], y0+seat[1], y1+seat[1]
         c = (y0+y1)/2
-        out[name] = [a for f in finger_grip(digits, h) for a in f]+thumb_to(T, r, [(x0-.017*k, c+.013*k, z-.018*k), (x0-.017*k, c-.038*k, z), (x0+.029*k, y0-.017*k, z+.012*k)], h)
+        grip = finger_grip(digits, h)
+        out[name] = [a for f in grip for a in f]+thumb_to(T, r, [(x0-.017*k, c+.013*k, z-.018*k), (x0-.017*k, c-.038*k, z), (x0+.029*k, y0-.017*k, z+.012*k)], h, clear(grip))
         seats[name] = seat
     # 大剣
     h = Hilt(great)
     x0, x1, y0, y1 = h.box()
     fingers = finger_grip(digits, h)
-    out['great'] = [a for f in fingers for a in f]+thumb_to(T, r, [(x0-.041*k, (y0+y1)/2+.010*k, z-.026*k), (x0-.021*k, y0-.004*k, z-.016*k), ((x0+x1)/2-.011*k, y0-.030*k, z-.024*k)], h)
+    out['great'] = [a for f in fingers for a in f]+thumb_to(T, r, [(x0-.041*k, (y0+y1)/2+.010*k, z-.026*k), (x0-.021*k, y0-.004*k, z-.016*k), ((x0+x1)/2-.011*k, y0-.030*k, z-.024*k)], h, clear(fingers))
     # 握りこぶし: 節の合計が、伸ばした指から見て約270度になるまで曲げ、親指を中指の前に渡す
     fold = hand.get('fist', [[62, 62, 20], [64, 62, 20], [66, 62, 20], [68, 60, 20]])
     i, m = bend(digits[0][0], fold[0]), bend(digits[1][0], fold[1])
     a, b = i[2]+A([-.001, -.026, -.024])*k, m[1]+A([-.018, -.035, -.001])*k
-    out['fist'] = [x for f in fold for x in f]+thumb_to(T, r, [(T[0]+a)/2+A([-.006, 0, -.018])*k, a, b])
+    goals = [(T[0]+a)/2+A([-.006, 0, -.018])*k, a, b]
+    if hand.get('thumb_clear'):  # 太い指: 曲げた人差し指の外を回り、人差し指と中指の節の上で閉じる
+        lift = A([0, -(r+digits[0][1]), 0])
+        tip = (i[1]+i[2]+m[1]+m[2]*3)/6+lift
+        over = tip+A([-.70, .02, -.71])*np.linalg.norm(T[3]-T[2])
+        goals = [T[0]+A([.18, -.96, -.16])*np.linalg.norm(T[1]-T[0]), over, tip]
+    out['fist'] = [x for f in fold for x in f]+thumb_to(T, r, goals, None, clear(fold))
     return seats, {p: [round(float(x), 4) for x in out[p]] for p in POSES}
 
 
@@ -214,6 +229,7 @@ def follow(hand):
                         ds.append((np.linalg.norm(v-Q[n]-np.clip(t, 0, 1)*(Q[n+1]-Q[n])), n, t))
                     _, n, t = min(ds)
                     long = np.linalg.norm(Q[n+1]-Q[n])
+                    root = hand.get('thumb_clear') and d == 4 and n == 0 and t < .5  # 太い親指の付け根は手のひらに残す
                     if d == 4 and n == 0:
                         t = .5
                     if n < 2 and (1-t)*long < .004:
@@ -221,7 +237,7 @@ def follow(hand):
                     if n > 0 and t*long < .004:
                         n -= 1
                         mix = int(np.clip(.5+.5*t*long/.004, .5, 1)*255)
-                    bone = d*3+n
+                    bone, mix = (255, 0) if root else (d*3+n, mix)
                 key = tuple(int(x) for x in np.round(v*5000))
                 if key not in seen:
                     seen.add(key)

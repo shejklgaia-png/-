@@ -167,8 +167,8 @@ MATERIALS = {
     # グラナイト：少し濃い装甲の板（accent）は副装甲。差し色は無い
     "GRN": dict(grn_armor=A, grn_accent=AS, grn_frame=F, grn_framesub=FS, grn_core=J, grn_glow=X, grn_lens=X),
     "KRG": dict(armorMain=A, armorDark=AS, frame=F, bronze=K, connector=J, glow=X),
-    # ヘヴィ：胸、腕、すねの灯りがキーカラー、目と砲の箱の窓がアクセント
-    "R07": dict(heavy_armor=A, heavy_armorsub=AS, heavy_frame=F, heavy_framesub=FS, heavy_glow_amber=K, heavy_visor_lens=X, heavy_window_lens=X),
+    # ヘヴィ：胸、腕、すねの灯りがキーカラー、目がアクセント
+    "R07": dict(heavy_armor=A, heavy_armorsub=AS, heavy_frame=F, heavy_framesub=FS, heavy_glow_amber=K, heavy_visor_lens=X),
     "IVR": dict(ivr_armor=A, ivr_metal=AS, ivr_frame=F, ivr_framesub=FS, ivr_accent=K, ivr_core=J, ivr_glow=X, ivr_deeplamp=X),
     "SUI": dict(sui_teal=A, sui_teallight=A, sui_tealmid=A, sui_tealdeep=A, sui_pearl=AS, sui_navy=K, sui_navymid=K, sui_navydark=F, sui_dark=F, sui_void=F, sui_glass=F, sui_eyehalo=F, sui_gun=FS, sui_steel=FS, sui_bronze=FS, sui_lens=X, sui_glow=X, sui_glowdim=X, sui_eye=X),
     "MAR": dict(mar_armor=A, mar_armorsub=AS, mar_core=J, mar_eye=X, mar_frame=F, mar_framesub=FS, mar_glow=X, mar_glowdim=K, mar_steel=FS, mar_visor=F, mar_lens=X),

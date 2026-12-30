@@ -52,7 +52,7 @@ const MATERIALS := {
     "MAR": {"mar_armor": 1, "mar_armorsub": 2, "mar_core": 7, "mar_eye": 6, "mar_frame": 3, "mar_framesub": 4, "mar_glow": 6, "mar_glowdim": 5, "mar_steel": 4, "mar_visor": 3, "mar_lens": 6},
     "SOH": {"Armor": 1, "ArmorSub": 2, "Frame": 3, "FrameSub": 4, "Glow": 6, "KeyColor": 5, "soh_lens": 6},
     "TWN": {"twn_armor": 1, "twn_armorsub": 2, "twn_blade": 4, "twn_core": 7, "twn_edge": 2, "twn_eye": 6, "twn_frame": 3, "twn_framesub": 4, "twn_glow": 6, "twn_glowdim": 5, "twn_steel": 4, "twn_visor": 3, "twn_lens": 6},
-    "R07": {"heavy_armor": 1, "heavy_armorsub": 2, "heavy_frame": 3, "heavy_framesub": 4, "heavy_glow_amber": 5, "heavy_visor_lens": 6, "heavy_window_lens": 6},
+    "R07": {"heavy_armor": 1, "heavy_armorsub": 2, "heavy_frame": 3, "heavy_framesub": 4, "heavy_glow_amber": 5, "heavy_visor_lens": 6},
     "RAI": {"rai_armor": 1, "rai_core": 2, "rai_face": 3, "rai_frame": 3, "rai_framesub": 4, "rai_glass": 6, "rai_glow": 5, "rai_lens": 6},
     "TAR": {"tar_accent": 4, "tar_armor": 1, "tar_core": 2, "tar_face": 3, "tar_frame": 3, "tar_framesub": 4, "tar_glass": 6, "tar_glow": 5, "tar_lens": 6},
     "FUJ": {"fuj_accent": 6, "fuj_armor": 1, "fuj_armorsub": 2, "fuj_core": 3, "fuj_face": 3, "fuj_frame": 3, "fuj_framesub": 4, "fuj_glass": 6, "fuj_lens": 5},
@@ -106,7 +106,7 @@ const NATIVE := {
     },
     "R07": {
         "arms": {1: "e6e6e8", 2: "d6d6da", 3: "3a3a3e", 4: "4c4c50", 5: "ffad30", 7: "3c3d41"},
-        "booster": {1: "ebebeb", 3: "494949", 5: "ffab2e"},
+        "booster": {1: "e6e6e8", 3: "3a3a3e", 5: "ffad30"},
         "head": {1: "e6e6e8", 3: "3a3a3e", 5: "ffad30", 6: "ffb42a", 7: "3c3d41"},
         "legs": {1: "e6e6e8", 2: "d6d6da", 3: "3a3a3e", 4: "4c4c50", 5: "ffad30", 7: "3c3d41"},
         "torso": {1: "e6e6e8", 2: "d6d6da", 3: "3a3a3e", 4: "4c4c50", 5: "ffad30", 6: "ffb42a"},
