@@ -379,7 +379,7 @@ const SOURCES := {
     ORG: "res://models/modular/orange_r04.glb",
     PAK: "res://models/modular/pak_r01.glb",
     TIN: "res://models/modular/tin_r01.glb",
-    KRG: "res://models/modular/krg_r03.glb",
+    KRG: "res://models/modular/krg_r04.glb",
     GAI: "res://models/modular/gai_r01.glb",
     KAM: "res://models/modular/kam_r01.glb",
     BEN: "res://models/modular/ben_r01.glb",

@@ -162,12 +162,6 @@ def ORG(m, c, t, e):
     return np.where(warm(c, .5, .5), K, z)
 
 
-def KRG(m, c, t, e):
-    if m == "frame":
-        return np.where(lum(t) > .52, FS, F)
-    return {"armorMain": A, "armorDark": AS, "bronze": K, "connector": J}[m]
-
-
 def AST(m, c, t, e):
     if m == "Gold":
         return K
@@ -269,6 +263,7 @@ def MNO(m, c, t, e):  # 単眼機に金の輪は無い。装甲の赤い線を�
 # 1つの材質が1つの区分になる機体と、区分図の絵とは別の絵を使う材質。
 # 光る材質（目・噴射口・灯り）は、ここに無ければアクセントになる。
 MATERIALS = {
+    "KRG": dict(armorMain=A, armorDark=AS, frame=F, bronze=K, connector=J, glow=X),
     "IVR": dict(ivr_armor=A, ivr_metal=AS, ivr_frame=F, ivr_framesub=FS, ivr_accent=K, ivr_core=J),
     "SUI": dict(sui_teal=A, sui_teallight=A, sui_tealmid=A, sui_tealdeep=A, sui_pearl=AS, sui_navy=K, sui_navymid=K, sui_navydark=F, sui_dark=F, sui_void=F, sui_glass=F, sui_eyehalo=F, sui_gun=FS, sui_steel=FS, sui_bronze=FS, sui_lens=X, sui_glow=X, sui_glowdim=X, sui_eye=X),
     "MAR": dict(mar_armor=A, mar_armorsub=AS, mar_core=J, mar_eye=X, mar_frame=F, mar_framesub=FS, mar_glow=X, mar_glowdim=K, mar_steel=FS, mar_visor=F),
