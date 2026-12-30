@@ -12,8 +12,17 @@ func setup(world: Node) -> void:
         answers = JSON.parse_string(FileAccess.get_file_as_string("res://tools/battle_bots/kite_answers.json"))
 
 var _nth := 0
+var _nth_away := 0
 var _last := 0.0
 func threat() -> Dictionary:
+    # 錐揉み: 画面の外にいる間も、欠片が流れ始めたら、来る側と時が分かる
+    if m.phase == "away" and not m._over:
+        if m._away_t < float(m.AWAY.gust): return {}
+        if _nth_away != m._next_rise_count: _nth_away = m._next_rise_count
+        return {"key": "錐揉み/%d" % _nth_away, "eta": float(m.AWAY.dash) - m._away_t + 0.50, "chained": false, "answers": answers.get("錐揉み", PLAIN), "guard": true}
+    if m.phase == "attack" and m.id == m.PIERCE and not m._over:
+        if m._spent.has(0) or m.clip_time > 0.66: return {}
+        return {"key": "錐揉み/%d" % _nth_away, "eta": 0.60 - m.clip_time, "chained": false, "answers": answers.get("錐揉み", PLAIN), "guard": true}
     if m.clip_time < _last or m.phase != "attack": _nth += 1   # 同じ技がまた始まった時も、新しい技として見る
     _last = m.clip_time
     if m.phase != "attack" or m._over: return {}

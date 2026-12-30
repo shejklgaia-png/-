@@ -7,9 +7,20 @@ const Actor = preload("res://kite_gate/kite_actor.gd")
 const Jets = preload("res://kite_gate/kite_jets.gd")
 const Fx = preload("res://kite_gate/kite_ground_fx.gd")
 const Tuning = preload("res://kite_gate/kite_tuning.gd")
+const Scraps = preload("res://kite_gate/kite_scraps.gd")
 const Shots = preload("res://quartet_gate/quartet_shots.gd")
-const COUNT := 14
+const COUNT := 15
 const GRAB := 10
+## 錐揉み: 昇(15)で画面の外へ消え、間を置いて、画面の左右どちらかから穿(16)で突っ込む。当たると連(17)になる
+const RISE := 15
+const PIERCE := 16
+const BORE := 17
+## 連: この秒の間に、この回数当たる。最後の1回で吹き飛ばす
+const BORE_TIME := 1.5
+const BORE_HITS := 12
+## 消えてから突っ込むまで。欠片が落ちて静まり、カタカタ鳴り、止み、片側から風に押され、来る
+const AWAY := {"rain": 0.10, "rattle": 0.75, "hush": 1.75, "gust": 2.12, "glint": 2.22, "dash": 2.72}
+const FAR := 28.0            # 突っ込んで来る始めの距離(m)。画面の外
 ## 仮想プレイヤー(tools/battle_bots)が、避け方の表を使う版
 const REV := 3
 const WHIFF := "天鉤・空振り"
@@ -79,26 +90,26 @@ const MOVES := {
         "hit": [[0.58, 0.74, [["knee_l", "foot_l"]], 0.22, 8], [1.05, 1.26, [["knee_r", "foot_r"]], 0.24, 9]], "link": [1, 2], "cut": 1.56,
         "burn": [[0.54, 0.68, 0.7], [1.02, 1.22, 0.8]], "beat": [[0.30, "dust", "Foot_R", 0.5], [0.98, "dust", "Foot_L", 0.5]],
         "pass": [[0.50, 1.50]], "air": [], "trail": [[0.58, 0.72], [1.05, 1.24]]},
-    5: {"clip": "通過斬り", "lead": 0.42, "range": Vector2(5.0, 18.0), "need": "both", "weight": 1.2, "rest": 0.45, "hold": 1.00,
+    5: {"clip": "通過斬り", "glint": [0.84, "Nose", 1.0], "lead": 0.42, "range": Vector2(5.0, 18.0), "need": "both", "weight": 1.2, "rest": 0.45, "hold": 1.00,
         "aim": [[0.0, 1.08, 2.4], [3.60, 4.30, 3.0]],
         "go": [{"kind": "gap", "t": [0.16, 1.08], "d": Vector2(8.0, 11.0)},
             {"kind": "pass", "t": [1.10, 2.34], "past": 6.4, "z": Vector2(12.5, 18.5)}],
         "hit": [[1.28, 1.78, [["wing_l", "root_l"], ["wing_r", "root_r"], ["body", "nose"]], 0.24, 34]], "blow": true, "open": [2.26, 3.50, "back", 1.8],
         "burn": [[0.60, 1.08, 0.5], [1.10, 1.74, 1.0], [1.90, 2.16, 0.5], [3.46, 3.80, 0.5]], "beat": [[1.11, "dust", "Pelvis", 0.9], [2.24, "strike", "Foot_L", 0.7]],
-        "skid": [[1.34, 1.74, ["Shell"], 0.45], [2.26, 2.62, ["Foot_L", "Foot_R"], 0.5]], "pass": [[0.30, 2.60]], "air": [[1.10, 1.90]], "trail": [[1.24, 1.76]]},
-    6: {"clip": "弧斬り", "lead": 0.40, "range": Vector2(4.0, 13.0), "need": "r", "weight": 1.0, "rest": 0.45, "hold": 1.10,
+        "skid": [[1.26, 1.78, ["Shell", "Nose"], 0.62], [2.26, 2.62, ["Foot_L", "Foot_R"], 0.5]], "pass": [[0.30, 2.60]], "air": [[1.10, 1.90]], "trail": [[1.24, 1.76]]},
+    6: {"clip": "弧斬り", "glint": [0.92, "Nose", 1.0], "lead": 0.40, "range": Vector2(4.0, 13.0), "need": "r", "weight": 1.0, "rest": 0.45, "hold": 1.10,
         "aim": [[0.0, 1.16, 2.4], [3.96, 4.60, 3.0]],
         "go": [{"kind": "arc", "t": [1.22, 2.60], "at": 1.80, "z": Vector2(7.0, 21.0)}],
         "hit": [[1.44, 2.02, [["wing_r", "root_r"], ["body", "nose"]], 0.26, 36]], "open": [2.54, 3.78, "back", 1.8],
         "burn": [[0.70, 1.18, 0.5], [1.20, 1.96, 1.0], [2.10, 2.36, 0.5], [3.76, 4.10, 0.5]], "beat": [[1.22, "dust", "Pelvis", 0.8], [2.52, "strike", "Foot_L", 0.7]],
         "skid": [[1.50, 1.96, ["Shell"], 0.40], [2.54, 2.84, ["Foot_L", "Foot_R"], 0.5]], "sweep": [1.46, 1.98, "wing_r"], "pass": [[0.30, 2.90]], "air": [[1.24, 2.10]], "trail": [[1.42, 2.02]]},
-    7: {"clip": "弧斬り・右", "lead": 0.40, "range": Vector2(4.0, 13.0), "need": "l", "weight": 1.0, "rest": 0.45, "hold": 1.10,
+    7: {"clip": "弧斬り・右", "glint": [0.92, "Nose", 1.0], "lead": 0.40, "range": Vector2(4.0, 13.0), "need": "l", "weight": 1.0, "rest": 0.45, "hold": 1.10,
         "aim": [[0.0, 1.16, 2.4], [3.96, 4.60, 3.0]],
         "go": [{"kind": "arc", "t": [1.22, 2.60], "at": 1.80, "z": Vector2(7.0, 21.0)}],
         "hit": [[1.44, 2.02, [["wing_l", "root_l"], ["body", "nose"]], 0.26, 36]], "open": [2.54, 3.78, "back", 1.8],
         "burn": [[0.70, 1.18, 0.5], [1.20, 1.96, 1.0], [2.10, 2.36, 0.5], [3.76, 4.10, 0.5]], "beat": [[1.22, "dust", "Pelvis", 0.8], [2.52, "strike", "Foot_R", 0.7]],
         "skid": [[1.50, 1.96, ["Shell"], 0.40], [2.54, 2.84, ["Foot_L", "Foot_R"], 0.5]], "sweep": [1.46, 1.98, "wing_l"], "pass": [[0.30, 2.90]], "air": [[1.24, 2.10]], "trail": [[1.42, 2.02]]},
-    8: {"clip": "返し斬り", "lead": 0.42, "range": Vector2(5.0, 16.0), "need": "both", "fury": true, "weight": 2.4, "rest": 0.45, "hold": 0.94,
+    8: {"clip": "返し斬り", "glint": [0.78, "Nose", 1.0], "lead": 0.42, "range": Vector2(5.0, 16.0), "need": "both", "fury": true, "weight": 2.4, "rest": 0.45, "hold": 0.94,
         "aim": [[0.0, 1.02, 2.4], [1.74, 2.50, 4.5], [5.00, 5.70, 3.0]],
         "go": [{"kind": "gap", "t": [0.16, 1.02], "d": Vector2(8.0, 11.0)},
             {"kind": "pass", "t": [1.04, 1.94], "past": 7.0, "z": Vector2(12.0, 18.5)},
@@ -107,7 +118,7 @@ const MOVES := {
             [2.68, 3.10, [["wing_l", "root_l"], ["wing_r", "root_r"], ["body", "nose"]], 0.26, 34]], "blow": true, "open": [3.70, 4.90, "back", 1.8],
         "burn": [[0.60, 1.02, 0.5], [1.04, 1.66, 1.0], [1.80, 2.20, 0.7], [2.56, 3.12, 1.0], [3.30, 3.56, 0.5], [4.86, 5.20, 0.5]],
         "beat": [[1.05, "dust", "Pelvis", 0.9], [2.58, "dust", "Pelvis", 0.7], [3.68, "strike", "Foot_L", 0.7]],
-        "skid": [[1.28, 1.62, ["Shell"], 0.45], [2.74, 3.06, ["Shell"], 0.40], [3.70, 4.04, ["Foot_L", "Foot_R"], 0.5]],
+        "skid": [[1.20, 1.66, ["Shell", "Nose"], 0.62], [2.68, 3.10, ["Shell", "Nose"], 0.62], [3.70, 4.04, ["Foot_L", "Foot_R"], 0.5]],
         "pass": [[0.30, 4.00]], "air": [[1.04, 1.70], [2.56, 3.12]], "trail": [[1.18, 1.64], [2.64, 3.10]]},
     9: {"clip": "逆落とし", "lead": 0.30, "range": Vector2(0.0, 14.0), "need": "both", "weight": 0.6, "rest": 0.50,
         "aim": [[0.0, 0.90, 2.4], [1.50, 2.20, 60.0]],
@@ -115,28 +126,29 @@ const MOVES := {
         "hit": [[2.54, 2.67, [["hand_l", "hand_r"], ["elbow_l", "hand_l"], ["elbow_r", "hand_r"]], 0.30, 38]], "shock": [2.68, "hands", 2.3, 16], "blow": true, "open": [2.95, 3.80, "any", 1.4],
         "burn": [[0.50, 0.82, 0.6], [0.84, 1.50, 1.0], [2.10, 2.52, 1.0], [3.80, 4.10, 0.7]], "beat": [[0.86, "dust", "Pelvis", 1.0]],
         "pass": [[0.30, 3.00]], "air": [], "trail": [[2.36, 2.66]]},
-    10: {"clip": "天鉤", "tall": 5.9, "range": Vector2(1.2, 5.0), "weight": 0.5, "rest": 0.70, "hold": 0.70,
+    10: {"clip": "天鉤", "tall": 4.4, "range": Vector2(1.2, 5.0), "weight": 0.5, "rest": 0.70, "hold": 0.70,
         "aim": [[0.0, 0.78, 2.6]],
         "go": [{"kind": "reach", "t": [0.82, 1.17], "at": 1.04, "site": 1.62, "z": Vector2(0.0, 4.4)}],
-        "hit": [], "grab": [1.00, 1.17, 0.20], "throw": 2.265, "damage": 38, "open": [1.42, 2.36, "any", 1.4],
-        "burn": [[0.82, 1.02, 0.8], [1.40, 1.80, 1.0], [2.13, 2.25, 1.0]],
-        "beat": [[0.58, "dust", "Foot_R", 0.5], [2.265, "strike", "Hand_R", 1.4]],
-        "pass": [[0.80, 3.30]], "air": [], "trail": [[2.14, 2.265]]},
+        "hit": [], "grab": [1.00, 1.17, 0.20], "throw": 3.58, "damage": 48, "open": [1.42, 2.36, "any", 1.4],
+        "burn": [[0.82, 1.02, 0.8], [1.70, 2.78, 1.0], [3.10, 3.54, 1.0]],
+        "beat": [[0.58, "dust", "Foot_R", 0.5], [1.66, "dust", "Pelvis", 1.2], [1.84, "dust", "Pelvis", 1.0], [3.58, "strike", "Hand_R", 1.9], [3.60, "dust", "Hand_R", 1.4]],
+        "pass": [[0.80, 4.60]], "air": [[1.50, 3.70]], "trail": [[1.95, 2.90], [3.10, 3.58]]},
     11: {"clip": "後ろ蹴り", "range": Vector2(0.0, 3.6), "side": "back", "weight": 3.0, "rest": 0.35, "hold": 0.44, "away": true,
         "aim": [[0.0, 0.48, 3.6]],
         "go": [],
         "hit": [[0.54, 0.72, [["knee_r", "foot_r"]], 0.26, 18]],
         "burn": [[0.52, 0.70, 0.9]], "beat": [[0.30, "dust", "Foot_L", 0.5]],
         "pass": [[0.50, 1.10]], "air": [], "trail": [[0.54, 0.70]]},
-    12: {"clip": "爪の連打", "range": Vector2(0.0, 4.4), "ground": true, "weight": 1.4, "rest": 0.40, "hold": 0.40,
-        "aim": [[0.0, 0.46, 3.2], [0.80, 1.00, 3.0], [1.30, 1.52, 3.0]],
-        "go": [{"kind": "reach", "t": [0.46, 0.72], "at": 0.64, "site": 1.9, "z": Vector2(0.7, 1.8)},
-            {"kind": "reach", "t": [0.94, 1.20], "at": 1.12, "site": 1.9, "z": Vector2(0.6, 1.6)},
-            {"kind": "reach", "t": [1.46, 1.76], "at": 1.68, "site": 1.6, "z": Vector2(0.7, 1.9)}],
-        "hit": [[0.54, 0.78, [["elbow_r", "hand_r"]], 0.26, 18], [1.02, 1.24, [["elbow_l", "hand_l"]], 0.26, 18], [1.62, 1.80, [["elbow_l", "hand_l"], ["elbow_r", "hand_r"], ["hand_l", "hand_r"]], 0.26, 30]],
-        "open": [1.90, 2.60, "any", 1.3], "link": [10, 3], "cut": 1.96,
-        "burn": [[0.46, 0.60, 0.5], [0.94, 1.08, 0.5], [1.48, 1.64, 0.8]], "beat": [[0.64, "dust", "Foot_L", 0.6], [1.12, "dust", "Foot_R", 0.6], [1.78, "strike", "Hand_R", 0.9]],
-        "pass": [[0.50, 2.00]], "air": [], "trail": [[0.54, 0.76], [1.02, 1.22], [1.60, 1.78]]},
+    12: {"clip": "爪の連打", "range": Vector2(0.0, 4.6), "ground": true, "weight": 1.4, "rest": 0.40, "hold": 1.88,
+        "aim": [[0.0, 0.42, 3.2], [0.68, 0.82, 2.4], [1.22, 1.94, 2.6]],
+        "go": [{"kind": "reach", "t": [0.44, 0.72], "at": 0.58, "site": 1.9, "z": Vector2(0.6, 1.9)},
+            {"kind": "reach", "t": [0.72, 1.02], "at": 0.90, "site": 1.9, "z": Vector2(0.5, 1.6)},
+            {"kind": "reach", "t": [1.92, 2.30], "at": 2.10, "site": 1.6, "z": Vector2(1.0, 4.6)}],
+        "hit": [[0.53, 0.68, [["elbow_r", "hand_r"]], 0.26, 14], [0.85, 0.99, [["elbow_l", "hand_l"]], 0.26, 14], [1.06, 1.19, [["elbow_l", "hand_l"]], 0.26, 14],
+            [2.03, 2.21, [["elbow_l", "hand_l"], ["elbow_r", "hand_r"], ["hand_l", "hand_r"]], 0.28, 36]],
+        "open": [2.36, 3.20, "any", 1.3], "link": [10, 3], "cut": 2.50,
+        "burn": [[0.46, 0.60, 0.5], [0.78, 0.92, 0.5], [1.93, 2.14, 1.0]], "beat": [[0.58, "dust", "Foot_L", 0.6], [0.90, "dust", "Foot_R", 0.6], [1.50, "dust", "Foot_L", 0.4], [1.95, "dust", "Foot_L", 1.0], [2.18, "strike", "Hand_R", 0.9], [2.21, "strike", "Hand_L", 0.7]],
+        "pass": [[0.50, 2.55]], "air": [], "trail": [[0.50, 0.72], [0.82, 1.20], [2.00, 2.24]], "glint": [1.78, "Head", 0.8]},
     13: {"clip": "低い突進", "lead": 0.30, "range": Vector2(2.6, 60.0), "ground": true, "weight": 2.4, "rest": 0.40, "hold": 0.66,
         "aim": [[0.0, 0.72, 3.0], [2.44, 2.86, 3.0]],
         "go": [{"kind": "pass", "t": [0.78, 1.86], "past": 4.6, "z": Vector2(7.5, 16.0)}],
@@ -147,6 +159,20 @@ const MOVES := {
         "aim": [[0.0, 1.10, 2.4]], "go": [], "hit": [],
         "burn": [[0.18, 0.62, 1.0]], "beat": [[0.20, "dust", "Foot_L", 0.9], [0.22, "dust", "Foot_R", 0.9]],
         "pass": [[0.10, 1.10]], "air": [], "trail": []},
+    15: {"clip": "錐揉み・昇", "range": Vector2(0.0, 60.0), "need": "one", "fury": true, "weight": 0.0, "rest": 0.0,
+        "aim": [[0.0, 0.90, 2.4]], "go": [], "hit": [],
+        "burn": [[0.50, 0.96, 0.4], [0.98, 2.30, 1.0]], "beat": [[1.00, "dust", "Pelvis", 1.5], [1.08, "strike", "Pelvis", 0.8], [1.16, "dust", "Pelvis", 1.4], [1.28, "dust", "Pelvis", 1.0]],
+        "pass": [[0.30, 2.40]], "air": [[1.00, 2.40]], "trail": [[1.10, 2.30]]},
+    16: {"clip": "錐揉み・穿", "range": Vector2(0.0, 60.0), "need": "one", "fury": true, "weight": 0.0, "rest": 0.55,
+        "aim": [[3.60, 4.30, 3.0]],
+        "go": [{"kind": "pass", "t": [0.0, 1.62], "past": 11.0, "z": Vector2(20.0, 60.0)}],
+        "hit": [[0.0, 0.84, [["body", "nose"]], 0.50, 60]], "blow": true, "open": [1.50, 3.50, "back", 1.8],
+        "burn": [[0.0, 0.86, 1.0], [0.95, 1.20, 0.5], [3.50, 3.86, 0.5]], "beat": [[1.28, "strike", "Foot_L", 0.9]],
+        "skid": [[0.30, 0.80, ["Shell"], 0.9], [1.28, 1.60, ["Foot_L", "Foot_R"], 0.6]], "pass": [[0.0, 4.00]], "air": [[0.0, 1.00]], "trail": [[0.0, 0.86]]},
+    17: {"clip": "錐揉み・連", "range": Vector2(0.0, 60.0), "need": "one", "fury": true, "weight": 0.0, "rest": 0.55, "tick": 8, "last": 44, "marks": ["nose", "body"],
+        "aim": [[4.75, 5.40, 3.0]], "go": [], "hit": [], "blow": true, "open": [2.60, 4.62, "back", 1.8],
+        "burn": [[0.0, 1.76, 1.0], [1.95, 2.24, 0.5], [4.62, 4.98, 0.5]], "beat": [[1.52, "strike", "Shell", 1.0], [2.36, "strike", "Foot_L", 0.9]],
+        "skid": [[0.10, 1.50, ["Shell"], 0.8], [2.36, 2.68, ["Foot_L", "Foot_R"], 0.6]], "pass": [[0.0, 5.10]], "air": [[0.0, 1.90]], "trail": [[0.0, 1.80]]},
 }
 ## 空を切った後の手は床へ刺さる。そこで起きること
 const WHIFF_BEAT := [[1.27, "strike", "Hand_R", 1.4], [1.88, "dust", "Hand_R", 0.6], [2.34, "dust", "Hand_R", 0.7]]
@@ -237,6 +263,19 @@ var _player_run := Vector3.ZERO
 var _wing := {"l": true, "r": true}
 var _was := {"l": true, "r": true}
 var _rng := RandomNumberGenerator.new()
+## 錐揉み。次に使えるまでの秒、消えてからの秒、来る側(画面の右が +1)、機体が的の場所から離れて飛ぶ間の、本当の場所
+var _next_rise := 0.0
+var _away_t := 0.0
+var _next_rise_count := 0       # 錐揉みを出した回数
+var _side := 1.0
+var _afar := false
+var _ghost := Vector3.ZERO
+var _anchor := Vector3.ZERO
+## 戦闘側が毎コマ書く、画面の右の向き(床の上)
+var screen_right := Vector3.RIGHT
+var scraps: Scraps
+## 短く光らせる合図。[世界の場所か部品の名前, 大きさ]。戦闘側が読んで光らせ、消す
+var glints: Array[Array] = []
 
 func setup(world: Node3D, target: Node3D, actor: Actor, floor_origin: Vector3) -> void:
     _root = target
@@ -255,6 +294,8 @@ func setup(world: Node3D, target: Node3D, actor: Actor, floor_origin: Vector3) -
     wind.name = "KiteIronScraps"
     world.add_child(wind)
     wind.prepare_arena(floor_origin)
+    scraps = Scraps.new()
+    world.add_child(scraps)
     _rng.randomize()
 
 ## 高い所から飛んで来て、空中で騎士になり、床に降り立ってから構える
@@ -306,6 +347,7 @@ func stop() -> void:
         _wing_jets.quiet()
         _ground.reset()
         _quake.reset()
+        scraps.clear()
     phase = "stopped"
     id = 0
     passing = false
@@ -383,6 +425,7 @@ func _allowed(n: int) -> bool:
     if m.has("ground") and _flying() or m.has("fury") and not furious:
         return false
     match String(m.get("need", "")):
+        "one": return _wing.l or _wing.r
         "both": return _wing.l and _wing.r
         "l": return _wing.l
         "r": return _wing.r
@@ -439,6 +482,7 @@ func _begin(n: int) -> void:
     _parried = false
     phase = "attack"
     lift = 0.0
+    _afar = false
     _base = _root.rotation.y
     _leg = -1
     _skid = 0.0
@@ -470,6 +514,7 @@ func _blaze(dt: float) -> void:
         _idle(0.15)
         if _allowed(DOUBLE):
             _forced = [DOUBLE]       # 点いた最初の一撃は、この姿だけの技で始める
+        _next_rise = Tuning.rise_first
 
 func pace() -> float:
     return Tuning.tempo * (Tuning.fury_tempo if furious else 1.0)
@@ -594,7 +639,7 @@ func _commit(g: Dictionary, here: Vector3, aimed: Vector3) -> void:
 
 ## 動作の道筋を t0 から t1 まで進む。go の区間だけは、始めに決めた長さへ伸び縮みさせる。
 func _travel(t0: float, t1: float, aimed: Vector3) -> void:
-    var p := _floor(_root.position)
+    var p := _floor(_root.position) if not _afar else _ghost
     var s := t0
     while s < t1 - 0.00001:
         var e := t1
@@ -624,6 +669,16 @@ func _travel(t0: float, t1: float, aimed: Vector3) -> void:
             else:
                 p += _reach * (_share(g, b) - _share(g, a))
         s = e
+    if _afar:
+        # 的の場所(カメラが見る所)は、飛んで来る機体を追わず、通り過ぎた後に追いつく
+        _ghost = p
+        var from := 0.62 if id == PIERCE else 0.0
+        var share := smoothstep(from, from + (0.78 if id == PIERCE else 0.40), t1)
+        p = _anchor.lerp(_ghost, share)
+        shift = (_ghost - p).rotated(Vector3.UP, -(_base + _actor.clip_value(clip, t1, "turn")))
+        if share >= 1.0:
+            _afar = false
+            shift = Vector3.ZERO
     _root.position.x = p.x
     _root.position.z = p.z
 
@@ -651,7 +706,7 @@ func _result(power: float, player_pos: Vector3, from: Vector3) -> Dictionary:
     return {"id": id, "damage": power * Tuning.power, "direction": push, "blow": _m.get("blow", false)}
 
 func _contact(t0: float, t1: float, at0: Vector3, yaw0: float, lift0: float, player_pos: Vector3) -> Dictionary:
-    var at1 := _floor(_root.global_position)
+    var at1 := _here()
     if _wave >= 0.0:
         # 衝撃波は0.13秒で縁まで走り、そこで止まる。見えている白い縁と同じ速さ
         _wave += t1 - t0
@@ -693,7 +748,7 @@ func can_grab(player_pos: Vector3) -> bool:
     return _touches(hand, hand, player_pos, float(_m.grab[2]) + SERA_RADIUS)
 
 func grip() -> Vector3:
-    return _place("palm_r", clip_time, _floor(_root.global_position), _root.rotation.y, lift)
+    return _place("palm_r", clip_time, _here(), _root.rotation.y, lift)
 
 ## つかんだ手応え。機体が一瞬止まる
 func bite() -> void:
@@ -767,6 +822,8 @@ func _plume(power: float) -> float:
 
 ## 逆落としで空にいる間、床の影は広く薄く、落ちて来るほど縮んで濃くなる。x = 広さ(倍)、y = 濃さ(0〜1)
 func shade() -> Vector2:
+    if hidden():
+        return Vector2(0.02, 0.0)
     if phase != "attack" or id != 9 or clip_time < 1.0 or clip_time > 2.75:
         return Vector2(1.0, 0.0)
     var up := smoothstep(1.0, 1.35, clip_time)
@@ -798,6 +855,10 @@ func _ambience(dt: float) -> void:
 # --- being hit ----------------------------------------------------------
 
 func _react(quick: float, last: Dictionary, next: String) -> void:
+    if _afar:
+        _root.position.x = _ghost.x
+        _root.position.z = _ghost.z
+        _afar = false
     _reaction.clear()
     _sink = 0.0
     var whole := _actor.clip_length("Transform_Back")
@@ -914,6 +975,8 @@ func advance(dt: float, player_pos: Vector3, left: bool, right: bool, stunned: b
         _player_run = _player_run.lerp(run.limit_length(4.5), 1.0 - exp(-dt * 9.0))
     _player_last = player_pos
     _blocked = maxf(0.0, _blocked - dt * 0.12)
+    _next_rise = maxf(0.0, _next_rise - dt)
+    scraps.advance(dt)
     var off := _floor(player_pos - _root.global_position)
     _behind = off.length() < 3.6 and off.normalized().dot(_forward()) < -0.25
     match phase:
@@ -932,6 +995,8 @@ func advance(dt: float, player_pos: Vector3, left: bool, right: bool, stunned: b
                 _stage_t = 0.0
                 var distance := _floor(player_pos - _root.global_position).length()
                 var next := _queued if _queued != 0 else _choose(distance, _forced)
+                if _queued == 0 and automatic and _forced.is_empty() and furious and _next_rise <= 0.0 and _allowed(RISE):
+                    next = RISE
                 _forced = []
                 if next != 0 and distance <= float(MOVES[next].range.y):
                     _queued = 0
@@ -944,6 +1009,8 @@ func advance(dt: float, player_pos: Vector3, left: bool, right: bool, stunned: b
         "fury":
             _blaze(dt)
             _ease_link(dt)
+        "away":
+            _hide(dt, player_pos)
         "attack":
             hit = _advance_attack(dt, player_pos)
         _:
@@ -965,7 +1032,8 @@ func _advance_attack(dt: float, player_pos: Vector3) -> Dictionary:
     if _stall > 0.0:
         _stall -= dt
         return {}
-    dt *= pace()
+    if id != BORE or clip_time >= BORE_TIME:
+        dt *= pace()                 # 連で当たり続ける間だけは、どの難しさでも同じ秒で進む
     if _m.has("hold") and not _hold_done and clip_time >= float(_m.hold):
         # 溜めの終わりが、毎回同じにならないようにする
         _hold_done = true
@@ -975,7 +1043,7 @@ func _advance_attack(dt: float, player_pos: Vector3) -> Dictionary:
         _ease_link(dt)
         return {}
     var t0 := clip_time
-    var at0 := _floor(_root.global_position)
+    var at0 := _here()
     var yaw0 := _root.rotation.y
     var lift0 := lift
     var length := _actor.clip_length(clip)
@@ -997,7 +1065,7 @@ func _advance_attack(dt: float, player_pos: Vector3) -> Dictionary:
         (_ground if float(_m.shock[2]) < 2.2 else _quake).strike(_wave_at)
         jolts.append([_wave_at, 1.0])
     _travel(t0, t, aimed)
-    _pace = (_floor(_root.global_position) - at0) / dt
+    _pace = (_here() - at0) / dt if not _afar else Vector3.ZERO
     _root.rotation.y = wrapf(_base + turn, -PI, PI)
     lift = _actor.clip_point(clip, t, "ride").y
     passing = _within(_m.pass, t)
@@ -1037,12 +1105,86 @@ func _advance_attack(dt: float, player_pos: Vector3) -> Dictionary:
             _pace = Vector3.ZERO
             _begin(next)
             return hit
+    if _m.has("glint") and t0 < float(_m.glint[0]) and t >= float(_m.glint[0]):
+        glints.append([_m.glint[1], _m.glint[2]])
+    if t >= length and id == RISE:
+        phase = "away"
+        _away_t = 0.0
+        _next_rise_count += 1
+        _side = 1.0 if _rng.randf() < 0.5 else -1.0
+        trailing = false
+        passing = true
+        return hit
     if t >= length:
         _chain = 0
         var then: Array = _m.get("then", [])
         _idle(_pause(float(_m.rest)) if then.is_empty() else float(_m.rest))
         _forced = then
     return hit
+
+## 機体が床の上でいる所。錐揉みの間だけ、的の場所と違う
+func _here() -> Vector3:
+    return _ghost if _afar else _floor(_root.global_position)
+
+## 的の場所から見た、機体の本当の場所
+func offset() -> Vector3:
+    return _ghost - _floor(_root.global_position) if _afar else Vector3.ZERO
+
+func hidden() -> bool:
+    return phase == "away" or phase == "attack" and id == RISE and clip_time > 1.7
+
+## 画面の外にいる間。床の鉄の欠片だけが、来る事と、来る側を知らせる
+func _hide(dt: float, player_pos: Vector3) -> void:
+    var t0 := _away_t
+    _away_t += dt
+    var from := screen_right * _side
+    var past := func(key: String) -> bool: return t0 < float(AWAY[key]) and _away_t >= float(AWAY[key])
+    if past.call("rain"):
+        scraps.rain(_floor(player_pos), _rng)
+    if past.call("rattle"):
+        scraps.rattle(float(AWAY.hush) - float(AWAY.rattle))
+    if past.call("gust"):
+        scraps.gust(-from, float(AWAY.dash) - float(AWAY.gust) + 0.5)
+    if past.call("glint"):
+        glints.append([from, 1.6])
+    if _away_t >= float(AWAY.gust) + 0.1:
+        # 来る側から、床の埃が先に押し寄せる
+        var u := inverse_lerp(float(AWAY.gust) + 0.1, float(AWAY.dash), _away_t)
+        if fposmod(_away_t, 0.05) < dt:
+            _ground.dust(_floor(player_pos) + from * lerpf(6.5, 1.8, u), 0.7, -from)
+    if _away_t < float(AWAY.dash) or _over:
+        return
+    var aim := _floor(player_pos + _player_run * 0.12)
+    _anchor = _floor(_root.position)
+    _root.rotation.y = atan2(-from.x, -from.z)
+    _begin(PIERCE)
+    link = 1.0
+    _afar = true
+    _ghost = aim + from * FAR
+    shift = (_ghost - _anchor).rotated(Vector3.UP, -_root.rotation.y)
+    _next_rise = Tuning.rise_again
+
+## 穿が当たった。鼻先で押しながら、同じ場所に当たり続ける
+func bore() -> void:
+    var at := _here()
+    var yaw := _base
+    _begin(BORE)
+    link = 1.0
+    _base = yaw
+    _anchor = _floor(_root.global_position)
+    _ghost = at
+    _afar = true
+    holding = true
+
+func boring() -> bool:
+    return phase == "attack" and id == BORE and holding
+
+## 今までに当たった回数(1〜12)
+func bore_count() -> int:
+    return clampi(floori(clip_time / (BORE_TIME / (BORE_HITS - 1))) + 1, 1, BORE_HITS) if id == BORE else 0
+
+func nose() -> Vector3:
+    return _place("nose", clip_time, _here(), _root.rotation.y, lift)
 
 ## 自機が床に叩きつけられた所の土煙
 func slam(at: Vector3) -> void:
@@ -1051,7 +1193,7 @@ func slam(at: Vector3) -> void:
 
 ## 今、大きな隙をさらしているか
 func exposed() -> bool:
-    return phase == "attack" and _m.has("open") and (clip != WHIFF and clip != "天鉤" or _missed) and clip_time >= float(_m.open[0]) and clip_time <= float(_m.open[1])
+    return not _afar and phase == "attack" and _m.has("open") and (clip != WHIFF and clip != "天鉤" or _missed) and clip_time >= float(_m.open[0]) and clip_time <= float(_m.open[1])
 
 ## 今の姿勢で、この位置から斬られた時の損傷の倍率
 func open_rate(from: Vector3) -> float:

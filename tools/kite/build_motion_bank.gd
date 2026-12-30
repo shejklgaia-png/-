@@ -94,6 +94,8 @@ func _run() -> void:
 		for key: String in [move.get("shock", ["", ""])[1], move.get("sweep", [0, 0, ""])[2]]:
 			if key != "" and key != "hands" and not used[move.clip].has(key):
 				used[move.clip].append(key)
+		for key: String in move.get("marks", []):
+			used[move.clip].append(key)
 		for h: Array in move.hit:
 			for edge: Array in h[2]:
 				for key: String in edge:

@@ -5,6 +5,7 @@ const KiteActor = preload("res://kite_gate/kite_actor.gd")
 const KiteTrails = preload("res://kite_gate/kite_motion_trails.gd")
 const KiteParts = preload("res://kite_gate/kite_parts.gd")
 const KiteMoves = preload("res://kite_gate/kite_moves.gd")
+const KiteGlint = preload("res://kite_gate/kite_glint.gd")
 const MUSIC := "res://assets/neural_flow_loop.ogg"
 const SOLID_HALF := 0.67
 const Tuning = preload("res://kite_gate/kite_tuning.gd")
@@ -42,7 +43,7 @@ const LYING_CHEST := 0.58
 const LYING_TILT := 1.74
 const CLAW_REACH := 0.32
 ## 叩きつけてから手が開くまで。動作の中の秒
-const RELEASE_AT := 2.60
+const RELEASE_AT := 3.92
 const ROLL := 0.52
 var _held := false
 ## 足元の影。逆落としの間だけ、広さと濃さで落ちて来る時を知らせる
@@ -53,7 +54,7 @@ var _shade_paint: StandardMaterial3D
 var _sparks := 0
 ## 重い技を盾で受けた時に、攻撃の向きへ押し下げられる距離(m)と、残り。受けても、そのまま斬り返せる近さには残れない
 const SHOVE := 3.2
-const SHOVES := [3, 5, 6, 7, 8, 9, 13]
+const SHOVES := [3, 5, 6, 7, 8, 9, 13, 16]
 var _shove := Vector3.ZERO
 ## 盾で続けて受けるほど、盾の減り(倍)と、盾を抜けて体力へ届く割合が増える。たまに受ける分には0
 const GUARD_WEAR := 0.12
@@ -70,6 +71,21 @@ var _held_height := HELD_CHEST
 ## 1つ前の物理コマの傾きと胸の高さ。描く時に間を取る
 var _held_before := Vector2(0.0, HELD_CHEST)
 var _pinned := false
+## 空へ連れて行かれる間、体は手に付いて回る。つかんだ手の向きと、その時の体の向き、手から胸までの向き
+const CARRY_AT := 1.66
+const LET_DOWN := 3.36
+var _carried := false
+var _carry_hand := Basis.IDENTITY
+var _carry_body := Basis.IDENTITY
+var _carry_way := Vector3.DOWN
+var _carry_turn := Basis.IDENTITY
+var _carry_before := Basis.IDENTITY
+## 錐揉みに押されている間か、当たった回数
+var _bored := false
+var _bore_hits := 0
+var _glint: KiteGlint
+## 空へ連れて行かれる時、カメラが見上げる高さ(m)
+var _rise_view := 0.0
 var _roll := 0.0
 var _rig_own := Transform3D.IDENTITY
 var _rig_leaned := false
@@ -198,6 +214,8 @@ func _build_target() -> void:
     _trails.name = "KiteMotionTrails"
     add_child(_trails)
     _trails.bind_parts(_actor.joints, _actor.tips)
+    _glint = KiteGlint.new()
+    add_child(_glint)
     _sample_kite()
     # 画面の収まりは立ち姿で決め、機体は空の上で待たせる
     _moves.lie_in_wait()
@@ -330,7 +348,8 @@ func _finalize_target_pose(_delta: float) -> void:
 
 func _place_shade() -> void:
     if target_floor_mark != null:
-        target_floor_mark.position = Vector3(target.position.x, -0.026, target.position.z)
+        var under := target.position + _moves.offset()
+        target_floor_mark.position = Vector3(under.x, -0.026, under.z)
         var cue: Vector2 = _moves.shade()
         target_floor_mark.scale = Vector3(cue.x, 1.0, cue.x)
         if _shade_paint == null and target_floor_mark is MeshInstance3D:
@@ -384,9 +403,14 @@ func _update_enemy_fire_eligibility() -> void:
     var shielded := guard_active
     # 盾は、続けて受けるほど1回の減りが大きくなる。たまに受ける分には軽く、受けるだけで待つと割れる
     BittaranTuning.guard_cost = Tuning.guard_cost * (1.0 + GUARD_WEAR * _moves.worn())
+    if int(hit.id) == KiteMoves.PIERCE and not shielded:
+        _bore(hit.direction)
+        return
     incoming_blow = hit.get("blow", false)
     _on_enemy_projectile_hit(player.global_position, hit.direction, false, 2, false, power)
     incoming_blow = false
+    # 当たった瞬間の軽い揺れ。盾で受けた時は半分
+    _moves.jolts.append([player.global_position, clampf(float(hit.damage) / 130.0, 0.22, 0.62) * (0.5 if shielded else 1.0)])
     if shielded:
         var leak := clampf((_moves.worn() - 0.9) * GUARD_LEAK, 0.0, GUARD_LEAK_MOST)
         if leak > 0.0:
@@ -418,8 +442,76 @@ func _try_grab() -> void:
     _moves.bite()
     _held_gap = player.global_position + Vector3.UP * HELD_CHEST - _held_chest()
 
+## 錐揉みの鼻先に押され続ける。やられの動きは始めの1回だけで、当たるたびにやり直さない
+func _bore(way: Vector3) -> void:
+    if _held or player_hp <= 0.0 or down_remaining > 0.0 or training_ko_remaining > 0.0 or _knockdown_safe():
+        return
+    _begin_damage_reaction(way)
+    if not damage_reaction_active:
+        return
+    _moves.bore()
+    _held = true
+    _bored = true
+    _pinned = false
+    _carried = false
+    _bore_hits = 0
+    _held_time = 0.0
+    _held_way = way
+    _held_swing = 0.0
+    _held_gap = player.global_position + Vector3.UP * HELD_CHEST - _bored_chest()
+
+func _bored_chest() -> Vector3:
+    return _moves.nose() + _held_way * 0.16
+
+func _advance_bore(delta: float) -> void:
+    _held_time += delta
+    _held_swing += ((0.92 - _held_tilt) * 240.0 - _held_swing * 14.0) * delta
+    _held_tilt += _held_swing * delta
+    var at := _bored_chest() + _held_gap * (1.0 - smoothstep(0.0, 0.06, _held_time))
+    # 削られるたびに、体が小刻みに震える
+    at += Vector3(0.0, 0.035, 0.0) * sin(_held_time * 74.0)
+    player.global_position = at - Vector3.UP * HELD_CHEST
+    player.velocity = Vector3.ZERO
+    while _held and _bore_hits < _moves.bore_count():
+        _bore_hits += 1
+        var move: Dictionary = KiteMoves.MOVES[KiteMoves.BORE]
+        var spark := _moves.nose()
+        hit_burst.start_burst(spark + (camera.global_position - spark).normalized() * 0.6, camera.global_basis.x)
+        _moves.jolts.append([_moves.nose(), 0.30])
+        if _bore_hits < KiteMoves.BORE_HITS:
+            _take_test_damage(float(move.tick) * Tuning.power)
+            if is_instance_valid(player_hit_audio) and player_hit_audio.stream != null:
+                player_hit_audio.play()
+            if player_hp <= 0.0 or _finished:
+                return
+        else:
+            var way := _held_way
+            _moves.jolts.append([_moves.nose(), 1.0])
+            _release_grab()
+            incoming_blow = true
+            _on_enemy_projectile_hit(player.global_position, way, false, 2, false, float(move.last) * Tuning.power / float(ENEMY_ATTACK_HP_DAMAGE[2]))
+            incoming_blow = false
+
+## 空へ昇ってから叩きつけるまで、体は手と一緒に回る
+func _carry() -> void:
+    var hand := (_actor.joints.Hand_R as Node3D).global_basis.orthonormalized()
+    _carry_before = _carry_turn
+    if not _carried:
+        _carried = true
+        _carry_hand = hand
+        _carry_way = _held_way * cos(_held_tilt) + Vector3.DOWN * sin(_held_tilt)
+        _carry_turn = Basis.IDENTITY
+        _carry_before = _carry_turn
+        return
+    var turn := (hand * _carry_hand.inverse()).orthonormalized()
+    # 床が近づくにつれて、背中から落ちる向きへ戻す
+    var home := smoothstep(LET_DOWN, 3.56, _moves.clip_time)
+    _carry_turn = turn.slerp(Basis.IDENTITY, home).orthonormalized()
+
 ## 手の中にある胸の位置。立った姿勢では手のひらが胸の正面を押し、吊られるにつれて胸の上へ回る。
 func _held_chest() -> Vector3:
+    if _carried:
+        return _moves.grip() + _carry_turn * _carry_way * CLAW_REACH
     return _moves.grip() + (_held_way * cos(_held_tilt) + Vector3.DOWN * sin(_held_tilt)) * CLAW_REACH
 
 func _advance_damage_knockback(delta: float) -> void:
@@ -429,7 +521,12 @@ func _advance_damage_knockback(delta: float) -> void:
     if not _moves.holding or player_hp <= 0.0 or target_hp <= 0 or _finished:
         _release_grab()
         return
+    if _bored:
+        _advance_bore(delta)
+        return
     _held_time += delta
+    if not _pinned and _moves.clip_time >= CARRY_AT:
+        _carry()
     if not _pinned:
         # 胸をつかんで吊るので、持ち上がるにつれて体はあおむけに垂れ、行き過ぎてから落ち着く
         _held_goal = maxf(_held_goal, PI * 0.5 * smoothstep(1.25, 2.3, _moves.grip().y))
@@ -443,6 +540,9 @@ func _advance_damage_knockback(delta: float) -> void:
     var push := _held_way
     if not _pinned and _moves.thrown():
         _pinned = true
+        _carried = false
+        _carry_turn = Basis.IDENTITY
+        _carry_before = Basis.IDENTITY
         _roll = 0.0
         player.global_position.y = 0.0
         _on_enemy_projectile_hit(player.global_position, push, false, 2, false,
@@ -456,6 +556,10 @@ func _release_grab() -> void:
     if not _held:
         return
     _held = false
+    _bored = false
+    _carried = false
+    _carry_turn = Basis.IDENTITY
+    _carry_before = Basis.IDENTITY
     _moves.holding = false
     damage_reaction_active = false
     damage_knockback_direction = Vector3.ZERO
@@ -484,6 +588,9 @@ func _physics_process(delta: float) -> void:
         return
     super._physics_process(delta)
     if _finished or _held_tilt == 0.0:
+        return
+    if _held and _bored:
+        _held_height = HELD_CHEST
         return
     if _pinned:
         _held_tilt = move_toward(_held_tilt, LYING_TILT, delta * 6.0)
@@ -514,7 +621,8 @@ func _lean_rig() -> void:
     var node := rig as Node3D
     var drawn := _held_before.lerp(Vector2(_held_tilt, _held_height), Engine.get_physics_interpolation_fraction())
     var stance := player.get_global_transform_interpolated().basis.orthonormalized()
-    var lean := stance.inverse() * Basis(Vector3.UP.cross(_held_way).normalized(), drawn.x) * stance
+    var spin := _carry_before.slerp(_carry_turn, Engine.get_physics_interpolation_fraction())
+    var lean := stance.inverse() * (spin * Basis(Vector3.UP.cross(_held_way).normalized(), drawn.x)) * stance
     _rig_own = node.transform
     _rig_leaned = true
     node.transform = Transform3D(lean, Vector3.UP * drawn.y - lean * (Vector3.UP * HELD_CHEST)) * _rig_own
@@ -606,10 +714,22 @@ func _pointer_on_step_hud(pos: Vector2) -> bool:
             return true
     return super._pointer_on_step_hud(pos)
 
+## 1振り目のよろけの量がこれ以上の武器を、重い武器とみなす(大剣18、片手剣10)
+const HEAVY_GAIN := 16.0
 func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
         weak_stagger: float, extension: float) -> Dictionary:
     var before := stagger_remaining
     var rate := _moves.open_rate(player.global_position)
+    var heavy := kind == "melee" and float((part_stats.get("stagger_gain", [0.0]) as Array)[0]) >= HEAVY_GAIN
+    if heavy:
+        raw_break *= Tuning.heavy_wing
+        if rate > 1.0:
+            rate *= Tuning.heavy_body
+            # 大きな隙に止めの一振りが入ると、よろける。続けては掛からない
+            var now := float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second)
+            if Tuning.heavy_stun > 0.0 and strike_index >= 2 and before <= 0.0 and now >= stagger_rest_until:
+                stagger_remaining = Tuning.heavy_stun
+                stagger_rest_until = now + Tuning.heavy_rest
     var result := super._apply_target_part_damage(kind, roundi(raw_attack * rate), raw_break * rate, weak_stagger, extension)
     _refresh_integrity()
     if bool(result.get("broken",false)):
@@ -670,6 +790,28 @@ func _process(delta: float) -> void:
     _last_sparks()
     _lean_rig()
     _shake(delta)
+    _show_glints(delta)
+
+## 遠くから来る技の合図。目や鼻先が光るか、錐揉みが来る側の画面の端が光る
+func _show_glints(delta: float) -> void:
+    if _glint == null or camera == null:
+        return
+    var right := camera.global_basis.x
+    right.y = 0.0
+    _moves.screen_right = right.normalized()
+    for g: Array in _moves.glints:
+        if g[0] is String:
+            var part := _actor.joints[g[0]] as Node3D
+            _glint.flash(part.global_position, g[1], part)
+        else:
+            # 自機の胸の高さの、画面の端
+            var area := get_viewport().get_visible_rect().size
+            var chest := player.global_position + Vector3.UP * 1.3
+            var side := signf((g[0] as Vector3).dot(camera.global_basis.x))
+            _glint.flash(camera.project_position(Vector2(area.x * (0.5 + 0.40 * side), camera.unproject_position(chest).y),
+                camera.global_position.distance_to(chest)), g[1])
+    _moves.glints.clear()
+    _glint.advance(delta, camera)
 
 ## 撃破で崩れる間、体のあちこちから火花が出る
 func _last_sparks() -> void:
@@ -690,15 +832,25 @@ func _shake(delta: float) -> void:
             _jolt = depth
             _jolt_t = 0.0
     _moves.jolts.clear()
-    if _jolt <= 0.0 or camera == null:
+    if camera == null:
+        return
+    # 空へ連れて行かれる間は、カメラも見上げて、自機とカイトを画面に残す
+    var goal := 0.0
+    if _held and not _bored and not _pinned:
+        goal = maxf(0.0, player.global_position.y - 1.6)
+    _rise_view = lerpf(_rise_view, goal, 1.0 - exp(-delta * (16.0 if goal < _rise_view else 11.0)))
+    if _rise_view < 0.01:
+        _rise_view = 0.0
+    if _jolt <= 0.0:
+        camera.v_offset = _rise_view
         return
     var fading := _jolt * exp(-JOLT_DECAY * _jolt_t)
     var tall := 2.0 * camera.global_position.distance_to(player.global_position) * tan(deg_to_rad(camera.fov) * 0.5)
-    camera.v_offset = tall * fading * cos(TAU * JOLT_BOUNCES * _jolt_t)
+    camera.v_offset = _rise_view + tall * fading * cos(TAU * JOLT_BOUNCES * _jolt_t)
     _jolt_t += delta
     if fading <= 0.0004:
         _jolt = 0.0
-        camera.v_offset = 0.0
+        camera.v_offset = _rise_view
 
 ## 自機が床に叩きつけられた時の土煙と縦揺れ
 func _player_slammed() -> void:
@@ -779,12 +931,23 @@ func _measure_kite() -> void:
         if point.is_visible_in_tree():
             # The nose swings overhead for a moment while unfolding. Following it
             # would pump the camera in and out on every transformation.
-            var offset := point.global_position - target.global_position
+            var offset := point.global_position - target.global_position - _moves.offset()
             offset.y = minf(offset.y, _moves.headroom())
             _corners.append(offset)
 
+## 空へ連れて行かれる間は、カメラが見上げて追う。引いて全部を入れようとしない
+func _soaring() -> bool:
+    return _rise_view > 0.0 or _held and not _bored and _moves.clip_time >= CARRY_AT and not _pinned
+
+func _full_frame_safe() -> bool:
+    return true if _soaring() else super._full_frame_safe()
+
 func _minimum_boost_camera_radius() -> float:
+    var tall := camera_player_render_position.y
+    if _soaring():
+        camera_player_render_position.y = minf(tall, 0.6)
     var safe := super._minimum_boost_camera_radius()
+    camera_player_render_position.y = tall
     var area := get_viewport().get_visible_rect().size
     if _corners.is_empty() or area.x <= 1.0 or area.y <= 1.0:
         return safe

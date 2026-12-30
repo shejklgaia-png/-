@@ -19,7 +19,14 @@ static var tempo := 1.0            # 技の速さ
 static var fury := 0.5             # 点火する体力の割合
 static var fury_tempo := 1.10      # 点火した後に掛かる速さ
 static var fury_rest := 0.75       # 点火した後に掛かる間
+static var rise_first := 7.0        # 点火してから、最初の錐揉みまで
+static var rise_again := 45.0       # 錐揉みの後、次に使えるまで
 static var chain := 0.35           # 点火した後、続けて出す割合
+## 重い武器(大剣、斧、ハンマー)への見返り。振るたびにENを使い、避ける分が減る代わりに、当てた時の実りを大きくする。片手の武器には効かない
+static var heavy_wing := 1.0       # 翼を折る力に掛かる倍率
+static var heavy_body := 1.0       # 大きな隙を斬った時の損傷に、さらに掛かる倍率
+static var heavy_stun := 0.0       # 大きな隙に止めの一振りが入った時、よろける秒。0なら無し
+static var heavy_rest := 6.0       # 次によろけるまでの間
 static var _picked := "?"
 
 static func picked() -> String:

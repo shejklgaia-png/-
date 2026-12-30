@@ -3,26 +3,33 @@ extends Node3D
 ## Host owns time. Call after the final world pose. A stroke ends at the tip as it is drawn (interpolated between
 ## two physics ticks), so it never runs ahead of the blade.
 const Shots = preload("res://quartet_gate/quartet_shots.gd")
-const MAX_LANES := 3
-const CAP := 18
+const MAX_LANES := 6
+const CAP := 44
 const LIFETIME := 0.24
 # Part, maximum full line width (m), maximum wake length (m). Points come from the motion bank.
 # Only the part that strikes leaves a line, and only while it is at speed.
+# 4つ目は、先端からのずれ(部品の中のm)。爪は3本に分けて、引っかいた筋に見せる
 const BINDS := {
- 1:[["Wing_L",0.49,6.1]],
- 2:[["Wing_R",0.49,6.1]],
+ 1:[["Wing_L",0.74,7.6]],
+ 2:[["Wing_R",0.74,7.6]],
  3:[["ToeC_R",0.36,3.8]],
  4:[["ToeC_L",0.36,3.1],["ToeC_R",0.44,4.3]],
- 5:[["Wing_L",0.40,5.1],["Wing_R",0.40,5.1]],
- 6:[["Wing_R",0.44,5.4]],
- 7:[["Wing_L",0.44,5.4]],
- 8:[["Wing_L",0.44,5.1],["Wing_R",0.44,5.1]],
+ 5:[["Wing_L",0.62,7.4],["Wing_R",0.62,7.4]],
+ 6:[["Wing_R",0.74,7.8]],
+ 7:[["Wing_L",0.74,7.8]],
+ 8:[["Wing_L",0.64,7.4],["Wing_R",0.64,7.4]],
  9:[["Hand_L",0.44,3.8],["Hand_R",0.44,3.8]],
- 10:[["Hand_R",0.33,3.4]],
+ 10:[["Wing_L",0.36,14.0],["Wing_R",0.36,14.0],["Hand_R",0.40,9.0]],
  11:[["ToeC_R",0.54,3.4]],
- 12:[["Hand_L",0.49,3.4],["Hand_R",0.49,3.4]],
+ 12:[["Hand_L",0.27,5.0,Vector3(0,0,-0.36)],["Hand_L",0.36,5.8,Vector3(0,-0.10,0)],["Hand_L",0.27,5.0,Vector3(0,0,0.36)],
+  ["Hand_R",0.27,5.0,Vector3(0,0,-0.36)],["Hand_R",0.36,5.8,Vector3(0,-0.10,0)],["Hand_R",0.27,5.0,Vector3(0,0,0.36)]],
  13:[["Hand_R",0.54,4.1],["Hand_L",0.54,4.1]],
+ 15:[["Wing_L",0.42,11.0],["Wing_R",0.42,11.0]],
+ 16:[["Wing_L",0.46,13.0],["Wing_R",0.46,13.0],["Nose",0.60,10.0]],
+ 17:[["Wing_L",0.44,6.5],["Wing_R",0.44,6.5]],
 }
+# 尾が消えるまでの秒。書いていない技は LIFETIME
+const LIVES := {10:0.62, 12:0.26, 15:0.40, 16:0.34, 17:0.22}
 class Lane:
     var part:Node3D
     var anchor:Vector3
@@ -51,6 +58,7 @@ var _lanes:Array[Lane]=[]
 var _n:=0
 var _id:=0
 var _t:=0.0
+var _life:=LIFETIME
 var _mesh:=ImmediateMesh.new()
 var _visual:=MeshInstance3D.new()
 ## 光はどれも同じ設定(半透明・深度を書かない)で、枠線より後に描く
@@ -82,11 +90,12 @@ func begin_attack(attack_number:int) -> void:
     stop()
     if not BINDS.has(attack_number): return
     _id=attack_number
+    _life=LIVES.get(attack_number,LIFETIME)
     for row:Array in BINDS[attack_number]:
         var part:=_parts.get(row[0]) as Node3D
         if part==null: continue
         var l:=_lanes[_n]
-        l.part=part; l.anchor=_tips[row[0]]; l.width=row[1]; l.reach=row[2]
+        l.part=part; l.anchor=_tips[row[0]]+(row[3] if row.size()>3 else Vector3.ZERO); l.width=row[1]; l.reach=row[2]
         _n+=1
 
 func stop() -> void:
@@ -103,7 +112,7 @@ func sample_motion(active:bool,delta:float) -> void:
     _t+=delta
     for i in _n:
         var l:=_lanes[i]
-        while l.count>0 and _t-l.stamps[posmod(l.head-l.count,CAP)]>=LIFETIME:
+        while l.count>0 and _t-l.stamps[posmod(l.head-l.count,CAP)]>=_life:
             l.count-=1
         if not l.part.is_visible_in_tree():
             l.reset()
@@ -167,9 +176,9 @@ func _draw_lane(l:Lane,cam:Camera3D) -> void:
         if not next_side.is_zero_approx() and side.dot(next_side)<0.: side=-side
         var prev_side:=side if next_side.is_zero_approx() else (next_side+side).normalized()
         next_side=side
-        var ga:=(1.-clampf(ages[a]/LIFETIME,0,1))*(1.-travelled/l.reach)
+        var ga:=(1.-clampf(ages[a]/_life,0,1))*(1.-travelled/l.reach)
         travelled+=fraction*step
-        var gb:=(1.-clampf(lerpf(ages[a],ages[b],fraction)/LIFETIME,0,1))*(1.-travelled/l.reach)
+        var gb:=(1.-clampf(lerpf(ages[a],ages[b],fraction)/_life,0,1))*(1.-travelled/l.reach)
         if b==points.size()-1: gb=0.
         if ga<.008: break
         ga=sqrt(ga); gb=sqrt(gb)          # 尾の先まで見えるように、始めは濃いまま、終わりで急に消える

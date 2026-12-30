@@ -10,6 +10,7 @@
 "逆落とし": [[{"act": "step", "lead": 0.14, "way": "side"}, {"act": "step", "lead": 0.14, "way": "out"}]],
 "天鉤": [[{"act": "step", "lead": 0.22, "way": "side"}, {"act": "step", "lead": 0.22, "way": "out"}, {"act": "run", "lead": 0.4, "way": "side", "for": 0.6}]],
 "後ろ蹴り": [[{"act": "step", "lead": 0.2, "way": "side"}, {"act": "step", "lead": 0.2, "way": "out"}]],
-"爪の連打": [[{"act": "step", "lead": 0.18, "way": "out"}, {"act": "run", "lead": 0.4, "way": "left", "for": 0.7}], [{"act": "step", "lead": 0.18, "way": "out"}, {"act": "step", "lead": 0.18, "way": "left"}], [{"act": "step", "lead": 0.18, "way": "side"}]],
+"爪の連打": [[{"act": "step", "lead": 0.18, "way": "out"}, {"act": "run", "lead": 0.4, "way": "left", "for": 0.7}], [{"act": "step", "lead": 0.18, "way": "out"}, {"act": "step", "lead": 0.18, "way": "left"}], [{"act": "step", "lead": 0.14, "way": "out"}], [{"act": "step", "lead": 0.18, "way": "side"}]],
+"錐揉み": [{"act": "step", "lead": 0.22, "way": "side"}],
 "低い突進": [[{"act": "step", "lead": 0.2, "way": "side"}]]
 }
