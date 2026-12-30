@@ -112,16 +112,6 @@ def R07(m, c, t, e):
     return np.where(warm(c, .4, .4), K, z)
 
 
-def S04(m, c, t, e):
-    v = lum(c)
-    cream = (c[..., 0] > c[..., 2] * 1.05) & (v > .45)
-    base = np.where(lum(t) > .82, A, AS)
-    if e["joint"] == "Chest" and e["z"] < -.1 and e["x"] > .15:  # 胸の左右の丸い筒
-        base = AS
-    z = np.where(cream, base, np.where(v > .30, FS, F))
-    return np.where(cool(c, .55, .35), X, np.where(warm(c, .45, .45), K, z))
-
-
 def S13(m, c, t, e):
     if "core" in m:
         return J
@@ -313,7 +303,7 @@ CELLS = {}
 # さびや塗装のはがれが面をおおう材質。白い地が少しでも残る三角形は、代表色をその白にする。
 WORN = {("D02", "Ceramic_and_Frame")}
 # 平塗りの絵は、これより細い線を区分に数えない（画素）。差し色の線は残す。
-SPECK = {"S04": 5, "VSP": 7, "WHT": 0, "D": 0}
+SPECK = {"VSP": 7, "WHT": 0, "D": 0}
 
 
 # 区分図を機体の制作の時に作り、assets/paint_zones/ に入れてある機体。計算し直さず、ready.json の値をそのまま表へ書く。

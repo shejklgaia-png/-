@@ -115,84 +115,84 @@
       "slot": "head",
       "rig_set": "S04",
       "source_model": "models/modular/s04_r5.glb",
-      "source_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
-      "capture": "R5 rigid mesh / Godot NEXUS joint pose / Blender Cycles",
+      "source_sha256": "bd31c034cc748b956445e54354d4f9dbe97b9c7f6ecc7486843cb220f0d0f2e1",
+      "capture": "S04 field refit game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/H11.png",
           "size": 82,
-          "png_sha256": "396113d6a6a00af45674a94567bc64b1e997c01820bddf6009fcb879192aac0f"
+          "png_sha256": "d70b602171d9dd977168815abcb0a84e1018375ae060f23e3349c26aaacfd148"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/H11.png",
           "size": 96,
-          "png_sha256": "d2dce7a0158caae1cc1d24b8d426a156a8da9355491ea6b0ce27d7c3d5826109"
+          "png_sha256": "19cd5b570f48d44721e5bbb425beefaf584fb4b8755bd338f523ad2529478d44"
         }
       },
-      "png_sha256": "51431ac09fb0b4602f8466717eccdd31eea8b5f554ac9c1a9ff4882fc890d26b"
+      "png_sha256": "4c693c5473a74372d35a2e3c8264a3f5326d366fedd166f41cfb20c2b89e447b"
     },
     "T09": {
       "name": "ベテラン 胴部",
       "slot": "torso",
       "rig_set": "S04",
       "source_model": "models/modular/s04_r5.glb",
-      "source_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
-      "capture": "R5 rigid mesh / Godot NEXUS joint pose / Blender Cycles",
+      "source_sha256": "bd31c034cc748b956445e54354d4f9dbe97b9c7f6ecc7486843cb220f0d0f2e1",
+      "capture": "S04 field refit game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/T09.png",
           "size": 82,
-          "png_sha256": "dc44619945172e37111545f58b70f19e74d52b0cedc47309ba845f92fe054bfa"
+          "png_sha256": "b60bb0a8db11811337bc10f0cc36487cb14a69fcbba497d18c4c75d22167f607"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/T09.png",
           "size": 96,
-          "png_sha256": "e96ee5c2341868463a06607cc59a674a464e171aa0eee475d492d1365bf62343"
+          "png_sha256": "1202eab922867e8fad2be43150f417001420c68bae4967b1e5d937211ce63919"
         }
       },
-      "png_sha256": "684732b0db8bff4c0b866657eec8b20b2338c663a05b15389e9aed8e01be524b"
+      "png_sha256": "90a2176f5465e6679649b2e9f006f5d92dbaea8c7110be0c899b596f8872d931"
     },
     "A09": {
       "name": "ベテラン 腕部",
       "slot": "arms",
       "rig_set": "S04",
       "source_model": "models/modular/s04_r5.glb",
-      "source_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
-      "capture": "R5 rigid mesh / Godot NEXUS joint pose / Blender Cycles",
+      "source_sha256": "bd31c034cc748b956445e54354d4f9dbe97b9c7f6ecc7486843cb220f0d0f2e1",
+      "capture": "S04 field refit game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/A09.png",
           "size": 82,
-          "png_sha256": "359ae5e719a518ab7deee32ad5952ea8324fa3241c0451118a4871d0ce3ebf4b"
+          "png_sha256": "d360acacbd94ac7c87624e07a6fae4bc1247113e68a29c34480f190535d64a4f"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/A09.png",
           "size": 96,
-          "png_sha256": "dc096c70dc83804e36d3bed93a76ae16b7c3ca5415b98ad1fadca43d30ca2a79"
+          "png_sha256": "1d2b75bd6acb4791b2cb11bcb371154e80fcb22cdc38e9e4a30457c566591675"
         }
       },
-      "png_sha256": "ae21e5cfeb0646133a9f68e66bf9cef0733ecd8b375ddb4b4d4ba20df5f741d8"
+      "png_sha256": "11383c202737a75a7591ef8aebea4c59559bfc9acf3b6c22060b239fb169f412"
     },
     "L10": {
       "name": "ベテラン 脚部",
       "slot": "legs",
       "rig_set": "S04",
       "source_model": "models/modular/s04_r5.glb",
-      "source_sha256": "ec7cbcd9dd0f9cacd73308571f1bc80f6f734ca3aa0ae10e4feb478e855b1c18",
-      "capture": "R5 rigid mesh / Godot NEXUS joint pose / Blender Cycles",
+      "source_sha256": "bd31c034cc748b956445e54354d4f9dbe97b9c7f6ecc7486843cb220f0d0f2e1",
+      "capture": "S04 field refit game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/L10.png",
           "size": 82,
-          "png_sha256": "c94d7911487acc75b26c38fd6cf00aab377991c6e526b01e0e99ed629b24d94d"
+          "png_sha256": "207bf78df1aed15288ecce21c0cbbdaa5c69594bacc317fc203d0d9096811ba5"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/L10.png",
           "size": 96,
-          "png_sha256": "a931944a01bae7b5ae0ad967edf3f1217d0f7edbdd66b385480e6575fa4820dd"
+          "png_sha256": "b005a1299c0da510f2320ca7456b010210ae26782e8e987967984b2f13bc4071"
         }
       },
-      "png_sha256": "3b5b4e86058680725cbe19efb2b47464894c4bca595649168e8821650bf9aba0"
+      "png_sha256": "5108079d52e618bbb2af78c7658f085513ad79ba7d345a5f64ae2315da82dc56"
     },
     "H01": {
       "name": "標準頭部",
