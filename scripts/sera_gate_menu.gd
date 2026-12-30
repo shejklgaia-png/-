@@ -13,7 +13,8 @@ const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
 const LEVELS := {"res://scenes/bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),
     "res://works_gate/works_bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),
     "res://works_gate/works_million_bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),
-    "res://works_gate/works_slim_bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd")}
+    "res://works_gate/works_slim_bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),
+    "res://renso_gate/renso_battle.tscn": preload("res://renso_gate/renso_tuning.gd")}
 const LEVEL_CARDS := [["normal", "ノーマル", "NORMAL", "標準の強さ"], ["hard", "ハード", "HARD", "一撃が重い。体力も少ない"]]
 const EDGE := 16.0         ## 枠の左右の余白
 const GAP := 10.0          ## カードの間

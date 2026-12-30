@@ -53,6 +53,7 @@ const BOSSES: Dictionary = {
     "res://tusker_gate/tusker_battle.tscn": "scrap",
     "res://smasher_gate/smasher_battle.tscn": "scrap",
     "res://mega/mega_battle.tscn": "scrap",
+    "res://renso_gate/renso_battle.tscn": "front",
     "res://quad_gate/quad_battle.tscn": "front",
     "res://quad_gate/quad_type2_battle.tscn": "front",
     "res://walker_gate/barrage_battle.tscn": "front",

@@ -79,6 +79,7 @@
 | `BITTARAN_ARSENAL` | ビットタラン・アーセナル | （同じ） |
 | `BITTARAN_SERPENT` | ビットタラン・セルペント | （同じ） |
 | `BITTARAN_HOVER` | ビットタラン・ホバー | （同じ） |
+| `DREADNOUGHT` | ドレッドノート | 新規。制作中の呼び名は連装砲、`RENSO`（`renso_gate/`） |
 | `KITE` | カイト | （同じ） |
 | `BIKEMAN` | バイシクルスター | バイクマン |
 | `GHELI` | キラービー | ガトリングヘリ |
@@ -186,7 +187,6 @@
 足す時は、名前と制作中の呼び名を書く。
 | 型式 | 名前 | 種類 | 制作中の呼び名 |
 | --- | --- | --- | --- |
-| `DREADNOUGHT` | ドレッドノート | ボス | 連装砲、`RENSO`（モデルは `renso_gate/`。戦闘はまだ無い） |
 | `QUADOUTRIGGER` | クアッド・アウトリガー | ボス | 二輪の自走砲、`QUADTWIN`（モデルは `quadtwin_gate/`。戦闘はまだ無い） |
 | `DOWNBURST` | ダウンバースト | ボス | 巨大送風機のボス、浮く砲台（モデルは `downburst_gate/`。戦闘はまだ無い） |
 | `PILEDRIVER` | パイルドライバー | ボス | 人型と戦車に変形する杭打ち機、鋏の片腕（モデルは `piledriver_gate/`。戦闘はまだ無い） |
