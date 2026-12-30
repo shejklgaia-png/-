@@ -81,11 +81,11 @@ class Hilt:
         return *np.percentile(t[:, 0], [0, 100]), *np.percentile(t[:, 1], [0, 100])
 
 
-def finger_grip(digits, hilt, slant=False):
-    """4本の指を、節がどこも柄に触れて食い込まない角度へ。slant=柄が斜めに通る両手の持ち方。付け根を反らせてもよい"""
+def finger_grip(digits, hilt, slant=False, open_=(25, 0, 0)):
+    """4本の指を、節がどこも柄に触れて食い込まない角度へ。slant=柄が斜めに通る両手の持ち方。open_=その時に、伸ばした形から反らせてよい角度"""
     out = []
     for P, r in digits[:4]:
-        lo, hi, before = A([-25 if slant else 0, 0, 0.]), A([75, 90, 60.]), out[-1] if out else None
+        lo, hi, before = 0-A(open_ if slant else (0, 0, 0), float), A([75, 90, 60.]), out[-1] if out else None
 
         def cost(x):
             y = np.clip(x, lo, hi)
@@ -105,7 +105,7 @@ def finger_grip(digits, hilt, slant=False):
     return out
 
 
-def thumb_to(P, r, goals, hilt=None, fingers=()):
+def thumb_to(P, r, goals, hilt=None, fingers=(), sink=.92):
     """親指の3つの点を行き先へ近づけ、節ごとの回転ベクトルにする。fingers=よける指の[点, 太さ]"""
     L, goals = np.linalg.norm(np.diff(P, axis=0), axis=1), A(goals, float)
 
@@ -120,7 +120,7 @@ def thumb_to(P, r, goals, hilt=None, fingers=()):
         Q = chain(x)
         c = ((Q[1:]-goals)**2).sum()*3e3
         if hilt is not None:
-            s = hilt.gap(along(Q, 8)[8:], r*.92)
+            s = hilt.gap(along(Q, 8)[8:], r*sink)
             c += (np.minimum(s, 0)**2).sum()*4e5+(np.maximum(s[5:], 0)**2).sum()*5e3
         for q, size in walls:
             far = np.linalg.norm(along(Q, 8)[4:, None]-q[None], axis=2)-r*.95-size*.95
@@ -142,6 +142,16 @@ def thumb_to(P, r, goals, hilt=None, fingers=()):
     return out
 
 
+def around(P, r, x0, y0, z):
+    """細く長い親指を柄に巻く行き先: 手前の面を下り、下の面へ腹を当てる"""
+    L, T = np.linalg.norm(np.diff(P, axis=0), axis=1), P[0]
+    x = x0-r*.9
+    a = A([x, max(T[1]-np.sqrt(max(L[0]**2-(x-T[0])**2-(z-T[2])**2, 1e-6)), y0-r*.4), z])
+    y = y0-r*.95
+    b = A([a[0]+np.sqrt(max(L[1]**2-(a[1]-y)**2, 1e-6)), y, z])
+    return [a, b, b+A([L[2], 0, L[2]*.15])]
+
+
 def shapes(hand, sword, great, great_l, haft):
     digits = [(A(d['line'], float), d['r']) for d in hand['digits']]
     k = digits[4][1]/.0162                       # 親指の太さに合わせた倍率
@@ -151,20 +161,22 @@ def shapes(hand, sword, great, great_l, haft):
     out = dict(bare=[x for f in hand.get('bare', [[0, 0, 0]]*4) for x in f]+(thumb_to(T, r, hand['bare_thumb']) if 'bare_thumb' in hand else [0.]*9))
     # 片手剣: 柄の前の面を指の付け根に、上の面を手のひらに合わせて寄せる
     # "thumb_clear" と書いた機体は、親指が曲げた指へ食い込まない所を通る
-    clear = lambda f: [(bend(P, A(x)), w) for (P, w), x in zip(digits, f)] if hand.get('thumb_clear') else []
+    clear = lambda f: [(bend(P, A(x)), w) for (P, w), x in zip(digits, f)] if hand.get('thumb_clear') or hand.get('thumb_wrap') else []
     x0, x1, y0, y1 = Hilt(sword).box()
     seat = A(hand['seat']) if 'seat' in hand else np.round([min(0., knuckle+.001-x1), np.clip(hand['palm']+.001-y1, -.03, .012), 0], 3)
     h = Hilt(sword+seat)
     x0, y0, y1 = x0+seat[0], y0+seat[1], y1+seat[1]
     c = (y0+y1)/2
     grip = finger_grip(digits, h)
-    out['sword'] = [a for f in grip for a in f]+thumb_to(T, r, [(x0-.017*k, c+.013*k, z-.018*k), (x0-.017*k, c-.038*k, z), (x0+.029*k, y0-.017*k, z+.012*k)], h, clear(grip))
+    wrap = around(T, r, x0, y0, T[0][2]-.02) if hand.get('thumb_wrap') else None
+    out['sword'] = [a for f in grip for a in f]+thumb_to(T, r, wrap or [(x0-.017*k, c+.013*k, z-.018*k), (x0-.017*k, c-.038*k, z), (x0+.029*k, y0-.017*k, z+.012*k)], h, clear(grip), 1.04 if wrap else .92)
     # 大剣。柄は右手と左手で逆に傾くので、左手は左手の形にする。槌は柄がほぼまっすぐ通るので、両手とも haft
     for pose, tri in (('great', great), ('great_l', great_l), ('haft', haft)):
         h = Hilt(tri)
         x0, x1, y0, y1 = h.box()
-        fingers = finger_grip(digits, h, True)
-        out[pose] = [a for f in fingers for a in f]+thumb_to(T, r, [(x0-.041*k, (y0+y1)/2+.010*k, z-.026*k), (x0-.021*k, y0-.004*k, z-.016*k), ((x0+x1)/2-.011*k, y0-.030*k, z-.024*k)], h, clear(fingers))
+        fingers = finger_grip(digits, h, True, hand.get('open', (25, 0, 0)))
+        wrap = around(T, r, x0, y0, T[0][2]-.02) if hand.get('thumb_wrap') else None
+        out[pose] = [a for f in fingers for a in f]+thumb_to(T, r, wrap or [(x0-.041*k, (y0+y1)/2+.010*k, z-.026*k), (x0-.021*k, y0-.004*k, z-.016*k), ((x0+x1)/2-.011*k, y0-.030*k, z-.024*k)], h, clear(fingers), 1.04 if wrap else .92)
         gaps = [h.gap(along(bend(P, A(f))), w) for (P, w), f in zip(digits, fingers)]
         print('  ', pose, '食い込みmm', [round(float(-min(g.min(), 0))*1000) for g in gaps], '指先の隙間mm', [round(float(g[-1])*1000) for g in gaps])
     # 握りこぶし: 節の合計が、伸ばした指から見て約270度になるまで曲げ、親指を中指の前に渡す
