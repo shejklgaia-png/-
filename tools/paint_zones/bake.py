@@ -170,7 +170,7 @@ MATERIALS = {
     # ヘヴィ：胸、腕、すねの灯りがキーカラー、目がアクセント
     "R07": dict(heavy_armor=A, heavy_armorsub=AS, heavy_frame=F, heavy_framesub=FS, heavy_glow_amber=K, heavy_visor_lens=X),
     "IVR": dict(ivr_armor=A, ivr_metal=AS, ivr_frame=F, ivr_framesub=FS, ivr_accent=K, ivr_core=J, ivr_glow=X, ivr_deeplamp=X),
-    "SUI": dict(sui_teal=A, sui_teallight=A, sui_tealmid=A, sui_tealdeep=A, sui_pearl=AS, sui_navy=K, sui_navymid=K, sui_navydark=F, sui_dark=F, sui_void=F, sui_glass=F, sui_eyehalo=F, sui_gun=FS, sui_steel=FS, sui_bronze=FS, sui_lens=X, sui_glow=X, sui_glowdim=X, sui_eye=X),
+    "SUI": dict(sui_teal=A, sui_teallight=A, sui_tealmid=A, sui_tealdeep=A, sui_pearl=AS, sui_navy=K, sui_navymid=K, sui_navydark=F, sui_dark=F, sui_void=F, sui_glass=F, sui_eyehalo=F, sui_gun=FS, sui_steel=FS, sui_bronze=FS, sui_lens=X, sui_glow=X, sui_glowdim=X, sui_eye=X, sui_visor_lens=X),
     "MAR": dict(mar_armor=A, mar_armorsub=AS, mar_core=J, mar_eye=X, mar_frame=F, mar_framesub=FS, mar_glow=X, mar_glowdim=K, mar_steel=FS, mar_visor=F, mar_lens=X),
     "TWN": dict(twn_armor=A, twn_armorsub=AS, twn_blade=FS, twn_core=J, twn_edge=AS, twn_eye=X, twn_frame=F, twn_framesub=FS, twn_glow=X, twn_glowdim=K, twn_steel=FS, twn_visor=F, twn_lens=X),
     "DME": dict(Armor=A, ArmorSub=AS, Frame=F, FrameSub=FS, FrameLink=J, KeyColor=K, Glow=X, Visor=X, dme_lens=X),
@@ -180,6 +180,7 @@ MATERIALS = {
     "TAR": dict(tar_armor=A, tar_core=AS, tar_face=F, tar_frame=F, tar_framesub=FS, tar_accent=FS, tar_glow=K, tar_lens=X, tar_glass=X),
     "FUJ": dict(fuj_armor=A, fuj_armorsub=AS, fuj_core=F, fuj_face=F, fuj_frame=F, fuj_framesub=FS, fuj_accent=X, fuj_lens=K, fuj_glass=X),
     "LPS": dict(lps_armor=A, lps_window=AS, lps_metal=J, lps_frame=F, lps_dome=F, lps_void=F, lps_framesub=FS, lps_crystal=K, lps_crystallight=K, lps_crystaldeep=K, lps_deepgem=K, lps_deepdome=F, lps_glow=X, lps_deeplamp=X),
+    "TIN": dict(tin_eye_lens=X, tin_lamp_lens=X),  # 目と胸の灯りのガラス。絵の付いた面は上の TIN()
     "AST": dict(ast_visor_lens=X),  # 目のガラス。絵の付いた面は上の AST()
     "SHR": dict(shr_glow=X, shr_glowsub=X, shr_lens=X),
     "FLR": dict(armor=A, armorsub=AS, frame=F, framesub=FS, key=K, glow=X, accent=J),  # 金の輪は小さいので「ジョイント」

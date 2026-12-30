@@ -57,6 +57,12 @@ func note() -> void:
         var U: Transform3D = (u.get_parent() as Node3D).global_transform*j.source(u); var F: Transform3D = U*j.source(f); var H: Transform3D = F*j.source(h)
         var w := H.orthonormalized().affine_inverse()*blade.global_transform
         row.append([q(F.basis.orthonormalized().inverse()*H.basis.orthonormalized()),q(U.basis.orthonormalized().inverse()*F.basis.orthonormalized()),q(body.inverse()*F.basis.orthonormalized()),q(w.basis),[snappedf(w.origin.x,1e-4),snappedf(w.origin.y,1e-4),snappedf(w.origin.z,1e-4)],[snappedf(f.position.length(),1e-4),snappedf(h.position.length(),1e-4)]])
+    # 胸から見た肩の場所（chest.py が使う。build.py は読まない）
+    var chest: Transform3D = rig.find_child("Chest",true,false).global_transform; var spots := []
+    for s in ["R","L"]:
+        var u: Node3D = rig.find_child("UpperArm_"+s,true,false); var o: Vector3 = chest.affine_inverse()*((u.get_parent() as Node3D).global_transform*gear.split_joints.source(u)).origin
+        spots.append([snappedf(o.x,1e-4),snappedf(o.y,1e-4),snappedf(o.z,1e-4)])
+    row.append(spots)
     log.append(row)
 func play(n: int) -> void:
     for i in n: rig._process(DT); note()
@@ -81,5 +87,11 @@ func _initialize() -> void:
             for c in clips.slice(0,n): rig.start_strike(c); until_done()
             rig.finish_attack(false,false,true); play(70); seqs["ret%d"%n]=log
         log=[]; run(0,30); note(); run(0,30,true); note(); seqs["hold"]=log
-        out[s]={"worn":gear.current_for("weapon_r"),"seq":seqs}
+        # 胸の部品の三角形（胸の骨から見た座標、mm）
+        var bone: Node3D = rig.find_child("Chest",true,false); var tri := []
+        for m: MeshInstance3D in rig.find_children("*","MeshInstance3D",true,false):
+            if m.mesh != null and m.is_visible_in_tree() and str(m.get_meta("sera_equipment_slot",""))=="torso" and bone.is_ancestor_of(m) and String(m.get_parent().name).ends_with("Chest"):
+                var x := bone.global_transform.affine_inverse()*m.global_transform
+                for p in m.mesh.get_faces(): var q := x*p*1000.0; tri.append_array([roundi(q.x),roundi(q.y),roundi(q.z)])
+        out[s]={"worn":gear.current_for("weapon_r"),"seq":seqs,"chest":tri}
     FileAccess.open(a[0],FileAccess.WRITE).store_string(JSON.stringify(out)); print("OK ",a[1]); quit()
