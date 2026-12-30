@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 334,
+  "count": 338,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -7237,6 +7237,90 @@
         }
       },
       "png_sha256": "1b98b6c43a5b71da3df8d39238e70b3b697af10bd8fc3539a96abc815792c3e5"
+    },
+    "H58": {
+      "name": "フレア 頭部",
+      "slot": "head",
+      "rig_set": "FLR",
+      "source_model": "models/modular/flr_r01.glb",
+      "source_sha256": "d1dd673cbd664210830f5bacd64d92fccd33384e316f7154eb16374dfe80eaf3",
+      "capture": "FLR R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H58.png",
+          "size": 82,
+          "png_sha256": "885a3401e7ff75df8270b20e15c5a18442b1f9c74d84e0b3ee23f2500c830d4a"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H58.png",
+          "size": 96,
+          "png_sha256": "3008426eafddbf6046c614a20187c132f155129afad0276670b6f4c0fbc5e12f"
+        }
+      },
+      "png_sha256": "5b982e7ebfa35b6d90965a49fdd7ddcf251ced9bdcf4e71a9bf4cef9e03f5130"
+    },
+    "T56": {
+      "name": "フレア 胴部",
+      "slot": "torso",
+      "rig_set": "FLR",
+      "source_model": "models/modular/flr_r01.glb",
+      "source_sha256": "d1dd673cbd664210830f5bacd64d92fccd33384e316f7154eb16374dfe80eaf3",
+      "capture": "FLR R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T56.png",
+          "size": 82,
+          "png_sha256": "f60f6792234eeda4ce39353e9f99de22a06ac94828e94398ce056d72503f9948"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T56.png",
+          "size": 96,
+          "png_sha256": "69fce82d49e30907a41910f1ed7a268fc656e3da5f61f7ab4c92810a1cc27555"
+        }
+      },
+      "png_sha256": "05238e9b32e97f6b7d4b8e6d9418fbf2059f80014d4297e286139baa9b889009"
+    },
+    "A56": {
+      "name": "フレア 腕部",
+      "slot": "arms",
+      "rig_set": "FLR",
+      "source_model": "models/modular/flr_r01.glb",
+      "source_sha256": "d1dd673cbd664210830f5bacd64d92fccd33384e316f7154eb16374dfe80eaf3",
+      "capture": "FLR R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A56.png",
+          "size": 82,
+          "png_sha256": "8a630bbc17e8d2a11f58192eecedc8861e3fc183e1c8aa88cf4c7253220265d8"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A56.png",
+          "size": 96,
+          "png_sha256": "694d1554ce753a225aa70a7fec66c97baff8a67131f9205e1a0be94f3588d68e"
+        }
+      },
+      "png_sha256": "fd9b9de9003b6174512d1b92b519a78cb514df02a21183744c560f389f84ae94"
+    },
+    "L57": {
+      "name": "フレア 脚部",
+      "slot": "legs",
+      "rig_set": "FLR",
+      "source_model": "models/modular/flr_r01.glb",
+      "source_sha256": "d1dd673cbd664210830f5bacd64d92fccd33384e316f7154eb16374dfe80eaf3",
+      "capture": "FLR R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L57.png",
+          "size": 82,
+          "png_sha256": "10fe44c32d7dadf0fad5d0194e44d157c057e0c4c8c31a081fd231f82ef52d64"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L57.png",
+          "size": 96,
+          "png_sha256": "cd1590119714fbbcefa6397c6cfa8541df0c472e1bc44dfcc62887900b710c61"
+        }
+      },
+      "png_sha256": "4b0a2a4adfb1438b0d96d35be9aa7d8eb8bf53d4a453c06a347fa4751e3813ca"
     },
     "H56": {
       "name": "リンクス 頭部",

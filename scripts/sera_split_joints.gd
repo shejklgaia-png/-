@@ -374,6 +374,17 @@ const OWN_PROFILES := {
         "abdomen": {"pivots": [Vector3(0.0, 0.15, -0.01512), Vector3(0.0, 0.22776, -0.01512), Vector3(0.0, 0.30552, -0.01512)],
             "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
     },
+    "FLR": {
+        "elbow": {"near": Vector3(0.022, 0.0, 0.0), "far": Vector3(-0.022, 0.0, 0.0), "share": HALF},
+        "knee": {"near": Vector3(0.0, 0.03, 0.0), "far": Vector3(0.0, -0.03, 0.0), "share": HALF},
+        "knee_armor": {"near": Vector3(0.0, 0.03, 0.0), "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.0)},
+        "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.5},
+        "hip_armor": {"near": Vector3(-0.1368, 0.054, -0.0144), "share": [1.2], "aside": 0.8, "flare": 0.25},
+        "front_plate": {"near": Vector3(0.0, 0.0, -0.1), "share": [0.0]},
+        "rear_plate": {"near": Vector3(-0.144, 0.0612, 0.0432), "share": [1.0, 0.0], "aside": 0.9, "flare": 0.22},
+        "abdomen": {"pivots": [Vector3(0.0, 0.09, 0.0), Vector3(0.0, 0.1584, -0.0216), Vector3(0.0, 0.2124, -0.0108)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
     # バックパック機 R01。膝は股と足首を結ぶ直線上の2軸。円盤は中間リンクで半分だけ回る。
     "PAK": {
         "elbow": {"near": Vector3(0.020, 0.0, 0.0), "far": Vector3(-0.020, 0.0, 0.0), "share": HALF},

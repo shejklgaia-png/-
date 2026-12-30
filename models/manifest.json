@@ -3423,6 +3423,50 @@
       "authored_glb_sha256": "c2bd9bf6fd42026f2bc3c44733cc8458ac8c4caba8cb7aef07fc440a815b574a",
       "adapter": "scripts/sera_modular_armor.gd"
     },
+    "H58": {
+      "blueprint": "H58",
+      "slot": "head",
+      "rig_set": "FLR",
+      "source": "models/modular/flr_r01.glb",
+      "runtime": "models/modular/flr_r01.glb",
+      "source_sha256": "d1dd673cbd664210830f5bacd64d92fccd33384e316f7154eb16374dfe80eaf3",
+      "runtime_sha256": "d1dd673cbd664210830f5bacd64d92fccd33384e316f7154eb16374dfe80eaf3",
+      "authored_glb_sha256": "d1dd673cbd664210830f5bacd64d92fccd33384e316f7154eb16374dfe80eaf3",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "T56": {
+      "blueprint": "T56",
+      "slot": "torso",
+      "rig_set": "FLR",
+      "source": "models/modular/flr_r01.glb",
+      "runtime": "models/modular/flr_r01.glb",
+      "source_sha256": "d1dd673cbd664210830f5bacd64d92fccd33384e316f7154eb16374dfe80eaf3",
+      "runtime_sha256": "d1dd673cbd664210830f5bacd64d92fccd33384e316f7154eb16374dfe80eaf3",
+      "authored_glb_sha256": "d1dd673cbd664210830f5bacd64d92fccd33384e316f7154eb16374dfe80eaf3",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "A56": {
+      "blueprint": "A56",
+      "slot": "arms",
+      "rig_set": "FLR",
+      "source": "models/modular/flr_r01.glb",
+      "runtime": "models/modular/flr_r01.glb",
+      "source_sha256": "d1dd673cbd664210830f5bacd64d92fccd33384e316f7154eb16374dfe80eaf3",
+      "runtime_sha256": "d1dd673cbd664210830f5bacd64d92fccd33384e316f7154eb16374dfe80eaf3",
+      "authored_glb_sha256": "d1dd673cbd664210830f5bacd64d92fccd33384e316f7154eb16374dfe80eaf3",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
+    "L57": {
+      "blueprint": "L57",
+      "slot": "legs",
+      "rig_set": "FLR",
+      "source": "models/modular/flr_r01.glb",
+      "runtime": "models/modular/flr_r01.glb",
+      "source_sha256": "d1dd673cbd664210830f5bacd64d92fccd33384e316f7154eb16374dfe80eaf3",
+      "runtime_sha256": "d1dd673cbd664210830f5bacd64d92fccd33384e316f7154eb16374dfe80eaf3",
+      "authored_glb_sha256": "d1dd673cbd664210830f5bacd64d92fccd33384e316f7154eb16374dfe80eaf3",
+      "adapter": "scripts/sera_modular_armor.gd"
+    },
     "H56": {
       "blueprint": "H56",
       "slot": "head",

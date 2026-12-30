@@ -391,6 +391,7 @@ const SOURCES := {
     "LPS": "res://models/modular/lps_r01.glb",
     "LNX": "res://models/modular/lnx_r01.glb",
     "SHR": "res://models/modular/shr_r04.glb",
+    "FLR": "res://models/modular/flr_r01.glb",
     "RAI": "res://models/modular/rai_r04.glb",
     "TAR": "res://models/modular/tar_r04.glb",
     "FUJ": "res://models/modular/fuj_r04.glb",
@@ -439,6 +440,7 @@ const REQUIRED := {
     "LPS": ["head", "torso", "arms", "legs", "booster"],
     "LNX": ["head", "torso", "arms", "legs", "booster"],
     "SHR": ["head", "torso", "arms", "legs"],
+    "FLR": ["head", "torso", "arms", "legs"],
     "RAI": ["head", "torso", "arms", "legs"],
     "TAR": ["head", "torso", "arms", "legs"],
     "FUJ": ["head", "torso", "arms", "legs"],
@@ -589,7 +591,7 @@ static func _cover_on_arm(shoulder: Node3D, joint: String, side: float, was: Dic
 static func fit_shoulder_covers(parts: Array, arms: String, torso: String, was: Dictionary = {}, strike: float = -1.0) -> void:
     # The covers sit over the common pivot, but the inherited legacy yaw
     # swings their rear edges into the backpack. Follow lift and roll only.
-    if arms in [S04, NeonArmor.SET, TIN, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", S13, R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR"] or arms in Letters.IDS:
+    if arms in [S04, NeonArmor.SET, TIN, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", S13, R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR", "FLR"] or arms in Letters.IDS:
         return
     var wide_collar := arms in ["WHT", "D02"] and torso == "ARIA"
     var clearance := 0.036 if wide_collar else 0.020
@@ -656,7 +658,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
             return []
         # R10 exports an explicit black emissiveFactor. Godot imports that
         # as emission ON, excluding solid armor from cel shading and ID depth.
-        if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR"] or set_id in Letters.IDS) and material.emission_enabled and (
+        if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR", "FLR"] or set_id in Letters.IDS) and material.emission_enabled and (
                 material.emission == Color.BLACK and material.emission_texture == null):
             if not solid_materials.has(material):
                 var solid := material.duplicate() as StandardMaterial3D
@@ -741,7 +743,7 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
     for set_id: String in SOURCES:
         if only_sets is Array and not only_sets.has(set_id):
             continue
-        if (set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR"] or set_id in Letters.IDS) and bool(rig.get_meta("sera_screening_only", false)):
+        if (set_id in [NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR", "FLR"] or set_id in Letters.IDS) and bool(rig.get_meta("sera_screening_only", false)):
             continue # The film pins separate, damaged cast assets.
         # A finished cut pins its fitted hand geometry separately from the
         # current player part. Keep gameplay's cached resources independent.
@@ -785,7 +787,7 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
             piece.material_override = preload("res://scripts/sera_visor_depth.gd").dress(set_id, part["material"], part["label"])
             if set_id == NeonArmor.SET:
                 NeonArmor.tag_panel(piece, part["label"], part["material"])
-            if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR"] or set_id in Letters.IDS) and (part["material"] as StandardMaterial3D).emission_enabled:
+            if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR", "FLR"] or set_id in Letters.IDS) and (part["material"] as StandardMaterial3D).emission_enabled:
                 # The luminous optics still hide outlines of objects behind them.
                 piece.set_meta("sera_outline_occluder_only", true)
                 piece.set_meta("sera_outline_emissive_protect", true)
