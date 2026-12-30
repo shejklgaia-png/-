@@ -7516,7 +7516,7 @@
       "slot": "head",
       "rig_set": "CRW",
       "source_model": "models/modular/crw_r01.glb",
-      "source_sha256": "764e477f7efce3869947e5671143c33cdc9322a156caca7b463c48251534573f",
+      "source_sha256": "dddc397904b6add37d1ef775ff58e0fd034067f094b8364ab2e447175e184f5f",
       "capture": "CRW R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
@@ -7537,49 +7537,49 @@
       "slot": "torso",
       "rig_set": "CRW",
       "source_model": "models/modular/crw_r01.glb",
-      "source_sha256": "764e477f7efce3869947e5671143c33cdc9322a156caca7b463c48251534573f",
+      "source_sha256": "dddc397904b6add37d1ef775ff58e0fd034067f094b8364ab2e447175e184f5f",
       "capture": "CRW R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/T57.png",
           "size": 82,
-          "png_sha256": "105cb4132ae1972d5ddadaaa15b7b9f6b025c1631457b8069d5953e42c6ba9da"
+          "png_sha256": "e5eb09f6bed14a4bbf8c70551cc01418faecbae0f2143ba3dee636af65a1aefa"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/T57.png",
           "size": 96,
-          "png_sha256": "09fd4e55d1ee5f838762a2f669ef8d3d3117fc47a58c33050fb50172b986931a"
+          "png_sha256": "0e882dfb48c485e0aeb62e0f6de139f14041da06a1fff1bff8acb797a2a464e5"
         }
       },
-      "png_sha256": "accfc3751df725a42269899ceabcfe208db0ddc3b6aad65e24f15fcd2d5dab08"
+      "png_sha256": "819d8dabd20764bd01c98656044649541ef62746417904a028bbed28400a04c3"
     },
     "A57": {
       "name": "ヤタ 腕部",
       "slot": "arms",
       "rig_set": "CRW",
       "source_model": "models/modular/crw_r01.glb",
-      "source_sha256": "764e477f7efce3869947e5671143c33cdc9322a156caca7b463c48251534573f",
+      "source_sha256": "dddc397904b6add37d1ef775ff58e0fd034067f094b8364ab2e447175e184f5f",
       "capture": "CRW R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/A57.png",
           "size": 82,
-          "png_sha256": "4e95effac3accb955c3188995e7e7e3e0a6c755d69d3d6b9aed720034b202bed"
+          "png_sha256": "c3ba9cdadf2626c6135da635b5779953a8e285898a0bc55d075934e046646935"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/A57.png",
           "size": 96,
-          "png_sha256": "ae166429b6fd136e75fc54701f985e4c29f9555b35ada674e26229eceb3b89c4"
+          "png_sha256": "6a41fa8473003871747226de1cbe333f80d6dd89175ba4ca71003a9f019e05fc"
         }
       },
-      "png_sha256": "5ed94bad15e7b175efda290a1d8e1b1e7e40c69b25f30ca86f0673166e27c27e"
+      "png_sha256": "da4403c0cd5d7053bef5ccfc46fd3f8c7a5ac8b393cda2c126f4b67d431ef88f"
     },
     "L58": {
       "name": "ヤタ 脚部",
       "slot": "legs",
       "rig_set": "CRW",
       "source_model": "models/modular/crw_r01.glb",
-      "source_sha256": "764e477f7efce3869947e5671143c33cdc9322a156caca7b463c48251534573f",
+      "source_sha256": "dddc397904b6add37d1ef775ff58e0fd034067f094b8364ab2e447175e184f5f",
       "capture": "CRW R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
@@ -7600,7 +7600,7 @@
       "slot": "booster",
       "rig_set": "CRW",
       "source_model": "models/modular/crw_r01.glb",
-      "source_sha256": "764e477f7efce3869947e5671143c33cdc9322a156caca7b463c48251534573f",
+      "source_sha256": "dddc397904b6add37d1ef775ff58e0fd034067f094b8364ab2e447175e184f5f",
       "capture": "CRW R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
