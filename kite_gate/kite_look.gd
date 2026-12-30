@@ -3,11 +3,14 @@ extends "res://works_gate/works_ink.gd"
 ## 毎コマの置き場所を表にして、装甲の1枚、灯りの1枚、輪郭線の番号の1枚へ渡す(works_ink.gd)。絵は部品ごとに描いた時と同じ。
 const Book := preload("res://works_gate/works_mesh_book.gd")
 const ARMOR := preload("res://kite_gate/kite_armor_join.gdshader")
+const FINE := preload("res://kite_gate/kite_armor_fine.gdshader")      # ハイ版の装甲
+const HI := "res://kite_gate/kite_hi.res"
 const LAMP := preload("res://kite_gate/kite_lamp_join.gdshader")
 const FLASH := preload("res://kite_gate/kite_flash_join.gdshader")
 const RenderOrder := preload("res://scripts/render_order_policy.gd")
 const FORMAT := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 static var _books := {}
+static var fine := false      # true = ハイ版の形で描く。関節、大きさ、当たり、動きはロー版と同じ
 
 var _lamp_paint: ShaderMaterial
 var _flash := ShaderMaterial.new()
@@ -23,8 +26,12 @@ static func dress(under: Node3D, body: Node3D, key: String) -> Node:
     var lamps := parts.filter(func(p: MeshInstance3D) -> bool: return _surfaces(p, true).size() > 0)
     if not _books.has(key):
         _books[key] = _bind(parts, lamps)
+        if key == "hi":      # 装甲と輪郭線の形だけを替える。灯りはロー版と同じ形
+            var detail: Resource = load(HI)
+            _books[key].groups[0] = detail.groups[0]
+            _books[key].ink = detail.ink
     var look: Node = load("res://kite_gate/kite_look.gd").new()
-    look._wear(under, _books[key], parts + lamps)
+    look._wear(under, _books[key], parts + lamps, FINE if key == "hi" else ARMOR)
     for part: MeshInstance3D in parts:
         part.layers = 0
         part.set_meta(&"sera_welded", true)
@@ -88,7 +95,7 @@ static func _whole(parts: Array, lamp: bool, ink: bool) -> ArrayMesh:
     return out
 
 
-func _wear(under: Node3D, book: Resource, parts: Array) -> void:
+func _wear(under: Node3D, book: Resource, parts: Array, armor: Shader) -> void:
     name = "ViewInk"
     mesh = book.ink
     layers = 0
@@ -99,6 +106,7 @@ func _wear(under: Node3D, book: Resource, parts: Array) -> void:
     set_meta(&"sera_id_parts", int(book.group_sizes[0]))
     set_meta(&"sera_id_paint", _paint)
     set_meta(&"sera_id_live_box", true)
+    under.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON      # 表は、はっきり ON の親を基準に作る。無いと、体だけが輪郭線より1コマ遅れて描かれる
     under.add_child(self)
     _flash.shader = FLASH
     _flash.render_priority = RenderOrder.PHYSICAL_TINTED_ARMOR
@@ -106,7 +114,7 @@ func _wear(under: Node3D, book: Resource, parts: Array) -> void:
     for g in book.groups.size():
         end += int(book.group_sizes[g])
         var paint := ShaderMaterial.new()
-        paint.shader = LAMP if book.group_names[g] == "lamp" else ARMOR
+        paint.shader = LAMP if book.group_names[g] == "lamp" else armor
         if book.group_names[g] == "lamp":
             _lamp_paint = paint
         var whole := MeshInstance3D.new()
@@ -137,6 +145,7 @@ func flash(hit: Array) -> void:
             for i in range(from, _ends[g]):
                 on[i - from] = 1.0 if _parts[i] in hit else 0.0
             (_groups[g].material_overlay as ShaderMaterial).set_shader_parameter("shown", on)
+            (_groups[g].material_overlay as ShaderMaterial).set_shader_parameter("fine", (_groups[g].material_override as ShaderMaterial).shader == FINE)
 
 
 func _process(delta: float) -> void:

@@ -22,6 +22,7 @@ func _fight(f: Dictionary) -> Dictionary:
     seed(int(f.seed))
     if job.has("level") and ResourceLoader.exists(str(job.tuning)):
         load(str(job.tuning)).set("force", job.level)
+    if OS.get_environment("KITE_HI") != "": load("res://kite_gate/kite_look.gd").set("fine", true)      # ハイ版で描く
     change_scene_to_file(job.scene)
     world = null
     for i in 1200:

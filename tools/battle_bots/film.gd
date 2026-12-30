@@ -16,6 +16,7 @@ func _initialize() -> void:
 func _load(r: Dictionary) -> void:
     seed(int(r.get("seed", 1)))
     if job.get("tuning", "") != "" and ResourceLoader.exists(job.tuning): load(job.tuning).set("force", job.get("level", "normal"))
+    if OS.get_environment("KITE_HI") != "": load("res://kite_gate/kite_look.gd").set("fine", true)      # ハイ版で描く
     change_scene_to_file(job.scene); w = null
     for i in 1200:
         await process_frame
