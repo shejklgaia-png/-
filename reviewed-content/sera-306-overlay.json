@@ -1,0 +1,16 @@
+{
+  "base": 705,
+  "base_pck_sha256": "047361b89aa8e286a0de7ab19d3affa6f7007123eb238fdf3b17bff2801ad677",
+  "base_entries": 924,
+  "merged_entries": 924,
+  "version": 306,
+  "game_commit": "3c6d5c7127e7a05c47259aedeaf1bd8a2276226f",
+  "changed": [
+    {
+      "path": "mega/cranes.gdc",
+      "before": "503193be6a232e2beefd0113424f2e849262ec7b91f90e9d5df1c6ea4ce616e7",
+      "sha256": "a3daf04389bf74a2381985eb703878fd4e8ef3589e1e2e6bb27b2c62668b9a68"
+    }
+  ],
+  "removed": []
+}
