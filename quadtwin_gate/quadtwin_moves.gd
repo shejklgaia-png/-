@@ -1222,10 +1222,10 @@ func _stamp(n: String, t: float) -> void:
 		_gait = false
 		var home := _home(n, ground())
 		var out := (home - ground().origin).normalized()
-		_step(n, _flat(home) + out * 0.25 + Vector3.UP * 3.05, 0.50, 0.0, Callable(), "out")
+		_step(n, _flat(home) + out * 0.45 + Vector3.UP * 3.45, 0.50, 0.0, Callable(), "out")
 		_to("pile" + n, -0.22, 0.4)
-		_to("roll", 6.5 * s, 0.50, "back")       # 上げた脚と反対へ、体を預ける
-		_to("pitch", 6.0 * f, 0.50, "back")
+		_to("roll", 7.5 * s, 0.50, "back")       # 上げた脚と反対へ、体を預ける
+		_to("pitch", 9.5 * f, 0.50, "back")
 		_to("x", -0.42 * s, 0.50)
 		_to("z", -0.34 * f, 0.50)
 		_to("high", Actor.STAND + 0.10, 0.45)
@@ -1233,8 +1233,8 @@ func _stamp(n: String, t: float) -> void:
 		fire.sound("servo", 2.0))
 	_at(t + 0.51, func() -> void:
 		_step(n, (_foot[n].at as Vector3) + Vector3.UP * 0.28, 0.24, 0.0, Callable(), "lin")
-		_to("roll", 8.5 * s, 0.24)
-		_to("pitch", 7.5 * f, 0.24)
+		_to("roll", 9.5 * s, 0.24)
+		_to("pitch", 12.0 * f, 0.24)
 		_to("high", Actor.STAND + 0.18, 0.24))
 	_at(t + 0.76, func() -> void:
 		var home := _home(n, ground())
@@ -1374,8 +1374,10 @@ func _m_leap() -> void:
 	_at(land + 0.12, func() -> void: _open(2.15, 1.15))
 	for i in 3:
 		_at(land + 0.75 + 0.42 * i, func() -> void:
-			_kick("pitch", [15.0, -18.0, 20.0][i])
-			_kick("roll", [-14.0, 16.0, -10.0][i])
+			_to("high", Actor.BRACE + 0.22, 0.14, "out")      # 脚を突っ張って引き抜こうとし、抜けずに沈む
+			_at_late(0.15, func() -> void: _to("high", Actor.BRACE - 0.12, 0.16, "in"))
+			_kick("pitch", [30.0, -34.0, 38.0][i])
+			_kick("roll", [-26.0, 30.0, -20.0][i])
 			_kick("y", 0.9)
 			_kick("sway", 45.0)
 			fire.sound("servo", -1.0))

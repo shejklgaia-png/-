@@ -354,6 +354,10 @@ func _fall(s: Dictionary, dt: float) -> bool:
 		var slope := (Vector3(back.x, 0.0, back.z).limit_length(1.0) * 0.28 + Vector3.UP).normalized()
 		s.at = (s.goal as Vector3) + slope * (rest * 30.0 + rest * rest * 5.0)
 		s.way = -slope
+		s.puff = float(s.puff) - dt
+		if float(s.puff) <= 0.0 and (s.at as Vector3).y < 17.0:
+			s.puff = 0.028
+			dust.smoke(s.at + slope * 0.8, slope, 0.30, 1)
 	if not s.sung and rest < 0.74:
 		s.sung = true
 		sound("whistle")
@@ -370,7 +374,11 @@ func start_draw(dt: float) -> void:
 		var at: Vector3 = s.at
 		var way: Vector3 = s.way
 		var size := float(s.size)
-		streak(at - way * size * (15.0 if s.kind == "shell" else 20.0), at - way * size * 0.5, size * 1.15, Color(AMBER, 0.75), 0.0, 1.0, 0.0, 0.55)
+		if s.kind == "shell":
+			streak(at - way * size * 15.0, at - way * size * 0.5, size * 1.15, Color(AMBER, 0.75), 0.0, 1.0, 0.0, 0.55)
+		else:                                        # ロケットの火は短く揺れる。長い尾は煙で見せる
+			var long := size * (4.6 + 1.6 * sin(float(s.age) * 90.0))
+			streak(at - way * (size * 0.5 + long), at - way * size * 0.5, size * 0.62, Color(AMBER, 0.9), 0.0, 1.0, 0.0, 0.7)
 		if at.y < 16.0:
 			shade(at, 0.0, Vector2(0.36, 0.36), at.y)
 	var i := 0

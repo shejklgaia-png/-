@@ -331,9 +331,9 @@ func _update_enemy_fire_eligibility() -> void:
 			BittaranTuning.guard_cost = Tuning.guard_cost
 	_pending.clear()
 
-## 轢かれた時は、砲の間合いまで大きく飛ばす
+## 轢かれた時と、真上から落ちて来た時は、大きく飛ばす(倒れた所が機体の下にならない)
 func _damage_knockback_distance() -> float:
-	return super._damage_knockback_distance() * (1.7 if last_blow_tag in Moves.RUN_OVER and damage_blow == Blowback.BLOW else 1.0)
+	return super._damage_knockback_distance() * (1.7 if (last_blow_tag in Moves.RUN_OVER or last_blow_tag == "跳び杭") and damage_blow == Blowback.BLOW else 1.0)
 
 
 ## 最後に受けた技の名前(試行の集計)
