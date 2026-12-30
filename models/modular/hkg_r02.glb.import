@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://bjhhdja3rwam4"
-path="res://.godot/imported/hkg_r01.glb-7d4c454496ff4a8efec1619202c67816.scn"
+path="res://.godot/imported/hkg_r02.glb-fc72c9ed9f6d1058e8d0011357ee7bca.scn"
 
 [deps]
 
-source_file="res://models/modular/hkg_r01.glb"
-dest_files=["res://.godot/imported/hkg_r01.glb-7d4c454496ff4a8efec1619202c67816.scn"]
+source_file="res://models/modular/hkg_r02.glb"
+dest_files=["res://.godot/imported/hkg_r02.glb-fc72c9ed9f6d1058e8d0011357ee7bca.scn"]
 
 [params]
 

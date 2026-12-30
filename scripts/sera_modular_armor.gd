@@ -395,7 +395,7 @@ const SOURCES := {
     "RAI": "res://models/modular/rai_r04.glb",
     "TAR": "res://models/modular/tar_r04.glb",
     "FUJ": "res://models/modular/fuj_r04.glb",
-    "HKG": "res://models/modular/hkg_r01.glb",
+    "HKG": "res://models/modular/hkg_r02.glb",
     IVR: "res://models/modular/ivr_r01.glb",
     DME: "res://models/modular/dme_r01.glb",
     SOH: "res://models/modular/soh_r01.glb",

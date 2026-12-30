@@ -240,14 +240,13 @@ def MAK(m, c, t, e):  # 差し色は胸の縄とフック
     return A if j in ("Chest", "Head") or "ShoulderArmor" in j or "Forearm" in j or "Hand" in j else AS
 
 
-def HKG(m, c, t, e):  # 白牙機。差し色は胸の両脇の柱と腹の金具
-    v = lum(t)
+def HKG(m, c, t, e):  # ファング。差し色は胸の両脇の柱と腹の金具。前腕と腰の白は副装甲
     j = e["joint"]
     if m == "hkg_metal":
         return K if j == "Chest" or "Abdomen" in j else FS
     if m == "hkg_frame":
-        return K if j == "Chest" and e["x"] > .23 else np.where(v > .3, FS, F)
-    return AS if "Forearm" in j or j == "Waist" or e["area"] < .004 else np.where(v > .55, A, AS)
+        return K if j == "Chest" and e["x"] > .23 else np.where(lum(t) > .26, FS, F)
+    return AS if "Forearm" in j or j == "Waist" else A
 
 
 # 環翼機・単眼機・棘冠機・尾刃機・長刃機・車輪機。土台は材質で決め、絵の中の金の輪は差し色、灯りはアクセントに分ける。

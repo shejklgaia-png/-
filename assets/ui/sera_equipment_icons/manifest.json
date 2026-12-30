@@ -4785,85 +4785,85 @@
       "name": "ファング 頭部",
       "slot": "head",
       "rig_set": "HKG",
-      "source_model": "models/modular/hkg_r01.glb",
-      "source_sha256": "ea6465f5167e5085360b629679430dfe4be88b1176bc1a9de38921fa6f711748",
-      "capture": "HKG R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "source_model": "models/modular/hkg_r02.glb",
+      "source_sha256": "20fc794f619a04153d6e24d9e0e474ebe056cc6cb1e508fb813692e99beaa418",
+      "capture": "HKG R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/H35.png",
           "size": 82,
-          "png_sha256": "2e6f46f7bb00b123352cfbeb480f15bcccfe64c48d294b69187557b707e9ec35"
+          "png_sha256": "65bf9ebc8abdd8c8533ee544b5b52059e5a66b2788bb36663edadb97208daef5"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/H35.png",
           "size": 96,
-          "png_sha256": "92f33c4dfb7d8ab23718087215258e0271b359e37412edcf5f6103d5935aa064"
+          "png_sha256": "a432cfb5f313af64c38b5ed30b12aa27d62efc3bf2f4d5d8da89a72949e63e83"
         }
       },
-      "png_sha256": "6dd5cd9d23698df313ad1aa71e9414d8c35063a5b4b5b88bd98df579baaa8ca0"
+      "png_sha256": "91febff737a46ee63ac97f761e1bfd0158e7edf505cccf5f71d065dcae5f9fad"
     },
     "T33": {
       "name": "ファング 胴部",
       "slot": "torso",
       "rig_set": "HKG",
-      "source_model": "models/modular/hkg_r01.glb",
-      "source_sha256": "ea6465f5167e5085360b629679430dfe4be88b1176bc1a9de38921fa6f711748",
-      "capture": "HKG R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "source_model": "models/modular/hkg_r02.glb",
+      "source_sha256": "20fc794f619a04153d6e24d9e0e474ebe056cc6cb1e508fb813692e99beaa418",
+      "capture": "HKG R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/T33.png",
           "size": 82,
-          "png_sha256": "8789186c6df50e5146ba65a2f3a7d219f4122b863885c0a3dce3feeed50f8b98"
+          "png_sha256": "9796ef0556b571c3c112fddb192f24d98666ac16be59e25024eb64caa723228d"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/T33.png",
           "size": 96,
-          "png_sha256": "c84585121c3ee3d5a7b2309f8ca1af186688d5d359d385db3787d9db16e169c4"
+          "png_sha256": "537ef579a0591126255dc6c2c45d4da1c07b7664410f78d59d4f96e4c4244461"
         }
       },
-      "png_sha256": "99e5aa1defb40c2af614d191fb2207704d55b1d7754b5a8817c2005800e425a4"
+      "png_sha256": "e67d231d58c1ee914ddc8bf122d82d956896a929450a5dcc45ad4f4d9fd5ef7f"
     },
     "A33": {
       "name": "ファング 腕部",
       "slot": "arms",
       "rig_set": "HKG",
-      "source_model": "models/modular/hkg_r01.glb",
-      "source_sha256": "ea6465f5167e5085360b629679430dfe4be88b1176bc1a9de38921fa6f711748",
-      "capture": "HKG R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "source_model": "models/modular/hkg_r02.glb",
+      "source_sha256": "20fc794f619a04153d6e24d9e0e474ebe056cc6cb1e508fb813692e99beaa418",
+      "capture": "HKG R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/A33.png",
           "size": 82,
-          "png_sha256": "077cd4e796322083a38efcaea04bd8a35a7d55bf0ba9f38234746a9d11b33a20"
+          "png_sha256": "e1d99aa2ab43d421565b6c985d43022f592f5600a3a354b82859fdc3cb757aca"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/A33.png",
           "size": 96,
-          "png_sha256": "5b8314eff8e7cf696e8570d63ca5a9ff6b69f1a9c1d4a7187db016143ee6d3f8"
+          "png_sha256": "29b76437840ecd800f0d845469ea8e606b71d2264237b9ebcd7156cc0b940373"
         }
       },
-      "png_sha256": "13cb699485917de5c3fbbb4942fb056549d65de70f5798cfff25afccdca20ab8"
+      "png_sha256": "e29ec8dd7c1c836031bad4cc687760f72f77858e7820667088644400aa5ab32c"
     },
     "L34": {
       "name": "ファング 脚部",
       "slot": "legs",
       "rig_set": "HKG",
-      "source_model": "models/modular/hkg_r01.glb",
-      "source_sha256": "ea6465f5167e5085360b629679430dfe4be88b1176bc1a9de38921fa6f711748",
-      "capture": "HKG R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "source_model": "models/modular/hkg_r02.glb",
+      "source_sha256": "20fc794f619a04153d6e24d9e0e474ebe056cc6cb1e508fb813692e99beaa418",
+      "capture": "HKG R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/L34.png",
           "size": 82,
-          "png_sha256": "d23f07db3b73b0906dc5dd03969edb5bf60256e024b23d48bce34a48e0887780"
+          "png_sha256": "35761ce4f4b01869f5e93d49103e92258a0e420ca28d4cdd03a9dc04e029fd21"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/L34.png",
           "size": 96,
-          "png_sha256": "eebb74907c2cdb5732eecca6add344f102b96e71183645ec93208d72a59b7f7e"
+          "png_sha256": "207a26f3fedadbb522949f84e9cc9633ab71f4b55d991691a86b5314ec34b3d7"
         }
       },
-      "png_sha256": "c6d7601d1c8bbbaee96b0263f1a4579f2c429f4040541391df53c4fd1f0b7afc"
+      "png_sha256": "4b91c936c117c22e3a6ce1ac580faed2beb5650e77e33c1ba097044134f9269b"
     },
     "H36": {
       "name": "Lホーク 頭部",

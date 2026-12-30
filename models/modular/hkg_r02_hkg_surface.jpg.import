@@ -3,18 +3,18 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0sknnyv2rv42"
-path="res://.godot/imported/hkg_r01_hkg_surface.jpg-dea80eed39064203120e14ad0a6068e8.ctex"
+path="res://.godot/imported/hkg_r02_hkg_surface.jpg-5c684b0ec3dfd8c43fa912410f3d66ce.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "6d7f5ec68af075dc0c0298e10796588b"
+"md5": "ae9dbe57dc5b9cf51ed6fefbc7c2d182"
 }
 
 [deps]
 
-source_file="res://models/modular/hkg_r01_hkg_surface.jpg"
-dest_files=["res://.godot/imported/hkg_r01_hkg_surface.jpg-dea80eed39064203120e14ad0a6068e8.ctex"]
+source_file="res://models/modular/hkg_r02_hkg_surface.jpg"
+dest_files=["res://.godot/imported/hkg_r02_hkg_surface.jpg-5c684b0ec3dfd8c43fa912410f3d66ce.ctex"]
 
 [params]
 
