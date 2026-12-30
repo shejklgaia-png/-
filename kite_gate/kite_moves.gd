@@ -140,20 +140,20 @@ const MOVES := {
     13: {"clip": "低い突進", "lead": 0.30, "range": Vector2(2.6, 60.0), "ground": true, "weight": 2.4, "rest": 0.40, "hold": 0.66,
         "aim": [[0.0, 0.72, 3.0], [2.44, 2.86, 3.0]],
         "go": [{"kind": "pass", "t": [0.78, 1.86], "past": 4.6, "z": Vector2(7.5, 16.0)}],
-        "hit": [[0.84, 1.38, [["elbow_l", "hand_l"], ["hood", "body"], ["root_l", "root_r"]], 0.28, 38]], "blow": true, "open": [1.52, 2.44, "back", 1.8],
+        "hit": [[0.84, 1.40, [["elbow_l", "hand_l"], ["hood", "body"], ["root_l", "root_r"]], 0.28, 38]], "blow": true, "open": [1.52, 2.44, "back", 1.8],
         "burn": [[0.50, 0.76, 0.4], [0.78, 1.32, 1.0], [2.40, 2.84, 0.6]], "beat": [[0.40, "dust", "Foot_R", 0.6], [0.79, "strike", "Foot_R", 0.7], [2.90, "dust", "Foot_L", 0.6]],
-        "skid": [[1.46, 1.84, ["Foot_L", "Foot_R"], 0.6]], "pass": [[0.70, 1.95]], "air": [[0.78, 1.36]], "trail": [[0.86, 1.36]]},
+        "skid": [[0.90, 1.34, ["Foot_R"], 0.5], [1.46, 1.84, ["Foot_L", "Foot_R"], 0.6]], "pass": [[0.70, 1.95]], "air": [[0.78, 1.36]], "trail": [[0.86, 1.46]]},
     14: {"clip": "離脱", "range": Vector2(0.0, 3.4), "need": "both", "weight": 1.6, "rest": 0.10, "then": [5, 6, 7, 8, 9],
         "aim": [[0.0, 1.10, 2.4]], "go": [], "hit": [],
         "burn": [[0.18, 0.62, 1.0]], "beat": [[0.20, "dust", "Foot_L", 0.9], [0.22, "dust", "Foot_R", 0.9]],
         "pass": [[0.10, 1.10]], "air": [], "trail": []},
 }
 ## 空を切った後の手は床へ刺さる。そこで起きること
-const WHIFF_BEAT := [[1.33, "strike", "Hand_R", 1.1], [2.34, "dust", "Hand_R", 0.7]]
+const WHIFF_BEAT := [[1.27, "strike", "Hand_R", 1.4], [1.88, "dust", "Hand_R", 0.6], [2.34, "dust", "Hand_R", 0.7]]
 ## 落ちてきた足が床に着く、動作の中の秒
 const LANDS := {"Down": 0.36, "Hit_Ground": 0.0, "翼折れ": 0.40, "翼折れ・右": 0.40}
 const GRAVITY := 26.0
-const FALL_BEAT := [[0.36, "strike", "Foot_L", 0.8], [0.38, "dust", "Foot_R", 0.7], [1.46, "strike", "Shin_R", 0.5], [2.52, "strike", "Shell", 1.3], [2.54, "dust", "Pelvis", 1.4]]
+const FALL_BEAT := [[0.36, "strike", "Foot_L", 0.8], [0.38, "dust", "Foot_R", 0.7], [1.42, "strike", "Shin_L", 0.6], [1.46, "strike", "Shin_R", 0.5], [2.90, "strike", "Shell", 1.5], [2.92, "dust", "Pelvis", 1.5], [3.12, "dust", "Shell", 0.7]]
 ## 盾で受け続ける相手には、振り終わりから崩しへつなぐ。先頭から順に、間合いに合う方を出す
 const BREAKERS := [10, 3]
 ## つかんだ瞬間と叩きつけた瞬間だけ、機体が止まる秒
@@ -463,7 +463,8 @@ func _blaze(dt: float) -> void:
     var t0 := clip_time
     _show(FURY, minf(clip_time + dt, _actor.clip_length(FURY)))
     if t0 < 1.0 and clip_time >= 1.0:
-        _dust_feet(1.0)
+        _dust_feet(1.6)
+        jolts.append([_floor(_root.global_position), 1.0])
         _lit = true
     if clip_time >= _actor.clip_length(FURY):
         _idle(0.15)
@@ -755,9 +756,9 @@ func _burning() -> float:
 ## 背中の炎。飛び抜ける間は誰でも見え、点火した後は燃え続ける。撃破では、咳き込んで、最後に一度吹いて消える
 func _plume(power: float) -> float:
     if phase == "fall":
-        if clip != "Down" or clip_time > 2.75:
+        if clip != "Down" or clip_time > 3.05:
             return 0.0
-        return 1.0 if clip_time > 2.50 else (0.8 if fposmod(clip_time * 2.3, 1.0) < 0.22 else 0.0)
+        return 1.0 if clip_time > 2.72 else (0.8 if fposmod(clip_time * 2.3, 1.0) < 0.22 else 0.0)
     if phase == "fury":
         return 0.0 if not _lit else (1.25 if clip_time < 2.0 else 0.6)
     if _lit:
@@ -773,7 +774,7 @@ func shade() -> Vector2:
     return Vector2(1.0 + 0.95 * up * (1.0 - near), near if clip_time < 2.68 else 1.0 - smoothstep(2.68, 2.75, clip_time))
 
 ## 撃破の火花を出す、動作の中の秒と部品
-const LAST_SPARKS := [[0.05, "Shell"], [0.55, "Wing_L"], [1.05, "Waist_A"], [1.62, "Wing_R"], [2.52, "Shell"], [2.66, "Head"]]
+const LAST_SPARKS := [[0.05, "Shell"], [0.55, "Wing_L"], [1.05, "Waist_A"], [1.62, "Wing_R"], [2.90, "Shell"], [3.02, "Head"]]
 
 func _ambience(dt: float) -> void:
     _takeoff = maxf(0.0, _takeoff - dt)
@@ -785,7 +786,7 @@ func _ambience(dt: float) -> void:
         # 隙の合図。背中の噴射口が、冷えるまで明るく脈打つ
         glow = 2.4 + 0.7 * sin(clip_time * 16.0)
     if phase == "fall" and clip == "Down":
-        glow = 1.0 - smoothstep(2.60, 2.95, clip_time)
+        glow = 1.0 - smoothstep(3.0, 3.4, clip_time)
         if clip_time < 0.7 and fposmod(clip_time, 0.13) < 0.05:
             glow = 0.25
     elif phase == "stopped" and clip == "Down":
@@ -1015,7 +1016,7 @@ func _advance_attack(dt: float, player_pos: Vector3) -> Dictionary:
     if _m.has("grab") and not _caught and not _missed and t > float(_m.grab[1]):
         # 手が空を切った。前へ流れて大きな隙をさらす
         _missed = true
-        _show(WHIFF, t)
+        _show(WHIFF, t, 0.03)      # ここまでは同じ動きなので、つなぎの混ぜは要らない
     if _parried and _m.has("link") and not _over and automatic and _chain < 2 and t0 < float(_m.cut) and t >= float(_m.cut) and _rng.randf() < minf(0.85, 0.25 + 0.2 * _blocked):
         # 受けられた。盾のまま待っていると、つかむか杭を落とす。見て避ければ大きな隙になる
         var reach := _floor(player_pos - _root.global_position).length()

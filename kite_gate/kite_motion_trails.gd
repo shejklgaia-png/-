@@ -5,23 +5,23 @@ extends Node3D
 const Shots = preload("res://quartet_gate/quartet_shots.gd")
 const MAX_LANES := 3
 const CAP := 14
-const LIFETIME := 0.17
+const LIFETIME := 0.20
 # Part, maximum full line width (m), maximum wake length (m). Points come from the motion bank.
 # Only the part that strikes leaves a line, and only while it is at speed.
 const BINDS := {
- 1:[["Wing_L",0.27,3.5]],
- 2:[["Wing_R",0.27,3.5]],
- 3:[["ToeC_R",0.20,2.2]],
- 4:[["ToeC_L",0.20,1.8],["ToeC_R",0.24,2.5]],
- 5:[["Wing_L",0.22,3.0],["Wing_R",0.22,3.0]],
- 6:[["Wing_R",0.24,3.2]],
- 7:[["Wing_L",0.24,3.2]],
- 8:[["Wing_L",0.24,3.0],["Wing_R",0.24,3.0]],
- 9:[["Hand_L",0.24,2.2],["Hand_R",0.24,2.2]],
- 10:[["Hand_R",0.18,2.0]],
- 11:[["ToeC_R",0.22,2.0]],
- 12:[["Hand_L",0.20,2.0],["Hand_R",0.20,2.0]],
- 13:[["Hand_L",0.18,2.2]],
+ 1:[["Wing_L",0.39,3.9]],
+ 2:[["Wing_R",0.39,3.9]],
+ 3:[["ToeC_R",0.29,2.4]],
+ 4:[["ToeC_L",0.29,2.0],["ToeC_R",0.35,2.8]],
+ 5:[["Wing_L",0.32,3.3],["Wing_R",0.32,3.3]],
+ 6:[["Wing_R",0.35,3.5]],
+ 7:[["Wing_L",0.35,3.5]],
+ 8:[["Wing_L",0.35,3.3],["Wing_R",0.35,3.3]],
+ 9:[["Hand_L",0.35,2.4],["Hand_R",0.35,2.4]],
+ 10:[["Hand_R",0.26,2.2]],
+ 11:[["ToeC_R",0.32,2.2]],
+ 12:[["Hand_L",0.29,2.2],["Hand_R",0.29,2.2]],
+ 13:[["Hand_L",0.26,2.4]],
 }
 class Lane:
     var part:Node3D
@@ -176,10 +176,10 @@ func _draw_lane(l:Lane,cam:Camera3D) -> void:
         var lo:=(0.30+0.70*gb)*sqrt(gains[b])*l.width*.70
         var pa:=p; var pb:=p.lerp(q,fraction)
         var ra:=prev_side*hi; var rb:=side*lo
-        var ca:=Color(.86,.95,1.,ga*.62*sqrt(gains[a]))
-        var cb:=Color(.78,.91,1.,gb*.62*sqrt(gains[b]))
-        var oa:=Color(.42,.66,.80,ga*.26*sqrt(gains[a]))
-        var ob:=Color(.34,.52,.66,gb*.26*sqrt(gains[b]))
+        var ca:=Color(.86,.95,1.,ga*.80*sqrt(gains[a]))
+        var cb:=Color(.78,.91,1.,gb*.80*sqrt(gains[b]))
+        var oa:=Color(.42,.66,.80,ga*.34*sqrt(gains[a]))
+        var ob:=Color(.34,.52,.66,gb*.34*sqrt(gains[b]))
         if not _open:
             _mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES,_mat);_open=true
         _point(pa-ra,oa); _point(pa,ca); _point(pb,cb)
