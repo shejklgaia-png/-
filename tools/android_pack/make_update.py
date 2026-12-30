@@ -12,7 +12,7 @@ CONFIG = "scripts/sera_update_config.gd"   # 土台の番号と受け取り先�
 APPS = {700: "9f1ff6b98d6d3621b61752a13680b29ef1492c93", 701: "4a8063bf44d7362597d6c9bed28f5d741b8bb8e5",
     702: "29d9b32a4243d67e80700601fa472cc5c749dd17", 703: "f98374bf835c4f235c95f2d00a7330a7d061d7ea",
     704: "70d37958af3314a4d7110a8a7526cdaad95e4761",
-    705: "08354af672f57f32d4d24879e6ef4fff0bde6451"}
+    705: "08354af672f57f32d4d24879e6ef4fff0bde6451", 706: "92a0240cb32be38e334f2ed47a4f60c79ceaf1ad"}
 OLD = 587   # 2026-12-26 までのアプリ。引っ越しの更新を最後に、もう配らない
 APPS[OLD] = "16aba0851c63c8e23ac7e889dd6c35ed2a11441c"
 OLD_OWN = re.compile(r"scripts/sera_(in_app_update|update_\w+|save_transfer)\.gd")   # 587のアプリの中だけにあった物。mainの物で替えない
