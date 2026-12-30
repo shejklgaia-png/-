@@ -54,6 +54,8 @@ func step(way: Vector3) -> bool:
     var ok: bool = b._start_omni_step(screen(way.normalized()))
     if ok: steps += 1
     return ok
+var spare := float(OS.get_environment("SERA_SPARE")) if OS.get_environment("SERA_SPARE") != "" else 0.0      # 0 なら、ENを気にせず振る(いつもの4人)
+var swing := maxf(1.0, float(OS.get_environment("SERA_SWING")) if OS.get_environment("SERA_SWING") != "" else 1.0)
 func tap() -> void:
     if b.guard_active: return
     if b.gesture_active: still()
@@ -135,9 +137,10 @@ func _fight(threat: Dictionary, out: Vector3, ahead: Vector3, facing: float) -> 
     var opening: bool = view.opening() > 0.25
     var chance := _mood or opening
     if threat.has("eta") and not known and not opening and not swinging: chance = false   # 構えたのは見えるが、何かはまだ分からない
-    var need := 0.42 if swinging else 0.55 + maxf(0.0, d - 1.0) * 0.09
+    var need := (0.42 if swinging else 0.55 + maxf(0.0, d - 1.0) * 0.09) * swing      # swing 片手剣を1とした、一振りの長さ。重い武器では、次の技までもっと空いている時だけ振る
     if habit.side == -1 and not opening and not swinging and facing > 0.0: chance = false  # 背後を取るまで待つ
     if habit.side == 1 and not swinging and facing < 0.3: chance = false
+    if spare > 0.0 and b.energy < b._step_energy_cost() * spare: chance = false      # 避ける分のENを残す人。重い武器を試す時だけ使う
     if chance and d < view.reach() and view.hittable():
         if now >= _next_tap:
             _next_tap = now + float(skill.tap) * dice.randf_range(0.9, 1.3)
