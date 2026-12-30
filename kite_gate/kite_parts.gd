@@ -1,7 +1,6 @@
 extends "res://scripts/target_parts.gd"
 ## Persistent hinge IDs. The rig remains animated after a wing has been shed,
 ## so an existing combo can continue to aim at its socket through the link window.
-const RenderOrder = preload("res://scripts/render_order_policy.gd")
 const LEFT := "wing_l"
 const RIGHT := "wing_r"
 const WINGS := [LEFT, RIGHT]
@@ -14,7 +13,7 @@ var _knees: Array[Node3D] = []
 var _aims := {}
 var _boxes: Dictionary = {}
 var _impact_meshes: Dictionary = {"": [], LEFT: [], RIGHT: []}
-var _impact_material := StandardMaterial3D.new()
+var look: Node            # まとめて描く見た目(kite_look.gd)。斬られた部位の赤い光を頼む
 var _flashing: String = ""
 var _time_left := 0.0
 
@@ -34,18 +33,9 @@ func bind(chest: Node3D, pelvis: Node3D, left: Node3D, right: Node3D,
         var wing := left if id == LEFT else right
         parts[id] = {"node": wing, "display": "WING L" if id == LEFT else "WING R",
             "integrity": Tuning.wing_hp, "max_integrity": Tuning.wing_hp, "broken": false}
-    # A brief hit tint is confined to the struck module. Shared imported
-    # materials and the opaque pass used for visible-ID outlines stay intact.
-    _impact_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    _impact_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    _impact_material.render_priority = RenderOrder.PHYSICAL_TINTED_ARMOR
-    _impact_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-    _impact_material.albedo_color = Color(1.0, 0.34, 0.16, 0.33)
     sync_volumes()
 
 func register_mesh(mesh: MeshInstance3D) -> void:
-    if mesh.material_overlay != null:
-        return
     for id in WINGS:
         var wing: Node3D = parts[id].node
         if mesh == wing or wing.is_ancestor_of(mesh):
@@ -163,16 +153,14 @@ func status_line() -> String:
 func _clear_flash() -> void:
     if _time_left <= 0.0:
         return
-    for mesh: MeshInstance3D in _impact_meshes[_flashing]:
-        mesh.material_overlay = null
+    look.flash([])
     _time_left = 0.0
 
 func trigger_part_hit_fx(id: String, duration: float) -> void:
     _clear_flash()
     _flashing = id if is_intact(id) else ""
     _time_left = duration * 0.60
-    for mesh: MeshInstance3D in _impact_meshes[_flashing]:
-        mesh.material_overlay = _impact_material
+    look.flash(_impact_meshes[_flashing])
 
 func advance_part_hit_fx(delta: float) -> void:
     if delta >= _time_left:

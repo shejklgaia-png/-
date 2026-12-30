@@ -79,6 +79,7 @@ func _ready() -> void:
     _shared_ready = true
     BittaranTuning.begin(false)
     Tuning.begin()
+    set_meta(&"sera_tiled_ink", true)      # 輪郭線を、機体の近くの升目だけで塗る(sera_combat_ink.gd)
     BittaranTuning.guard_cost = Tuning.guard_cost
     super._ready()
     get_tree().process_frame.connect(_stand_rig)
@@ -89,6 +90,22 @@ func _ready() -> void:
     _refresh_integrity()
     if get_tree().root.get_node_or_null("NexusMissionTransition") == null:
         begin_mission_battle.call_deferred()
+
+## 画面の表示。見た目は同じまま、描く回数の少ない版へ替える(works_battle.gd と同じ)
+func _build_overlay() -> void:
+    super._build_overlay()
+    _change_script(touch_ui, preload("res://works_gate/works_touch_overlay.gd"))
+    _change_script(clean_training_hud, preload("res://works_gate/works_vitals_hud.gd"))
+
+func _change_script(node: Control, version: GDScript) -> void:
+    var kept := {}
+    for property: Dictionary in (node.get_script() as GDScript).get_script_property_list():
+        if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+            kept[property.name] = node.get(property.name)
+    node.set_script(version)
+    for key: String in kept:
+        node.set(key, kept[key])
+    node.queue_redraw()
 
 func _exit_tree() -> void:
     if _shared_ready:
@@ -140,9 +157,9 @@ func _build_target() -> void:
     _sockets.bind(_actor.joints.Shell, _actor.joints.Pelvis, _actor.joints.Wing_L, _actor.joints.Wing_R,
         feet, knees, _actor.tips)
     for node in _actor.model.find_children("*", "MeshInstance3D", true, false):
-        var mesh := node as MeshInstance3D
-        WorldCelShading.apply_imported_character_surfaces(mesh)
-        _sockets.register_mesh(mesh)
+        _sockets.register_mesh(node as MeshInstance3D)
+    _actor.dress()
+    _sockets.look = _actor.look
     var ink := OUTLINE_SCRIPT.new()
     ink.name = "ViewEdges"
     _actor.model.add_child(ink)

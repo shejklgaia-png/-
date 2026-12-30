@@ -26,7 +26,8 @@ var _linked_last := false
 var _blended := 0.0
 var _floor_y := 0.0
 var _lift := 0.0
-var _lamps: Array[StandardMaterial3D] = []
+const Look = preload("res://kite_gate/kite_look.gd")
+var look: Look
 
 func load_model(anchor_height: float) -> bool:
     if model != null:
@@ -83,7 +84,6 @@ func load_model(anchor_height: float) -> bool:
         (joints[part_name] as Node3D).add_child(anchor)
         anchor.position = tips[part_name]
         markers.append(anchor)
-    _own_lamps()
     _player = AnimationPlayer.new()
     _player.name = "KiteMotion"
     _player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -152,26 +152,14 @@ func lean(tilt: Vector2) -> void:
     basis = Basis.from_euler(Vector3(tilt.x, 0.0, tilt.y))
     position = Vector3.UP * WAIST - basis * (Vector3.UP * WAIST)
 
-## 発光部の材質を機体ごとに持ち、明るさだけを変えられるようにする
-func _own_lamps() -> void:
-    var own := {}
-    for part in _parts:
-        var mesh := part as MeshInstance3D
-        if mesh == null or mesh.mesh == null:
-            continue
-        for i in mesh.mesh.get_surface_count():
-            var source := mesh.get_active_material(i) as StandardMaterial3D
-            if source == null or not source.emission_enabled:
-                continue
-            if not own.has(source):
-                own[source] = source.duplicate()
-                _lamps.append(own[source])
-            mesh.set_surface_override_material(i, own[source])
+## 関節の部品を、まとめた1枚で描く見た目に替える
+func dress() -> void:
+    look = Look.dress(model, model, "low")
 
 ## 発光部の明るさ。1 が元のまま、0 で消える
 func lamp(level: float) -> void:
-    for material in _lamps:
-        material.emission_energy_multiplier = level
+    if look != null:
+        look.lamp(level)
 
 func set_broken_wings(left: bool, right: bool) -> void:
     (joints.Wing_L as Node3D).visible = not left

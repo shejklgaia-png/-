@@ -29,6 +29,12 @@ func _fight(f: Dictionary) -> Dictionary:
         if current_scene != null and current_scene.is_node_ready():
             world = current_scene.get_node_or_null("CompletedFrameContainer/CompletedBattleFrame/BittaranBattleWorld")
             if world != null and world.get("_live") == true: break
+    if OS.has_environment("LISTPROC"):
+        for v: Node in root.find_children("*", "", true, false):
+            if v.is_processing() or v.is_physics_processing(): print("PROC ", v.is_processing(), v.is_physics_processing(), " ", v.name, " ", v.get_script().resource_path if v.get_script() != null else v.get_class())
+    if job.get("bare", true):              # 描くだけの係を止める。動き、当たり、数字には関わらない(同じ種で結果が同じ事を確かめた)
+        for v: Node in root.find_children("*", "", true, false):
+            if v.get_script() != null and v.get_script().resource_path.get_file() in ["sera_scene_id_outlines.gd", "sera_far_side.gd", "sera_battle_stage.gd", "kite_ground_fx.gd", "kite_motion_trails.gd", "sera_clean_training_hud.gd", "kite_jets.gd", "sera_runtime_perf.gd"]: v.set_process(false)
     var limit: float = float(job.get("limit", 420.0))
     if f.has("put"):                       # 試しに変える数字(調整の周回で使う)
         for k: String in f.put: load(str(job.tuning)).set(k, f.put[k])
