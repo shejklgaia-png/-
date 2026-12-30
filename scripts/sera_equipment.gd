@@ -29,6 +29,7 @@ const LOWER_BODY_D_EMBEDDED = preload("res://assets/sera_lower_body_d_data.gd")
 const AttachmentFit = preload("res://scripts/sera_attachment_fit.gd")
 const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
 const NeckCap = preload("res://scripts/sera_neck_cap.gd")
+const JointFit = preload("res://scripts/sera_joint_fit.gd")
 const ShoulderRelay = preload("res://scripts/sera_shoulder_relay.gd")
 const SplitJoints = preload("res://scripts/sera_split_joints.gd")
 const PartTuning = preload("res://scripts/sera_part_tuning.gd")
@@ -521,6 +522,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
         ModularArmor.HEAD_BIND["Head"], ModularArmor.SHOULDER_BIND)
     _seat_old_shoulders(torso, arms)
     _fit_shoulder_relay(torso, arms)
+    _fit_joint_gaps(torso, arms)
     if arms != HandRules.VESPA_ARMS:
         _fit_modular_weapons()
     if preview_arm_adapter != null:
@@ -563,7 +565,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
 
 # Pure selection policy also used by the existing NEXUS exhibit path.
 func neck_seat_y(head_set: String, torso_set: String) -> float:
-    var seat := _base_neck_seat_y(head_set, torso_set) - NeckCap.drop(head_set, torso_set)
+    var seat := _base_neck_seat_y(head_set, torso_set) - NeckCap.drop(head_set, torso_set) - JointFit.head(torso_set, head_set)
     seat += ModularArmor.BodyShape.collar(torso_set)
     if head_set != "ARIA":
         return seat
@@ -890,7 +892,7 @@ func _fit_ivr(torso: String, arms: String) -> void:
 func _fit_s13_pack_width(torso: String) -> void:
     var rear := rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_S13") as Node3D
     if rear != null:
-        rear.scale.x = float(ModularArmor.Rabbit.SETS.get(torso, {}).get("s13_pack_wide", 1.0))
+        rear.scale.x = float(ModularArmor.Rabbit.SETS.get(torso, {}).get("s13_pack_wide", 1.0)) * JointFit.S13_WIDE.get(torso, 100) * 0.01
 
 
 # うさぎ機。肩の軸と背中の座が機体ごとに違う。混成では肩ごと動かし、腕の長さは変えない。
@@ -1208,6 +1210,25 @@ func _seat_old_shoulders(torso: String, arms: String) -> void:
             attachment_runtime.translate_local(joint, r24_ring[joint] + joint.basis.orthonormalized() * out - joint.position)
 
 
+# 最後に残った隙間を、測った量だけ閉じる(sera_joint_fit.gd)。
+func _fit_joint_gaps(torso: String, arms: String) -> void:
+    var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
+    if chest == null:
+        return
+    var inward := JointFit.arms(torso, arms)
+    if inward != 0.0:
+        _s04_shoulder_shift(chest, -inward, 0.0, 0.0)
+    var pack := current_for("booster")
+    var back := JointFit.pack(torso, pack)
+    var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
+    if rear != null and not back.is_zero_approx():
+        attachment_runtime.translate_local(rear, back)
+    var down := JointFit.waist(torso, current_for("legs"))
+    var spine := rig.get_node_or_null("Waist/Torso") as Node3D
+    if spine != null and down != 0.0:
+        attachment_runtime.translate_local(spine, Vector3.DOWN * down)
+
+
 # 中継ぎ。肩の寄せが全部済んだ後に、要る組だけ肩を外へ(下へ)出し、間の部品を付ける。
 # この後で武器の握りと両手の位置を合わせるので、手は柄から離れない。
 func _fit_shoulder_relay(torso: String, arms: String) -> void:
@@ -1345,7 +1366,7 @@ const S13_LID_ON := {
     "PAK": Vector3(0, -0.146, 0.037),
     "ORG": Vector3(0, -0.140, 0.037),
     "C": Vector3(0, -0.065, 0.037),
-    "KRG": Vector3(0, -0.127, 0),
+    "KRG": Vector3(0, -0.07, 0),
     "IVR": Vector3(0, -0.127, 0),
     "DME": Vector3(0.0, -0.127, 0.0),
     "SOH": Vector3(0.0, -0.127, 0.0),
@@ -1379,7 +1400,7 @@ const S13_LID_ON := {
     "SUI": Vector3(0.0, -0.18, 0.03),
     "GAI": Vector3(0.0, -0.142, 0.0),
     "KAM": Vector3(0.0, -0.029, 0.0),
-    "BEN": Vector3(0.0, -0.137, 0.0),
+    "BEN": Vector3(0.0, -0.154, 0.0),
     "BAN": Vector3(0.0, -0.157, 0.0),
     "MAK": Vector3(0.0, -0.167, 0.0),
     "MAR": Vector3(0.0, -0.03, -0.04),
