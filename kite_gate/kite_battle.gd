@@ -384,7 +384,7 @@ func _advance_move_fx() -> void:
     if air or _airborne_last or _moves.wind.is_flight_scattering():
         _moves.wind.set_flight_sample((_actor.joints.Shell as Node3D).global_position, _visual_dt, air)
     _airborne_last = air
-    _trails.sample_motion(_moves.trailing, _visual_dt)
+    _trails.sample_motion(_moves.trailing, _visual_dt, _moves.clip_time)
 
 func _update_enemy_fire_eligibility() -> void:
     # Guard state is now up to date. Consume this tick's single contact via

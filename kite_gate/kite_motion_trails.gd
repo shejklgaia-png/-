@@ -3,7 +3,7 @@ extends Node3D
 ## Host owns time. Call after the final world pose. A stroke ends at the tip as it is drawn (interpolated between
 ## two physics ticks), so it never runs ahead of the blade.
 const Shots = preload("res://quartet_gate/quartet_shots.gd")
-const MAX_LANES := 6
+const MAX_LANES := 9
 const CAP := 44
 const LIFETIME := 0.16
 const THIN := 0.12           # 尾の先の太さ(幅に対する割合)
@@ -12,6 +12,7 @@ const DENSE := 0.42
 const FAINT := {12:0.26}      # 爪は一番薄い(本人「残像細く薄くして」)
 # Part, full line width (m), maximum wake length (m). Points come from the motion bank.
 # 軌跡は動きを読むための細い線で、機体より目立たせない(本人「派手すぎるな」)。
+# 5つ目と6つ目は、引く時間(動作の秒)。
 # 4つ目は、先端からのずれ(部品の中のm)。爪は3本に分けて、引っかいた筋に見せる
 const BINDS := {
  1:[["Wing_L",0.15,4.2]],
@@ -26,7 +27,8 @@ const BINDS := {
  10:[["Wing_L",0.10,4.0],["Wing_R",0.10,4.0]],
  11:[["ToeC_R",0.14,2.4]],
  12:[["Hand_L",0.038,2.6,Vector3(0,0,-0.40)],["Hand_L",0.046,2.9,Vector3(0,-0.16,0)],["Hand_L",0.038,2.6,Vector3(0,0,0.40)],
-  ["Hand_R",0.038,2.6,Vector3(0,0,-0.40)],["Hand_R",0.046,2.9,Vector3(0,-0.16,0)],["Hand_R",0.038,2.6,Vector3(0,0,0.40)]],
+  ["Hand_R",0.038,2.6,Vector3(0,0,-0.40)],["Hand_R",0.046,2.9,Vector3(0,-0.16,0)],["Hand_R",0.038,2.6,Vector3(0,0,0.40)],
+  ["ToeC_L",0.11,4.2,Vector3.ZERO,1.8,2.4],["Wing_L",0.12,4.6,Vector3.ZERO,2.5,9.0],["Wing_R",0.12,4.6,Vector3.ZERO,2.5,9.0]],
  13:[["Hand_R",0.14,2.8],["Hand_L",0.14,2.8]],
  15:[["Wing_L",0.09,3.0],["Wing_R",0.09,3.0]],
  16:[["Wing_L",0.10,3.4],["Wing_R",0.10,3.4]],
@@ -42,6 +44,8 @@ class Lane:
     var points:=PackedVector3Array()
     var stamps:=PackedFloat32Array()
     var gains:=PackedFloat32Array()
+    var from:=-1.0
+    var till:=99.0
     var head:=0
     var count:=0
     var seeded:=false
@@ -102,6 +106,7 @@ func begin_attack(attack_number:int) -> void:
         if part==null: continue
         var l:=_lanes[_n]
         l.part=part; l.anchor=_tips[row[0]]+(row[3] if row.size()>3 else Vector3.ZERO); l.width=row[1]; l.reach=row[2]
+        l.from=row[4] if row.size()>4 else -1.0; l.till=row[5] if row.size()>5 else (1.7 if attack_number==12 else 99.0)
         _n+=1
 
 func stop() -> void:
@@ -111,7 +116,7 @@ func stop() -> void:
     _built=false
     if is_instance_valid(_visual): _visual.hide()
 
-func sample_motion(active:bool,delta:float) -> void:
+func sample_motion(live:bool,delta:float,now:=0.0) -> void:
     if _id==0 or delta<=0.0: return
     if delta>0.19:
         for l in _lanes: l.reset()
@@ -124,6 +129,7 @@ func sample_motion(active:bool,delta:float) -> void:
             l.reset()
             continue
         l.open=false
+        var active:=live and now>=l.from and now<=l.till
         if not active:
             if l.seeded: l.append(l.last,_t-delta,l.gain)
             l.seeded=false

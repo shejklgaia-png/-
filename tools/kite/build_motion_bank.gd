@@ -101,6 +101,9 @@ func _run() -> void:
 				for key: String in edge:
 					if not used[move.clip].has(key):
 						used[move.clip].append(key)
+	for move: Dictionary in Moves.MOVES.values():
+		if move.has("sided"):
+			used[move.clip + Moves.TURNED] = used[move.clip]
 	used[Moves.WHIFF] = ["palm_r"]
 	used[Moves.ENTRY] = []
 	var bank := AnimationLibrary.new()
