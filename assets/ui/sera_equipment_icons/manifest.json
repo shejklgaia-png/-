@@ -4954,28 +4954,28 @@
       "slot": "head",
       "rig_set": "DOM",
       "source_model": "models/modular/dom_r02.glb",
-      "source_sha256": "2bf28bc83394cc8818d12e661f6fef7d81d70b0a7f04bf89ec3cf3d753ee28b3",
+      "source_sha256": "2e8dc96eaea4c854a05602a0ddb0b000d64ee51ec71d90cb96b0c872dd0f47ad",
       "capture": "DOM R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/H37.png",
           "size": 82,
-          "png_sha256": "b55b06a651225c6b820c9ace29b94956a0e114b4f1342fd7ec12b40e4299eed7"
+          "png_sha256": "97a2c8a10d6a115e430fb246c63d0ff297baa1037a3176a1521c0af757e8b514"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/H37.png",
           "size": 96,
-          "png_sha256": "a859d00a74f26590dfc83c4060c25c107fee338bb71e13e72d6d3a0fcccbafdd"
+          "png_sha256": "d6319ccf0056247b2ca1f9a1b26b848facba6e6ddbf5c5f277083714a2262d0d"
         }
       },
-      "png_sha256": "5f3d1328cfdeadd069d7172de7230f4253f3d61e8f8ebe882c987fcff39eebe5"
+      "png_sha256": "de24da249c33e5b7d5ef3ec58788acdd09d57357dea9faa4dedf73edc385228d"
     },
     "T35": {
       "name": "Lゴーレム 胴部",
       "slot": "torso",
       "rig_set": "DOM",
       "source_model": "models/modular/dom_r02.glb",
-      "source_sha256": "2bf28bc83394cc8818d12e661f6fef7d81d70b0a7f04bf89ec3cf3d753ee28b3",
+      "source_sha256": "2e8dc96eaea4c854a05602a0ddb0b000d64ee51ec71d90cb96b0c872dd0f47ad",
       "capture": "DOM R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
@@ -4996,7 +4996,7 @@
       "slot": "arms",
       "rig_set": "DOM",
       "source_model": "models/modular/dom_r02.glb",
-      "source_sha256": "2bf28bc83394cc8818d12e661f6fef7d81d70b0a7f04bf89ec3cf3d753ee28b3",
+      "source_sha256": "2e8dc96eaea4c854a05602a0ddb0b000d64ee51ec71d90cb96b0c872dd0f47ad",
       "capture": "DOM R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
@@ -5017,7 +5017,7 @@
       "slot": "legs",
       "rig_set": "DOM",
       "source_model": "models/modular/dom_r02.glb",
-      "source_sha256": "2bf28bc83394cc8818d12e661f6fef7d81d70b0a7f04bf89ec3cf3d753ee28b3",
+      "source_sha256": "2e8dc96eaea4c854a05602a0ddb0b000d64ee51ec71d90cb96b0c872dd0f47ad",
       "capture": "DOM R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
