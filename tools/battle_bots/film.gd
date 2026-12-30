@@ -73,6 +73,7 @@ func _run() -> void:
                 k += 1; n += 1
             await process_frame                       # 撮ったコマでも時間を1コマ進める(進めないと動画が遅くなる)
             t += 1.0 / 60.0
+            if r.has("side") and is_instance_valid(w) and m.phase == "away": m._side = float(r.side)          # 錐揉みの来る側を決めて撮る
             if r.has("trace") and is_instance_valid(w):          # 機体の道筋(世界の場所と、機首の向き)を1コマずつ書き出す
                 var hull: Node3D = m._actor.joints["Shell"]; var ahead := hull.global_basis.z.normalized(); var over := hull.global_basis.y.normalized()
                 print("AT %.3f %s %.3f %s %s %s %s" % [t, m.clip, m.clip_time, str(hull.global_position), str(ahead), str(over), str(w.player.global_position)])
