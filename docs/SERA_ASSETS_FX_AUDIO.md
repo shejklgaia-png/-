@@ -3,6 +3,12 @@
 
 2026-11-06追加変更：ガード中のAIM／LEAD弾命中音は `assets/sera_bullet_hit_short.wav`（-5dB、多重再生3）。通常被弾・SHOCK／ARC・格闘音は維持。Android実機の聴感確認は未実施。
 
+## 効果音を用途から選ぶ
+
+[ビットタラン戦の81音と組み合わせ例](https://github.com/shejklgaia-png/SERA_knowledge/blob/main/knowledge/references/2026/12/2026-12-30-18-references-manual-bittaran-se81.md) · [音量・ピッチ・ファイル名を含むCSV](https://github.com/shejklgaia-png/SERA_knowledge/blob/main/knowledge/references/2026/12/2026-12-30-18-references-manual-bittaran-se81.csv) · [音源フォルダ](../works_gate/slim_se/)
+
+白色工廠・100万最適化版で導入した単発71音とループ10音。新しい機体や施設で音を探すときは、駆動音・足音・剣・盾・ビーム・破壊などの用途から絞れます。表の「発音する場面」は導入時の実装、「流用案」は別の場面での候補です。検索語は `ビットタラン 効果音 slim_se`。
+
 ## [設計決定] モデル制作と造形
 - Blockbenchでローポリ・角張った面を保持。AIで丸く滑らかになるのを避ける。上面は明るく、下面は暗く、側面は中間色の面分けを希望。
 - セラは5頭身、比較的太いグレーの騎士/ロボット装甲、頭部左右対称・単純な角・顎の突起無し、スカート無し。長剣と盾。
