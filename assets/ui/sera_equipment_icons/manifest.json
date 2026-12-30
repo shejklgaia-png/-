@@ -4324,21 +4324,21 @@
       "slot": "head",
       "rig_set": "BEN",
       "source_model": "models/modular/ben_r01.glb",
-      "source_sha256": "22b9ba449042dab82c0213aae574092494d29044af1750fa8d56e7711bfa0e7c",
+      "source_sha256": "15cb0bb952c306285803fc0f056c80557a76c077dc4d366c5bcb10f799ec3148",
       "capture": "BEN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/H32.png",
           "size": 82,
-          "png_sha256": "07acc40737e694bf31f6d4b6a7dd32016f052c0ca4852255b5d234c902784c19"
+          "png_sha256": "5b619c6e3a49ffe308ba175e48b1debb53bc931539cb13bf602b7c7338c44a60"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/H32.png",
           "size": 96,
-          "png_sha256": "f02aad08980ff5cbd54ea36884c1f30263cc9db69128f3186ceafd8cb914462e"
+          "png_sha256": "3e47688464aa615f8adfa480829b860189a3f575ccdd4bd352fe13d5127fcac1"
         }
       },
-      "png_sha256": "e6b578f2aca3e995d86490d0be5e00b532a7da1e3ab127a1343fbfed745c1eb2"
+      "png_sha256": "abc13e9279718962db48d5da7d08650bb47d351a81d0ca3eb25699a2e0f58a24"
     },
     "H33": {
       "name": "スプリング 頭部",
@@ -4429,21 +4429,21 @@
       "slot": "torso",
       "rig_set": "BEN",
       "source_model": "models/modular/ben_r01.glb",
-      "source_sha256": "22b9ba449042dab82c0213aae574092494d29044af1750fa8d56e7711bfa0e7c",
+      "source_sha256": "15cb0bb952c306285803fc0f056c80557a76c077dc4d366c5bcb10f799ec3148",
       "capture": "BEN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/T30.png",
           "size": 82,
-          "png_sha256": "9e701029c4ef58981f6278ffd944d2c744112c7198b34113c4a6426026075681"
+          "png_sha256": "90cc24637ea8a148075ea97b0755f69ac592feb5466850b26011a559a988414c"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/T30.png",
           "size": 96,
-          "png_sha256": "cf4cc014133fe0649890b5226eebcd18ef7b3f1a5229f22e68ddb32b4169a58a"
+          "png_sha256": "9bbd73f9351309fc2882b512a0ee4f85b45ae7b96190ee91a2a2f4b2f1a3a1d6"
         }
       },
-      "png_sha256": "f521706b7d70b22f2ff502d641d217a66ca7e09b57bdc1dece3e93b86ee64c33"
+      "png_sha256": "f39ffc68c507a2e483fa087c4dbb6e8e995eebd8a6978a8a27d317200ae13305"
     },
     "T31": {
       "name": "スプリング 胴部",
@@ -4534,21 +4534,21 @@
       "slot": "arms",
       "rig_set": "BEN",
       "source_model": "models/modular/ben_r01.glb",
-      "source_sha256": "22b9ba449042dab82c0213aae574092494d29044af1750fa8d56e7711bfa0e7c",
+      "source_sha256": "15cb0bb952c306285803fc0f056c80557a76c077dc4d366c5bcb10f799ec3148",
       "capture": "BEN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/A30.png",
           "size": 82,
-          "png_sha256": "3c045f7e05cd55a5ad15f90b9f5edbaf64d3e2310e973946a672dd947a6e101a"
+          "png_sha256": "316dc12655f785617de98156b202ce5a4adda38d2279843baff030b49c172852"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/A30.png",
           "size": 96,
-          "png_sha256": "b0ab0a2092c329b0355586c043c94e21245250b109c7f0e2d4fb6233e95a91c8"
+          "png_sha256": "a40d30acb0b18694b963483d78e0a5c728ac1889cde3d1266c96126086ccf5bb"
         }
       },
-      "png_sha256": "a773d544594f960d695b3abb67273daade0de68e6de372edbe6a3cccbdcd8de6"
+      "png_sha256": "b0739669ec59a84226409effcd8f166c1799ac4a5684181647c72c971e11aa5c"
     },
     "A31": {
       "name": "スプリング 腕部",
@@ -4639,21 +4639,21 @@
       "slot": "legs",
       "rig_set": "BEN",
       "source_model": "models/modular/ben_r01.glb",
-      "source_sha256": "22b9ba449042dab82c0213aae574092494d29044af1750fa8d56e7711bfa0e7c",
+      "source_sha256": "15cb0bb952c306285803fc0f056c80557a76c077dc4d366c5bcb10f799ec3148",
       "capture": "BEN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/L31.png",
           "size": 82,
-          "png_sha256": "2110700b77c6b50a3cb7691055d2c5f3d8384aba0a8a69db296cbbf6b0dd83d8"
+          "png_sha256": "419af6bbd2ea743480a467908fa9ea126dba924e1b49b745c228601ec08b24bc"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/L31.png",
           "size": 96,
-          "png_sha256": "0e8df4bbf7d24d2d6f0eef7e4545b1d0712d4f7dfeb1a76e458b1f30cfd6dd82"
+          "png_sha256": "59d8efc3981481dba5bfcc7ba92f23a218ca6efbc6b63b92cbdbc3ca19d8127c"
         }
       },
-      "png_sha256": "3be77aca6c25ca83ee1ace2f543bca269b4bba41a1cbea805bde7abd1eadc45f"
+      "png_sha256": "7d7623958ab5b9a221b09f2114542a1becdb048f178fa2e5754c277f7e02a353"
     },
     "L32": {
       "name": "スプリング 脚部",
@@ -4744,21 +4744,21 @@
       "slot": "booster",
       "rig_set": "BEN",
       "source_model": "models/modular/ben_r01.glb",
-      "source_sha256": "22b9ba449042dab82c0213aae574092494d29044af1750fa8d56e7711bfa0e7c",
+      "source_sha256": "15cb0bb952c306285803fc0f056c80557a76c077dc4d366c5bcb10f799ec3148",
       "capture": "BEN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/B24.png",
           "size": 82,
-          "png_sha256": "4dac8865efba83bef76a5babdc4a1c4368f31bdd71b8bf49f2d9acb3a5494eaa"
+          "png_sha256": "b2bcfa4a2cdd3ad60b816ee4b2ecbac5c232fd32ec37f56d755a0a6ef592ca0f"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/B24.png",
           "size": 96,
-          "png_sha256": "94f32830d41747a04fb4afe11bc089ead7c7b5433421a61681787db13e731461"
+          "png_sha256": "df97c012e798edc85a42afbe06ea0c6e741b80d8e4f336a264b7f0dc1c3cd4a9"
         }
       },
-      "png_sha256": "e868cc091548489d5a21abfc742e7372bf1e0f65b96b7baa619a60e24b466bb1"
+      "png_sha256": "e5bc0c88257d516a98ff2eb2491ed9dc56923d8f59b749db22b8dccf0272f126"
     },
     "B25": {
       "name": "ウインチ ブースター",
