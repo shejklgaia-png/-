@@ -4,7 +4,7 @@ extends RefCounted
 ## 自機の回避・EN・盾の手触りは、本人が良いと言ったビットタラン戦と同じ物(bittaran_tuning.gd)を借りる。
 const SETTINGS := "user://kite_tuning.cfg"
 const NORMAL := {"sera_hp": 800.0, "guard_cost": 0.6, "boss_hp": 2500.0, "power": 1.55, "rest": 1.0, "feint": 0.14, "tempo": 1.0, "chain": 0.35}
-const HARD := {"sera_hp": 600.0, "guard_cost": 0.6, "boss_hp": 2350.0, "power": 2.7, "rest": 0.75, "feint": 0.26, "tempo": 1.06, "chain": 0.6}
+const HARD := {"sera_hp": 600.0, "guard_cost": 0.6, "boss_hp": 2350.0, "power": 2.8, "rest": 0.75, "feint": 0.26, "tempo": 1.06, "chain": 0.6}
 static var level := "normal"
 static var force := ""             # 試行の道具だけが使う。入っていれば、選んだ難しさより先に効く
 static var sera_hp := 800.0        # 標準機(320)の体力。ほかの機体は比で変わる
