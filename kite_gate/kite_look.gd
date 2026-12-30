@@ -129,6 +129,11 @@ func _wear(under: Node3D, book: Resource, parts: Array, armor: Shader) -> void:
         _ends.append(end)
 
 
+## 斬られた赤みの塗り。戦いの始めに一度描いておくために渡す
+func flash_paint() -> ShaderMaterial:
+    return _flash
+
+
 func lamp(level: float) -> void:
     _lamp_paint.set_shader_parameter("power", level)
 

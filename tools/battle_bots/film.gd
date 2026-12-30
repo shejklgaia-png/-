@@ -67,7 +67,7 @@ func _run() -> void:
             if t >= float(times[k]) - 0.0001:
                 await _shot("%s_%s_%05d.jpg" % [job.out, r.get("tag", kind), k] if times.size() > 60 else "%s_%s_%05.2f.jpg" % [job.out, r.get("tag", kind), times[k]])
                 k += 1; n += 1
-            else: await process_frame
+            await process_frame                       # 撮ったコマでも時間を1コマ進める(進めないと動画が遅くなる)
             t += 1.0 / 60.0
             if pilot != null and not w._finished: pilot.tick(1.0 / 60.0)
             elif go.has(r.get("player", "stand")): w.gesture_active = true; w.gesture_max_travel = 300.0; w.direction_input = go[r.player]; w.pointer_origin = Vector2(200, 900); w.pointer_location = w.pointer_origin + go[r.player] * 90.0

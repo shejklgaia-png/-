@@ -92,6 +92,7 @@ func _ready() -> void:
     BittaranTuning.guard_cost = Tuning.guard_cost
     super._ready()
     get_tree().process_frame.connect(_stand_rig)
+    _warm_up()
     if angle_debug_button != null:
         angle_debug_button.hide()
     _make_battle_labels()
@@ -99,6 +100,20 @@ func _ready() -> void:
     _refresh_integrity()
     if get_tree().root.get_node_or_null("NexusMissionTransition") == null:
         begin_mission_battle.call_deferred()
+
+## 効果の塗りを、始まってすぐ見えない大きさで描いておく。初めて当てた時や着地した時に、塗りの準備で止まるのを防ぐ
+func _warm_up() -> void:
+    var speck := QuadMesh.new()
+    var bench := Node3D.new()
+    for paint: Material in [hit_burst.get("material"), _trails.get("_mat"), _actor.look.flash_paint()]:
+        if paint == null:
+            continue
+        var card := MeshInstance3D.new()
+        card.mesh = speck
+        card.material_override = paint
+        bench.add_child(card)
+    preload("res://works_gate/works_warmup.gd").run(camera, [bench, _moves.get("_ground"), _moves.wind, _moves.get("_jets")])
+    bench.free()
 
 ## 画面の表示。見た目は同じまま、描く回数の少ない版へ替える(works_battle.gd と同じ)
 func _build_overlay() -> void:
