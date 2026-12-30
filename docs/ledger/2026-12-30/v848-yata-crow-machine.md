@@ -34,6 +34,7 @@
 - 採用は「所有者許可による自動採用」で、正式工程W01〜W08の合格や独立審査ではない。
 - 直す前の本編コミット：edae09f（v847）。
 - 未登録：ポータル、スタジオ、アプリ。配信の了承：なし（本人の了承は本編まで）。
-- まとめ配信待ち：ポータル・モーションスタジオ｜ヤタ（CRWの頭H59・胴T57・腕A57・脚L58・背B34）｜新規。3か所とも、`TEXCOORD_1` の印（丸い所は x、溝は y）、目と灯りの描き方（材質 `crw_lens`・`crw_window`）、羽の扇の動き（`sera_crw_cape.gd`）が要る
+- 配信済み：ポータル（2026-12-30。機体名鑑、Create_Tool 18fbc10）
+- まとめ配信待ち：モーションスタジオ（枝 `claude/register-ten` に用意済み。画面の検査の後に公開）｜ヤタ（CRWの頭H59・胴T57・腕A57・脚L58・背B34）｜新規。3か所とも、`TEXCOORD_1` の印（丸い所は x、溝は y）、目と灯りの描き方（材質 `crw_lens`・`crw_window`）、羽の扇の動き（`sera_crw_cape.gd`）が要る
 - 配信済み：APK 土台706（v864、2026-12-30。`app-706.md`）
 - 参照した SERA_knowledge：`modeling_reference/09-game-fit-and-compatibility.md`、`08-detail-intent.md`
