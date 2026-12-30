@@ -461,12 +461,13 @@ func _bored_chest() -> Vector3:
     return _moves.nose() + _held_way * 0.16
 
 func _advance_bore(delta: float) -> void:
+    if _moves.stopped():
+        player.velocity = Vector3.ZERO
+        return
     _held_time += delta
-    _held_swing += ((0.92 - _held_tilt) * 240.0 - _held_swing * 14.0) * delta
+    _held_swing += ((0.92 - _held_tilt) * 240.0 - _held_swing * 31.0) * delta
     _held_tilt += _held_swing * delta
     var at := _bored_chest() + _held_gap * (1.0 - smoothstep(0.0, 0.06, _held_time))
-    # 削られるたびに、体が小刻みに震える
-    at += Vector3(0.0, 0.035, 0.0) * sin(_held_time * 74.0)
     player.global_position = at - Vector3.UP * HELD_CHEST
     player.velocity = Vector3.ZERO
     while _held and _bore_hits < _moves.bore_count():
@@ -474,7 +475,8 @@ func _advance_bore(delta: float) -> void:
         var move: Dictionary = KiteMoves.MOVES[KiteMoves.BORE]
         var spark := _moves.nose()
         hit_burst.start_burst(spark + (camera.global_position - spark).normalized() * 0.6, camera.global_basis.x)
-        _moves.jolts.append([_moves.nose(), 0.30])
+        # 揺らさない。当たりは、機体と自機がそろって止まることだけで見せる
+        _moves.halt(KiteMoves.BORE_STOP if _bore_hits < KiteMoves.BORE_HITS else KiteMoves.BORE_LAST)
         if _bore_hits < KiteMoves.BORE_HITS:
             _take_test_damage(float(move.tick) * Tuning.power)
             if is_instance_valid(player_hit_audio) and player_hit_audio.stream != null:
@@ -483,7 +485,6 @@ func _advance_bore(delta: float) -> void:
                 return
         else:
             var way := _held_way
-            _moves.jolts.append([_moves.nose(), 1.0])
             _release_grab()
             incoming_blow = true
             _on_enemy_projectile_hit(player.global_position, way, false, 2, false, float(move.last) * Tuning.power / float(ENEMY_ATTACK_HP_DAMAGE[2]))

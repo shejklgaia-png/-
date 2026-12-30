@@ -296,13 +296,13 @@ def drill_by(A):
     # A blade thrown flat across the screen: it was never seen coming, it is simply across the floor with its whole back shown, and gone past. What it cannot do is stop well.
     A.ride = A.k([(0, (0, 0, 0)), (.60, (0, 30.0, 0), 'l'), (.74, (0, 35.6, 0)), (.92, (0, 39.4, 0)), (1.20, (0, 41.6, 0)), (1.62, (0, 42.4, 0), 's'), (3.62, (0, 42.4, 0), 's'), (3.90, (0, 42.4, 90)), (4.22, (0, 42.4, 180), 's'), (4.75, (0, 42.4, 180))])
     drill_out(A, 1.26, [(0, (0, 1.88, 0, 0, 0, TOP)), (.62, (0, 1.88, 0, 0, 0, TOP), 's')], 2.30)
-@S.clip('錐揉み・連', 5.90)
+@S.clip('錐揉み・連', 5.35)
 def drill_in(A):
+    warp(A, [(0, 0), (1.5, .95), (10, 9.45)])
     # The same screw with something on its point: it does not go through at once. It bores, and the floor goes by slowly under both of them; then the resistance is gone.
-    A.ride = A.k([(0, (0, 0, 0)), (.14, (0, 1.6, 0)), (.30, (0, 2.3, 0)), (.90, (0, 4.6, 0)), (1.42, (0, 6.6, 0)), (1.52, (0, 7.6, 0)), (1.66, (0, 12.4, 0)), (1.90, (0, 17.2, 0)), (2.24, (0, 19.4, 0)), (2.70, (0, 20.2, 0), 's'), (4.75, (0, 20.2, 0), 's'), (5.03, (0, 20.2, 90)), (5.35, (0, 20.2, 180), 's'), (5.90, (0, 20.2, 180))])
-    # it does not turn: each of the twelve bites is a shove, the nose driven in and knocked back
-    k = np.clip(A.t/1.5, 0, 1); b = np.sin(2*np.pi*A.t*(11/1.5)); on = A.k1([(0, 0), (.12, 1, 's'), (1.36, 1.3), (1.54, 0, 's'), (A.T, 0)]); sh = np.zeros((A.F, 6)); sh[:, 1] = .035*b*on; sh[:, 2] = .10*b*on; sh[:, 3] = 2.0*np.sin(2*np.pi*A.t*(11/3)+.6)*on; sh[:, 4] = -2.6*b*on; sh[:, 5] = 3.5*np.sin(2*np.pi*A.t*(11/1.5)+1.1)*on
-    drill_out(A, 2.34, [(0, (0, 1.88, 0, 0, 0, TOP)), (.40, (0, 1.88, 0, 0, 2, TOP-4)), (1.44, (0, 1.90, 0, 0, 4, TOP-8)), (1.54, (0, 1.92, 0, 0, -4, TOP)), (1.76, (0, 2.1, 0, 0, -24, TOP*.8))], 2.35, sh)
+    A.ride = A.k([(0, (0, 0, 0)), (1.50, (0, 7.4, 0), 'l'), (1.66, (0, 12.4, 0)), (1.90, (0, 17.2, 0)), (2.24, (0, 19.4, 0)), (2.70, (0, 20.2, 0), 's'), (4.75, (0, 20.2, 0), 's'), (5.03, (0, 20.2, 90)), (5.35, (0, 20.2, 180), 's'), (5.90, (0, 20.2, 180))])
+    # It neither turns nor shakes: the hits are told by stopping. The battle holds this clip still for a moment at each of the twelve (BORE_STOP), and between two stops both of them jump ahead.
+    drill_out(A, 2.34, [(0, (0, 1.88, 0, 0, 0, TOP)), (1.52, (0, 1.88, 0, 0, 0, TOP), 's'), (1.76, (0, 2.1, 0, 0, -24, TOP*.8))], 2.35)
 twin('錐揉み・穿', '錐揉み・穿・返'); twin('錐揉み・連', '錐揉み・連・返')
 @S.clip('低い突進', 3.35)
 def ram(A):

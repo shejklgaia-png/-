@@ -16,7 +16,9 @@ const RISE := 15
 const PIERCE := 16
 const BORE := 17
 ## 連: この秒の間に、この回数当たる。最後の1回で吹き飛ばす
-const BORE_TIME := 1.5
+const BORE_TIME := 0.95       # 止まっている間を除いた、進む秒の合計。止まりを足すと1.5秒
+const BORE_STOP := 0.05       # 当たるたびに、機体も自機もその場で止まる秒
+const BORE_LAST := 0.12       # 12回目だけ長く止まる
 const BORE_HITS := 12
 ## 消えてから突っ込むまで。欠片が落ちて静まり、カタカタ鳴り、止み、片側から風に押され、来る
 const AWAY := {"shade": 0.40, "gust": 0.42, "dash": 0.92}
@@ -182,9 +184,9 @@ const MOVES := {
         "burn": [[0.0, 0.86, 1.0], [0.95, 1.20, 0.5], [3.50, 3.86, 0.5]], "beat": [[1.28, "strike", "Foot_L", 0.9]],
         "skid": [[0.30, 0.80, ["Shell"], 0.9], [1.28, 1.60, ["Foot_L", "Foot_R"], 0.6]], "pass": [[0.0, 4.00]], "air": [[0.0, 1.00]], "trail": [[0.0, 0.86]]},
     17: {"clip": "錐揉み・連", "sided": true, "range": Vector2(0.0, 60.0), "need": "one", "fury": true, "weight": 0.0, "rest": 0.55, "tick": 8, "last": 44, "marks": ["nose", "body"],
-        "aim": [[4.75, 5.40, 3.0]], "go": [], "hit": [], "blow": true, "open": [2.60, 4.62, "back", 1.8],
-        "burn": [[0.0, 1.76, 1.0], [1.95, 2.24, 0.5], [4.62, 4.98, 0.5]], "beat": [[1.52, "strike", "Shell", 1.0], [2.36, "strike", "Foot_L", 0.9]],
-        "skid": [[0.10, 1.50, ["Shell"], 0.8], [2.36, 2.68, ["Foot_L", "Foot_R"], 0.6]], "pass": [[0.0, 5.10]], "air": [[0.0, 1.90]], "trail": [[0.0, 1.80]]},
+        "aim": [[4.20, 4.85, 3.0]], "go": [], "hit": [], "blow": true, "open": [2.05, 4.07, "back", 1.8],
+        "burn": [[0.00, 1.21, 1.0], [1.40, 1.69, 0.5], [4.07, 4.43, 0.5]], "beat": [[0.97, "dust", "Shell", 1.0], [1.81, "strike", "Foot_L", 0.9]],
+        "skid": [[0.06, 0.95, ["Shell"], 0.8], [1.81, 2.13, ["Foot_L", "Foot_R"], 0.6]], "pass": [[0.00, 4.55]], "air": [[0.00, 1.35]], "trail": [[0.00, 1.25]]},
 }
 ## 空を切った後の手は床へ刺さる。そこで起きること
 const WHIFF_BEAT := [[1.27, "strike", "Hand_R", 1.4], [1.88, "dust", "Hand_R", 0.6], [2.34, "dust", "Hand_R", 0.7]]
@@ -1280,6 +1282,13 @@ func boring() -> bool:
     return phase == "attack" and id == BORE and holding
 
 ## 今までに当たった回数(1〜12)
+## 錐揉みの当たりの止まり
+func halt(seconds: float) -> void:
+    _stall = seconds
+
+func stopped() -> bool:
+    return _stall > 0.0
+
 func bore_count() -> int:
     return clampi(floori(clip_time / (BORE_TIME / (BORE_HITS - 1))) + 1, 1, BORE_HITS) if id == BORE else 0
 
