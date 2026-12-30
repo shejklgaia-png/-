@@ -1,0 +1,71 @@
+{
+  "base": 705,
+  "base_pck_sha256": "b0fa4acb8cfaa590a27e87838947055c0547670e95fb1ba740a3b216368f1e39",
+  "base_entries": 950,
+  "merged_entries": 950,
+  "version": 310,
+  "game_commit": "1318d003fdc857c5b95150e060c9830100fb7e13",
+  "changed": [
+    {
+      "path": "mega/battle.gdc",
+      "before": "ebe92af47250339500938226caf384f6f09da0bea3b12f130badfd5d862568d7",
+      "sha256": "0ecbf72c4fc887dbc9356ee7a01d041ca312dd574a567cd8270b60edb975b5b9"
+    },
+    {
+      "path": "mega/battle_climb.gdc",
+      "before": "c019681a7e45e2d0465326eaa377f7dab68da776f314f4c1d4915a44bd6b248d",
+      "sha256": "70cff38e0b78082c62a6cc61605e35d8d6175cca63ae46c2393657f3cb4563ff"
+    },
+    {
+      "path": "mega/battle_guard.gdc",
+      "before": "0c914e12f3647bc9bd1c4e61339923a3ac06f5520a7d6c208be64fdfcb390a15",
+      "sha256": "52b50a3410b242733e2b44ac431f88ec5d4c9766687491beb18d2d98dd53ca55"
+    },
+    {
+      "path": "mega/boss_show.gdc",
+      "before": "6cd0b049581309315229dd61fd260819286329917686a954386d5a2fc9bb275d",
+      "sha256": "86bc321ac9a43ee6ac141ae854bd9da799c56e2bccad6831bb74f387a658749e"
+    },
+    {
+      "path": "mega/climb.gdc",
+      "before": "efd0e01211fc2c8321232de36a8c4039d2000bedd5af7db4a835a1d0e84ee3f1",
+      "sha256": "5d030bdda0d57f50b851431bb4a56e1403ead816cf6087b5a015027dc4feb13f"
+    },
+    {
+      "path": "mega/gmove.gdc",
+      "before": "ab99d2d0daa07eeb01cad36f585851e1ad182dfcb5155e957662d0c88516a4c7",
+      "sha256": "6baf8754b504603599926c68dcaa7bc3778aa87ea49520b3840f98041dffb046"
+    },
+    {
+      "path": "mega/guard_moves.gdc",
+      "before": "c6d7d67a27a493b38355c1ba24221a7fd3fb6ba734a4e45db02873309fcd0635",
+      "sha256": "430835bdabe0bac9f11c117f765051e087c188777e20aa8d78cab8d6445a7267"
+    },
+    {
+      "path": "mega/guardian.bin",
+      "before": "04ab4f66d9f6bf45d415a794e0c846b07bb4854cc588e30eb5cf583696a77e45",
+      "sha256": "63bf4002efe094a4e0b32b063dff5068e11f4d0a432aa8e523410d1a3399f951"
+    },
+    {
+      "path": "mega/guardian.gdc",
+      "before": "66903d301ea27ce149eeb7c0dcedf31dbeb60b23d31f080bbd893cc50d6bf9c8",
+      "sha256": "0666258b38efd2dec551ee85928d186642b7d985c422caf4f5c3930f848b4e2f"
+    },
+    {
+      "path": "mega/mega.gdshader",
+      "before": "b531fbb895c5be8b942a9ffa27613e9fb11277a0aa6c17d8c88c26d29fe9fab3",
+      "sha256": "057944b77cefeaf252e7287d6c4868de7af939507eb07ffe159f1a4cd42a9ea0"
+    },
+    {
+      "path": "mega/script_climb.gdc",
+      "before": "7862e1306462193eef8d0d912ea3f51c022040e945038ee1760767aaf39e3250",
+      "sha256": "9178f706fcd4c767b12fca6d5bebd0e4b950784d2a18c2d2eb01c47ed6c08934"
+    },
+    {
+      "path": "scripts/sera_display_profile.gdc",
+      "before": "4047ec41718413eeca7c45023b07ca3c0b6d2261ea5362799fb38427a4fe3cd5",
+      "sha256": "07bf9a09f3c405d47020228591907157b9bbdb8288b956e8ae980fea241c009c"
+    }
+  ],
+  "removed": []
+}
