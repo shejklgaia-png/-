@@ -60,12 +60,10 @@ const BOSSES: Dictionary = {
     "res://walker_gate/longbow_battle.tscn": "front",
     "res://bulwark_gate/bulwark_battle.tscn": "front",
     "res://taran_gate/arsenal_battle.tscn": "front",
-    "res://quartet_gate/boss_h_battle.tscn": "works",
-    "res://quartet_gate/boss_b_battle.tscn": "works",
-    "res://quartet_gate/boss_g_battle.tscn": "works",
-    "res://quartet_gate/boss_i_battle.tscn": "works",
     "res://orblance_gate/orblance_battle.tscn": "works",
     "res://works_gate/works_bittaran_battle.tscn": "works",
+    "res://works_gate/works_million_bittaran_battle.tscn": "works",
+    "res://works_gate/works_slim_bittaran_battle.tscn": "works",
     "res://kite_gate/kite_battle.tscn": "skyway",
     "res://walker_gate/gale_battle.tscn": "skyway",
     "res://gheli_gate/gheli_battle.tscn": "skyway",
@@ -82,6 +80,8 @@ const BOSSES: Dictionary = {
     "res://basilisk_gate/basilisk_battle.tscn": "mist",
     "res://taran_gate/serpent_battle.tscn": "mist",
 }
+## 消したボスが使っていた番号の数。残ったボスの遠景の並びを、消す前と同じに保つ。
+const RETIRED_ORDERS: Dictionary = {"works": 4}
 
 
 static func area(id: String) -> Dictionary:
@@ -103,7 +103,7 @@ static func scene_of(node: Node) -> String:
 
 ## その地域の中で何番目のボスか。遠景の並びを変えるのに使う。
 static func order_of(scene: String) -> int:
-    var index := 0
+    var index: int = RETIRED_ORDERS.get(BOSSES.get(scene, ""), 0)
     for other in BOSSES:
         if other == scene:
             return index

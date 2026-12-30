@@ -36,7 +36,16 @@ func _step_fixed_distance_for_direction(d: Vector2) -> float: return super._step
 func _dodge_first() -> bool: return BittaranTuning.on and BittaranTuning.bool_sure_step and climb != null and climb.threatened()
 ## 規定の場所へ跳ぶ時のENは、回避と違い、前の軽さのまま。続けて跳ぶ道で、息切れさせない
 func _leap_cost() -> float: return _step_energy_cost() * (15.0 / maxf(15.0, BittaranTuning.step_en) if _bittaran_tuned() else 1.0)
+## 画面の表示。見た目は同じまま、描く回数の少ない版(works_gate で作り、同じ絵と確かめた物)へ替える。もう入っている値は引き継ぐ
+func _build_overlay() -> void:
+    super._build_overlay()
+    for q in [[touch_ui, "res://works_gate/works_touch_overlay.gd"], [clean_training_hud, "res://works_gate/works_vitals_hud.gd"]]:
+        var n: Control = q[0]; var kept := {}
+        for p: Dictionary in (n.get_script() as GDScript).get_script_property_list(): if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE: kept[p.name] = n.get(p.name)
+        n.set_script(load(q[1])); for k: String in kept: n.set(k, kept[k])
+        n.queue_redraw()
 func _ready() -> void:
+    set_meta(&"sera_tiled_ink", true)      # 輪郭線を、機体の近くの升目だけで塗る(sera_combat_ink.gd)
     BittaranTuning.begin(not SeraSave.validation_mode)
     climb = Climb.new(); climb.name = "Climb"; add_child(climb); add_child(climb.world); add_child(climb.lean)
     super._ready()
@@ -82,23 +91,24 @@ func _line(size: int, top: float, bottom: float, layer: CanvasLayer) -> Label:
     layer.add_child(l); l.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); l.offset_top = top; l.offset_bottom = bottom; return l
 func _make_caption() -> void:
     var layer := CanvasLayer.new(); layer.name = "MegaStatus"; layer.layer = 30; add_child(layer); _caption = _line(20, 186.0, 216.0, layer); _hint = _line(17, 216.0, 262.0, layer); _guide = climb.Guide.new(); _guide.d = climb; layer.add_child(_guide)
-    for i in 4: _view.append(_view_button(["", "＋", "－", "標準"][i], 276.0 + 68.0 * i, layer))
+    for i in 8: var b := _view_button(["", "＋", "－", "標準", "", "上へ", "下へ", "標準"][i], 276.0 + 68.0 * (i % 4), layer); b.position.x += 118.0 * (i / 4); _view.append(b)
     _view_text()
 
-# ---- 視野角。左上の「視野」を押すと、その下に ＋・－・標準 が出る。戦いは止めず、その場で変わる。値は設定の「視野角」と同じ物
-var _view: Array[Button] = []; var _view_left := 0.0; var _view_finger := -2
+# ---- 視野角とカメラの上下。左上の「視野」「上下」を押すと、その下に ＋・－・標準(上へ・下へ・標準) が出る。戦いは止めず、その場で変わる。視野の値は設定の「視野角」と同じ物
+var _view: Array[Button] = []; var _view_left := 0.0; var _view_col := 0; var _view_finger := -2
 func _view_button(text: String, top: float, layer: CanvasLayer) -> Button:
     var b := Button.new(); b.text = text; b.theme = LaboTypography.common_theme(); b.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.focus_mode = Control.FOCUS_NONE; b.add_theme_font_override("font", LaboTypography.control_font()); b.add_theme_font_size_override("font_size", 22)
     b.add_theme_stylebox_override("normal", LaboTypography.terminal_segment_style("normal")); layer.add_child(b); b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT); b.offset_left = 14.0; b.offset_right = 124.0; b.offset_top = top; b.offset_bottom = top + 60.0; return b
-func _view_text() -> void: _view[0].text = "視野 %d°" % DisplayProfile.get_battle_fov()
+func _view_text() -> void: _view[0].text = "視野 %d°" % DisplayProfile.get_battle_fov(); _view[4].text = "上下 %+d" % DisplayProfile.get_battle_rise() if DisplayProfile.get_battle_rise() != 0 else "上下 0"
 func _view_tick(dt: float) -> void:
     _view_left = maxf(0.0, _view_left - dt); var on: bool = _live and not _finished and climb.shot_w < 0.5
-    for i in 4: _view[i].visible = on and (i == 0 or _view_left > 0.0)
+    for i in 8: _view[i].visible = on and (i % 4 == 0 or (_view_left > 0.0 and i / 4 == _view_col))
 func _view_press(at: Vector2) -> bool:
     for i in _view.size():
         if not _view[i].is_visible_in_tree() or not _view[i].get_global_rect().has_point(at): continue
-        if i == 0: _view_left = 0.0 if _view_left > 0.0 else 6.0
-        else: _view_left = 6.0; DisplayProfile.set_battle_fov(DisplayProfile.BATTLE_FOV_DEFAULT if i == 3 else DisplayProfile.get_battle_fov() + DisplayProfile.BATTLE_FOV_STEP * (1 if i == 1 else -1)); _view_text()
+        var k := i % 4; _view_left = 0.0 if k == 0 and _view_left > 0.0 and _view_col == i / 4 else 6.0; _view_col = i / 4
+        if k > 0 and i > 4: DisplayProfile.set_battle_rise(0 if k == 3 else DisplayProfile.get_battle_rise() + (1 if k == 1 else -1)); _view_text()
+        elif k > 0: DisplayProfile.set_battle_fov(DisplayProfile.BATTLE_FOV_DEFAULT if i == 3 else DisplayProfile.get_battle_fov() + DisplayProfile.BATTLE_FOV_STEP * (1 if i == 1 else -1)); _view_text()
         return true
     return false
 func _input(e: InputEvent) -> void:

@@ -36,6 +36,8 @@ func enter_core() -> void:
     if Engine.has_meta("mega_wake"): quick_wake()
     else:
         show.later(1.0, func(): if alive(g): stand("core", Vector3(-0.2, 5, -2.4)))
+        if cranes == null: cranes = Cranes.new(); cranes.setup(self)
+        for i in 9: show.later(1.5 + 0.1 * i, func(): if cranes.made == i: cranes.step())
         await show.wake(); if not alive(g): return
     Engine.set_meta("mega_wake", true); start_duel()
 ## 2回目からは、降り立った所から始める
@@ -49,7 +51,7 @@ func at_corridor() -> void:
 func start_duel() -> void:
     stone(); hole = ""; clean = false
     if cranes == null: cranes = Cranes.new(); cranes.setup(self)
-    else: cranes.mend()
+    cranes.ready_(); cranes.mend()
     camset(0.01); cut = true; game_cam(99.0); release(); say(); fight_guard()
 
 # ---- 段階と、技の選び方
@@ -329,7 +331,7 @@ func home_() -> void:
 func dive(up_ := Callable()) -> void:
     var g := gen; var S := hip(); var ex := clampf((Vector2(S.x, S.z - 9.4).length() - 2.5) * 0.07, 0.0, 0.7); var c0 := [false]; gcut = c0; tip("wait,side"); rush(2.56 + ex, 2.90 + ex, 56.0, 0.1); expose(3.05 + ex, "back"); shadow(2.0 + ex)
     await show.dive_(spent(c0, 2.8), up_); if not alive(g) or foes.warden.hp <= 0.0: return
-    shut(); show.g.tw("crouch", 0.75, 0.3); await show.settle(); if alive(g): await home_()
+    shut(); show.g.tw("crouch", M.CR[M.stance], 0.3); await show.settle(); if alive(g): await home_()
 func shadow(a: float) -> void:
     var g := gen; var jb: int = show.job; await ticked; while alive(g) and jb == show.job and show.clk[0] < a: await ticked
     if alive(g) and jb == show.job: fx.warn(boss.W(Vector3(clampf(me().x, -4.2, 4.2), 5, me().z)), 2.4, 0.66, true)
@@ -363,7 +365,7 @@ func enter_end() -> void:
 ## 核の結晶を、かけらに分けておく
 func stone() -> void:
     if heart != null: return
-    heart = Heart.new(self); heart.build()
+    heart = Heart.new(self); heart.hull()      # かけらへ割るのは、最初に斬られてから(hit_core)
 ## 外からの引きの画になったら、警報を止める。鳴りかけの音も、すっと消す
 func siren_off() -> void:
     siren_t = INF
@@ -378,43 +380,70 @@ func deep_dt(dt: float) -> void:
     siren_t -= dt
     if red_to > 0.3 and siren_t <= 0.0 and pace > 0.9: siren_t = TAU / 3.9; snd("siren", 0.55 + 0.35 * red)
 ## 斬るたびに、ひびが広がる。明滅が荒くなり、漏れる光が伸び、部屋の明かりも揺れる
-var hurt_k := 0.0; var blink_ := 1.0; var wound := Vector3(0, 0, -1.5)
+var hurt_k := 0.0; var split_k := 0.0; var gape_ := 0.0; var blink_ := 1.0; var wound := Vector3(0, 0, -1.5)
+const HOT := 0.55      # 刃の跡が冷めるまで(秒)
+var bursting := false; var cuts_ := []; var chip_n := 0; var chip_t := [-1.0, -1.0]; var chip_at := [Vector3.BACK, Vector3.BACK]; var pop_t := [-1.0, -1.0]
 func bleed(dt: float) -> void:
-    if heart == null or not heart.ready or foes.core.hp >= 1.0 or over: return
+    if heart == null or not heart.ready or foes.core.hp >= 1.0 or over or bursting: return
     var k: float = 1.0 - foes.core.hp; hurt_k = lerpf(hurt_k, k, 1.0 - exp(-9.0 * dt)); var q := sin(T * 7.0) + 0.7 * sin(T * 17.3 + 1.0) + 0.5 * sin(T * 31.0); var dip := smoothstep(1.1 - 0.9 * k, 1.6 - 0.6 * k, q)
-    blink_ = lerpf(blink_, 1.0 - (0.35 + 0.35 * k) * dip + 0.18 * k, 1.0 - exp(-26.0 * dt)); heart.put("live", clampf(blink_, 0.0, 1.3)); heart.put("crack", 0.10 + 0.90 * hurt_k); boss.s.lamp = 40.0 * lerpf(1.0, clampf(blink_, 0.3, 1.25), 0.65); rays()
+    blink_ = lerpf(blink_, 1.0 - (0.35 + 0.35 * k) * dip + 0.18 * k, 1.0 - exp(-26.0 * dt)); heart.put("live", clampf(blink_, 0.0, 1.3)); veins(k, dt); boss.s.lamp = 40.0 * lerpf(1.0, clampf(blink_, 0.3, 1.25), 0.65); rays()
+## ひびは斬られた瞬間に走り、その後じわじわ伸びる。半分を割ると、小さなかけらが抜け落ち、かけらの間が開き始める
+func veins(k: float, dt: float) -> void:
+    split_k = maxf(split_k, lerpf(split_k, k, 1.0 - exp(-26.0 * dt))); heart.put("crack", 0.95 * split_k); var w := (0.006 + 0.030 * smoothstep(0.45, 0.95, k)) * smoothstep(0.40, 0.55, k) if heart.whole else 0.0; gape_ = lerpf(gape_, w, 1.0 - exp(-18.0 * dt)); heart.put("gape", gape_); heart.put("shiver", 0.004 * smoothstep(0.70, 0.95, k))
+    for i in 2: if heart.whole and pop_t[i] < 0.0 and k >= [0.49, 0.74][i]: pop_t[i] = 0.0
+    wane(dt)
+## 刃の跡、欠片、抜けたかけらの時計
+func wane(dt: float) -> void:
+    for i in 2:
+        if pop_t[i] >= 0.0: pop_t[i] += dt
+        if chip_t[i] >= 0.0: chip_t[i] += dt
+    heart.put("pop", Vector2(pop_t[0], pop_t[1])); for i in 2: var a: Vector3 = chip_at[i]; heart.put(["chip_a", "chip_b"][i], Vector4(a.x, a.y, a.z, chip_t[i] if heart.whole else -1.0))
+    for i in cuts_.size(): var q: Array = cuts_[i]; q[2] = maxf(0.0, q[2] - dt / HOT); heart.put("c%d" % i, Vector4(q[0].x, q[0].y, q[0].z, q[3])); heart.put("t%d" % i, Vector4(q[1].x, q[1].y, q[1].z, q[2] * q[2]))
+## 刃が結晶に触れた所と、走った向き(結晶の座標)
+func blade_cut() -> Array:
+    var X: Transform3D = (boss.parts.kcore as Node3D).global_transform.affine_inverse(); var s: PackedVector3Array = rig.call("get_blade_world_segment"); var o: PackedVector3Array = m.strike_prev_blade; var f: Vector3 = X * (m.player.global_position + Vector3.UP * 1.9); var u := f.normalized(); var t := Vector3.ZERO
+    if s.size() == 2 and int(m.combat_state) == 3: var p := Geometry3D.get_closest_point_to_segment(Vector3.ZERO, X * s[0], X * s[1]); if p.length() > 0.05 and p.length() < 3.2: u = (u * 0.9 + p.normalized()).normalized()
+    if s.size() == 2 and o.size() == 2: t = X.basis * (s[1] - o[1])
+    t -= u * t.dot(u); if t.length() < 0.02: t = Vector3.UP.cross(u) * [1.0, -1.0, 0.5][chip_n % 3] + Vector3(0, [0.45, 0.6, -1.0][chip_n % 3], 0); t -= u * t.dot(u)
+    return [u, t.normalized()]
 func rays() -> void:      # ひびから漏れる光の筋
     if beams.is_empty():
         for i in 7:
             var n := MeshInstance3D.new(); var q := CylinderMesh.new(); q.top_radius = 0.05; q.bottom_radius = 0.55; q.height = 1.0; q.cap_top = false; q.cap_bottom = false; q.radial_segments = 14; q.rings = 0; n.mesh = q
             var mt := ShaderMaterial.new(); mt.shader = load("res://mega/beam.gdshader"); mt.set_shader_parameter("cone", 1.0); mt.render_priority = 4; n.material_override = mt; n.set_meta("sera_no_view_edges", true); boss.parts.kcore.get_parent().add_child(n); beams.append(n)
-    var o: Vector3 = boss.parts.kcore.position; var bs: Basis = boss.parts.kcore.transform.basis
+    var o: Vector3 = boss.parts.kcore.position; var bs: Basis = boss.parts.kcore.transform.basis; var F: Basis = heart.face
     for i in 7:
         var on := smoothstep(0.10 + 0.11 * i, 0.24 + 0.11 * i, hurt_k); var n: MeshInstance3D = beams[i]; n.visible = on > 0.01 and heart.mat.get_shader_parameter("fly") == null or on > 0.01 and float(heart.mat.get_shader_parameter("fly")) < 0.0; if not n.visible: continue
-        var l: Vector3 = (wound.normalized() + Vector3(sin(i * 2.4) * 0.9, cos(i * 1.7) * 0.7, sin(i * 4.1) * 0.6)).normalized(); var d := (bs * l).normalized(); var len := (2.2 + 2.6 * hurt_k) * (0.8 + 0.2 * sin(T * 3.0 + i)); var x := d.cross(Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT).normalized(); var w := 0.7 + 0.5 * hurt_k
-        n.transform = Transform3D(Basis(x * w, -d * len, x.cross(-d).normalized() * w), o + d * (1.1 + len * 0.5)); (n.material_override as ShaderMaterial).set_shader_parameter("power", on * blink_ * (2.6 + 2.0 * hurt_k)); (n.material_override as ShaderMaterial).set_shader_parameter("tint", Color(0.55, 0.95, 1.0).lerp(Color(1.0, 0.86, 0.78), red))
+        var a := i * 2.399 + 0.5; var th := 0.95 + 0.16 * (i % 4); var l: Vector3 = F * Vector3(sin(th) * cos(a), sin(th) * sin(a), cos(th)); var d := (bs * l).normalized(); var len := (1.6 + 2.6 * hurt_k) * (0.8 + 0.2 * sin(T * 3.0 + i)); var x := d.cross(Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT).normalized(); var w := 0.30 + 0.35 * hurt_k      # 斬られた面の縁から横へ漏れる。見ている側へは向けない
+        n.transform = Transform3D(Basis(x * w, -d * len, x.cross(-d).normalized() * w), o + d * (0.8 + len * 0.5)); (n.material_override as ShaderMaterial).set_shader_parameter("power", on * blink_ * (2.2 + 1.6 * hurt_k)); (n.material_override as ShaderMaterial).set_shader_parameter("tint", Color(0.55, 0.95, 1.0).lerp(Color(1.0, 0.86, 0.78), red))
 func hit_core() -> void:
     if heart == null or not heart.ready: return
     var K: Transform3D = boss.transform * (boss.global_transform.affine_inverse() * boss.parts.kcore.global_transform); var iv := K.affine_inverse()      # 場面の座標で見た核
-    if hurt_k < 0.02: wound = iv * (W() + Vector3.UP * 1.9); wound = wound.normalized() * 1.5; heart.put("hit", wound)
-    var p: Vector3 = K * (wound.normalized() * 1.5); fx.shards(p, 6, 0.16, 7.0); fx.spark(p, (W() - p).normalized() * 3.0 + Vector3.UP * 2.0, 14, 7.0); boss.s.shake = maxf(boss.s.shake, 0.35); if foes.core.hp < 0.95: redden(1.0)
+    var q := blade_cut()
+    if cuts_.is_empty(): wound = ((iv * (W() + Vector3.UP * 3.0)).normalized() + 0.35 * (q[0] as Vector3)).normalized() * 1.5; heart.aim(wound); heart.build()
+    cuts_.append([q[0], q[1], 1.0, 0.62 if foes.core.hp > 0.0 and int(m.strike_index) < 2 else 0.95]); if cuts_.size() > 5: cuts_.pop_front()
+    chip_at[chip_n % 2] = q[0]; chip_t[chip_n % 2] = 0.0; chip_n += 1
+    var p: Vector3 = K * ((q[0] as Vector3) * 1.5); if foes.core.hp > 0.0: fx.spark(p, (W() - p).normalized() * 3.0 + Vector3.UP * 2.0, 10, 7.0)      # とどめの直後は寄りの絵になり、火花が目の前で大きく見えるので出さない
+    boss.s.shake = maxf(boss.s.shake, 0.35); if foes.core.hp < 0.95: redden(1.0)
     if boss.s.gem_spin > 0.9: boss.tw("gem_spin", 0.0, 0.35, "out")
     snd("crack", 0.77 if foes.core.hp > 0.5 else 0.96)
-    heart.put("flash", 0.5); show.later(0.07, func(): if heart != null: heart.put("flash", 0.0))
+    heart.put("flash", 0.12); show.later(0.05, func(): if heart != null: heart.put("flash", 0.0))
 func finale() -> void:
-    gen += 1; var g := gen; freeze(); go_at = Vector3.INF; if heart != null and not heart.ready: heart.build(false)
-    var C: Vector3 = boss.rest.kcore.origin; var p := me(); var u := ((C - p) * Vector3(1, 0, 1)).normalized(); var r := Vector3(-u.z, 0, u.x); boss.s.gem = 2.0
-    # セラの背中ごしに、限界を超えた核が白く膨らむ
+    gen += 1; var g := gen; freeze(); go_at = Vector3.INF; if heart != null and not heart.whole: (heart.aim(wound) if cuts_.is_empty() else null); heart.build(false)
+    var C: Vector3 = boss.rest.kcore.origin; var p := me(); var u := ((C - p) * Vector3(1, 0, 1)).normalized(); var r := Vector3(-u.z, 0, u.x); boss.s.gem = 2.0; bursting = true
+    # セラの背中ごしに、ひびが裏まで走り、膨らみ、一瞬だけ縮んで止まる
     film(func(t): return [boss.W(Vector3(p.x, 5, p.z) - u * (2.3 - 0.10 * t) + r * 0.95 + Vector3(0, 1.75, 0)), boss.W(C + Vector3(0, -0.45, 0)), 66.0], 99.0)
-    heart.put("crack", 1.0); snd("coil", 1.0); var t := 0.0
-    while t < 0.55 and alive(g): t += DT; heart.put("live", 1.0 + 1.2 * t); heart.put("flash", smoothstep(0.38, 0.55, t)); boss.s.lamp = 40.0 * (1.0 + 0.5 * t); boss.s.shake = maxf(boss.s.shake, 0.2 + t); await ticked
+    snd("coil", 1.0); var t := 0.0; var k0 := gape_; var c0 := split_k
+    while t < 0.55 and alive(g):
+        t += DT; var on := smoothstep(0.0, 0.36, t); var hush := smoothstep(0.38, 0.47, t); heart.put("crack", lerpf(0.95 * c0, 1.25, minf(1.0, t / 0.16))); heart.put("live", 1.0 + 1.2 * t); heart.put("gape", lerpf(k0, 0.09, on * on) * (1.0 - 0.72 * hush)); heart.put("shiver", 0.016 * on * (1.0 - hush)); heart.put("kern", 0.55 + 0.35 * on); wane(DT); for n in beams: (n.material_override as ShaderMaterial).set_shader_parameter("power", 3.8 + 5.0 * on)
+        boss.s.lamp = 40.0 * (1.0 + 0.5 * t); boss.s.shake = maxf(boss.s.shake, (0.2 + t) * (1.0 - 0.7 * hush)); await ticked
     var K: Transform3D = boss.transform * (boss.global_transform.affine_inverse() * boss.parts.kcore.global_transform); heart.put("shy", (K.affine_inverse() * boss.W(Vector3(p.x, 7.0, p.z) - u * 2.3)).normalized())
     # 砕ける。時間そのものを遅くして、かけらが飛び散る間を見せる
     for n in beams: n.visible = false
-    snd("wreck_core", 0.97); snd("shatter", 0.76); boss.s.shake = 1.2; fx.shards(boss.W(C), 26, 0.20, 9.0); fx.spark(boss.W(C), Vector3.ZERO, 50, 12.0); for i in 3: fx.steam(boss.W(C), boss.transform.basis * Vector3([-1, 1, 0][i], 1.0, -1.0) * 3.0, 0.7)
+    snd("wreck_core", 0.97); snd("shatter", 0.76); boss.s.shake = 1.2; fx.spark(boss.W(C), Vector3.ZERO, 24, 12.0)
     boss.tw("lamp", 6.0, 0.5, "out"); var f := 0.0
     while f < 1.9 and alive(g):
-        f += DT; heart.put("fly", f); heart.put("flash", 1.0 - smoothstep(0.0, 0.05, f)); heart.put("live", 1.0)
+        f += DT; heart.put("fly", f); heart.put("flash", 1.0 - smoothstep(0.012, 0.045, f)); heart.put("live", 1.0); heart.put("kern", 1.25 * (1.0 - smoothstep(0.03, 0.17, f))); wane(DT)
         pace = 1.0 if f < 0.05 else lerpf(0.09, 1.0, smoothstep(0.34, 0.75, f)); await ticked
     pace = 1.0; boss.s.gem = 0.0; if not alive(g): pace = 1.0; return
     await show.lights_out(); show.collapse(); await wait(6.0); if not over: m.goal_reached()

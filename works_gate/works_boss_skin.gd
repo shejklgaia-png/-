@@ -36,7 +36,7 @@ func setup(visual: Node3D) -> void:
         _paint(id)
     _paint("head/eye").set_shader_parameter("optic", 1.0)      # 前玉の奥。絞りは works_optics.gd が動かす
     _paint("gun/barrel").set_shader_parameter("optic", 2.0)    # 砲口の奥
-    var book: Resource = load(BOOK)
+    var book: Resource = load(_book())
     var parts := {}
     for part: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
         if not str(part.name).contains("__"):      # 砲が後から足した充電の灯りと光線。元のまま描く
@@ -74,10 +74,20 @@ func setup(visual: Node3D) -> void:
     Ink.join(visual, book, all, paints)      # 胴の下には置かない。当たりの箱を測る処理(bittaran_parts.gd)が、胴の形として数えてしまう
 
 
+## 形の読み先。面数の違う版(works_million_*.gd)は、ここだけを替える
+func _book() -> String:
+    return BOOK
+
+
+## 塗り。絵を足した版(works_slim_*.gd)は、ここを替える。optic = 硝子の奥まで描く版
+func _paint_of(optic: bool) -> Shader:
+    return OPTIC if optic else SHADER
+
+
 func _paint(key: String) -> ShaderMaterial:
     if not _paints.has(key):
         var own := ShaderMaterial.new()
-        own.shader = OPTIC if key.contains("/") else SHADER
+        own.shader = _paint_of(key.contains("/"))
         own.set_shader_parameter("world_key", 1.0)
         own.set_shader_parameter("grain", 0.0055)
         own.set_shader_parameter("led_gap", 0.030)

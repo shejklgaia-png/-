@@ -86,6 +86,33 @@ static func set_battle_fov(degrees: int) -> bool:
     return true
 
 
+## 戦闘のカメラの上下。1段で、セラが画面の高さの3%だけ上に映る。0が標準。端末に保存する。
+const BATTLE_RISE_MIN: int = -4
+const BATTLE_RISE_MAX: int = 5
+static var _battle_rise: int = -99      # -99はまだ読んでいない印
+
+
+static func get_battle_rise() -> int:
+    if _battle_rise == -99:
+        var settings := ConfigFile.new()
+        var value: Variant = settings.get_value("display", "battle_rise", 0) if settings.load(SETTINGS_PATH) == OK else 0
+        _battle_rise = clampi(value, BATTLE_RISE_MIN, BATTLE_RISE_MAX) if value is int else 0
+    return _battle_rise
+
+
+static func set_battle_rise(steps: int) -> bool:
+    var settings := ConfigFile.new()
+    var result: Error = settings.load(SETTINGS_PATH)
+    if result != OK and result != ERR_FILE_NOT_FOUND:
+        return false
+    steps = clampi(steps, BATTLE_RISE_MIN, BATTLE_RISE_MAX)
+    settings.set_value("display", "battle_rise", steps)
+    if settings.save(SETTINGS_PATH) != OK:
+        return false
+    _battle_rise = steps
+    return true
+
+
 ## 場面ごとに決めた角度へ、選ばれた視野角を同じ割合で効かせる。標準なら元の値のまま返す。
 static func battle_fov_for(reference_vertical_fov: float) -> float:
     if get_battle_fov() == BATTLE_FOV_DEFAULT:

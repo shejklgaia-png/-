@@ -31,7 +31,10 @@ var _ko := false
 
 
 static func dress(for_rig: Node3D, for_battle: Node) -> Node:
-    var look: Node = load("res://works_gate/works_player_look.gd").new()
+    return _wear_new(load("res://works_gate/works_player_look.gd").new(), for_rig, for_battle)
+
+
+static func _wear_new(look: Node, for_rig: Node3D, for_battle: Node) -> Node:
     look.name = "WorksLook"
     look.rig = for_rig
     look.battle = for_battle
@@ -40,21 +43,31 @@ static func dress(for_rig: Node3D, for_battle: Node) -> Node:
     return look
 
 
+## 形の読み先。面数の違う版(works_million_*.gd)は、ここだけを替える
+func _book() -> String:
+    return BOOK
+
+
+## 塗り。絵を足した版(works_slim_*.gd)は、ここを替える。optic = 硝子の奥まで描く版
+func _paint_of(optic: bool) -> Shader:
+    return OPTIC if optic else SHADER
+
+
 func _ready() -> void:
     process_priority = 101      # 関節の姿勢と、奥の手足の濃さ(100)が決まった後
 
 
 func _put_on() -> void:
-    var book: Resource = load(BOOK)
+    var book: Resource = load(_book())
     var skin := ShaderMaterial.new()
-    skin.shader = SHADER
+    skin.shader = _paint_of(false)
     skin.set_shader_parameter("world_key", 0.0)
     skin.set_shader_parameter("led_gap", 0.0125)
     skin.set_shader_parameter("near_reach", 0.80)
     skin.set_shader_parameter("grain", 0.0042)
     skin.set_shader_parameter("shade_depth", 0.50)      # 白を濁らせない
     var visor := skin.duplicate() as ShaderMaterial
-    visor.shader = OPTIC
+    visor.shader = _paint_of(true)
     visor.set_shader_parameter("optic", 3.0)      # バイザーの奥の受像器
     var hosts := {}
     for part: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):

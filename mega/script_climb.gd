@@ -641,7 +641,7 @@ func go_limp() -> void:
         b.s.pitch = lerpf(q.x, 24.0, smoothstep(0.0, 0.30, u)) - 30.0 * smoothstep(0.22, 0.62, u) + 34.0 * smoothstep(0.62, 1.0, u); b.s.nyaw = lerpf(q.y, -16.0, smoothstep(0.0, 0.7, u)); b.s.nroll = lerpf(q.z, 12.0, smoothstep(0.0, 0.8, u)); b.s.jaw = lerpf(j0, 30.0, smoothstep(0.0, 0.4, u)) + 10.0 * sin(u * 9.0) * u; await c.ticked
     # 床に触れる。頭の重さで床がたわむ間だけ沈み、押し返される時に床が抜ける
     c.snd("slam", 1.0); b.s.shake = 1.3; fx.dust(b.W(Vector3(0, 30, -26.5)), 4.0, 12); var n: Vector3 = b.s.neck; q = Vector3(b.s.pitch, b.s.nyaw, b.s.nroll); t = 0.0; const PUSH := 0.09
-    while t < PUSH: t += c.DT; var u := minf(t / PUSH, 1.0); b.s.neck = n + Vector3(1.6, 0.4, -1.0 * sin(u * PI * 0.5)); b.s.jaw = lerpf(b.s.jaw, 6.0, 0.4); b.s.pitch = q.x + 5.0 * u; await c.ticked
+    while t < PUSH: t += c.DT; var u := minf(t / PUSH, 1.0); b.s.neck = n + Vector3(1.6 * u, 0.4 * u, -1.0 * sin(u * PI * 0.5)); b.s.jaw = lerpf(b.s.jaw, 6.0, 0.4); b.s.pitch = q.x + 5.0 * u; await c.ticked
     b.open_hole(); hitp(Vector3(0, 30.5, -26.5), 3.0); fx.dust(b.W(Vector3(0, 30, -26.5)), 5.0, 22); fx.shards(b.W(Vector3(0, 30, -26)), 30, 0.8, 9.0); c.snd("break", 1.0); c.snd("boom", 0.9); b.s.shake = 1.8
     # 弾む。1回目は高く、2回目は低く。横の勢いは残ったまま
     await hop_(13.0, 194.4, 30.4, 9.95, Vector3(18.0, 9.0, -13.0), Vector3(-14.0, 0, 0), 5.0)
@@ -752,7 +752,7 @@ func hurl(i: int, at: Vector3, tell := 0.62) -> void:
     while t < 0.22: t += c.DT; var f := clampf(t / 0.22, 0.0, 1.0); g.loose[i] = Transform3D(up * Basis(Vector3.BACK, -PI * 3.0 - TAU * f + 0.42 * f), s0.lerp(e, f)); await c.ticked
     b.s.shake = maxf(b.s.shake, 0.6); c.snd("slam", 0.9); c.snd("clank", 0.8); fx.dust(b.W(at), 1.6, 9); fx.shards(b.W(at) + Vector3.UP * 0.3, 9, 0.28, 8.0); stuck_at[i] = g.loose[i]
     t = 0.0
-    while t < 0.3 and g.loose.has(i): t += c.DT; g.loose[i] = Transform3D((stuck_at[i] as Transform3D).basis * Basis(Vector3.BACK, 0.07 * sin(t * 60.0) * (1.0 - t / 0.3)), (stuck_at[i] as Transform3D).origin); await c.ticked
+    while t < 0.3 and g.loose.has(i) and stuck_at.has(i): t += c.DT; g.loose[i] = Transform3D((stuck_at[i] as Transform3D).basis * Basis(Vector3.BACK, 0.07 * sin(t * 60.0) * (1.0 - t / 0.3)), (stuck_at[i] as Transform3D).origin); await c.ticked
 ## 呼び戻す
 func recall(i: int, sec: float) -> void:
     c.snd("swing", 0.45)
@@ -766,7 +766,7 @@ func back_hit(hp0: float, hp1: float, seq: Array, sd := 1.0) -> void:
     c.aim_lock(g.hub_at, "背骨の継ぎ目", hp0, true); var n := seq.size(); var h := func(i, _k): c.lock_hp = lerpf(hp0, hp1, float(i + 1) / n); g.flash("hub", 1.0); g.flash("vert", 0.8); g.flash("body", 0.5); fx.add_puff(g.hub_at(), Vector3.UP, 0.5, 0.16, Color("fff0b8"), true); g.kick(Vector3(150, 40 * (1 - 2 * (i % 2)), 0))
     await c.attack(func(): var q: Vector3 = g.hub_in(); return Vector3(q.x + sd * 1.75, 7.2, q.z + 1.0), seq, h, 0.02)
 ## 歩く。足が着くたびに床が鳴る
-func fight_on() -> void: g.springy = true; g.stance = [Vector3(0, 0, 0.25), Vector3(0, 0, -0.24)]; g.tw("life", 1.0, 0.8); g.pose("ready", 7.0); g.tw("crouch", 0.75, 0.9); g.tw("turn", -12.0, 0.9)
+func fight_on() -> void: g.springy = true; g.stance = [Vector3(0, 0, 0.25), Vector3(0, 0, -0.24)]; g.tw("life", 1.0, 0.8); g.pose("ready", 7.0); g.tw("crouch", M.CR[0], 0.9); g.tw("turn", -12.0, 0.9)
 func stride(to: Vector3, sec: float) -> void:
     var a: Vector3 = g.position; var n := int(sec / c.DT)
     for i in n:
@@ -843,10 +843,10 @@ func wake() -> void:
 func duel() -> void:
     # 1回目: 斬りかかっても、盾1枚で止められる。構えもしない
     c.scene("12", "重機の本体", "前の盾は斬れない。背骨が伸び切るまで引きつける"); c.aim_lock(g.chest_at, "ガーディアン", 1.0, true); c.camto({"r": 7.6, "h": 3.2, "x": 0.0, "yaw": 0.0, "w": 0.34, "up": 1.9, "ahead": 4.0, "fov": 66.0}, 0.01); c.game_cam(1.8)
-    fight_on(); stride(Vector3(0, 5, 6.8), 1.0); await c.run([Vector3(0.4, 5.0, 0.0)], false); g.one_i = 1; g.springy = true; g.pose("guard", 11.0); g.tw("crouch", 0.95, 0.34); g.tw("turn", -20.0, 0.34); g.tw("one", 1.0, 0.34, "io"); c.snd("drag", 0.7)
+    fight_on(); stride(Vector3(0, 5, 6.8), 1.0); await c.run([Vector3(0.4, 5.0, 0.0)], false); g.one_i = 1; g.springy = true; g.pose("guard", 11.0); g.tw("crouch", 0.30, 0.34); g.tw("turn", -20.0, 0.34); g.tw("one", 1.0, 0.34, "io"); c.snd("drag", 0.7)
     await c.attack(func(): return Vector3(g.position.x + 0.2, 5.4, g.position.z - 3.74), [0], func(_i, _k): g.flash("sh1", 1.0); c.snd("guard", 1.0); fx.shards(c.W() + Vector3(0, 1.5, 1.1), 10, 0.12, 9.0), 0.0)
     # 懐に残っていると、殴りから、盾をつかんだビンタ。構えたまま弾き飛ばされる
-    g.tw("one", 0.0, 0.30); g.pose("ready", 8.0); g.tw("crouch", 0.75, 0.3); g.tw("turn", -12.0, 0.3); c.hint = "重い一撃は、構えて受けても弾き飛ばされる"; await c.wait(0.28); var k1 := [0.0]; await settle(); slapped(k1); await technique(M.SLAP_, {}, k1); await c.wait(0.10); c.hint = "背骨が伸び切るまで引きつける"
+    g.tw("one", 0.0, 0.30); g.pose("ready", 8.0); g.tw("crouch", M.CR[0], 0.3); g.tw("turn", -12.0, 0.3); c.hint = "重い一撃は、構えて受けても弾き飛ばされる"; await c.wait(0.28); var k1 := [0.0]; await settle(); slapped(k1); await technique(M.SLAP_, {}, k1); await c.wait(0.10); c.hint = "背骨が伸び切るまで引きつける"
     # 盾の花の突進。背骨が伸び切るまで引きつけて横へ抜け、背中を斬る
     var cut := [false]; await settle(); bloom_dodge(cut); await bloom(func(): return cut[0]); c.game_cam(2.4)
     # 鎌首をもたげ、盾を構えて狙いを定め、滑り込みながら薙いでくる
@@ -958,7 +958,7 @@ func technique(D: Dictionary, st: Dictionary, clk: Array) -> void:
     while k * c.DT < T_:
         if D.has("hold") and k * c.DT >= D.hold and clk.size() > 1 and not clk[1]: k -= 1      # 隙: 斬られるまで、この形のまま息をつく
         var t: float = k * c.DT; clk[0] = t; while nh < D.hits.size() - 1 and t >= D.hits[nh]: nh += 1
-        var q: Dictionary = M.chase(D, t, c.DT, g, ahead(D.hits[nh] - t) if t < D.hits[nh] else me(), st); q.cr = lerpf(cr0, q.cr, smoothstep(0.0, 0.25, t)); q.tk *= D.get("tk", 1.0); q.turn = lerpf(tu0, q.turn, smoothstep(0.0, 0.25, t)); var m: String = M.put_swing(g, q); ease_in(a0, t); var hold := []
+        var q: Dictionary = M.chase(D, t, c.DT, g, ahead(D.hits[nh] - t) if t < D.hits[nh] else me(), st); q["was"] = q.cr; q.cr = lerpf(cr0, M.up(q.cr), smoothstep(0.0, 0.25, t)); q["raw"] = true; q.tk *= D.get("tk", 1.0); q.turn = lerpf(tu0, q.turn, smoothstep(0.0, 0.25, t)); var m: String = M.put_swing(g, q); ease_in(a0, t); var hold := []
         for v in D.grab:
             var f := smoothstep(v[2], v[3], t) * (1.0 - smoothstep(v[4], v[5], t))
             if f > 0.0: grab(v[0], v[1], f, 0.35 if t > v[4] and v[0] == 5 else v[6])
@@ -1021,7 +1021,7 @@ func fling(i: int, at: Vector3) -> void:
     while t < 0.30:
         t += c.DT; var f := clampf(t / 0.30, 0.0, 1.0); var o := a.origin.lerp(e, f) + Vector3(0, 0.7 * sin(PI * f), 0); g.loose[i] = Transform3D((Basis(q0.slerp((up * Basis(Vector3.BACK, 0.42)).get_rotation_quaternion(), smoothstep(0.0, 0.75, f))) * Basis(Vector3.BACK, TAU * (1.0 - f) * smoothstep(0.0, 0.3, f))), o); await c.ticked
     b.s.shake = maxf(b.s.shake, 0.15); c.snd("slam", 0.8); c.snd("clank", 0.8); fx.slam(b.W(Vector3(at.x, 5.0, at.z)), 1.45); fx.shards(b.W(at) + Vector3.UP * 0.3, 4, 0.26, 8.0); stuck_at[i] = g.loose[i]; t = 0.0
-    while t < 0.3 and g.loose.has(i): t += c.DT; g.loose[i] = Transform3D((stuck_at[i] as Transform3D).basis * Basis(Vector3.BACK, 0.07 * sin(t * 60.0) * (1.0 - t / 0.3)), (stuck_at[i] as Transform3D).origin); await c.ticked
+    while t < 0.3 and g.loose.has(i) and stuck_at.has(i): t += c.DT; g.loose[i] = Transform3D((stuck_at[i] as Transform3D).basis * Basis(Vector3.BACK, 0.07 * sin(t * 60.0) * (1.0 - t / 0.3)), (stuck_at[i] as Transform3D).origin); await c.ticked
 func hipw() -> Vector3: g.bend(); return (g.get_parent() as Node3D).global_transform.affine_inverse() * (g.parts.hip as Node3D).global_position
 ## 鍵をつないだ動きを再生する。build(P)=鍵の列。lock 秒までは、相手の場所に合わせて鍵を作り直す。ev=[[秒, すること]…]、gate=[[秒, 待つ条件]…]
 ## hit: 当たる時刻。固定した後も、そこまでは相手を追って狙いを寄せる。走る向きを変えても付いてくるが、払いの速さには付いてこない
@@ -1041,7 +1041,7 @@ func fly(build: Callable, lock: float, ev: Array, gate: Array, keep := false, hi
         n += 1; if not hold: t += c.DT
         await c.ticked
     if keep:      # 膝をつく動きへ、形を変えずに渡す
-        var h0 := hipw(); g.manual = false; g.limp = [Vector3.ZERO, Vector3.ZERO]; g.rotation = Vector3(0, g.yaw, 0); g.s.crouch = clampf((8.12 - o.H.y) / 0.62, 0.0, 2.0); g.bend(); var d: Vector3 = h0 - hipw(); d.y = 0.0; g.position += d; g.position.y = 5.0; g.tw("rig", 0.0, 0.5); g.tw("turn", 0.0, 0.5)
+        var h0 := hipw(); g.manual = false; g.limp = [Vector3.ZERO, Vector3.ZERO]; g.rotation = Vector3(0, g.yaw, 0); g.s.crouch = clampf((8.12 - M.rise(o.H.y)) / 0.62, 0.0, 2.0); g.bend(); var d: Vector3 = h0 - hipw(); d.y = 0.0; g.position += d; g.position.y = 5.0; g.tw("rig", 0.0, 0.5); g.tw("turn", 0.0, 0.5)
     else: g.rotation = Vector3(0, PI, 0); g.yaw = PI; g.limp = [Vector3.ZERO, Vector3.ZERO]; g.position = Vector3(o.H.x, 5, o.H.z); M.done(g, 0.0); g.s.wall = 0.0; g.s.bloom = 0.0; g.s.spin = 0.0; g.front_on = false; g.plant()
 func puff_run(z: float) -> void: fx.dust(b.W(Vector3(g.position.x, 5, z)), 1.4, 5)
 ## 盾の花の突進。沈んで盾を前へ集め、つぼみのまま引いて狙い、背骨に押し出されて低く飛ぶ。背骨が伸び切ると、体だけが前へ流れて花が反り返る

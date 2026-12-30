@@ -52,7 +52,7 @@ const B := {
     "ph": {"turn": 20, "ch": Vector3(20, 28, 0), "cr": 1.45, "tk": 0.0, "R": [-2, -32, 0.995, 0, 0], "L": [104, -18, 0.80, 0, 0]},
     "pf": {"turn": 24, "ch": Vector3(22, 34, 0), "cr": 1.5, "tk": 0.0, "R": [4, -34, 0.99, 0, 0], "L": [108, -24, 0.74, 0, 0]},
     "sw": {"turn": -33, "ch": Vector3(0, -54, 4), "cr": 0.55, "tk": 0.22, "R": [-138, 3, 0.90, -22, 90], "L": [14, -14, 0.92, 0, 0], "bR": 1.0},
-    "sh": {"turn": 18, "ch": Vector3(20, 18, 6), "cr": 1.6, "tk": 0.0, "R": [-12, -26, 0.995, -4, 90], "L": [118, 14, 0.94, 0, 0]},
+    "sh": {"turn": 18, "ch": Vector3(20, 18, 6), "cr": 1.6, "tk": 0.0, "R": [-12, -21, 0.995, -4, 90], "L": [118, 14, 0.94, 0, 0]},
     "sf": {"turn": 42, "ch": Vector3(13, 54, 4), "cr": 1.5, "tk": 0.35, "R": [80, -8, 0.99, 8, 90], "L": [138, 28, 0.96, 0, 0]},
     "sg": {"turn": 44, "ch": Vector3(15, 59, 5), "cr": 1.4, "tk": 0.35, "R": [90, -12, 0.87, 10, 90], "L": [136, 27, 0.86, 0, 0]},
     # 盾投げ: 片方を振り抜いた形が、もう片方の振りかぶりになる
@@ -87,13 +87,13 @@ const B := {
     "n5": {"turn": 6, "ch": Vector3(27, 10, 3), "cr": 0.0, "tk": 0.2, "R": [-40, -52, 0.90, 0, 40], "L": [74, -48, 0.92, 0, 40]},
     # 腕を胸の前へ巻き込む → 外へ振り払いながら飛び退る
     "k0": {"turn": 28, "ch": Vector3(24, 40, 4), "cr": 0.0, "tk": 0.2, "R": [66, -16, 0.72, 0, 0], "L": [84, -46, 0.80, 0, 0]},
-    "k1": {"turn": -26, "ch": Vector3(4, -46, -4), "cr": 0.0, "tk": 0.4, "R": [-112, -6, 0.995, 0, 0], "L": [40, -26, 0.90, 0, 0]},
+    "k1": {"turn": -26, "ch": Vector3(14, -46, -4), "cr": 0.0, "tk": 0.4, "R": [-112, -6, 0.995, 0, 0], "L": [40, -26, 0.90, 0, 0]},
     # 背骨に吊り上げられて、両腕を広げてのけぞる
     "ro": {"turn": 0, "ch": Vector3(-20, 0, 0), "cr": 0.0, "tk": 0.0, "R": [-98, 12, 0.96, 0, 0], "L": [98, 12, 0.96, 0, 0]},
-    # 盾の輪: 腕を抱え込んで体をねじる → 両腕を振り開いて輪を放つ → 輪が広がる分だけ、胸を反らして押し広げる
+    # 盾の輪: 腕を抱え込んで体をねじる → 両腕を振り開いて輪を放つ → 輪が広がる間、腰と胸を前へ乗せて押し広げる
     "o0": {"turn": 24, "ch": Vector3(26, 30, 5), "cr": 0.0, "tk": 0.1, "R": [22, -34, 0.66, 0, 0], "L": [58, -48, 0.66, 0, 0]},
-    "o1": {"turn": -14, "ch": Vector3(6, -24, -4), "cr": 0.0, "tk": 0.1, "R": [-92, -16, 0.97, 0, 0], "L": [70, -12, 0.95, 0, 0]},
-    "o2": {"turn": -20, "ch": Vector3(-15, -30, -3), "cr": 0.0, "tk": 0.1, "R": [-116, -4, 0.99, 0, 0], "L": [92, 4, 0.98, 0, 0]},
+    "o1": {"turn": -14, "ch": Vector3(16, -24, -4), "cr": 0.0, "tk": 0.1, "R": [-92, -16, 0.97, 0, 0], "L": [70, -12, 0.95, 0, 0]},
+    "o2": {"turn": -20, "ch": Vector3(17, -30, -3), "cr": 0.0, "tk": 0.1, "R": [-116, -4, 0.99, 0, 0], "L": [92, 4, 0.98, 0, 0]},
     # 踏みつけ(右足で): 背を向けたまま沈む → 片ひざを胸まで上げて浮く → 踏み抜く → 反対のひざが床に落ちて、つんのめる
     "t0": {"turn": -10, "ch": Vector3(26, -22, 3), "cr": 1.2, "tk": 0.5, "R": [-128, -28, 0.90, 0, 0], "L": [96, -40, 0.90, 0, 0]},
     "t1": {"turn": 14, "ch": Vector3(-12, 12, 6), "cr": 0.0, "tk": 0.5, "R": [-120, -6, 0.94, 0, 0], "L": [62, -30, 0.80, 0, 0]},
@@ -104,7 +104,7 @@ static func flip(q: Dictionary) -> Dictionary:
     var m := func(a: Array) -> Array: return [-a[0], a[1], a[2], -a[3], a[4]]
     return {"turn": -q.turn, "ch": (q.ch as Vector3) * Vector3(1, -1, -1), "cr": q.cr, "tk": q.tk, "R": m.call(q.L), "L": m.call(q.R), "bR": q.get("bL", 0.0), "bL": q.get("bR", 0.0)}
 static var deep := {}
-static var stance := 0; static var CR := [0.75, 1.06, 0.62]      # 今の段階の立ち方
+static var stance := 0; static var CR := [0.09, 0.162, 0.075]      # 今の段階の立ち方
 static func kb(n: String) -> Dictionary:
     if stance > 0 and n.begins_with("idle"): return B[["idle", "lo", "hv"][stance]]
     if deep.has(n): return deep[n]
@@ -162,19 +162,20 @@ const COMBO_ := {"K": COMBO, "hits": [1.13, 1.89, 2.95, 4.03, 5.17], "from": [0.
 const SLAP_ := {"K": HIT, "rig": 0.70, "hits": [0.78, 1.76], "from": [0.10, 0.96], "reach": [2.2, 2.9], "shake": [0.5, 1.0], "grab": [[5, "R", 1.00, 1.32, 2.74, 3.06, 0.75]]}
 const THROW := [
     [0.00, "idle", 0.00, 0.40, -0.35, 0, 0, "io"],
-    [0.52, "w1", -0.08, 0.80, -0.25, 0, 0, "io"],
-    [0.66, "w1+", -0.10, 0.80, -0.25, 0, 0, "io"],
-    [0.78, "h1", 0.62, 0.80, -0.25, 0, 34, "in"],
-    [1.08, "tf", 0.80, 0.80, -0.25, 0, 26, "out"],
-    [1.22, "-h1", 1.05, 0.80, -0.25, 24, 0, "in"],
-    [1.52, "-tf", 0.62, 0.80, -0.25, 20, 0, "out"],
-    [1.68, "-tf+", 0.60, 0.80, -0.25, 20, 0, "io"],
-    [1.80, "h1", 0.95, 0.80, -0.25, 0, 34, "in"],
-    [2.10, "tg", 0.90, 0.80, -0.25, 0, 26, "out"],
-    [2.26, "tg+", 0.88, 0.80, -0.25, 0, 26, "io"],
-    [2.38, "-h1", 1.10, 0.80, -0.25, 24, 0, "in"],
-    [2.58, "-f1", 1.15, 0.80, -0.25, 34, 0, "out"],
-    [2.80, "-g1", 1.12, 0.80, -0.25, 34, 0, "io"],
+    [0.52, "w1", -0.08, 1.20, -0.35, 0, 0, "io"],
+    [0.66, "w1+", -0.10, 1.20, -0.35, 0, 0, "io"],
+    [0.78, "h1", 0.62, 1.20, -0.35, 0, 34, "in"],
+    [1.08, "tf", 0.80, 1.20, -0.35, 0, 26, "out"],
+    [1.22, "-h1", 1.05, 1.20, -0.35, 24, 0, "in"],
+    [1.52, "-tf", 0.62, 1.20, -0.35, 20, 0, "out"],
+    [1.68, "-tf+", 0.60, 1.20, -0.35, 20, 0, "io"],
+    [1.80, "h1", 0.95, 1.20, -0.35, 0, 34, "in"],
+    [2.10, "tg", 0.90, 1.20, -0.35, 0, 26, "out"],
+    [2.26, "tg+", 0.88, 1.20, -0.35, 0, 26, "io"],
+    [2.38, "-h1", 1.10, 1.20, -0.35, 24, 0, "in"],
+    [2.58, "-f1", 1.15, 1.20, -0.35, 34, 0, "out"],
+    [2.80, "-g1", 1.12, 1.20, -0.35, 34, 0, "io"],
+    [3.02, "x4", 0.80, 0.80, -0.35, 0, 0, "io"],
     [3.23, "idle", 0.42, 0.80, 0.07, 0, 0, "io"],
     [3.38, "idle", 0.40, 0.80, 0.05, 0, 0, "io"]]
 const PUNCH := [
@@ -193,8 +194,28 @@ const PUNCH := [
     [3.05, "idle", 0.78, 1.18, 0.40, 0, 0, "io"]]
 const THROW_ := {"K": THROW, "tk": 0.45, "hits": [0.78, 1.22, 1.80, 2.38], "from": [0.10, 0.80, 1.24, 1.82], "reach": [3.0, 3.0, 3.0, 3.0], "shake": [0.2, 0.2, 0.2, 0.3], "grab": [], "throw": [[5, "R", 0.24, 0.48, 0.78], [2, "L", 0.82, 1.07, 1.22], [0, "R", 1.38, 1.66, 1.80], [1, "L", 1.96, 2.24, 2.38]]}
 const PUNCH_ := {"K": PUNCH, "rig": 0.70, "hits": [0.79], "from": [0.06], "reach": [2.4], "shake": [0.9], "grab": [], "hold": 1.62}
-const LX := 0.82      # 足は腰幅。ひざは正面へ曲げる(がに股にしない)
-const KNEE := 0.05
+## 力のかけ方。技の姿勢ごとに [踏み込み, 前への乗り]。立っている間は0。
+## 踏み込み=腰を落とす度合い、前への乗り=腰を前へ出し、上体を相手の方へ倒す度合い(負は振りかぶり。腰を引いて溜める)
+const WEIGHT := {"w1": [0.60, -0.40], "h1": [1.0, 0.95], "f1": [1.0, 1.0], "g1": [0.90, 0.80], "w3": [0.40, -0.45], "h3": [0.95, 0.95], "f3": [1.0, 1.0], "g3": [0.90, 0.85], "w4": [0.60, -0.45], "h4": [1.0, 1.0], "f4": [1.0, 1.0], "g4": [0.90, 0.85],
+    "p1": [0.60, -0.40], "ph": [1.0, 1.0], "pf": [1.0, 1.0], "sw": [0.55, -0.40], "sh": [1.0, 1.0], "sf": [1.0, 1.0], "sg": [0.85, 0.80], "tf": [0.80, 0.60], "tg": [0.80, 0.55], "po": [0.60, 0.50], "s2": [0.30, 0.20], "x4": [0.40, 0.25]}
+const SINK := 0.45; const GO := 0.34; const BOW := 34.0      # 踏み込みの沈み(crouch)、腰を前へ出す長さ(m)、当たる時の上体の前傾(度)
+static func weight(n: String) -> Array: return WEIGHT.get(n.trim_prefix("-").trim_suffix("+"), [0.0, 0.0])
+const LX := 0.60      # 足は腰幅より少し外。ひざは正面へ曲げる(がに股にしない)
+const KNEE := 0.0
+## 腰の高さ。表の cr は「昔の沈み込み」のまま残し、ここで立ち姿へ直す。中腰で構えず、踏み込みに要る分だけ沈む
+static func up(cr: float) -> float: return cr * 0.12 if cr <= 1.0 else 0.12 + (cr - 1.0) * 0.7
+## 床に足を着けた時の腰(場面の高さ)。深くしゃがむ鍵を、半分ほどの沈みに直す
+static func rise(y: float) -> float: var d := 8.12 - y; return y if d <= 0.10 else 8.02 - (d - 0.10) * 0.45
+## 両足が届く高さまで、腰を下げる。ひざは伸び切らせない。most=ここまで(昔の沈み込みより深くはしない)。急に落ちないよう、1コマの下げ幅に上限を置く
+static var dip := 0.0; static var dip_was := 0.0
+static func reach_down(g: Node3D, most: float) -> void:
+    var inv: Transform3D = g.transform.affine_inverse(); var need := 0.0; dip_was = dip
+    for i in 2:
+        var s: String = ["L", "R"][i]; var a: Vector3 = inv * (g.feet[i].p as Vector3); if g.heel[i] != 0.0: a += g.toe(s, g.heel[i])
+        var hp: Vector3 = g.parts.hip.transform * (g.rest["thigh" + s] as Transform3D).origin; var l: float = ((g.rest["shin" + s] as Transform3D).origin.length() + (g.rest["foot" + s] as Transform3D).origin.length()) * 0.985
+        need = maxf(need, hp.y - a.y - sqrt(maxf(0.25, l * l - Vector2(a.x - hp.x, a.z - hp.z).length_squared())))
+    dip = move_toward(dip, minf(need / 0.62, maxf(0.0, most - g.s.crouch)), 0.085)
+    if dip > 0.0: g.s.crouch += dip; g.bend()
 static func key(n: String) -> Dictionary: return mirror(A[n.substr(1)]) if n.begins_with("-") else A[n]
 static func sph(v: Vector3) -> Vector3: var n := v.normalized(); return Vector3(atan2(n.x, n.z), asin(clampf(n.y, -1, 1)), 0)
 static func dirs(d: Vector3, e: Vector3) -> Vector3:      # 盾の向きを、回り・上下・ねじれの3つの角度で持つ
@@ -224,7 +245,7 @@ static func at(K: Array, t: float) -> Dictionary:
     q["wide"] = lerpf(w.call(h[0]), w.call(h[1]), h[2]); return q
 static func still(k: Array) -> Dictionary: var q: Dictionary = key(k[0]).duplicate(); q.merge({"hip": k[1], "fl": k[2], "fr": k[3], "wide": 1.0, "ul": 0.0, "ur": 0.0, "kl": k[4], "kr": k[5]}); return q
 static func put(g: Node3D, q: Dictionary) -> String:
-    g.manual = true; g.rate = 1000.0; g.tws.clear(); g.s.crouch = q.cr; g.s.turn = q.turn; g.s.gap = 0.22; g.s.lean = 0.0; g.s.push = q.hip; g.s.tilt = q.tilt; g.heel = [q.kl, q.kr]; g.knee = KNEE; var lx := lerpf(0.72, LX, q.wide)
+    g.manual = true; g.rate = 1000.0; g.tws.clear(); g.s.crouch = q.cr; g.s.turn = q.turn; g.s.gap = 0.22; g.s.lean = 0.0; g.s.push = q.hip; g.s.tilt = q.tilt; g.heel = [q.kl, q.kr]; g.knee = KNEE; var lx := LX
     for i in 2: g.feet[i].p = g.transform * Vector3(lx if i == 0 else -lx, 0.42 + [q.ul, q.ur][i], [q.fl, q.fr][i]); g.feet[i].p.y += g.floor_y.call(g.feet[i].p) - 5.0; g.feet[i].t = 1.0; g.feet[i].yaw = g.rotation.y; if q.has("feet"): g.feet[i].p = q.feet[i].p + Vector3(0, [q.ul, q.ur][i], 0); g.feet[i].p.y += g.floor_y.call(g.feet[i].p) - 5.0; g.feet[i].yaw = q.feet[i].yaw
     for k in g.BONES: g.goal[k] = Vector3.ZERO; g.ang[k] = Vector3.ZERO
     for k in ["torso", "head"]: g.goal[k] = q[k]; g.ang[k] = q[k]
@@ -237,7 +258,7 @@ static func put(g: Node3D, q: Dictionary) -> String:
 static func swing(K: Array, t: float) -> Dictionary:
     var h := seg(K, t + 0.05); var w := seg(K, t + 0.080); var b := seg(K, t + 0.042); var m := seg(K, t); var o := seg(K, t - 0.014); var ba := kb(b[0][1]); var bb := kb(b[1][1]); var wa := kb(w[0][1]); var wb := kb(w[1][1]); var ma := kb(m[0][1]); var mb := kb(m[1][1])
     var both: bool = String(m[1][1]).trim_prefix("-").begins_with("h4") or String(m[1][1]).trim_prefix("-").begins_with("f4"); var lead := "L" if String(m[1][1]).begins_with("-") else "R"; var ha := kb(h[0][1]); var hb := kb(h[1][1])
-    var q := {"turn": lerpf(wa.turn, wb.turn, w[2]), "cr": lerpf(ha.cr, hb.cr, h[2]), "hip": lerpf(h[0][2], h[1][2], h[2]), "ch": (ba.ch as Vector3).lerp(bb.ch, b[2]), "tk": lerpf(ma.tk, mb.tk, m[2])}
+    var q := {"turn": lerpf(wa.turn, wb.turn, w[2]), "cr": lerpf(ha.cr, hb.cr, h[2]), "hip": lerpf(h[0][2], h[1][2], h[2]), "ch": (ba.ch as Vector3).lerp(bb.ch, b[2]), "tk": lerpf(ma.tk, mb.tk, m[2]), "sink": lerpf(weight(h[0][1])[0], weight(h[1][1])[0], h[2]), "go": lerpf(weight(h[0][1])[1], weight(h[1][1])[1], h[2]), "bow": lerpf(weight(m[0][1])[1], weight(m[1][1])[1], m[2])}
     for s in ["R", "L"]:
         var e: Array = m if s == lead or both else o; var ea := kb(e[0][1]); var eb := kb(e[1][1]); q[s] = range(5).map(func(i): return lerpf(ea[s][i], eb[s][i], e[2])); q["b" + s] = lerpf(ea.get("b" + s, 0.0), eb.get("b" + s, 0.0), e[2])      # b: 振りかぶりで、ひじが手より先に行く度合い
     for i in 2: q[["ul", "ur"][i]] = 0.0; q[["kl", "kr"][i]] = lerpf(h[0][5 + i], h[1][5 + i], foot_u(h, t))
@@ -245,26 +266,37 @@ static func swing(K: Array, t: float) -> Dictionary:
     return q
 static func foot_u(h: Array, t: float) -> float: return h[2] if h[1][7] == "io" else clampf((t + 0.05 - h[0][0]) / (h[1][0] - h[0][0]) * 1.15, 0.0, 1.0)
 static func put_swing(g: Node3D, q: Dictionary) -> String:
-    g.manual = true; g.rate = 1000.0; g.tws.clear(); g.s.crouch = q.cr; g.s.turn = q.turn; g.s.lean = q.get("lean", 0.0); g.s.push = q.hip; g.s.tilt = 0.0; g.s.rig = q.get("rig", 1.0); g.s.tuck = q.tk; g.heel = [q.kl, q.kr]; g.knee = q.get("knee", KNEE)
-    var conv: Basis = q.get("conv", Basis.IDENTITY)
+    g.manual = true; g.rate = 1000.0; g.tws.clear(); var was: float = q.get("was", q.cr); g.s.crouch = (q.cr if q.get("raw", false) else up(q.cr)) + SINK * q.get("sink", 0.0); g.s.turn = q.turn; g.s.lean = q.get("lean", 0.0) + 6.0 * maxf(0.0, was - g.s.crouch); g.s.push = q.hip + GO * q.get("go", 0.0); g.s.tilt = 0.0; g.s.rig = q.get("rig", 1.0); g.s.tuck = q.tk; g.heel = [q.kl, q.kr]; g.knee = q.get("knee", KNEE)
+    var conv: Basis = q.get("conv", Basis.IDENTITY); var low := 0.0
     for i in 2: g.feet[i].p = q.feet[i].p + Vector3(0, [q.ul, q.ur][i], 0); g.feet[i].p.y += 0.0 if q.has("conv") else g.floor_y.call(g.feet[i].p) - 5.0; g.feet[i].yaw = q.feet[i].yaw; g.feet[i].t = 1.0
     for k in g.BONES: g.goal[k] = Vector3.ZERO; g.ang[k] = Vector3.ZERO
-    var tot: float = q.turn + q.ch.y; g.goal.torso = q.ch; g.goal.head = Vector3(-6.0 - 0.4 * q.ch.x, clampf(-tot, -66.0, 66.0) + q.get("look", 0.0), 0.0) + Vector3(q.get("nod", 0.0), 0, 0); g.ang.torso = g.goal.torso; g.ang.head = g.goal.head      # 顔は相手を見たまま
+    var tot: float = q.turn + q.ch.y; g.goal.torso = q.ch
+    if q.get("bow", 0.0) > 0.0:      # 上体は、腰と胸がどちらへ回っていても、相手の方へ倒す
+        var hb_ := Basis(Vector3.UP, deg_to_rad(q.turn)); var sp: Vector3 = Basis.from_euler(Vector3(deg_to_rad(q.ch.x), deg_to_rad(tot), deg_to_rad(q.ch.z))) * Vector3.UP; var more: float = maxf(0.0, BOW - rad_to_deg(atan2(sp.z, sp.y))) * q.bow
+        g.goal.torso = (hb_.inverse() * Basis(Vector3.RIGHT, deg_to_rad(more)) * hb_ * Basis.from_euler((q.ch as Vector3) * PI / 180.0)).get_euler() * 180.0 / PI
+    g.goal.head = Vector3(-6.0 - 0.4 * q.ch.x, clampf(-tot, -66.0, 66.0) + q.get("look", 0.0), 0.0) + Vector3(q.get("nod", 0.0), 0, 0); g.ang.torso = g.goal.torso; g.ang.head = g.goal.head      # 顔は相手を見たまま
     g.bend()
+    if not q.has("conv"): reach_down(g, maxf(was, 0.75)); low = maxf(0.0, was - g.s.crouch) * 0.62 * smoothstep(1.0, 1.3, was)      # low: 腰が高くなった分。前へ振る手は、その分だけ低くねらう
     if not q.has("conv"):      # 頭は傾けない。胴がどう傾いても、顔は水平のまま相手へ向ける
         var hb: Basis = (g.global_transform.basis.inverse() * g.parts.torso.global_transform.basis).orthonormalized(); var yw: float = tot + clampf(-tot, -74.0, 74.0) + q.get("look", 0.0); g.goal.head = (hb.inverse() * Basis.from_euler(Vector3(deg_to_rad(4.0), deg_to_rad(yw), 0))).get_euler() * 180.0 / PI; g.ang.head = g.goal.head; g.bend()
     var r := {}; var tb: Transform3D = g.global_transform.affine_inverse() * g.parts.torso.global_transform
     for s in ["R", "L"]:
-        var a: Array = q[s]; var o: Vector3 = tb * (g.rest["arm" + s] as Transform3D).origin; var L_: float = (g.rest["fore" + s] as Transform3D).origin.length() + (g.rest["hand" + s] as Transform3D).origin.length()
+        var a: Array = (q[s] as Array).duplicate(); var o: Vector3 = tb * (g.rest["arm" + s] as Transform3D).origin; var L_: float = (g.rest["fore" + s] as Transform3D).origin.length() + (g.rest["hand" + s] as Transform3D).origin.length()
         var dir := func(az: float, el: float) -> Vector3: return Vector3(sin(deg_to_rad(az)) * cos(deg_to_rad(el)), sin(deg_to_rad(el)), cos(deg_to_rad(az)) * cos(deg_to_rad(el)))
+        if low > 0.0: a[1] -= rad_to_deg(asin(clampf(low / (a[2] * L_), 0.0, 0.62))) * smoothstep(-0.25, 0.30, cos(deg_to_rad(a[0]))) * (1.0 - smoothstep(0.0, 30.0, a[1]))
         var bl: float = q.get("b" + s, 0.0); var ax: Vector3 = dir.call(a[0], a[1]); var d: Vector3 = dir.call(a[0] + a[3], a[1]); var tg := Vector3(cos(deg_to_rad(a[0])), 0, -sin(deg_to_rad(a[0]))); var e := tg.rotated(d, deg_to_rad(a[4] * (1.0 if s == "R" else -1.0))); ax = conv * ax; d = conv * d; e = conv * e; tg = conv * tg
         r[s] = g.reach(s, o + ax * a[2] * L_, tg * (-1.0 if s == "R" else 1.0) * (1.0 - 2.0 * bl) + conv * Vector3(0, 0.25 - 0.45 * bl + 2.4 * bl * (1.0 - bl), 0), d, e)      # ひじは振りの後ろ側へ。振りかぶりでは先に出て、手と盾が後から付いてくる
         for k in r[s]: if g.goal.has(k): g.goal[k] = r[s][k]; g.ang[k] = r[s][k]
     g.bend(); return "ひじ R%.0f L%.0f 手首 R%.0f L%.0f 足 L%.2f R%.2f 胸%.0f 掌 R%.1f L%.1f" % [r.R.bend, r.L.bend, r.R.wrist, r.L.wrist, g.miss[0], g.miss[1], tot, g.parts.handR.global_transform.basis.x.normalized().y, -g.parts.handL.global_transform.basis.x.normalized().y]
+## 大きく踏み込んで後ろ足が届かなくなったら、つま先を引きずって付いてこさせる
+static func drag(g: Node3D, q: Dictionary) -> void:
+    if maxf(g.miss[0], g.miss[1]) < 0.02: return
+    for i in 2: var d: Vector3 = g.transform * Vector3([0.45, -0.45][i], 3.0, g.s.push) - q.feet[i].p; d.y = 0.0; q.feet[i].p += d.normalized() * minf(g.miss[i] * 1.35, d.length())
+    dip = dip_was; put_swing(g, q)
 const LOCK := 0.07
 ## 宙に浮いた体。H=腰の場所。腰を軸に、向き・前傾・横傾きを付ける。腕の向きは床から見た水平のまま
 static func put_air(g: Node3D, p: Dictionary, H: Vector3, yaw: float, pitch: float, roll: float, legs: Array, toe: float) -> String:
-    var R := Basis.from_euler(Vector3(deg_to_rad(pitch), yaw, deg_to_rad(roll))); g.yaw = yaw; g.rotation = Vector3(deg_to_rad(pitch), yaw, deg_to_rad(roll)); g.position = H - R * Vector3(0, 3.12 - 0.62 * p.cr, 0)
+    var R := Basis.from_euler(Vector3(deg_to_rad(pitch), yaw, deg_to_rad(roll))); g.yaw = yaw; g.rotation = Vector3(deg_to_rad(pitch), yaw, deg_to_rad(roll)); H.y = lerpf(H.y, rise(H.y), clampf(p.get("gr", 0.0), 0.0, 1.0)); g.position = H - R * Vector3(0, 3.12 - 0.62 * up(p.cr), 0)
     var q := p.duplicate(); q.merge({"hip": 0.0, "ul": 0.0, "ur": 0.0, "kl": 0.0, "kr": 0.0, "conv": R.inverse() * Basis(Vector3.UP, yaw), "nod": -clampf(pitch * 0.8, -20.0, 48.0), "feet": range(2).map(func(i): return {"p": g.transform * (legs[i] as Vector3) + g.hang(i), "yaw": yaw})}, true)
     if p.get("gr", 0.0) > 0.0: for i in 2: q.feet[i].p = (q.feet[i].p as Vector3).lerp(p.world[i], p.gr)      # 床に着いている割合
     var gr_: float = p.get("gr", 0.0); g.limp = [0, 1].map(func(i): return Vector3(deg_to_rad(lerpf(toe * (1.0 + 0.15 * i), -pitch, gr_)), 0, deg_to_rad(-roll * gr_)))
@@ -300,7 +332,8 @@ static func chase(D: Dictionary, t: float, dt: float, g: Node3D, me: Vector3, st
     for i in 2:
         var f: Dictionary = st.feet[i]; var z0: float = h[0][3 + i]; var z1: float = h[1][3 + i]
         if st.key != h[0][0]: f.from = f.p; f.fy = f.yaw; f["stay"] = st.pin > 0.5
-        if f.get("stay", false) or st.pin > 0.5 and absf(z1 - z0) <= 0.01: q[["ul", "ur"][i]] = 0.0; q[["kl", "kr"][i]] *= 0.55; f.p.y = 5.42; f.yaw = lerp_angle(f.yaw, st.yaw + deg_to_rad(q.turn) * 0.45, 1.0 - exp(-9.0 * dt))      # 足は置いたまま
+        if step_out(K, HITS, n, t, i, f, st, F, X, q, dt): pass
+        elif f.get("stay", false) or st.pin > 0.5 and absf(z1 - z0) <= 0.01: q[["ul", "ur"][i]] = 0.0; q[["kl", "kr"][i]] *= 0.55; f.p.y = 5.42; f.yaw = lerp_angle(f.yaw, st.yaw + deg_to_rad(q.turn) * 0.45, 1.0 - exp(-9.0 * dt))      # 足は置いたまま
         elif absf(z1 - z0) > 0.01:      # 踏み出す足: 着く時の腰の位置から、着く所を決める
             var u: float = h[2] if h[1][7] == "io" else clampf((t + 0.05 - h[0][0]) / (h[1][0] - h[0][0]) * 1.15, 0.0, 1.0); var land: Vector3 = st.H + F * ((h[1][2] - q.hip) * st.gain + z1 - h[1][2]) + X * (LX if i == 0 else -LX); land.y = 5.42; f.p = (f.from as Vector3).lerp(land, u); f.p.y = 5.42; f.yaw = lerp_angle(f.fy, st.yaw, u)
         else: var fy: float = st.yaw + deg_to_rad(q.turn) * 0.45; f.yaw = fy - clampf(angle_difference(f.yaw, fy), -0.30, 0.30)      # 着いた足は残し、ひねり過ぎた分だけつま先で回す
@@ -309,12 +342,26 @@ static func chase(D: Dictionary, t: float, dt: float, g: Node3D, me: Vector3, st
         var sw := 0.0; for x in HITS: sw += exp(-pow((t - x) / 0.20, 2.0)) - 0.45 * exp(-pow((t - x + 0.42) / 0.22, 2.0))
         st.H_ = st.H + F * 0.34 * sw * st.pin
     g.rotation.y = st.yaw; g.yaw = st.yaw; g.position = (st.H_ if st.pin > 0.0 else st.H) - F * q.hip; return q
+## 足を前後に開いて構える。振りかぶりの間に、残す足を後ろへ1歩引く。前へ出ずに振る時(pin)は、前へ出る足もここで踏みかえる
+static func step_out(K: Array, HITS: Array, n: int, t: float, i: int, f: Dictionary, st: Dictionary, F: Vector3, X: Vector3, q: Dictionary, dt: float) -> bool:
+    var pin: bool = st.pin > 0.5; var hit: float = HITS[n]
+    if not f.has("s"):
+        var k: Array = K[0]; for x in K: if x[0] >= hit: k = x; break
+        var lead: bool = (float(k[3]) > float(k[4])) == (i == 0); if lead and not pin: return false
+        var wait := 0.12 if lead else 0.0; if t < maxf(hit - 0.75, (HITS[n - 1] + 0.32) if n > 0 else 0.12) + wait or t > hit - (0.42 if pin else 0.50) + wait: return false
+        var go_: float = 0.0 if pin else (hip_at(K, hit) - q.hip) * st.gain; var want: Vector3 = st.H + F * (0.80 if lead else (-0.80 if pin else minf(go_ - 1.15, 0.0))) + X * (LX if i == 0 else -LX); want.y = 5.42; var d: float = (want - (f.p as Vector3)).dot(F)
+        if absf(d) < 0.25 or not pin and d > 0.0: return false
+        f["s"] = 0.0; f["s0"] = f.p; f["s1"] = want; f["sy"] = f.yaw
+    f.s = minf(1.0, f.s + dt / 0.28); var u: float = smoothstep(0.0, 1.0, f.s); f.p = (f.s0 as Vector3).lerp(f.s1, u); f.p.y = 5.42; f.yaw = lerp_angle(f.sy, st.yaw, u); f.from = f.p; f.fy = f.yaw; if pin: f["stay"] = true
+    q[["ul", "ur"][i]] = 0.22 * sin(u * PI); q[["kl", "kr"][i]] = 14.0 * sin(u * PI)
+    if f.s >= 1.0: f.erase("s")
+    return true
 ## 技が終わった所へ、本体の置き場所を移す(見た目は動かない)
-static func done(g: Node3D, z: float) -> void: g.position += g.transform.basis * Vector3(0, 0, z); g.s.push = 0.0; g.s.tilt = 0.0; g.s.rig = 0.0; g.s.tuck = 0.0; g.goal.head = g.ang.head; g.wide = [0.0, 0.0]; g.heel = [0.0, 0.0]; g.knee = 0.16; g.manual = false; g.s.crouch = CR[stance]
+static func done(g: Node3D, z: float) -> void: g.position += g.transform.basis * Vector3(0, 0, z); g.s.push = 0.0; g.s.tilt = 0.0; g.s.rig = 0.0; g.s.tuck = 0.0; g.goal.head = g.ang.head; g.wide = [0.0, 0.0]; g.heel = [0.0, 0.0]; g.knee = 0.0; g.manual = false; g.s.crouch = CR[stance]
 
 # ---- 宙と床をまたぐ動き。鍵 = {t:秒, H:腰, p:前傾, r:横傾き, q:姿勢, l:脚, toe, gr:床に着く割合, wall:盾を前へ, bloom:花の開き, spin, fa:花の面の下向き, stop:そこで止まる}
-const LEGS := {"std": [Vector3(0.74, 0.42, 0.40), Vector3(-0.74, 0.42, -0.35)], "hang": [Vector3(0.50, 0.55, -0.25), Vector3(-0.48, 0.74, -0.55)], "trail": [Vector3(0.46, 0.50, -0.72), Vector3(-0.46, 0.80, -1.00)], "fwd": [Vector3(0.62, 0.62, 1.15), Vector3(-0.60, 0.80, 0.85)]}
-const DEF := {"p": 0.0, "r": 0.0, "toe": 0.0, "gr": 0.0, "wall": 0.0, "bloom": 0.0, "spin": 0.0, "fa": 0.0}
+const LEGS := {"std": [Vector3(0.60, 0.42, 0.40), Vector3(-0.60, 0.42, -0.35)], "hang": [Vector3(0.50, 0.55, -0.25), Vector3(-0.48, 0.74, -0.55)], "trail": [Vector3(0.46, 0.50, -0.72), Vector3(-0.46, 0.80, -1.00)], "fwd": [Vector3(0.62, 0.62, 1.15), Vector3(-0.60, 0.80, 0.85)]}
+const DEF := {"p": 0.0, "r": 0.0, "toe": 0.0, "gr": 0.0, "wall": 0.0, "bloom": 0.0, "spin": 0.0, "fa": 0.0, "st": 0.0}
 ## 鍵の間を、速さが途切れない曲線でつなぐ。山と谷、stop の鍵では速さが0になる
 static func curve(K: Array, t: float, f: Callable) -> float:
     var i := 0
@@ -338,6 +385,10 @@ static func fly_put(g: Node3D, K: Array, t: float, yaw: float) -> Dictionary:
     var i0 := 0
     while i0 < K.size() - 2 and t >= K[i0 + 1].t: i0 += 1
     var anc: Dictionary = K[i0]; if K[i0].get("gr", 0.0) < 0.99: for j in range(i0 + 1, K.size()): if K[j].get("gr", 0.0) >= 0.99: anc = K[j]; break
-    var A_: Vector3 = anc.get("a", anc.H); var yb := Basis(Vector3.UP, anc.get("ay", yaw)); q["gr"] = clampf(o.gr, 0.0, 1.0); q["world"] = range(2).map(func(i): return Vector3(A_.x, 5.0, A_.z) + yb * (LEGS.std[i] as Vector3)); for i in 2: q.world[i].y += g.floor_y.call(q.world[i]) - 5.0
+    var A_: Vector3 = anc.get("a", anc.H); var yb := Basis(Vector3.UP, anc.get("ay", yaw)); q["gr"] = clampf(o.gr, 0.0, 1.0); q["world"] = range(2).map(func(i): return Vector3(A_.x, 5.0, A_.z) + yb * (LEGS.std[i] as Vector3)); 
+    for i in 2:      # st: 足を前後に開く。前の足が先、後ろの足が後。動く間だけ床から離れる
+        var late := 0.0 if i == 0 else 0.07; var sv := func(x: float) -> float: return curve(K, x - late, func(d): return d.get("st", 0.0))
+        var k_: float = sv.call(t); var sp: float = absf(sv.call(t + 0.02) - sv.call(t - 0.02)) / 0.04
+        q.world[i] += yb * Vector3(0, minf(0.20, sp * 0.05), k_ * (0.50 if i == 0 else -0.55)); q.world[i].y += g.floor_y.call(q.world[i]) - 5.0
     var R := Basis.from_euler(Vector3(deg_to_rad(o.p), yaw, deg_to_rad(o.r))); g.front_on = true; g.front_b = R.inverse() * Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, deg_to_rad(o.fa)); g.s.wall = clampf(o.wall, 0.0, 1.0); g.s.bloom = o.bloom; g.s.spin = o.spin
     o["H"] = H; o["msg"] = put_air(g, q, H, yaw, o.p, o.r, lg, o.toe); return o

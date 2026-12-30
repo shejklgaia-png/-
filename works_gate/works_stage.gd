@@ -40,7 +40,7 @@ func build(which: Dictionary, _order: int) -> void:
     physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     area = which
     _sky = HORIZON
-    var book: Resource = load(BOOK)
+    var book: Resource = load(_book())
     for i in book.names.size():
         _shape[book.names[i]] = book.meshes[i]
     _plan = book.meta.plan
@@ -77,6 +77,11 @@ func build(which: Dictionary, _order: int) -> void:
         _parts.append(node)
         _outlines.append(outline)
     _lay(Vector3(0.0, 3.0, 6.0))
+
+
+## 形の読み先。面数の違う版(works_million_*.gd)は、ここだけを替える
+func _book() -> String:
+    return BOOK
 
 
 func _process(_delta: float) -> void:

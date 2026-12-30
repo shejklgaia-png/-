@@ -25,7 +25,8 @@ func setup(main: Node3D, args: Dictionary) -> void:
     sound = load("res://mega/play_sound.gd").new(); add_child(sound)
     lock = func(): return Vector3(18, 5, 44)
     reset(); running = true; boss.advance(DT); place(); aims(); _camera(DT); view = cam.global_transform; wear_view()
-    var kit := preload("res://mega/mega_kit.gd"); kit.fetch("res://mega/guardian.glb"); kit.warm(cam, [preload("res://mega/crater.gd").PITSH, preload("res://mega/sweep.gd").SH, preload("res://mega/quake.gd").SHADE, preload("res://mega/quake.gd").CREST, Fx.DARK], fx.floor_paints() + [[boss.mats.in_arm0, true, boss.parts.u_cable.mesh]], sun_map.cam)
+    var kit := preload("res://mega/mega_kit.gd"); kit.fetch("res://mega/guardian.glb"); preload("res://mega/heartstone.gd").map(); for i in 6: preload("res://mega/guardian.gd").study(i, kit.early["res://mega/guardian.glb"].parts["shield%d" % i].mesh)
+    kit.warm(cam, [preload("res://mega/crater.gd").PITSH, preload("res://mega/sweep.gd").SH, preload("res://mega/quake.gd").SHADE, preload("res://mega/quake.gd").CREST, Fx.DARK], fx.floor_paints() + [[boss.mats.in_arm0, true, boss.parts.u_cable.mesh]], sun_map.cam)
 func _exit_tree() -> void: preload("res://mega/mega_kit.gd").drop()
 func say() -> void: super.say(); hint_t = 7.0
 func reset() -> void:
@@ -91,6 +92,7 @@ func after(dt: float) -> void:
     boss.unseen(surf if live and leap.is_empty() and shot_w <= 0.0 and Profile.get_battle_fov() <= Profile.BATTLE_FOV_DEFAULT else "")      # 映らない部品の一覧は標準の視野角で調べた物。広げている時は全部描く
     wear_view()
 func quiet() -> bool: return false      # 演出の間。敵も目印も止める
+func foot_line() -> float: return FOOT - 0.03 * Profile.get_battle_rise()      # 左上の「上下」で選んだ高さ
 func wear_view() -> void: cam.fov = Profile.vertical_fov(shot_fov(), cam.get_viewport().get_visible_rect().size)
 func shot_fov() -> float: var e: float = Profile.battle_fov_for(cs.fov); return lerpf(e, shot.call.call(T - float(shot.t))[2], smoothstep(0.0, 1.0, shot_w)) if shot_w > 0.0 and not shot.is_empty() else e
 ## 面から出さない。置いてある物と縁は硬く止め、動く物(砲身・頭)に押された時だけ滑らせて出す

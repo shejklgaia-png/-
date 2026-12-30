@@ -28,12 +28,15 @@ func solids() -> void:          # 機体の形。1度だけ作る
         body[k] = r; who[r] = k; at_[k] = b.xf(k); live[k] = true
     ds = PhysicsServer3D.space_get_direct_state(sp)
 ## 毎コマ全部品を見るので、節と前の置き方を並びで控えておき、名前で引き直さない
-var roll := []      # [節, 当たり, 名前, 前の置き方, 前に見えていたか, 右側の部品か]
+var inner := []; var roll := []      # [節, 当たり, 名前, 前の置き方, 前に見えていたか, 右側の部品か]
 func sync() -> void:            # 動いた部品だけ合わせる
     if not sp.is_valid(): return
     if roll.is_empty(): for k in body: roll.append([b.parts[k], body[k], k, at_[k], live[k], String(k).contains("__R")])
     var side: bool = b.hidden_side and not b.within; var top: Node = b.model
-    for q in roll:
+    if b.within and b.rest_n > 1 and b.rest_n % 12 != 0:      # 内部にいる間、外側は隠れていて当たりも切れている。中の部品と、まだ当たりが生きている物だけを毎コマ見る
+        if inner.is_empty(): inner = roll.filter(func(q): return String(q[2]).begins_with("in_") or q[4] and q[0].get_parent() == b.parts.in_core.get_parent())      # 隠れた部品の子(首の先など)は、12コマに1度だけ合わせる
+    else: inner = []
+    for q in (roll if inner.is_empty() else inner):
         var n: Node3D = q[0]; var on: bool = n.visible or (side and q[5])
         if on != q[4]: q[4] = on; PhysicsServer3D.body_set_collision_layer(q[1], 1 if on else 0)
         if not on: continue

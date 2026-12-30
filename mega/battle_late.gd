@@ -427,12 +427,13 @@ func enter_bed() -> void:
     var g := gen; var b := boss; save("S6"); freeze(); mobs.set_stage(""); b.zone({"R": true}); b.parts.shutter.visible = false; key = Vector3(-0.66, 0.62, -0.43); map.bed_poly(-38.8, -23.0, -10.8, 10.8); stand("bed", Vector3(2.4, 30, -29.0)); bed_on = false      # 預かるのは、荷台の奥へ場面が切り替わる一瞬だけ。登場の絵は、触ればすぐ普段の画面へ戻る
     film(func(t): var f: Vector3 = show.face(); return [b.W(Vector3(-4.5 + t * 0.5, 32.4, -41.0)), b.W(Vector3(3.0, 33.5, -14.0)).lerp(f, 0.42), 70.0], 99.0); b.near(2)
     b.arms.aim("gun", Vector2(120.0, -10.0)); snd("winch", 1.0); b.tw("cowl", 1.0, 0.55, "bounce", 0.12); b.tw("sway", 0.0, 0.4); b.s.shake = 0.5; var rig: RefCounted = b.rig; rig.take(); var t := 0.0; var seen := Engine.has_meta("mega_bed"); Engine.set_meta("mega_bed", true)
+    if seen: var q0 := way_at(ROUND, 2.3); rig.begin(); rig.p = show.unpol(q0[0]); rig.to = rig.p; rig.e = Vector3(q0[1], q0[2], 0); rig.look = rig.e; b.s.watch = 0.0; b.s.cowl = 1.0; b.tweens = b.tweens.filter(func(q): return q.k != "cowl")      # 2回目からは、越えてくる所から見せる。映像の最初のコマから、その場所に置いておく
     await wait(0.12); if not alive(g): return
     release(); peek = "bed"; say()
-    # 沈んで、真上へ起き上がり、機体を大きく回り込んで、目の前へ下りてくる。2回目からは、越えてくる所から見せる
+    # 沈んで、真上へ起き上がり、機体を大きく回り込んで、目の前へ下りてくる
     rig.begin(); rig.idle = 0.25; rig.f = 1.6; rig.z = 0.85; b.tw("free", 1.0, 0.6, "io"); b.s.watch = 0.0; var a := ROUND.duplicate(); a[0] = [0.0, b.polar(rig.p), rig.e.x, rig.e.y]; var said := 0; var from := 0.0
     if not seen: t = 0.35
-    if seen: a[0] = ROUND[0]; t = 2.3; from = 2.3; var q0 := way_at(a, t); rig.p = show.unpol(q0[0]); rig.to = rig.p; rig.e = Vector3(q0[1], q0[2], 0); rig.look = rig.e; b.s.free = 1.0; b.s.cowl = 1.0; said = 1
+    if seen: a[0] = ROUND[0]; t = 2.3; from = 2.3; said = 1
     while t < 4.4:
         t += DT; var q := way_at(a, t); rig.to = show.unpol(q[0]); rig.turn(q[1], q[2]); b.s.jaw = lerpf(b.s.jaw, 9.0 + 5.0 * smoothstep(1.0, 2.4, t), 0.05)
         if said == 0 and t > 0.6: said = 1; snd("clank", 1.0); snd("creak", 1.0); rig.rings.append({"t": 0.0, "k": 0.8, "s": 1.0}); b.s.shake = maxf(b.s.shake, 0.4)

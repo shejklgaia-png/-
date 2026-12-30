@@ -13,7 +13,7 @@ func _init(boss: Node3D) -> void: b = boss
 func begin() -> void:
     if on: return
     p = b.at("head"); to = p; v = Vector3.ZERO; var x: Basis = b.xf("head").basis.orthonormalized(); e = Vector3(rad_to_deg(atan2(x.z.x, x.z.z)), rad_to_deg(-asin(clampf(x.z.y, -1, 1))), rad_to_deg(asin(clampf(x.x.y, -1, 1)))); look = Vector3(e.x, e.y, 0); ev = Vector3.ZERO; acc = Vector3.ZERO; peak = 0.0; rail = false; on = true
-    b.tweens = b.tweens.filter(func(q): return q.k != "neck")
+    b.s.free = 1.0; b.tweens = b.tweens.filter(func(q): return not q.k in ["neck", "free"])      # 向きは今の顔のまま受け取ったので、最初から全部をこちらで決める
 func end() -> void:
     if not on: return
     on = false; b.fq = Quaternion(b.parts.head.transform.basis.orthonormalized()); b.gaze = b.W(b.at("head") + b.xf("head").basis.z.normalized() * 20.0)

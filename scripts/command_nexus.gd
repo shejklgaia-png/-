@@ -396,6 +396,8 @@ const BITTARAN_SCENE: String = "res://scenes/bittaran_battle.tscn"
 const BOSS_ENTRIES = [
     {"name": "ビットタラン  /  BITTARAN", "scene": BITTARAN_SCENE},
     {"name": "ビットタラン 白色工廠  /  BITTARAN WHITE WORKS", "scene": "res://works_gate/works_bittaran_battle.tscn"},
+    {"name": "ビットタラン 100万版  /  BITTARAN 1M POLYGONS", "scene": "res://works_gate/works_million_bittaran_battle.tscn"},
+    {"name": "ビットタラン 100万最適化版  /  BITTARAN 1M OPTIMIZED", "scene": "res://works_gate/works_slim_bittaran_battle.tscn"},
     {"name": "ビットタラン・アーセナル  /  BITTARAN ARSENAL", "scene": "res://taran_gate/arsenal_battle.tscn"},
     {"name": "ビットタラン・セルペント  /  BITTARAN SERPENT", "scene": "res://taran_gate/serpent_battle.tscn"},
     {"name": "ビットタラン・ホバー  /  BITTARAN HOVER", "scene": "res://taran_gate/hover_battle.tscn"},
@@ -406,10 +408,6 @@ const BOSS_ENTRIES = [
     {"name": "キラービー  /  KILLER BEE", "scene": "res://gheli_gate/gheli_battle.tscn"},
     {"name": "トラッキー  /  TRUCKY", "scene": "res://tusker_gate/tusker_battle.tscn"},
     {"name": "オーブランス  /  ORBLANCE", "scene": "res://orblance_gate/orblance_battle.tscn"},
-    {"name": "サテライト  /  SATELLITE", "scene": "res://quartet_gate/boss_h_battle.tscn"},
-    {"name": "ツインエッジ  /  TWIN EDGE", "scene": "res://quartet_gate/boss_b_battle.tscn"},
-    {"name": "ツインキャノン  /  TWIN CANNON", "scene": "res://quartet_gate/boss_g_battle.tscn"},
-    {"name": "ブロワー  /  BLOWER", "scene": "res://quartet_gate/boss_i_battle.tscn"},
     {"name": "ダンスーズ  /  DANSEUSE", "scene": "res://danseuse_gate/danseuse_battle.tscn"},
     {"name": "教皇シルベスタイン  /  POPE SILVESTEIN", "scene": "res://paladin_gate/paladin_battle.tscn"},
     {"name": "グラインダー  /  GRINDER", "scene": "res://grinder_gate/grinder_battle.tscn"},
@@ -6690,7 +6688,7 @@ func _archive_view_face_item(id: String, slot: String) -> void:
             face = Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT)
             roll = 45.0
         "WR18", "WR19", "WR20", "WR21", "WR22", "WR23", "WR24", "WR25", "WR26", "WR27", \
-        "WR45", "WR46", "WR47", "WR48", "WR49", "WR50", "WR51", "WR52", "WR53", "WR54", "WR55", "WR56", "WR57", "WR58", "WR59", "WR75":
+        "WR45", "WR46", "WR47", "WR48", "WR49", "WR50", "WR51", "WR52", "WR53", "WR54", "WR55", "WR56", "WR57", "WR58", "WR59", "WR75", "WR76", "WR77", "WR78", "WR79", "WR80":
             # 左右1組を、手の甲を手前にして並べる。
             (rig.get("claw_arms") as RefCounted).call("present_pair", archive_view_center.global_transform)
             return

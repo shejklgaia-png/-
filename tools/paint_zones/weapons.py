@@ -41,6 +41,7 @@ SETS = {
     **{k + c: TWIN for k in ("TB", "NK", "PL") for c in "ABCDE"},
     **{"AX" + c: AXE for c in "ABCEHJ"},
     "PBA": dict(armor=A, armord=AS, gun=F, dark=F, steel=FS, ora=K, red=K, brass=K, heat=X, black=J),  # パイルバンカー（WR75）
+    **{"PB" + c: dict(armor=A, armord=AS, gun=F, steel=FS, ora=K, heat=X, black=J) for c in "BCDEF"},  # 白いパイルバンカー（WR76〜WR80）
     "SWC": dict(steel=A),
     "RPA": KNIGHT,
     "RPB": dict(steel=A, steel2=A, steeld=A, vio=AS),

@@ -43,9 +43,16 @@ varying mediump vec3 bend;               // 曲面のなめらかな向き(視�
 varying mediump float open_sky;
 varying vec3 at;
 varying mediump vec3 near_light;
+#ifdef TRIM
+uniform mediump sampler2D trim_sheet : filter_linear_mipmap, repeat_disable;      // 溝とねじの絵。rg = 向き、b = 濃さ(4*b*b)
+varying vec2 trim_at;
+#endif
 
 void vertex() {
     at = VERTEX;
+#ifdef TRIM
+    trim_at = UV;
+#endif
 #ifdef OPTIC
     if (optic > 0.5 && optic < 1.5) {
         // ピント環と小歯車だけを、歯の数の比(20:8)で回す。場所は作った時の寸法(boss.py の GEAR_R と PIN_C)
@@ -160,6 +167,25 @@ void fragment() {
         if (n.z < 0.03) {
             n = normalize(vec3(n.xy, 0.03));
         }
+#ifdef TRIM
+        mediump float ink = 1.0;
+        if (trim_at.x > 0.004) {      // 溝とねじ。面の向きを絵の分だけ傾けて、下の光の式へ渡す
+            mediump vec4 trim = texture(trim_sheet, trim_at);
+            mediump vec2 lean = trim.rg * 2.0 - 1.0;
+            vec3 dx = dFdx(VERTEX);
+            vec3 dy = dFdy(VERTEX);
+            vec3 a = cross(dy, n);
+            vec3 b = cross(n, dx);
+            vec2 ux = dFdx(trim_at);
+            vec2 uy = dFdy(trim_at);
+            float way = sign(dot(cross(dx, dy), n));
+            mediump vec3 along = normalize((a * ux.x + b * uy.x) * way);
+            mediump vec3 across = cross(n, along);
+            across *= sign(dot(a * ux.y + b * uy.y, across) * way);
+            n = normalize(n * sqrt(max(0.05, 1.0 - dot(lean, lean))) + along * lean.x + across * lean.y);
+            ink = 4.0 * trim.b * trim.b;
+        }
+#endif
         mediump mat3 to_world = mat3(INV_VIEW_MATRIX);
         mediump vec3 w = to_world * n;
         mediump float shade;
@@ -189,6 +215,9 @@ void fragment() {
             mediump float much = (mix(0.30, 0.52, glass) + 0.48 * slant * slant * slant) * clear;
             paint = mix(paint, paint * (1.0 - 0.35 * much) + seen * much, 1.0 - lit * 0.45);
         }
+#ifdef TRIM
+        paint *= ink;
+#endif
         base_tone = mix(paint, hit_tint.rgb, hit_tint.a * (1.0 - lit));
         shade_rim.x = shade;
     }

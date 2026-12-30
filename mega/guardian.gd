@@ -28,7 +28,7 @@ func setup() -> void:
     pose("stand", 100.0)
     parts.vert.visible = false; parts.cable.visible = false; parts.clamp.visible = false; lights()
     for i in 2: feet.append({"p": Vector3.ZERO, "from": Vector3.ZERO, "to": Vector3.ZERO, "t": 1.0, "yaw": 0.0, "loc": Vector3.ZERO})
-    plant(); advance(0.0); for i in 6: rim(i)      # 縁の点は、作る時に調べておく。技の始まりにまとめて調べると、その1コマが重い
+    plant(); advance(0.0); for i in 6: rim(i)      # 縁の点は、読み込み中に調べてある。技の始まりにまとめて調べると、その1コマが重い
 ## 胸のライト。左右2枚を1つの形にまとめる。描き方は headlight.gdshader
 const LP := [Vector2(53.8, 266.0), Vector2(38.4, 271.2), Vector2(36.0, 273.2), Vector2(34.9, 276.0), Vector2(35.2, 278.8), Vector2(39.7, 288.6), Vector2(42.0, 289.8), Vector2(55.8, 281.8), Vector2(56.8, 278.4)]      # 中心からの横, 高さ(原画の画素)
 func lights() -> void:
@@ -89,7 +89,8 @@ func _spine(dt: float) -> void:
         acc += l; last_ = p
     if out_ < 0.0: out_ = acc
     for i in links.size(): links[i] = (links[i] as Transform3D) * Transform3D(Basis.from_scale(Vector3.ONE * maxf(0.001, smoothstep(0.0, 0.7, acc - arcs[i]))), Vector3.ZERO)      # 穴の奥で、じわりと現れる
-    for i in VN: vt.set_instance_transform(i, links[i] if i < links.size() else Transform3D(Basis.from_scale(Vector3.ZERO), SOCKET))
+    for i in links.size(): vt.set_instance_transform(i, links[i])
+    if vt.visible_instance_count != links.size(): vt.visible_instance_count = links.size()      # 余った節は、大きさ0で置かず、描かない(影の写しも同じ並びを見ている)
     # 背中から背骨へ渡る太い線。長さは変わらないので、近いほど大きく垂れる
     var tb: Transform3D = inv * parts.torso.global_transform; var m := 0
     for q in CAB:
@@ -111,7 +112,7 @@ func plant() -> void:
 # life: 生きている感じの強さ: 呼吸, 体重の移し替え, 腕の揺れ
 var stance := [Vector3.ZERO, Vector3.ZERO]      # 踏み込む時の足のずらし(左, 右)
 func tilt_body(deg: float) -> void: rotation.x = deg_to_rad(deg)      # 吊られた体が、全体でわずかに振れる
-func ideal(i: int) -> Vector3: var q: Vector3 = transform * (Vector3(0.72 if i == 0 else -0.72, 0.42, 0.05 + (0.10 if i == 0 else -0.16) * (1.0 - s.kneel)) + stance[i] * (1.0 - s.kneel)); q.y += floor_y.call(q) - 5.0; return q
+func ideal(i: int) -> Vector3: var q: Vector3 = transform * (Vector3(0.60 if i == 0 else -0.60, 0.42, 0.05 + (0.10 if i == 0 else -0.16) * (1.0 - s.kneel)) + stance[i] * (1.0 - s.kneel)); q.y += floor_y.call(q) - 5.0; return q
 
 const POSES := {
     "stand": {"torso": Vector3(4, 0, 0), "head": Vector3(-2, 0, 0), "armL": Vector3(4, 0, 4), "armR": Vector3(4, 0, -4), "foreL": Vector3(-14, 0, 0), "foreR": Vector3(-14, 0, 0), "handL": Vector3(-8, 0, 0), "handR": Vector3(-8, 0, 0)},
@@ -159,7 +160,7 @@ func reach(side: String, hand: Vector3, pole: Vector3, d := Vector3.ZERO, e := V
     var deg := func(b: Basis) -> Vector3: return b.orthonormalized().get_euler() * 180.0 / PI
     return {"arm" + side: deg.call(tr.inverse() * ba), "fore" + side: deg.call(ba.inverse() * bf), "hand" + side: deg.call(bf.inverse() * bh), "bend": rad_to_deg((el - o).angle_to(hd - el)), "wrist": rad_to_deg((hd - el).angle_to(-bh.y)), "far": (hand - o).length() - l}
 var limp := [Vector3.ZERO, Vector3.ZERO]      # 吊られた時の、力の抜けた足首
-var miss := [0.0, 0.0]; var grips := {}; var knee := 0.16; var floor_y := func(p: Vector3) -> float: return 5.0 + 0.11 * (1.0 - smoothstep(3.7, 4.35, Vector2(p.x, p.z - 2.0).length()))      # 核の下の光る台は、床より11cm高い
+var miss := [0.0, 0.0]; var grips := {}; var knee := 0.16; var knee_r := -9.0; var floor_y := func(p: Vector3) -> float: return 5.0 + 0.11 * (1.0 - smoothstep(3.7, 4.35, Vector2(p.x, p.z - 2.0).length()))      # 核の下の光る台は、床より11cm高い
 ## 盾を手に握る。前腕の先へ、縁を刃にして伸びる。左手は右手の鏡写し
 func hold_at(side := "R") -> Transform3D:
     if side == "L":
@@ -173,10 +174,12 @@ func eye_at() -> Vector3: return out(parts.head.global_transform * Vector3(0, 0.
 ## 盾を手放す。姿勢は機体の座標で持ち、中心を盾の真ん中に置く
 const MID := Vector3(0, 2.6, 0)
 func grip(i: int) -> Transform3D: var t := transform * ring_at(i); return Transform3D(t.basis.orthonormalized(), t * MID)
-var rims := {}; var ring_up := 0.0; var need_ := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-func rim(i: int) -> Array:      # 盾の一番外側の点だけを抜き出す
+static var rims := {}; var ring_up := 0.0; var need_ := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+func rim(i: int) -> Array: return study(i, shields[i].mesh)      # 盾の一番外側の点だけを抜き出す
+## 戦いの読み込み中に、6枚とも調べておく(battle_climb.gd)。廊下へ降りた瞬間に調べると、その1コマが倍の長さになる
+static func study(i: int, mesh: Mesh) -> Array:
     if not rims.has(i):
-        var a: PackedVector3Array = (shields[i].mesh as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var o := {}
+        var a: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var o := {}
         for k in 26:
             var d := Vector3(sin(TAU * (k % 13) / 13.0), cos(TAU * (k % 13) / 13.0), 0.5 if k < 13 else -0.5); var b := -INF; var bv := Vector3.ZERO
             for v in a: if v.dot(d) > b: b = v.dot(d); bv = v
@@ -313,7 +316,7 @@ func legs(dt: float) -> void:
         if heel[i] != 0.0: ank += toe(side, heel[i])      # つま先を残して、かかとを上げる
         if s.kneel > 0.0 and i == 1: ank = ank.lerp(Vector3(-0.62, 0.82, -1.05), s.kneel)
         var d := ank - hp; miss[i] = maxf(0.0, d.length() - l1 - l2 + 0.004); var l := clampf(d.length(), 0.4, l1 + l2 - 0.004); var u := d.normalized(); var ca := clampf((l1 * l1 + l * l - l2 * l2) / (2.0 * l1 * l), -1.0, 1.0)
-        var kx := (knee if manual else 0.05) * (1.0 if i == 0 else -1.0); var fw := (Vector3(kx, 0, 1) - u * u.dot(Vector3(kx, 0, 1))).normalized(); var kn := hp + (u * ca + fw * sqrt(1.0 - ca * ca)) * l1
+        var kx := ((knee if i == 0 or knee_r < -8.0 else knee_r) if manual else 0.0) * (1.0 if i == 0 else -1.0); var fw := (Vector3(kx, 0, 1) - u * u.dot(Vector3(kx, 0, 1))).normalized(); var kn := hp + (u * ca + fw * sqrt(1.0 - ca * ca)) * l1
         var ra: Vector3 = (rest["shin" + side] as Transform3D).origin.normalized(); var rb: Vector3 = (rest["foot" + side] as Transform3D).origin.normalized(); var hb: Basis = parts.hip.transform.basis
         var g1 := Basis(Quaternion(ra, (kn - hp).normalized())); var g2 := Basis(Quaternion(rb, (hp + u * l - kn).normalized()))
         parts["thigh" + side].transform = Transform3D(hb.inverse() * g1, (rest["thigh" + side] as Transform3D).origin)
