@@ -17,7 +17,7 @@ const AMBER := Color(1.0, 0.62, 0.16)
 const HOT := Color(1.0, 0.80, 0.42)
 const GRAVITY := 22.0
 ## 床を打つ当たりの大きさごとの、衝撃波の係。[届く半径, 打つ物の半径, 数]
-const WAVES := {"lob": [1.35, 0.40, 4], "shell": [1.7, 0.45, 2], "big": [2.6, 0.80, 2], "huge": [5.0, 1.40, 1]}
+const WAVES := {"lob": [1.35, 0.40, 4], "shell": [1.7, 0.45, 2], "big": [2.6, 0.80, 2], "huge": [4.4, 1.40, 1]}
 
 var hits: Array[Dictionary] = []     # このコマに自機へ当たった物
 var jolts: Array[Array] = []         # 縦揺れ [所, 強さ]

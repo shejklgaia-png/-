@@ -30,15 +30,36 @@ func _load(r: Dictionary) -> void:
         for v: Node in root.find_children("*", "CanvasLayer", true, false): v.visible = false
         for v: Node in root.find_children("*", "WorldEnvironment", true, false): v.environment.background_mode = Environment.BG_COLOR; v.environment.background_color = Color.WHITE; v.environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR; v.environment.adjustment_enabled = false
 
+## 横からの絵(job.side)。機体と自機の真ん中を、機体の左から見る。技の間は向きを変えない
+var _eye := Transform3D.IDENTITY
+var _mid := Vector3.INF
+var _spare: Camera3D
 func _shot(path: String) -> void:
+    var side: bool = job.get("side", false)
+    if side: _from_side()
     clock.draw(); await RenderingServer.frame_post_draw
     root.get_texture().get_image().save_jpg(path, 0.92)
     clock.rest()
+    if side: w.camera.make_current()
+
+func _from_side() -> void:
+    if not is_instance_valid(_spare):
+        _spare = w.camera.duplicate(0); _spare.top_level = true; w.camera.get_parent().add_child(_spare); _spare.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+        _spare.fov = float(job.get("fov", 34.0)); _spare.keep_aspect = Camera3D.KEEP_HEIGHT; _spare.h_offset = 0.0; _spare.v_offset = 0.0
+    var a: Vector3 = w.target.global_position * Vector3(1, 0, 1); var b: Vector3 = w.player.global_position * Vector3(1, 0, 1); var goal := a.lerp(b, 0.42)
+    if not _mid.is_finite():
+        var way := (b - a).normalized(); _mid = goal; _eye.origin = Vector3.UP.cross(way) * float(job.get("away", 21.0)) + way * 3.0 + Vector3.UP * 5.0
+    _mid = _mid.lerp(goal, 0.10)
+    _spare.global_transform = Transform3D(Basis.IDENTITY, _mid + _eye.origin).looking_at(_mid + Vector3.UP * 2.3)
+    _spare.make_current()
 
 func _run() -> void:
     clock = Clock.new(60.0)
     for r: Dictionary in job.runs:
         await _load(r)
+        _mid = Vector3.INF
+        if job.get("side", false):
+            for v: Node in root.find_children("*", "CanvasLayer", true, false): v.visible = false
         var m: Object = w._moves; var kind: String = str(r.move); var pilot: RefCounted = null; var t := 0.0; var k := 0
         clock.pause()
         if kind != "entry" and kind != "fight":

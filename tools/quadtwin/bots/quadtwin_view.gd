@@ -12,7 +12,7 @@ const ANSWERS := {
 	"stomp": [{"act": "step", "lead": 0.22, "way": "off"}, {"act": "step", "lead": 0.20, "way": "side"}],
 	"pile": [{"act": "step", "lead": 0.22, "way": "off"}],
 	"lob": [{"act": "step", "lead": 0.20, "way": "side"}, {"act": "run", "lead": 0.60, "way": "off", "for": 0.6}],
-	"leap": [{"act": "step", "lead": 0.24, "way": "off"}, {"act": "run", "lead": 0.70, "way": "off", "for": 0.9}],
+	"leap": [{"act": "run", "lead": 1.15, "way": "off", "for": 1.2}],
 }
 
 func setup(world: Node) -> void:

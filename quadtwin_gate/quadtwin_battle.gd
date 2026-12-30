@@ -525,6 +525,12 @@ func _minimum_boost_camera_radius() -> float:
 	return safe
 
 
+## 離れるほど寄せるカメラの、この戦闘の値(共通の処理が読む。処理の無い版では使われない)。
+## 突っ込んで来る技、跳ぶ技、登場、撃破の間は寄せない
+func _camera_zoom() -> Dictionary:
+	return {"near": 5.0, "far": 12.0, "most": 1.45, "room": 0.0 if _moves.lunging() else 1.0}
+
+
 # --- 技デバッグ ----------------------------------------------------------------
 
 func _debug_button(key: String, caption: String, size_px: int, callback: Callable) -> Button:
