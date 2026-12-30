@@ -397,6 +397,7 @@ const BOSS_ENTRIES = [
     {"name": "ビットタラン  /  BITTARAN", "scene": BITTARAN_SCENE},
     {"name": "ビットタラン 白色工廠  /  BITTARAN WHITE WORKS", "scene": "res://works_gate/works_bittaran_battle.tscn"},
     {"name": "ビットタラン 100万版  /  BITTARAN 1M POLYGONS", "scene": "res://works_gate/works_million_bittaran_battle.tscn"},
+    {"name": "ビットタラン 100万最適化版  /  BITTARAN 1M OPTIMIZED", "scene": "res://works_gate/works_slim_bittaran_battle.tscn"},
     {"name": "ビットタラン・アーセナル  /  BITTARAN ARSENAL", "scene": "res://taran_gate/arsenal_battle.tscn"},
     {"name": "ビットタラン・セルペント  /  BITTARAN SERPENT", "scene": "res://taran_gate/serpent_battle.tscn"},
     {"name": "ビットタラン・ホバー  /  BITTARAN HOVER", "scene": "res://taran_gate/hover_battle.tscn"},

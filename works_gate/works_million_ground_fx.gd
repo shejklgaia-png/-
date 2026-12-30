@@ -34,7 +34,7 @@ func _solid(rim: Array, top: float, tall: float, shift: Vector2) -> ArrayMesh:
         edge.append(rim[i])
         edge.append((rim[i] as Vector2).lerp(rim[(i + 1) % rim.size()], dice.randf_range(0.35, 0.65)).lerp(mid, dice.randf_range(0.01, 0.07)))
     # 下から: 高さの割合、内側への寄せ
-    var steps := [[0.0, 0.05], [0.12, 0.0], [0.42, 0.0], [0.50, 0.045], [0.90, 0.02], [1.0, 0.07]]
+    var steps := _steps()
     var rows: Array[PackedVector3Array] = []
     for step: Array in steps:
         var row := PackedVector3Array()
@@ -72,6 +72,11 @@ func _solid(rim: Array, top: float, tall: float, shift: Vector2) -> ArrayMesh:
     var shape := kit.commit()
     shape.surface_set_material(0, _debris_paint)
     return shape
+
+
+## 割れ口の段。下から: 高さの割合、内側への寄せ
+func _steps() -> Array:
+    return [[0.0, 0.05], [0.12, 0.0], [0.42, 0.0], [0.50, 0.045], [0.90, 0.02], [1.0, 0.07]]
 
 
 ## 衝撃波。歯の数、高さ、傾きは同じ。先までなめらかな曲線で細くなる

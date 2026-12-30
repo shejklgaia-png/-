@@ -79,10 +79,15 @@ func _book() -> String:
     return BOOK
 
 
+## 塗り。絵を足した版(works_slim_*.gd)は、ここを替える。optic = 硝子の奥まで描く版
+func _paint_of(optic: bool) -> Shader:
+    return OPTIC if optic else SHADER
+
+
 func _paint(key: String) -> ShaderMaterial:
     if not _paints.has(key):
         var own := ShaderMaterial.new()
-        own.shader = OPTIC if key.contains("/") else SHADER
+        own.shader = _paint_of(key.contains("/"))
         own.set_shader_parameter("world_key", 1.0)
         own.set_shader_parameter("grain", 0.0055)
         own.set_shader_parameter("led_gap", 0.030)
