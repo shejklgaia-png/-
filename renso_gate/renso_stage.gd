@@ -13,14 +13,55 @@ static func build_for(battle: Node) -> Node3D:
 	return stage
 
 
-func _mark_front() -> void:
+## 遠くの区画には、板、わだち、着弾の穴だけを置く。細かい物は40mより近い区画だけ(三角形を減らす)
+func _lay_ground() -> void:
+	_flat([Vector2(-REACH, -REACH), Vector2(REACH, -REACH), Vector2(REACH, REACH), Vector2(-REACH, REACH)], area["ground"], 0.0)
+	var keep := [_points, _colors]
+	_points = PackedVector3Array()
+	_colors = PackedColorArray()
+	_mark_plain()
+	var plain := _points.size()
+	_mark_fine()
+	var tile := _points
+	var paint := _colors
+	_points = keep[0]
+	_colors = keep[1]
+	var span := int(REACH / TILE)
+	for x in range(-span, span):
+		for z in range(-span, span):
+			var move := Vector3((float(x) + 0.5) * TILE, 0.0, (float(z) + 0.5) * TILE)
+			var away := move.length()
+			if away > 92.0:
+				continue
+			var count := tile.size() if away < 40.0 else plain
+			for i in count:
+				_points.append(tile[i] + move)
+			_colors.append_array(paint.slice(0, count))
+	# 4mごとの線。動いた距離と間合いの目安なので、どの地域にも残す
+	for n in range(-160, 161, 4):
+		_strip(Vector2(float(n), -160.0), Vector2(float(n), 160.0), 0.034, area["line"], 0.007)
+		_strip(Vector2(-160.0, float(n)), Vector2(160.0, float(n)), 0.034, area["line"], 0.007)
+
+
+func _mark_plain() -> void:
 	var ground: Color = area["ground"]
 	var line: Color = area["line"]
 	var pale: Color = ground.lerp(_tones[0], 0.52)
 	_slabs(ground, line, pale)
 	_ruts(Vector2(-7.4, 0.0), ground, line)
+	for c: Array in [[Vector2(-2.6, 7.4), 1.9], [Vector2(9.2, 7.2), 1.25], [Vector2(-3.4, -8.6), 1.1]]:
+		_crater(c[0], c[1], ground, line, pale)
+
+
+func _mark_fine() -> void:
+	var ground: Color = area["ground"]
+	var line: Color = area["line"]
+	var pale: Color = ground.lerp(_tones[0], 0.52)
+	for side in [-1.35, 1.35]:                  # 履板の横すじ
+		for n in 24:
+			_strip(Vector2(-7.4 + side - 0.42, -11.75 + 1.0 * n), Vector2(-7.4 + side + 0.42, -11.5 + 1.0 * n), 0.30, line, 0.0060)
 	_emplacement(Vector2(4.0, -3.4), ground, line)
-	for c: Array in [[Vector2(-2.6, 7.4), 1.9], [Vector2(9.2, 7.2), 1.25], [Vector2(-3.4, -8.6), 1.1], [Vector2(-10.6, 2.0), 0.8], [Vector2(2.7, 4.9), 0.62]]:
+	for c: Array in [[Vector2(-10.6, 2.0), 0.8], [Vector2(2.7, 4.9), 0.62]]:
 		_crater(c[0], c[1], ground, line, pale)
 	_sandbags(Vector2(4.0, -3.4), 7.3, 205.0, 268.0, line)
 	_sandbags(Vector2(4.0, -3.4), 7.3, 20.0, 78.0, line)
@@ -54,13 +95,11 @@ func _slabs(ground: Color, line: Color, pale: Color) -> void:
 		_strip(Vector2(-12.0, v + 0.13), Vector2(12.0, v + 0.13), 0.07, pale, 0.0072)
 
 
-## 重い車両のわだち。左右2本の帯と、履板の横すじ
+## 重い車両のわだち。左右2本の帯(履板の横すじは近い区画だけ)
 func _ruts(at: Vector2, ground: Color, line: Color) -> void:
 	for side in [-1.35, 1.35]:
 		var x: float = at.x + side
 		_strip(Vector2(x, -12.0), Vector2(x, 12.0), 0.98, ground.lerp(line, 0.42), 0.0052)
-		for n in 24:
-			_strip(Vector2(x - 0.42, -11.75 + 1.0 * n), Vector2(x + 0.42, -11.5 + 1.0 * n), 0.30, line, 0.0060)
 
 
 ## 砲を据えていた跡。塗りのはげた目盛りの環と、アンカーの丸い座

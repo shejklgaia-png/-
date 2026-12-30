@@ -459,7 +459,7 @@ func _m_low() -> void:
 		_track["low"] = 0.55
 		_track["until"] = 1.24)
 	_hold_at = 1.24
-	_at(1.42, func() -> void: _cannon(s, 40.0, true))
+	_at(1.42, func() -> void: _cannon(s, 38.0, true))
 	_will(1.42, 1.62, "shell", {"side": s})
 	_after_shot(1.42, s, 3.35, 1.5, 0.30)
 
@@ -595,7 +595,7 @@ func _m_lob() -> void:
 		_at(0.95 + 0.38 * i, func() -> void:
 			var m := _muzzle(s)
 			var scatter := Vector3(_rng.randf_range(-0.5, 0.5), 0, _rng.randf_range(-0.5, 0.5))
-			fire.lob(m.origin, m.basis.z, _player + _run * [0.0, 0.7, 1.25, 0.3][i] + scatter, 2.05 + 0.24 * i, 27.0, "曲射")
+			fire.lob(m.origin, m.basis.z, _player + _run * [0.0, 0.7, 1.25, 0.3][i] + scatter, 2.05 + 0.24 * i, 31.0, "曲射")
 			fire.muzzle(m.origin, m.basis.z, 0.9)
 			fire.sound("mortar")
 			_to(s + ".rec", 0.42, 0.05, "out")
@@ -964,7 +964,7 @@ func _advance_bullets(dt: float, player: Vector3) -> void:
 	if g.cool <= 0.0 and Fire.touches(from, from + way * 24.0, player, 0.16):
 		g.cool = 0.16
 		g.hits = int(g.hits) + 1
-		fire.hit(9.0, way, false, clip, int(g.hits) > 1)
+		fire.hit(8.0, way, false, clip, int(g.hits) > 1)
 	if g.left <= 0.0:
 		_bullets = {}
 
@@ -1080,7 +1080,7 @@ func _m_line() -> void:
 		_at(t, func() -> void:
 			for s: String in ["L", "R"]:
 				var m := _muzzle(s)
-				fire.shell(m.origin, m.basis.z, 62.0, 0.42, 42.0, true, "lob", 30.0, clip)
+				fire.shell(m.origin, m.basis.z, 62.0, 0.42, 50.0, true, "lob", 38.0, clip)
 				fire.muzzle(m.origin, m.basis.z, 1.15)
 				_recoil(s, 0.62)
 			_kick("roll", 0.0)
@@ -1138,7 +1138,7 @@ func _m_hop() -> void:
 
 func _hopped(k: String, strikes: bool) -> void:
 	if strikes:
-		fire.wave(_foot[k].at, "shell", 27.0, false, clip, 1.0)
+		fire.wave(_foot[k].at, "shell", 30.0, false, clip, 1.0)
 		fire.sound("stomp")
 	else:
 		fire.dust.thud(_foot[k].at, 1.0)
@@ -1171,7 +1171,7 @@ func _m_heat() -> void:
 		_bullets = {}
 		if _gap(_player) <= 1.75 and _player.y < 2.0:
 			var off := _flat(_player) - _flat(ground() * Vector3(0, 0, MIDDLE))
-			fire.hit(14.0, off, true, clip))
+			fire.hit(11.0, off, true, clip))
 	_will(0.98, 1.06, "heat")
 	_at(1.25, func() -> void:
 		_lights_to = 1.25 if furious else 1.0
@@ -1215,9 +1215,9 @@ func _choices() -> Array:
 			out.append([1, 0.8, near_gun])
 			out.append([2, 1.0, near_gun])
 		if gun_free and gap > 2.0:
-			out.append([3, 0.6, ""])
+			out.append([3, 0.9, ""])
 		if off < 40.0 and gap > 1.6 and gap < 13.0:
-			out.append([8, 0.8, ""])
+			out.append([8, 0.52, ""])
 		if off < 100.0 and gap < 2.6:
 			out.append([5, 0.8, side])
 		if off > 62.0 and _spade[k] and _within_spade(k):
@@ -1230,16 +1230,16 @@ func _choices() -> Array:
 			out.append([5, 0.55, side])
 			if gun_free:
 				out.append([9, 1.25, near_gun])
-			out.append([8, 0.3, ""])
+			out.append([8, 0.2, ""])
 		if gap > 1.4 and gun_free:
 			out.append([1, 1.9, near_gun])
 			out.append([2, 1.3, near_gun])
 		if gap > 1.6 and gap < 13.0:
-			out.append([8, 0.8, ""])
+			out.append([8, 0.52, ""])
 		if furious and not any and gap > 1.0:
 			out.append([10, 1.5, ""])
 		if gap > 4.0 and gun_free:
-			out.append([3, 0.7, ""])
+			out.append([3, 1.2, ""])
 		if not any and drones.cool <= 0.0 and not _fury_due:
 			out.append([4, 1.0, side])
 	else:
@@ -1252,7 +1252,7 @@ func _choices() -> Array:
 		if not any and drones.cool <= 0.0 and not _fury_due:
 			out.append([4, 1.3, side])
 		if gap > 2.0 and gun_free:
-			out.append([3, 0.8, ""])
+			out.append([3, 1.1, ""])
 	if _astern > (4.6 if _lost() == 0 else 3.0) and gap < 7.0:
 		out.append([13, 0.9 + 0.7 * _lost(), ""])
 	if _hug > 2.2 and gap < 1.6:

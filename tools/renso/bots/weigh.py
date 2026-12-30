@@ -12,5 +12,5 @@ def weigh(game, size=(720, 1600), draw=6, sc=SC, **k):
 if __name__ == '__main__':
     A = sys.argv[1:]; ls = '--list' in A; size = tuple(int(x) for x in A[A.index('--size')+1].split('x')) if '--size' in A else (720, 1600); G = [a for a in A if a.startswith('/')]; T = {}
     for g in G:
-        r, l = weigh(g, size, sc=SC[:1] if ls else SC, list=ls); T[g] = r; print(g); [print('  ', x) for x in l]
+        r, l = weigh(g, size, sc=SC[:1] if ls or os.environ.get('ONE') else SC, list=ls); T[g] = r; print(g); [print('  ', x) for x in l]
         for x in r: print('  ', x)
