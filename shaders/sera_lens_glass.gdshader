@@ -15,6 +15,7 @@ uniform vec3 tint : source_color = vec3(0.045, 0.050, 0.062);
 uniform float hot_reach = 3.0;             // 縁から芯の白さになるまでの幅 (mm)
 uniform float halo = 0.55;
 uniform float reflection = 0.55;
+uniform float dome = 0.0;                  // 丸いガラスに、空と地平線の映り込みを付ける強さ。0 なら付けない
 #include "res://shaders/sera_far_side.gdshaderinc"
 uniform vec4 paint_all : source_color = vec4(0.0); // 塗装の色。a が 0 なら元の色のまま
 
@@ -74,6 +75,15 @@ void fragment() {
     float strip = smoothstep(0.66, 0.72, s) * (1.0 - smoothstep(0.80, 0.84, s)) + 0.5 * smoothstep(0.885, 0.90, s) * (1.0 - smoothstep(0.93, 0.945, s));
     float grazing = pow(1.0 - max(dot(n, -look), 0.0), 3.0);
     color += vec3(0.80, 0.88, 1.0) * reflection * (strip * 0.42 * mix(1.0, 0.55, body) + grazing * 0.35);
+    if (dome > 0.0) {
+        // 球の面の映り込み: 上に広い空の明かり、下に淡い地平線、まわりの縁は明るく
+        vec3 r = reflect(look, n);
+        float sky = smoothstep(0.02, 0.80, r.y);
+        sky = pow(sky, 1.5) * (1.0 - 0.55 * smoothstep(0.25, 0.85, abs(r.x)));
+        float land = smoothstep(-0.26, -0.34, r.y + 0.06 * r.x * r.x) * smoothstep(-1.0, -0.30, r.y);
+        float edge = pow(1.0 - max(dot(n, -look), 0.0), 2.6);
+        color += dome * (vec3(0.86, 0.90, 1.0) * sky + vec3(0.15, 0.155, 0.175) * land + vec3(0.40, 0.43, 0.50) * edge);
+    }
     // 縁の光る線 (上側だけ)
     color += vec3(0.62, 0.68, 0.78) * smoothstep(pixel * 1.6 + 0.35, 0.0, abs(rim + 0.45)) * smoothstep(0.0, 6.0, p.y + 2.0) * 0.55;
     ALBEDO = sera_far_side(clamp(repaint(color), vec3(0.0), vec3(1.0)));
