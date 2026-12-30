@@ -15,6 +15,7 @@ const DUST_LIT := Color("#d9c5ad")
 const MID := Color("#b7a18b")
 const DARK := Color("#8b7665")
 const STONES := [Color("#5a4a43"), Color("#6d5a50"), Color("#4d3f3a")]
+const CORNER := 0.29         # 衝撃波の角の丸み。自機の体の半径と同じ
 const PUFFS := 128
 const CHIPS := 80
 const CLOCK_SPAN := 16.0     # シェーダーの時計はこの秒数で回る。長く戦っても細かさが落ちない
@@ -26,7 +27,7 @@ const CHIP_FALL := 19.0
 var sole := Vector2(1.02, 1.04)
 ## 実際に当たる所の半分(m)。足の裏に、自機の体の半径0.29を足した大きさ。衝撃波はここで止まる。
 var reach := Vector2(1.31, 1.33)
-var corner := 0.29           # 衝撃波の角の丸み。初めの値は自機の体の半径と同じ。上の2つと同じく、add_child の前に入れ直せる
+var corner := CORNER         # 衝撃波の角の丸み。上の2つと同じく、add_child の前に入れ直せる
 var dust_sprite_mesh: QuadMesh          # 壊れた脚の煙(bittaran_leg_wreck.gd)が使う絵
 var kicked_this_attack := false
 var sweep_active := false
@@ -164,8 +165,8 @@ func _build_wave() -> void:
 
 
 ## 角の丸い四角の縁を、中心から見た向き u(0〜1)で取る。
-static func _rim(half: Vector2, corner: float, u: float) -> Vector2:
-    corner = minf(corner, minf(half.x, half.y))
+static func _rim(half: Vector2, round_: float, u: float) -> Vector2:
+    var corner := minf(round_, minf(half.x, half.y))
     var way := Vector2.from_angle(u * TAU)
     var near := 0.0
     var far := half.length()
