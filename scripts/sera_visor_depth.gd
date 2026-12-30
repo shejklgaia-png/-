@@ -1,0 +1,43 @@
+extends RefCounted
+## 色ガラスのバイザー。GLB の材質名が「_visor_glass」で終わる部品だけに使う。目の位置は機体ごとに部品の座標で書く。
+
+const SHADER := preload("res://shaders/sera_visor_depth.gdshader")
+const EYES := {
+    "ORG": {"eye_a": Vector3(0.0141, 0.0345, -0.2000), "eye_b": Vector3(0.0490, 0.0560, -0.1580),
+        "haze_at": Vector3(0.0, 0.0215, -0.225), "core_center": Vector3(0.0, 0.0615, -0.066), "core_size": Vector3(0.060, 0.060, 0.115)},
+}
+## 奥で光る小さな窓。部品の名前(スロット__関節__材質)ごとに、左側の窓の中心、外向き、大きさを書く。
+const LENS_SHADER := preload("res://shaders/sera_lens_depth.gdshader")
+const LENSES := {
+    "ORG": {"torso__Chest__GlowOrange": {"lens_center": Vector3(-0.0981, 0.0807, -0.1834), "lens_normal": Vector3(-0.8032, -0.0804, -0.5902), "lens_half": Vector2(0.036, 0.026)}},
+}
+static var _made: Dictionary = {}
+
+
+static func dress(set_id: String, source: Material, label: String = "") -> Material:
+    if LENSES.has(set_id) and LENSES[set_id].has(label):
+        if not _made.has(set_id + label):
+            var lens := ShaderMaterial.new()
+            lens.shader = LENS_SHADER
+            for key: String in LENSES[set_id][label]:
+                lens.set_shader_parameter(key, LENSES[set_id][label][key])
+            _made[set_id + label] = lens
+        return _made[set_id + label]
+    var plain := source as StandardMaterial3D
+    if plain == null or not plain.resource_name.ends_with("_visor_glass") or not EYES.has(set_id):
+        return source
+    if not _made.has(plain):
+        var glass := ShaderMaterial.new()
+        glass.shader = SHADER
+        glass.resource_name = plain.resource_name
+        glass.set_shader_parameter("source_texture", plain.albedo_texture)
+        for key: String in EYES[set_id]:
+            glass.set_shader_parameter(key, EYES[set_id][key])
+        _made[plain] = glass
+    return _made[plain]
+
+
+## 塗装画面では、ガラスと窓を1つの区分「アクセント」として塗る。
+static func is_glass(mat: Material) -> bool:
+    var made := mat as ShaderMaterial
+    return made != null and (made.shader == SHADER or made.shader == LENS_SHADER)

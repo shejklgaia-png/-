@@ -2,25 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0x6flhnx0quv"
-path="res://.godot/imported/orange_r04_atlas.png-fb77a3e8253f7503fe7e6f9312ff4483.ctex"
+uid="uid://brsfba8esyotb"
+path="res://.godot/imported/orange_r05_atlas.jpg-8fd39bed6a8d2d7ab6bc586f08858cf3.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "cd28e3b84f4c38ca2473cc5db5b75244"
+"md5": "f713d48f64c04ecdf780b9518078b20c"
 }
 
 [deps]
 
-source_file="res://models/modular/orange_r04_atlas.png"
-dest_files=["res://.godot/imported/orange_r04_atlas.png-fb77a3e8253f7503fe7e6f9312ff4483.ctex"]
+source_file="res://models/modular/orange_r05_atlas.jpg"
+dest_files=["res://.godot/imported/orange_r05_atlas.jpg-8fd39bed6a8d2d7ab6bc586f08858cf3.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

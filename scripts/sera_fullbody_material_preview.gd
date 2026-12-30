@@ -7,6 +7,7 @@ const OPEN_SHADER = preload("res://shaders/sera_fullbody_material_shading.gdshad
 const SURFACE_WEAR = preload("res://scripts/sera_surface_wear.gd")
 const CLOSED_SHADER = preload("res://shaders/sera_fullbody_material_shading_closed.gdshader")
 const BACK_SHADER = preload("res://shaders/sera_fullbody_material_shading_back.gdshader")
+const GROOVE_MAP = preload("res://textures/sera_groove_normal.png")
 const NATIVE_ENV_SHADER = preload("res://shaders/sera_environment_native_cel.gdshader")
 static var _native_env_shaders: Dictionary = {}
 static var _native_env_materials: Dictionary = {}
@@ -393,6 +394,7 @@ static func _make_shaded_material(geometry: GeometryInstance3D,
             (BACK_SHADER if cull == BaseMaterial3D.CULL_BACK else OPEN_SHADER))
         shaded.set_shader_parameter("source_texture", texture)
         shaded.set_shader_parameter("source_tint", source.albedo_color)
+        shaded.set_shader_parameter("groove_map", GROOVE_MAP)
         shaded.set_shader_parameter("iris_palette", iris_atlas)
         shaded.set_shader_parameter("force_armor", armor_only)
         shaded.set_shader_parameter("baked_palette", baked_palette)

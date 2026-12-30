@@ -1,5 +1,6 @@
 extends RefCounted
 const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
+const Glass := preload("res://scripts/sera_visor_depth.gd")
 const Zones = preload("res://scripts/sera_paint_zones.gd")
 const Weapons = preload("res://scripts/sera_paint_weapons.gd")
 const Catalog = preload("res://scripts/sera_prototype_catalog.gd")
@@ -91,6 +92,8 @@ static func channels(mesh: MeshInstance3D, mat: Material) -> Array:
         elif int(shader_mat.get_shader_parameter("material_hint")) == 3:
             kinds.append(3)
         return kinds
+    if Glass.is_glass(mat):
+        return [0]
     # Transparent/animated effects are never inferred from color. Explicitly
     # authored, non-FX native materials can opt in, including emissive lenses.
     if mat is StandardMaterial3D and mesh.has_meta("sera_paint_material_id"):
@@ -334,6 +337,9 @@ static func _apply_mesh(rig: Node3D, slot: String, set_id: String,
         var color_text: String = str(edit.get("color", ""))
         grave.set_shader_parameter("paint_all", Color(0, 0, 0, 0) if color_text.is_empty() else Color.html(color_text))
         grave.set_shader_parameter("finish_all", Vector2(float(edit.get("roughness", -1.0)), float(edit.get("metallic", -1.0))))
+    elif Glass.is_glass(base) and local is ShaderMaterial:
+        var glass_text: String = str(_over(edits.get(0, {}), whole).get("color", ""))
+        (local as ShaderMaterial).set_shader_parameter("paint_all", Color(0, 0, 0, 0) if glass_text.is_empty() else Color.html(glass_text))
     elif is_cel(base) and local is ShaderMaterial:
         var shaded: ShaderMaterial = local as ShaderMaterial
         for channel in range(CHANNELS.size()):

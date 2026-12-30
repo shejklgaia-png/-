@@ -24,7 +24,6 @@ const DROP := {
     "MNO": {"ARIA": 27, "BAN": 18, "BLD": 30, "DOM": 84, "HKG": 50, "HWK": 52, "KAM": 78, "OBS": 46, "RBG": 12, "RIN": 58, "S04": 28, "SND": 58, "SWF": 22, "TIN": 6, "VAL": 48, "WHL": 68},
     "NEON": {"BAN": 20, "BLD": 22, "DOM": 74, "HKG": 50, "HWK": 52, "KAM": 50, "OBS": 46, "RBG": 12, "RIN": 58, "S04": 18, "SND": 58, "TIN": 6, "VAL": 40, "WHL": 36},
     "OBS": {"BAN": 14, "RIN": 8, "VAL": 6},
-    "ORG": {"BAN": 12, "DOM": 6, "KAM": 12, "RIN": 6, "VAL": 4},
     "RAI": {"BAN": 8, "RIN": 10, "SND": 2, "VAL": 4},
     "RBA": {"BAN": 22, "DOM": 14, "HWK": 18, "KAM": 24, "OBS": 6, "RIN": 24, "SND": 16, "VAL": 20, "WHL": 14},
     "RBC": {"BAN": 4, "DOM": 84, "HKG": 50, "HWK": 40, "KAM": 60, "RBG": 12, "RIN": 26, "S04": 8, "SND": 20, "TIN": 6, "VAL": 8},

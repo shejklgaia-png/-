@@ -374,7 +374,7 @@ const SOURCES := {
     S13: "res://models/modular/s13_heavy_r05.glb",
     FIN: "res://models/modular/fin_r13.glb",
     R07: "res://models/modular/heavy_white_r23.glb",
-    ORG: "res://models/modular/orange_r04.glb",
+    ORG: "res://models/modular/orange_r05.glb",
     PAK: "res://models/modular/pak_r01.glb",
     TIN: "res://models/modular/tin_r01.glb",
     KRG: "res://models/modular/krg_r04.glb",
@@ -776,7 +776,7 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
                 piece.scale = Vector3.ONE * float(HEAD_FIT[set_id][0])
             if part["slot"] == "booster" and BodyShape.has(set_id):
                 piece.scale = Vector3.ONE * BodyShape.pack(set_id)
-            piece.material_override = part["material"]
+            piece.material_override = preload("res://scripts/sera_visor_depth.gd").dress(set_id, part["material"], part["label"])
             if set_id == NeonArmor.SET:
                 NeonArmor.tag_panel(piece, part["label"], part["material"])
             if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "SHR"] or set_id in Letters.IDS) and (part["material"] as StandardMaterial3D).emission_enabled:
