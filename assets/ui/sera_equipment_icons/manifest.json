@@ -3022,42 +3022,42 @@
       "slot": "weapon_r",
       "rig_set": "GSC",
       "source_model": "models/modular/GSC_Blade.glb",
-      "source_sha256": "900c6551f1f55ef5041e2745b6826339df173ff0b82da26ac843d4c9e6d879ac",
+      "source_sha256": "b0c956d1c6041a5ab693dbbfac6c9e95f7b54ee6d228b45b1c3b33bcd3d163d1",
       "capture": "GSC two-handed sword game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: WR05 axes, roll 45 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR43.png",
           "size": 82,
-          "png_sha256": "e5b8e51555b3eedf4c14ed3c63b924d9076b300edbab46e47f69a5231cff93ae"
+          "png_sha256": "1defdff8f81d5a59acd1606bd090f3f996c5a8cc0305e2904dfe4e60e39bbf10"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR43.png",
           "size": 96,
-          "png_sha256": "12ec94a79692f73888d0a52a428eb69d02a804eb91df4f9adab9d2559216be3a"
+          "png_sha256": "53115545e99b529eff8d494b6d8e9af30758f5d79a4200b1fba22fa0c4b18f22"
         }
       },
-      "png_sha256": "8a2a637970b18bf5d05fbb70314a524557f433abfe2de2faf5583ec13acf1afc"
+      "png_sha256": "e8d327443d3c3a3cb86b82ad56dae6b88ba437872ab7164ff5e9b57b287e420b"
     },
     "WR44": {
       "name": "ジェットハンマー",
       "slot": "weapon_r",
       "rig_set": "HMA",
       "source_model": "models/modular/HMA_Blade.glb",
-      "source_sha256": "cac5744d985f2037b4118a9565fa786b1812cc708957e5db5553e353cb8c3f67",
+      "source_sha256": "98cfd892c71c88678b545fef7c8187ecf8ee5882b6536e827fdcbe7afcaa5b1d",
       "capture": "HMA two-handed hammer game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: WR05 axes, roll 45 deg, tip up right, turned 28 deg about the handle to show the two nozzles",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR44.png",
           "size": 82,
-          "png_sha256": "7618999342809ec035d02a6c36bdd996557fdf0309016e370ceebc6fd302d5d9"
+          "png_sha256": "451a696f5d7bb96c4b63a3758a0f9e38f8661e27734b57c1b68e6ecc8e439e8b"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR44.png",
           "size": 96,
-          "png_sha256": "4c756d49f56efeee1febe862c376bcb393a6adb877eda7155c38642edf2ab661"
+          "png_sha256": "d9d3c3ae17c55940a9c76084427028388f2fd19ae04c8ac078d3bb723a37184a"
         }
       },
-      "png_sha256": "7f34697238d25b971d7836dac2f4034ac4ec1244353b9f7c5015850136c89d59"
+      "png_sha256": "1e3077f02ff12b2f695538cbe5a45108c9ddbb9e824e49fa772c3f7bdfbf3e5c"
     },
     "WR45": {
       "name": "ストレートブレード",

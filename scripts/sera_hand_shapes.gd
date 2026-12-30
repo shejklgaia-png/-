@@ -64,13 +64,15 @@ func _find(arms: String, pieces: Array) -> Dictionary:
 func _goal(rig: Node3D, side: String, weapon_r: String, weapon_l: String, drawn: bool, empty_hands: bool) -> String:
     if empty_hands:
         return "bare"
+    if weapon_r in HandRules.HAMMERS:
+        return "haft" # 槌は、いつも両手で握る
     var great := HandRules.swings_greatsword(weapon_r)
     if side == "R":
         if weapon_r in ["NONE", HandRules.UNAVAILABLE] or (HandRules.is_katana(weapon_r) and not drawn): return "bare"
         if great: return "great"
         return "sword" if weapon_r in ModularArmor.AMBER_SOCKET else "fist"
     if great:
-        return "great" if _left_on_hilt(rig) else "bare"
+        return "great_l" if _left_on_hilt(rig) else "bare"
     return "bare" if weapon_l == "NONE" else "fist"
 
 func _left_on_hilt(rig: Node3D) -> bool:
@@ -85,7 +87,7 @@ func _shape(arms: String, side: String, base: Mesh, from: String, to: String, k:
     var key := "%d/%s/%s/%d" % [base.get_instance_id(), from, to, k]
     if not _built.has(key):
         var poses: Dictionary = Data.HANDS[arms].poses
-        var a: Array = poses[from]; var b: Array = poses[to]; var angles := PackedFloat32Array()
+        var a: Array = poses.get(from, poses.great); var b: Array = poses.get(to, poses.great); var angles := PackedFloat32Array()
         var t := smoothstep(0.0, 1.0, float(k)/STEPS)
         for i in a.size():
             angles.append(lerpf(a[i], b[i], t))

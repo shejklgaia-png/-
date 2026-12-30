@@ -1284,9 +1284,9 @@
       "rig_set": "GSC",
       "source": "models/modular/GSC_Blade.glb",
       "runtime": "models/modular/GSC_Blade.glb",
-      "source_sha256": "900c6551f1f55ef5041e2745b6826339df173ff0b82da26ac843d4c9e6d879ac",
-      "runtime_sha256": "900c6551f1f55ef5041e2745b6826339df173ff0b82da26ac843d4c9e6d879ac",
-      "authored_glb_sha256": "900c6551f1f55ef5041e2745b6826339df173ff0b82da26ac843d4c9e6d879ac",
+      "source_sha256": "b0c956d1c6041a5ab693dbbfac6c9e95f7b54ee6d228b45b1c3b33bcd3d163d1",
+      "runtime_sha256": "b0c956d1c6041a5ab693dbbfac6c9e95f7b54ee6d228b45b1c3b33bcd3d163d1",
+      "authored_glb_sha256": "b0c956d1c6041a5ab693dbbfac6c9e95f7b54ee6d228b45b1c3b33bcd3d163d1",
       "adapter": "scripts/sera_wr05.gd"
     },
     "WR44": {
@@ -1295,9 +1295,9 @@
       "rig_set": "HMA",
       "source": "models/modular/HMA_Blade.glb",
       "runtime": "models/modular/HMA_Blade.glb",
-      "source_sha256": "cac5744d985f2037b4118a9565fa786b1812cc708957e5db5553e353cb8c3f67",
-      "runtime_sha256": "cac5744d985f2037b4118a9565fa786b1812cc708957e5db5553e353cb8c3f67",
-      "authored_glb_sha256": "cac5744d985f2037b4118a9565fa786b1812cc708957e5db5553e353cb8c3f67",
+      "source_sha256": "98cfd892c71c88678b545fef7c8187ecf8ee5882b6536e827fdcbe7afcaa5b1d",
+      "runtime_sha256": "98cfd892c71c88678b545fef7c8187ecf8ee5882b6536e827fdcbe7afcaa5b1d",
+      "authored_glb_sha256": "98cfd892c71c88678b545fef7c8187ecf8ee5882b6536e827fdcbe7afcaa5b1d",
       "adapter": "scripts/sera_hammer.gd"
     },
     "WR45": {

@@ -11,7 +11,7 @@ func _initialize() -> void:
     var out := {}
     for arms in args[1].split(","):
         var one := {}
-        for weapon in ["AMB", "GS"]:
+        for weapon in ["AMB", "GS", "HMA"]:
             var player := CharacterBody3D.new()
             root.add_child(player)
             var rig: Node3D = Rig.new()
@@ -28,20 +28,21 @@ func _initialize() -> void:
                 rig.set_moving(false, false, Vector2(0, 1), false)
                 rig._process(1.0/60.0)
             if gear.current_for("arms") == arms and gear.current_for("weapon_r") == weapon:
-                var hand: Transform3D = rig.find_child("Hand_R", true, false).global_transform.orthonormalized()
-                var back := Transform3D(Basis.IDENTITY, -HandShapes.seat(arms)) if weapon != "GS" else Transform3D.IDENTITY
-                var list := []
-                for m: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
-                    if m.mesh == null or not m.is_visible_in_tree() or String(m.get_meta("sera_equipment_slot", "")) != "weapon_r":
-                        continue
-                    var face := m.mesh.get_faces()
-                    var x := back * hand.affine_inverse() * m.global_transform
-                    for i in range(0, face.size(), 3):
-                        var tri := [x*face[i], x*face[i+1], x*face[i+2]]
-                        if minf(absf(tri[0].z), minf(absf(tri[1].z), absf(tri[2].z))) < 0.12 or signf(tri[0].z) != signf(tri[2].z) or signf(tri[0].z) != signf(tri[1].z):
-                            for p: Vector3 in tri:
-                                list.append_array([snappedf(p.x, 1e-5), snappedf(p.y, 1e-5), snappedf(p.z, 1e-5)])
-                one[weapon] = list
+                for side: String in (["R"] if weapon != "GS" else ["R", "L"]): # 左手は鏡にして、右手と同じ向きで書く
+                    var hand: Transform3D = rig.find_child("Hand_"+side, true, false).global_transform.orthonormalized()
+                    var back: Transform3D = Transform3D(Basis.IDENTITY, -HandShapes.seat(arms)) if weapon == "AMB" else Transform3D.IDENTITY
+                    var list := []
+                    for m: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
+                        if m.mesh == null or not m.is_visible_in_tree() or String(m.get_meta("sera_equipment_slot", "")) != "weapon_r":
+                            continue
+                        var face := m.mesh.get_faces()
+                        var x := back * hand.affine_inverse() * m.global_transform
+                        for i in range(0, face.size(), 3):
+                            var tri := [x*face[i], x*face[i+1], x*face[i+2]]
+                            if minf(absf(tri[0].z), minf(absf(tri[1].z), absf(tri[2].z))) < 0.12 or signf(tri[0].z) != signf(tri[2].z) or signf(tri[0].z) != signf(tri[1].z):
+                                for p: Vector3 in tri:
+                                    list.append_array([snappedf(p.x*(1.0 if side == "R" else -1.0), 1e-5), snappedf(p.y, 1e-5), snappedf(p.z, 1e-5)])
+                    one[weapon if side == "R" else weapon+"_L"] = list
             player.free()
         out[arms] = one
     FileAccess.open(args[0], FileAccess.WRITE).store_string(JSON.stringify(out))

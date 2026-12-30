@@ -12,7 +12,7 @@ A = np.array
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT/'assets/hand_shapes.gd'
-POSES = ('bare', 'sword', 'great', 'fist')
+POSES = ('bare', 'sword', 'great', 'great_l', 'haft', 'fist')
 
 
 # ---- 回し方
@@ -81,25 +81,25 @@ class Hilt:
         return *np.percentile(t[:, 0], [0, 100]), *np.percentile(t[:, 1], [0, 100])
 
 
-def finger_grip(digits, hilt):
-    """4本の指を、節がどこも柄に触れて食い込まない角度へ"""
+def finger_grip(digits, hilt, slant=False):
+    """4本の指を、節がどこも柄に触れて食い込まない角度へ。slant=柄が斜めに通る両手の持ち方。付け根を反らせてもよい"""
     out = []
     for P, r in digits[:4]:
-        lo, hi, before = A([0, 0, 0.]), A([75, 90, 60.]), out[-1] if out else None
+        lo, hi, before = A([-25 if slant else 0, 0, 0.]), A([75, 90, 60.]), out[-1] if out else None
 
         def cost(x):
             y = np.clip(x, lo, hi)
             s = hilt.gap(along(bend(P, y)), r+.001)
             w = np.r_[np.full(7, .15), np.full(7, .8), np.full(7, 1.)]
             c = (w*np.maximum(s, 0)**2).sum()*1e4+(np.minimum(s, 0)**2).sum()*6e5
-            c += ((y[2]-.6*y[1])/90)**2*.6+((x-y)**2).sum()*.01
+            c += ((y[2]-.6*y[1])/90)**2*.6+(min(y[0], 0)/40)**2+((x-y)**2).sum()*.01
             return c if before is None else c+((y-before)**2).sum()*1.5e-3
         starts = [[5, 40, 20], [20, 60, 30], [40, 40, 30], [55, 25, 20]]
         if before is not None:
-            starts = [before]+starts[1:3]
+            starts = [before]+starts[1:3]+([[-15, 30, 20], [-20, 70, 40]] if slant else [])
         best = min((minimize(cost, s, method='Nelder-Mead', options=dict(maxiter=260, xatol=.3, fatol=1e-5)) for s in starts), key=lambda m: m.fun)
         y = np.clip(best.x, lo, hi)
-        if before is not None and abs(y.sum()-sum(before)) > 70:  # 1本だけ裏返る答えは使わず、隣の指に合わせる
+        if before is not None and abs(y.sum()-sum(before)) > 70 and (not slant or cost(A(before)) < best.fun+4):  # 1本だけ裏返る答えは使わず、隣の指に合わせる。柄に食い込む時は裏返す
             y = A(before)
         out.append([round(float(v), 1) for v in y])
     return out
@@ -142,7 +142,7 @@ def thumb_to(P, r, goals, hilt=None, fingers=()):
     return out
 
 
-def shapes(hand, sword, great):
+def shapes(hand, sword, great, great_l, haft):
     digits = [(A(d['line'], float), d['r']) for d in hand['digits']]
     k = digits[4][1]/.0162                       # 親指の太さに合わせた倍率
     T, r = digits[4]
@@ -159,11 +159,14 @@ def shapes(hand, sword, great):
     c = (y0+y1)/2
     grip = finger_grip(digits, h)
     out['sword'] = [a for f in grip for a in f]+thumb_to(T, r, [(x0-.017*k, c+.013*k, z-.018*k), (x0-.017*k, c-.038*k, z), (x0+.029*k, y0-.017*k, z+.012*k)], h, clear(grip))
-    # 大剣
-    h = Hilt(great)
-    x0, x1, y0, y1 = h.box()
-    fingers = finger_grip(digits, h)
-    out['great'] = [a for f in fingers for a in f]+thumb_to(T, r, [(x0-.041*k, (y0+y1)/2+.010*k, z-.026*k), (x0-.021*k, y0-.004*k, z-.016*k), ((x0+x1)/2-.011*k, y0-.030*k, z-.024*k)], h, clear(fingers))
+    # 大剣。柄は右手と左手で逆に傾くので、左手は左手の形にする。槌は柄がほぼまっすぐ通るので、両手とも haft
+    for pose, tri in (('great', great), ('great_l', great_l), ('haft', haft)):
+        h = Hilt(tri)
+        x0, x1, y0, y1 = h.box()
+        fingers = finger_grip(digits, h, True)
+        out[pose] = [a for f in fingers for a in f]+thumb_to(T, r, [(x0-.041*k, (y0+y1)/2+.010*k, z-.026*k), (x0-.021*k, y0-.004*k, z-.016*k), ((x0+x1)/2-.011*k, y0-.030*k, z-.024*k)], h, clear(fingers))
+        gaps = [h.gap(along(bend(P, A(f))), w) for (P, w), f in zip(digits, fingers)]
+        print('  ', pose, '食い込みmm', [round(float(-min(g.min(), 0))*1000) for g in gaps], '指先の隙間mm', [round(float(g[-1])*1000) for g in gaps])
     # 握りこぶし: 節の合計が、伸ばした指から見て約270度になるまで曲げ、親指を中指の前に渡す
     fold = hand.get('fist', [[62, 62, 20], [64, 62, 20], [66, 62, 20], [68, 60, 20]])
     i, m = bend(digits[0][0], fold[0]), bend(digits[1][0], fold[1])
@@ -254,8 +257,8 @@ def main():
     rows = {k: v for k, v in rows.items() if k in hands}
     for name in sys.argv[2:] or hands:
         hand = hands[name]
-        tri = {w: A(hilts[name][w], float).reshape(-1, 3, 3) for w in ('AMB', 'GS')}
-        seat, poses = shapes(hand, tri['AMB'], tri['GS'])
+        tri = {w: A(hilts[name][w], float).reshape(-1, 3, 3) for w in ('AMB', 'GS', 'GS_L', 'HMA')}
+        seat, poses = shapes(hand, tri['AMB'], tri['GS'], tri['GS_L'], tri['HMA'])
         points, count = follow(hand)
         lines = [A(d['line'], float) for d in hand['digits']]
         rows[name] = '{"seat": %s, "pins": [%s], "axes": [%s], "poses": %s, "points": %s}' % (

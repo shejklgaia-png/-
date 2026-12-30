@@ -3,7 +3,7 @@ python3 tools/arm_turns/build.py 測った物のフォルダ [胸を見る機体
 """
 import os
 os.environ['OMP_NUM_THREADS'] = '1'
-import itertools, json, re, sys
+import base64, itertools, json, re, sys
 from multiprocessing import Pool
 import numpy as np
 from chest import Chest, save
@@ -93,7 +93,7 @@ RATE = 60                            # 表の1秒あたりの数
 LEAD = .045                          # ゲームは表へ 0.045 秒かけて寄る(sera_arm_limits.gd の FOLLOW)。その分だけ先の値を書く
 
 
-def price(frames, hilts, chest=None, spots=None):
+def price(frames, hilts, chest=None, spots=None, tops=None):
     """コマごと、回し方ごとの悪さ: 手首50度、ねじれ75度を超えた分、届かない分、回す量"""
     cost = np.zeros((len(frames), len(S)))
     for i, (frame, (axis, hold)) in enumerate(zip(frames, hilts)):
@@ -104,18 +104,20 @@ def price(frames, hilts, chest=None, spots=None):
         cost[i] += (S[:, 0]/70)**2*.4+(S[:, 1]/90)**2*.5+(S[:, 2]/24)**2*.2+(np.maximum(np.abs(lean+15)-20, 0)/15)**2
         if chest:
             cost[i] += chest.cost(A(spots[i]), E, W)
+            if tops is not None:
+                cost[i] += chest.over(A(spots[i]), E, tops[i])
         if hold < .5:
             cost[i] += (S[:, 0]/25)**2+(S[:, 1]/40)**2
     return cost
 
 
-def solve(cost, pins):
-    """悪さと、1コマの変化が一番小さい並び(ビタビ)"""
+def solve(cost, pins, stiff=1.):
+    """悪さと、1コマの変化が一番小さい並び(ビタビ)。stiff: 大きいほど、ゆっくり回す"""
     for i, pin in enumerate(pins):
         if pin is not None:
             cost[i] = (((S-pin)/A([8, 10, 12.]))**2).sum(1)*40
     n = (len(PS), len(PH), len(CH))
-    move = [((a[:, None]-a[None])/w)**2 for a, w in ((PS, 19.), (PH, 19.), (CH, 10.))]
+    move = [((a[:, None]-a[None])/w)**2*stiff for a, w in ((PS, 19.), (PH, 19.), (CH, 10.))]
     V, back = cost[0].reshape(n), []
     for i in range(1, len(cost)):
         best = []
@@ -144,7 +146,7 @@ def stances(cost):
     """待機、走り、ブーストの回し方。肘は40度まで(それ以上は構えの形が変わる)。3つの間で大きく動かさない"""
     fit = np.where(np.abs(S[:, 1]) <= 40)[0]
     x, cost = S[fit], cost[:, fit]
-    apart = (((x[:, None]-x[None])/A([25, 20, 20.]))**2).sum(-1)
+    apart = (((x[:, None]-x[None])/A([25, 8, 20.]))**2).sum(-1)      # 肘の向きは特に離さない。離れると、走り出しで肘が胸を横切る
     run, boost = cost[1]+apart, cost[2]+apart
     i = (2*cost[0]+run.min(1)+boost.min(1)).argmin()
     return [x[k].astype(int).tolist() for k in (i, run[i].argmin(), boost[i].argmin())]
@@ -163,7 +165,7 @@ def read(table, t):
     return (table[a]+(table[b]-table[a])*(i-a))[:3]
 
 
-def side(group, left, still, chests):
+def side(group, left, still, chests, keep=False, stand=None, stiff=1., done={}):
     """片腕の表。group=[(動き, 柄の中心)]。2機より多い時は、どの機体でも悪くならない1つの表にする。still=構えを変えない(ロイヤル)"""
     table, report = {}, []
     lead = group[0][0]
@@ -171,14 +173,23 @@ def side(group, left, still, chests):
     def lines(k, limit=10**6):
         rows = [seqs[k] for seqs, _ in group]
         n = min(limit, *map(len, rows))
-        return [([bones(r[2+left], left, g) for r in q[:n]], [hilt(r[2+left], left, g) for r in q[:n]], chest, [r[4][left] for r in q[:n]]) for q, (_, g), chest in zip(rows, group, chests)]
+        out = []
+        for q, (_, g), chest in zip(rows, group, chests):
+            frames, spots, tops = [bones(r[2+left], left, g) for r in q[:n]], [r[4][left] for r in q[:n]], None
+            if keep:                  # 直す前の、その技でいちばん深い所
+                deep = A([float(chest.deep(A(p), f[0][:, 0]*f[3])) for f, p in zip(frames, spots)])
+                clip = A([label(r[0]) for r in q[:n]])
+                tops = [max(deep[clip == c].max(), 0) for c in clip]
+            out.append((frames, [hilt(r[2+left], left, g) for r in q[:n]], chest, spots, tops))
+        return out
 
     def total(parts):
         return np.mean([price(*part) for part in parts], 0)
     # 構えは、待機と走りとブーストに同じ値を使う
-    stand = total(lines('hold')).sum(0)+2*total(lines(next(iter(lead)), 1))[0]
-    table['hold'] = np.zeros(3) if still else S[stand.argmin()]
-    todo = [k for k in lead if k != 'hold']
+    both = total(lines('hold')).sum(0)+2*total(lines(next(iter(lead)), 1))[0]
+    table['hold'] = np.zeros(3) if still else S[both.argmin()] if stand is None else A(stand, float)
+    table.update(done)                # 今の表のまま使う技
+    todo = [k for k in lead if any(label(r[0]) not in table and label(r[0]) in (k, '<'+k) for r in lead[k])]
     while todo:                       # 前の技の表ができた物から
         ready = lambda k: all(c in table for c in {label(r[0]) for r in lead[k]}-{k, '<'+k})
         k = next((k for k in todo if ready(k)), todo[0])
@@ -186,7 +197,7 @@ def side(group, left, still, chests):
         parts = lines(k)
         rows = lead[k][:len(parts[0][0])]
         names, times = [label(r[0]) for r in rows], [r[1] for r in rows]
-        x = solve(total(parts), [table['hold'] if c == 'hold' else read(table[c], t) if c in table else None for c, t in zip(names, times)])
+        x = solve(total(parts), [table['hold'] if c == 'hold' else read(table[c], t) if c in table else None for c, t in zip(names, times)], stiff)
         for name, g in itertools.groupby(range(len(rows)), lambda i: names[i]):
             g = list(g)
             if name in table:
@@ -218,7 +229,7 @@ def grips(row):
 
 
 def one(job):
-    folder, combo, names, left, weights = job
+    folder, combo, names, left, weights, *own = job      # own: True はその機体だけの表、'構え' は構えだけ
     group, chests = [], []
     for arms in names:
         data = json.load(open(os.path.join(folder, arms+'_'+combo+'.json')))[arms]
@@ -227,18 +238,24 @@ def one(job):
     seqs, grip = group[0]
     stance = {}
     for k in [k for k in seqs if k.startswith('構え_')]:      # 待機、走り、ブースト
-        rows = [r[2+left] for r in seqs[k]]
-        stance[k[3:]] = stances(price([bones(r, left, grip) for r in rows], [hilt(r, left, grip) for r in rows], chests[0], [r[4][left] for r in seqs[k]]))
+        rows, spots = [r[2+left] for r in seqs[k]], [r[4][left] for r in seqs[k]]
+        frames, chest = [bones(r, left, grip) for r in rows], chests[0]
+        kind = A([1 if r[0].startswith('run') else 2 if r[0].startswith('Boost') else 0 for r in seqs[k]])
+        deep = A([max(float(chest.deep(A(p), f[0][:, 0]*f[3])), 0) for f, p in zip(frames, spots)])
+        cost = price(frames, [hilt(r, left, grip) for r in rows], chest, spots, [deep[kind == q].max() for q in kind])
+        stance[k[3:]] = stances(A([(cost[kind == q].mean(0)+cost[kind == q].max(0))/2 for q in (0, 1, 2)]))      # 1周りの、ならした悪さと一番悪いコマ
+    if own == ['構え']:
+        return combo, names, left, grip, stance, None, []
     group = [({k: v for k, v in q.items() if not k.startswith('構え_')}, g) for q, g in group]
-    return combo, names, left, grip, stance, *side(group, left, combo == 'ROYAL', chests if weights or combo != 'NORMAL' else [None])
+    return combo, names, left, grip, stance, *side(group, left, combo == 'ROYAL', chests if weights or combo != 'NORMAL' else [None], combo != 'NORMAL', *own[1:])
 
 
-def ahead(k, v):
-    """構えのほかは、回し方を LEAD だけ先へずらす"""
+def ahead(k, v, lead=LEAD):
+    """構えのほかは、回し方を lead 秒だけ先へずらす"""
     if k == 'hold':
         return v
     i = np.arange(len(v))
-    return np.c_[A([np.interp(i+LEAD*RATE, i, v[:, j]) for j in range(3)]).T, v[:, 3]]
+    return np.c_[A([np.interp(i+lead*RATE, i, v[:, j]) for j in range(3)]).T, v[:, 3]]
 
 
 def write(table):
@@ -246,25 +263,58 @@ def write(table):
     return '[%s]' % ', '.join('{%s}' % ', '.join('"%s": %s' % (k, text(ahead(k, v), k)) for k, v in t.items()) for t in table)
 
 
+def pack(own):
+    """機体だけの表を、値に130を足した1バイトずつの文字にする（重さは10倍）"""
+    byte = lambda v: base64.b64encode(bytes(int(min(max(round(x*(10 if i % 4 == 3 else 1)), -130), 125)+130) for i, x in enumerate(v))).decode()
+    return {combo: [{k: byte(np.ravel(v).tolist()) for k, v in side.items()} for side in sides] for combo, sides in own.items()}
+
+
+def unpack(own):
+    row = lambda v: v if isinstance(v, list) else [(x-130)*(.1 if i % 4 == 3 else 1) for i, x in enumerate(base64.b64decode(v))]
+    return {combo: [{k: row(v) for k, v in side.items()} for side in sides] for combo, sides in own.items()}
+
+
 def main():
-    folder, near = sys.argv[1], {a: ([float(x) for x in w] or [1.]) for a, *w in (x.split(':') for x in sys.argv[2:])}
+    folder, near, alone, heavy = sys.argv[1], {}, {}, {}
+    for word in sys.argv[2:]:           # 機体/連撃/重さ=技,技… は、その機体だけの表にする技
+        if '=' in word:
+            a, combo, w = word.split('=')[0].split('/')
+            alone[a, combo], heavy[a, combo] = word.split('=')[1].split(','), [float(x) for x in (w+':1').split(':')[:2]]
+    near = {a: ([float(x) for x in w] or [1.]) for a, *w in (x.split(':') for x in sys.argv[2:] if '=' not in x and x != '構え')}
     near = {a: [w[0], w[-1]] for a, w in near.items()}
     files = [f[:-5].split('_') for f in sorted(os.listdir(folder)) if f.endswith('.json')]
     jobs = [(folder, 'NORMAL', [a], left, near.get(a)) for a, c in files if c == 'NORMAL' for left in (0, 1)]
     for combo in ('FLOW', 'GHEAVY', 'ROYAL'):
-        group = [a for a, c in files if c == combo]
+        group = [a for a, c in files if c == combo and not alone]
         jobs += [(folder, combo, group, left, None) for left in (0, 1) if group]
     each, shared = open(EACH).read(), open(SHARED).read() if os.path.exists(SHARED) else ''
+    stands = dict(re.findall(r'^    "(\w+)": (\{.*\}),$', each, re.M))
+    combos = dict(re.findall(r'^    "(\w+)": (\[\{.*\}\]),$', shared, re.M))
+    owns = {k: unpack(json.loads(v)) for k, v in re.findall(r'^    "(\w+)": (\{".*\}),$', shared.split('const OWN')[-1], re.M)} if 'const OWN' in shared else {}
+    if '構え' in sys.argv:
+        jobs = [(folder, 'NORMAL', [a], left, None, '構え') for a, c in files if c == 'NORMAL' for left in (0, 1)]
+    if alone:
+        for (a, combo), (w, stiff) in heavy.items():
+            for left in (0, 1):
+                now = {**json.loads(combos[combo])[left], **owns.get(a, {}).get(combo, [{}, {}])[left]}
+                stand = json.loads(stands[a])[combo][left][0] if combo != 'ROYAL' else None
+                done = {k: ahead(k, np.reshape(v, (-1, 4)), -LEAD) for k, v in now.items() if k != 'hold' and 'RL'[left]+k not in alone[a, combo]}
+                jobs.append((folder, combo, [a], left, [w]*2, True, stand, stiff, done))
     turns = dict(re.findall(r'^    "(\w+)": (\[\{.*\}\]),$', each, re.M))
     spots = dict(re.findall(r'^    "(\w+)": (\[[-0-9., ]+\]),$', each, re.M))
-    combos = dict(re.findall(r'^    "(\w+)": (\[\{.*\}\]),$', shared, re.M))
-    stands = dict(re.findall(r'^    "(\w+)": (\{.*\}),$', each, re.M))
     first, right = {}, {}
     with Pool() as pool:
         pool.map(save, {a: (os.path.join(folder, a+'_'+c+'.json'), a, os.path.join(folder, a+'_chest.npy')) for a, c in files}.values(), 1)
         for combo, names, left, grip, stance, table, report in pool.imap(one, jobs):
             if not left:
                 first, right = table, stance
+            elif table is None:
+                stands[names[0]] = json.dumps({k: [right[k], stance[k]] for k in stance})
+            elif alone:
+                sides = [{k: v for k, v in t.items() if 'RL'[i]+k in alone[names[0], combo]} for i, t in enumerate((first, table))]
+                old = owns.setdefault(names[0], {}).setdefault(combo, [{}, {}])
+                for o, new in zip(old, json.loads(write(sides))):
+                    o.update(new)
             elif combo == 'NORMAL':
                 turns[names[0]], spots[names[0]] = write([first, table]), json.dumps(grip)
                 stands[names[0]] = json.dumps({k: [right[k], stance[k]] for k in stance})
@@ -278,7 +328,7 @@ def main():
                           + note+'const TURNS := {\n'+rows(turns)+'}\n## 手首から見た柄の中心(m)。右の指先向き、右の甲向き、左の指先向き、左の甲向き\nconst GRIPS := {\n'+rows(spots)
                           +'}\n## ヘヴィとフロウの構え [右, 左] → [待機, 走り, ブースト] の 柄まわり、肘、斜めの握り(度)。技の表の hold の代わりに使う\nconst STANCES := {\n'+rows(stands)+'}\n')
     open(SHARED, 'w').write('extends RefCounted\n## ヘヴィ・フロウ・ロイヤルの回し方。全機で共通（tools/arm_turns で作る。手で直さない）\n'
-                            + note+'const TURNS := {\n'+rows(combos)+'}\n')
+                            + note+'const TURNS := {\n'+rows(combos)+'}\n## 共通の表だと、肘が前より深く胸へ入る機体と技だけの表。共通の表より先に読む。中身は詰めた文字（sera_arm_limits.gd の _open）\nconst OWN := {\n'+rows({k: json.dumps(pack(v)) for k, v in owns.items()})+'}\n')
 
 
 if __name__ == '__main__':
