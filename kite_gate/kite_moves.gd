@@ -46,7 +46,7 @@ const TURN_PACE := 1.6
 const GLIDE := 4.6
 ## 間合いごとの、いたい距離(m)、目標の割合、そこから出す技。中と遠いは、横へ回りながら待つ
 const ZONE_AT := [3.2, 6.6, 11.0]
-const ZONE_AIM := [0.42, 0.32, 0.26]
+const ZONE_AIM := [0.34, 0.38, 0.28]
 const ZONE_MOVES := [[], [3, 5, 6, 7, 9], [5, 6, 7, 8, 9]]
 const RETREAT := 14
 const STRAFE := 4.2
@@ -150,7 +150,7 @@ const MOVES := {
         "hit": [[0.63, 0.76, [["knee_r", "foot_r"]], 0.26, 18]],
         "burn": [[0.52, 0.70, 0.9]], "beat": [[0.30, "dust", "Foot_L", 0.5]],
         "pass": [[0.50, 1.10]], "air": [], "trail": [[0.54, 0.70]]},
-    12: {"clip": "爪の連打", "range": Vector2(0.0, 4.6), "weight": 1.4, "rest": 0.40, "hold": 1.72, "tall": 4.4,
+    12: {"clip": "爪の連打", "range": Vector2(0.0, 4.6), "weight": 2.2, "rest": 0.40, "hold": 1.72, "tall": 4.4,
         "aim": [[0.0, 0.44, 3.2], [0.88, 1.10, 3.2], [1.46, 1.76, 3.4], [2.04, 2.50, 4.4], [4.78, 5.45, 3.0]],
         "go": [{"kind": "reach", "t": [0.46, 0.77], "at": 0.76, "site": 1.45, "x": -1.75, "z": Vector2(0.0, 2.2)},
             {"kind": "reach", "t": [1.02, 1.33], "at": 1.32, "site": 1.45, "x": 1.75, "z": Vector2(0.0, 1.7)},
@@ -451,7 +451,7 @@ func _plan() -> void:
     if not _flying():
         odds[2] = 0.0
         odds[1] *= 0.6
-    if _near_run >= 3 and _flying():
+    if _near_run >= 2 and _flying():
         odds[0] = 0.0
     var roll: float = _rng.randf() * (odds[0] + odds[1] + odds[2])
     _zone = 0 if roll < odds[0] else 1 if roll < odds[0] + odds[1] else 2
