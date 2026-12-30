@@ -1,12 +1,12 @@
-name: Verify public SERA update 302
+name: Verify public SERA update 307
 on:
   push:
-    branches: ['build/sera-mega-se-receipt-705-302']
+    branches: ['build/uchidaya-verify-307']
 permissions: {}
 jobs:
   check:
     runs-on: ubuntu-24.04
-    name: SERA 705 delivery 302
+    name: SERA 705 delivery 307
     timeout-minutes: 12
     steps:
       - name: Read the same two public URLs as SERA and verify their content
@@ -28,7 +28,7 @@ jobs:
           Fk6b/GT4P8UZTl+lOKxqoR6plzegoAlwNKOodkUOQaTLAgMBAAE=
           -----END PUBLIC KEY-----
           PEM
-          printf 'SERA-PCK-1\nbase=705\nversion=302\nbytes=64356908\nsha256=aef2e62c05d80c6eb5aba61b4bed438a15222abd444d871b387b2520593425b4\npack=sera-302.pck\n' >expected
+          printf 'SERA-PCK-1\nbase=705\nversion=307\nbytes=76161864\nsha256=e184b78b6ab6b4a126e334330846c6889d9ce17fbb418057a635ce6b9cbec479\npack=sera-307.pck\n' >expected
           for attempt in {1..26}; do
             if curl -fsS --max-time 15 "${feed}latest.manifest" -o manifest && sed '$d' manifest | cmp -s expected -; then break; fi
             sleep 12
@@ -36,8 +36,9 @@ jobs:
           sed '$d' manifest | cmp - expected
           sed -n 's/^signature=//p' manifest | base64 -d >sig
           openssl dgst -sha256 -verify pub.pem -signature sig expected
-          curl -fsS --retry 3 --max-time 120 "${feed}sera-302.pck" -o update.pck
-          test "$(wc -c <update.pck)" -eq 64356908
-          echo 'aef2e62c05d80c6eb5aba61b4bed438a15222abd444d871b387b2520593425b4  update.pck' | sha256sum --check --strict
+          curl -fsS --retry 3 --max-time 120 "${feed}sera-307.pck" -o update.pck
+          test "$(wc -c <update.pck)" -eq 76161864
+          echo 'e184b78b6ab6b4a126e334330846c6889d9ce17fbb418057a635ce6b9cbec479  update.pck' | sha256sum --check --strict
           cat expected
-          echo SERA_705_UPDATE_302_PUBLIC_OK
+          echo SERA_705_UPDATE_307_PUBLIC_OK
+
