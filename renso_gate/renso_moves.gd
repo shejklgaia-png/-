@@ -1263,13 +1263,16 @@ func _leap(by: Vector3, dur: float, high: float, bite := false) -> void:
 	_sprung = LEAP_REST
 	leaps += 1
 	var g := ground()
-	_slide = {"by": by, "t": 0.0, "dur": dur, "from": g.origin}
-	var there := Transform3D(g.basis, g.origin + by)
+	# 跳んでいる間に、相手の居る方へ向き直る。回り込む相手にも、着いた時に砲が向く
+	var see := _flat(_player + _run * (dur * 0.6)) - _flat(g.origin + by)
+	var turn := clampf(_flat(g.basis.z).signed_angle_to(see, Vector3.UP), -deg_to_rad(55.0), deg_to_rad(55.0))
+	_slide = {"by": by, "t": 0.0, "dur": dur, "from": g.origin, "yaw": _root.rotation.y, "turn": turn}
+	var there := Transform3D(Basis(Vector3.UP, _root.rotation.y + turn), g.origin + by)
 	for k: String in Actor.LEGS:
 		var to := _home(k, there)
 		if bite and Actor.is_spade(k) and _spade[k]:
 			to.y = Actor.HINGE - 0.45          # 着く勢いのまま、鋤を床へ打ち込む
-		_step(k, to, Actor.home_yaw(k) + _root.rotation.y, dur + (-0.07 if Actor.is_spade(k) else 0.04), high * (0.75 if Actor.is_spade(k) else 1.0), 0.0, _landed.bind(k), "lin")
+		_step(k, to, Actor.home_yaw(k) + _root.rotation.y + turn, dur + (-0.07 if Actor.is_spade(k) else 0.04), high * (0.75 if Actor.is_spade(k) else 1.0), 0.0, _landed.bind(k), "lin")
 		fire.dust.dust(_flat(_foot[k].at), 1.1, by.normalized())
 
 
@@ -1291,7 +1294,7 @@ func _advance_slide(dt: float) -> void:
 	_root.global_position.z = at.z
 	if _slide.has("turn"):
 		_root.rotation.y = wrapf(float(_slide.yaw) + float(_slide.turn) * _curve(u, "io"), -PI, PI)
-		if u < 1.0:
+		if u < 1.0 and _slide.has("near"):
 			# 宙にある脚は、胴と一緒に回る
 			for k: String in Actor.LEGS:
 				_foot[k].at = _home(k, ground()) + Vector3.UP * 0.75 * sin(PI * u) + (ground().basis * (_slide.reach as Vector3) * u if k == _slide.near else Vector3.ZERO)
@@ -1862,7 +1865,7 @@ func interrupt(left: bool, right: bool) -> void:
 	_halt()
 	# 跳んでいる途中で崩れたら、残りの勢いを少しだけ使って、その下に足を着く
 	var under := ground()
-	if not _slide.is_empty() and not _slide.has("turn"):
+	if not _slide.is_empty() and not _slide.has("near"):
 		var goal := (_slide.from as Vector3) + (_slide.by as Vector3)
 		var rest := (goal - under.origin) * Vector3(1, 0, 1) * 0.35
 		_slide = {"by": rest, "t": 0.0, "dur": 0.26, "from": under.origin}
