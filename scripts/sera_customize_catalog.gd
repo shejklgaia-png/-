@@ -27,7 +27,7 @@ func reset(part := "") -> void:
 
 
 func load_items(sheet: Control) -> void:
-    _section = ("validation_" if SeraSave.validation_mode else "profile_") + str(SeraSave.active_slot)
+    _section = ("validation_" if SeraSave.validation_mode else ("high_model_" if SeraSave.high_model_mode else "profile_")) + str(SeraSave.active_slot)
     _book.clear()
     _book.load(BOOK)
     _cursor = 0

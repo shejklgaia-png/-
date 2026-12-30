@@ -3272,7 +3272,7 @@ static func read_restore_requests(target_rig: Node3D) -> Dictionary:
     var request: Dictionary = {}
     # Active v1 local profiles are migrated to the new v2 leg IDs by SeraSave.
     var archive: Node = target_rig.get_node_or_null("/root/SeraSave")
-    if archive != null and int(archive.get("active_slot")) > 0:
+    if archive != null and (int(archive.get("active_slot")) > 0 or bool(archive.get("high_model_mode"))):
         var working: Dictionary = archive.call("get_working_equipment")
         for slot in SLOTS:
             var target := str(working.get(slot, PrototypeCatalog.default_rig_set(slot)))
@@ -3315,6 +3315,8 @@ func _save_selection() -> void:
     if archive != null:
         for slot in SLOTS:
             archive.call("update_working_equipment", slot, str(selected.get(slot, "A")))
+        if bool(archive.get("high_model_mode")):
+            return # この設定はセーブを作る前の通常モードの装備。ハイモデル版からは書き換えない
     var cfg := ConfigFile.new()
     for slot in SLOTS:
         cfg.set_value("equipment", slot, selected.get(slot, "A"))

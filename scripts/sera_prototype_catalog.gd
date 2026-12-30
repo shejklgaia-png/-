@@ -24,6 +24,14 @@ const SUCCESSOR_SETS := {"S01": "LPS"}
 # White H06/T04/A04/L05 are the freely selectable baseline, not crafted UIDs.
 const WHITE_BODY_SLOTS := ["head", "torso", "arms", "legs"]
 const MAX_SERIAL: int = 2147483646
+## 「ハイモデル版」（起動画面のボタン）で遊んでいる間は true。入れるのは sera_save.gd の select_startup_mode() だけ。
+## 体の部位は、ハイモデルに作り直した機体だけを選択欄、製作、データアーカイブに出す。武器と盾は今までどおり全部出す。
+## 印は、下の PROTOTYPES の胴体（torso）の記録に「"high_model": true」を1つ足す。頭、腕、脚、背部にも効く。ほかに直す所は無い。
+static var high_models_only := false
+## ハイモデル版で、印の無い機体の代わりに着ける機体。5部位がそろう物にする。
+const HIGH_MODEL_START := "LNX"
+static var _high_sets: Dictionary = {}
+
 ## 見た目の仲間。カスタマイズ画面は、この順に棚を分けて機体を並べる。
 ## 書いていない機体は「そのほか」の棚へ自動で出る。新しい機体は、似た仲間の sets へ型式を足すだけでよい。
 const KINDRED: Array[Dictionary] = [
@@ -452,7 +460,7 @@ const PROTOTYPES = {
         "description": "シアンの単眼を深いひさしで保護する低い頭部。"},
     "T09": {"name": "ベテラン 胴部", "slot": "torso",
         "rig_set": "S04", "source_model": "models/modular/s04_r5.glb",
-        "description": "左右の円形機構と露出した配管を備える胴体。"},
+        "description": "左右の円形機構と露出した配管を備える胴体。", "high_model": true},
     "A09": {"name": "ベテラン 腕部", "slot": "arms",
         "rig_set": "S04", "source_model": "models/modular/s04_r5.glb",
         "description": "角を丸めた前腕装甲と独立した肘軸を持つ両腕。"},
@@ -509,7 +517,7 @@ const PROTOTYPES = {
         "description": "横長の黄色いバイザーと、後方へ伸びる冠状フィン。"},
     "T13": {"name": "ミリタリー 胴部", "slot": "torso",
         "rig_set": "FIN", "source_model": "models/modular/fin_r14.glb",
-        "description": "尖った胸部装甲。腹部は二段で曲がる。"},
+        "description": "尖った胸部装甲。腹部は二段で曲がる。", "high_model": true},
     "A13": {"name": "ミリタリー 腕部", "slot": "arms",
         "rig_set": "FIN", "source_model": "models/modular/fin_r14.glb",
         "description": "多面の大型肩装甲。肘は二重関節。"},
@@ -524,7 +532,7 @@ const PROTOTYPES = {
         "description": "後ろへ長く伸びる一枚の兜と、二本の細いアンテナ。"},
     "T16": {"name": "オレンジ 胴部", "slot": "torso",
         "rig_set": "ORG", "source_model": "models/modular/orange_r05.glb",
-        "description": "前へ張り出す白い胸と、肩上の丸いポッド。腹部は二段で曲がる。"},
+        "description": "前へ張り出す白い胸と、肩上の丸いポッド。腹部は二段で曲がる。", "high_model": true},
     "A16": {"name": "オレンジ 腕部", "slot": "arms",
         "rig_set": "ORG", "source_model": "models/modular/orange_r05.glb",
         "description": "窓付きの肩装甲と、肘外側の円盤。肘は二重関節。"},
@@ -539,7 +547,7 @@ const PROTOTYPES = {
         "description": "前へ突き出た単眼と、後ろへ長く流れる角。"},
     "T17": {"name": "レイブン 胴部", "slot": "torso",
         "rig_set": "KRG", "source_model": "models/modular/krg_r04.glb",
-        "description": "赤い吸気口を持つ細い胸。腹部は二段で曲がる。"},
+        "description": "赤い吸気口を持つ細い胸。腹部は二段で曲がる。", "high_model": true},
     "A17": {"name": "レイブン 腕部", "slot": "arms",
         "rig_set": "KRG", "source_model": "models/modular/krg_r04.glb",
         "description": "肩を覆う大きな装甲と、五本指の手。肘は二重関節。"},
@@ -581,7 +589,7 @@ const PROTOTYPES = {
         "description": "橙の縁取りが入った幅広の兜と、大きな耳の円筒。"},
     "T35": {"name": "Lゴーレム 胴部", "slot": "torso",
         "rig_set": "DOM", "source_model": "models/modular/dom_r02.glb",
-        "description": "厚く丸い胸と、二枚重ねの背中。腹部は二段で曲がる。"},
+        "description": "厚く丸い胸と、二枚重ねの背中。腹部は二段で曲がる。", "high_model": true},
     "A35": {"name": "Lゴーレム 腕部", "slot": "arms",
         "rig_set": "DOM", "source_model": "models/modular/dom_r02.glb",
         "description": "釣鐘形の大きな肩と、手首へ広がる太い前腕。肘は二重関節。"},
@@ -593,7 +601,7 @@ const PROTOTYPES = {
         "description": "V字のひさしが深くかぶさる兜と、奥で光る橙の目。"},
     "T55": {"name": "グラナイト 胴部", "slot": "torso",
         "rig_set": "GRN", "source_model": "models/modular/grn_r01.glb",
-        "description": "角ばった厚い胸板と、六角の背中の装甲。腹部は二段で曲がる。"},
+        "description": "角ばった厚い胸板と、六角の背中の装甲。腹部は二段で曲がる。", "high_model": true},
     "A55": {"name": "グラナイト 腕部", "slot": "arms",
         "rig_set": "GRN", "source_model": "models/modular/grn_r01.glb",
         "description": "三枚重ねの大きな肩と、手首で締まる太い前腕。肘は二重関節。"},
@@ -689,7 +697,7 @@ const PROTOTYPES = {
         "description": "くちばしのように前へ伸びる白い兜と、橙色の細い目。"},
     "T19": {"name": "アイボリー 胴部", "slot": "torso",
         "rig_set": "IVR", "source_model": "models/modular/ivr_r02.glb",
-        "description": "V字の胸板と、濃紺の腹。腹部は二段で曲がる。"},
+        "description": "V字の胸板と、濃紺の腹。腹部は二段で曲がる。", "high_model": true},
     "A19": {"name": "アイボリー 腕部", "slot": "arms",
         "rig_set": "IVR", "source_model": "models/modular/ivr_r02.glb",
         "description": "角のある肩の覆いと、赤い線の入った長い前腕。肘は二重関節。"},
@@ -761,7 +769,7 @@ const PROTOTYPES = {
         "description": "白い輪に包まれた黒いドームの頭。輪の下に黄色い細い目。"},
     "T52": {"name": "ラピス 胴部", "slot": "torso",
         "rig_set": "LPS", "source_model": "models/modular/lps_r02.glb",
-        "description": "くちばしの形に突き出した胸に、つり上がった黄色い灯りが二つ。腹部は二段で曲がる。"},
+        "description": "くちばしの形に突き出した胸に、つり上がった黄色い灯りが二つ。腹部は二段で曲がる。", "high_model": true},
     "A52": {"name": "ラピス 腕部", "slot": "arms",
         "rig_set": "LPS", "source_model": "models/modular/lps_r02.glb",
         "description": "青い結晶を載せた肩と、青い差し込みのある白い前腕。肘は二重関節。"},
@@ -776,7 +784,7 @@ const PROTOTYPES = {
         "description": "くちばしのように前へ尖った兜と、後ろへ伸びる二本の角。つり上がった琥珀の目。"},
     "T53": {"name": "百舌機 胴部", "slot": "torso",
         "rig_set": "SHR", "source_model": "models/modular/shr_r05.glb",
-        "description": "大きな多面体の胸板と銀のくさび。背中には節の並ぶ背骨。腹部は二段で曲がる。"},
+        "description": "大きな多面体の胸板と銀のくさび。背中には節の並ぶ背骨。腹部は二段で曲がる。", "high_model": true},
     "A53": {"name": "百舌機 腕部", "slot": "arms",
         "rig_set": "SHR", "source_model": "models/modular/shr_r05.glb",
         "description": "丸い大きな肩と、肘より上へ伸びる弓なりの刃を付けた前腕。肘は二重関節。"},
@@ -788,7 +796,7 @@ const PROTOTYPES = {
         "description": "頭の倍ほどの高さに立つ幅広い二本の角と、細くつり上がった青い目。顎まで白い面で閉じた細い顔。"},
     "T54": {"name": "リンクス 胴部", "slot": "torso",
         "rig_set": "LNX", "source_model": "models/modular/lnx_r01.glb",
-        "description": "白い鋭い胸板と、首を囲む襟。腹には青い灯りの入った縦の板が並び、二段で曲がる。"},
+        "description": "白い鋭い胸板と、首を囲む襟。腹には青い灯りの入った縦の板が並び、二段で曲がる。", "high_model": true},
     "A54": {"name": "リンクス 腕部", "slot": "arms",
         "rig_set": "LNX", "source_model": "models/modular/lnx_r01.glb",
         "description": "外へ張り出して尖る肩の刃と、細い白い前腕。手首から青い刃が出る飾りを持つ。肘は二重関節。"},
@@ -803,7 +811,7 @@ const PROTOTYPES = {
         "description": "前へ丸く張り出した白い兜と、後ろへ流れる暗い板。切れ長の暗い目。"},
     "T56": {"name": "フレア 胴部", "slot": "torso",
         "rig_set": "FLR", "source_model": "models/modular/flr_r01.glb",
-        "description": "小さく締まった白い胸と、左右で赤く光る二つの窓。腹部は二段で曲がる。"},
+        "description": "小さく締まった白い胸と、左右で赤く光る二つの窓。腹部は二段で曲がる。", "high_model": true},
     "A56": {"name": "フレア 腕部", "slot": "arms",
         "rig_set": "FLR", "source_model": "models/modular/flr_r01.glb",
         "description": "白い肩当てと細い腕。前腕の外に、赤い縁の暗い刃が付く。肘は二重関節。"},
@@ -815,7 +823,7 @@ const PROTOTYPES = {
         "description": "上へ鋭く立つ二本の角と、つり上がった大きな黄緑の目。耳の後ろへ短い刃が並ぶ。"},
     "T57": {"name": "ヤタ 胴部", "slot": "torso",
         "rig_set": "CRW", "source_model": "models/modular/crw_r01.glb",
-        "description": "くちばし形の胸の奥で、縦に割れた黄緑の灯りが光る。首は重なる帯で囲む。腹部は二段で曲がる。"},
+        "description": "くちばし形の胸の奥で、縦に割れた黄緑の灯りが光る。首は重なる帯で囲む。腹部は二段で曲がる。", "high_model": true},
     "A57": {"name": "ヤタ 腕部", "slot": "arms",
         "rig_set": "CRW", "source_model": "models/modular/crw_r01.glb",
         "description": "かぎ爪形の刃が二本立つ肩と、羽先のように重なる前腕の刃。肘は二重関節。"},
@@ -995,7 +1003,7 @@ const PROTOTYPES = {
         "description": "つばの下がった流線形の白い兜と、細く光る青い目。"},
     "T33": {"name": "ファング 胴部", "slot": "torso",
         "rig_set": "HKG", "source_model": "models/modular/hkg_r02.glb",
-        "description": "前へ尖った白い胸と、銅色の筋。腹は二段で曲がる。"},
+        "description": "前へ尖った白い胸と、銅色の筋。腹は二段で曲がる。", "high_model": true},
     "A33": {"name": "ファング 腕部", "slot": "arms",
         "rig_set": "HKG", "source_model": "models/modular/hkg_r02.glb",
         "description": "二枚重ねの翼形の肩当てと、白い殻を付けた前腕。ひじは二重関節。"},
@@ -1124,7 +1132,7 @@ const PROTOTYPES = {
         "description": "前へ傾く丸い兜と、横一文字の黄色いバイザー。"},
     "T15": {"name": "スカベンジャー 胴部", "slot": "torso",
         "rig_set": "PAK", "source_model": "models/modular/pak_r02.glb",
-        "description": "橙の印が付いた、折れ板の白い胸。腹部は二段で曲がる。"},
+        "description": "橙の印が付いた、折れ板の白い胸。腹部は二段で曲がる。", "high_model": true},
     "A15": {"name": "スカベンジャー 腕部", "slot": "arms",
         "rig_set": "PAK", "source_model": "models/modular/pak_r02.glb",
         "description": "上に取っ手の付いた丸い肩装甲と、厚い前腕。肘は二重関節。"},
@@ -1156,7 +1164,32 @@ static func is_retired(id: String) -> bool:
 
 static func selectable_order(validation: bool) -> Array:
     return order_for_mode(validation).filter(func(id: String) -> bool:
-        return not is_retired(id) and not OWNED_ONLY.has(id))
+        return not is_retired(id) and not OWNED_ONLY.has(id) and not is_hidden(id))
+
+## 100万最適化版の標準で作り直した機体か
+static func is_high_model(set_id: String) -> bool:
+    if _high_sets.is_empty():
+        for id: String in PROTOTYPES:
+            if PROTOTYPES[id].get("high_model", false):
+                _high_sets[PROTOTYPES[id]["rig_set"]] = true
+    return _high_sets.has(set_id)
+
+## ハイモデル版で見せない品か。武器と盾は隠さない。
+static func is_hidden(id: String) -> bool:
+    return high_models_only and PROTOTYPES.has(id) and PART_LABELS.has(PROTOTYPES[id]["slot"]) and (
+        not is_high_model(PROTOTYPES[id]["rig_set"]))
+
+## 体の装備を、ハイモデルの機体だけにそろえる。印のある部位はそのまま、ほかは胴と同じ機体（無ければ HIGH_MODEL_START）に替える。
+static func with_high_models(gear: Dictionary) -> Dictionary:
+    var fitted := gear.duplicate()
+    for slot: String in ["torso", "head", "arms", "legs", "booster"]:
+        if is_high_model(str(gear.get(slot, ""))):
+            continue
+        fitted[slot] = HIGH_MODEL_START
+        for id: String in PROTOTYPES:
+            if slot != "torso" and PROTOTYPES[id]["slot"] == slot and PROTOTYPES[id]["rig_set"] == fitted["torso"]:
+                fitted[slot] = fitted["torso"]
+    return fitted
 
 static func is_retired_set(slot: String, set_id: String) -> bool:
     # A and B are retired in every slot: body, booster, blades and shields.
