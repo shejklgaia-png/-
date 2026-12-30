@@ -3,6 +3,7 @@ const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 const Zones = preload("res://scripts/sera_paint_zones.gd")
 const Weapons = preload("res://scripts/sera_paint_weapons.gd")
 const Catalog = preload("res://scripts/sera_prototype_catalog.gd")
+const Finish = preload("res://scripts/sera_paint_finish.gd")
 ## SERA_PAINT_V1: profile-local paint, never mutate shared source materials.
 ## 塗装は7区分（Zones.ZONES）で選ぶ。保存は「部位/*/@区分」ごとに1件で、その部位にどのパーツを付けても使う。
 ## 以前の「部位/セット/@区分」と「部位/セット/領域/素材」は、そのパーツだけの下敷きとして残る。
@@ -37,6 +38,8 @@ static func sanitize(value: Variant) -> Dictionary:
         for mark in ["clear", "carried"]:
             if v.get(mark) is bool and v[mark]:
                 out[key][mark] = true
+        if v.get("finish") is String and Finish.IDS.has(v["finish"]):
+            out[key]["finish"] = v["finish"]
         inherited = inherited or Catalog.SUCCESSOR_SETS.has(key.get_slice("/", 1))
     if inherited:
         _hand_over(out)
@@ -244,6 +247,9 @@ static func _over(under: Dictionary, edit: Dictionary) -> Dictionary:
     for id in ["roughness", "metallic"]:
         if float(edit.get(id, -1.0)) >= 0.0:
             out[id] = edit[id]
+            out.erase("finish") # 質感は、最後に選んだ方だけを使う
+    if edit.has("finish"):
+        out["finish"] = edit["finish"]
     return out
 
 
@@ -346,6 +352,7 @@ static func _apply_mesh(rig: Node3D, slot: String, set_id: String,
         shaded.set_shader_parameter("paint_bright",
             0.0 if str(whole.get("color", "")).is_empty() else float(plan["bright"]))
         Zones.write_map(shaded, plan, zoned)
+        Finish.write(shaded, Finish.whole_style(plan, whole), Finish.map_styles(plan, zoned))
     elif local is StandardMaterial3D and base is StandardMaterial3D:
         var native: StandardMaterial3D = local as StandardMaterial3D
         var source: StandardMaterial3D = base as StandardMaterial3D

@@ -137,7 +137,11 @@ static func _paint_material(source: Material) -> StandardMaterial3D:
     if not source is ShaderMaterial:
         return null
     var shader_material := source as ShaderMaterial
-    if shader_material.shader == null or not SHADERS.has(shader_material.shader.resource_path):
+    if shader_material.shader == null:
+        return null
+    # 塗装の質感（sera_paint_finish.gd）を付けた材質も、元のシェーダーと同じに扱う。
+    var shader_path := shader_material.shader.resource_path.replace("_finish.gdshader", ".gdshader")
+    if not SHADERS.has(shader_path):
         return null
     var mat := StandardMaterial3D.new()
     var texture: Variant = shader_material.get_shader_parameter("source_texture")
@@ -156,7 +160,7 @@ static func _paint_material(source: Material) -> StandardMaterial3D:
     mat.texture_repeat = false
     # Match the canonical game's per-mesh winding policy. Flattening all
     # pieces to two-sided exposes interior faces and changes the shading.
-    match shader_material.shader.resource_path:
+    match shader_path:
         "res://shaders/sera_fullbody_material_shading_closed.gdshader":
             mat.cull_mode = BaseMaterial3D.CULL_FRONT
         "res://shaders/sera_fullbody_material_shading_back.gdshader":
