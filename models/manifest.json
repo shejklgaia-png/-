@@ -3385,9 +3385,9 @@
       "rig_set": "SHR",
       "source": "models/modular/shr_r05.glb",
       "runtime": "models/modular/shr_r05.glb",
-      "source_sha256": "6cce3a126369f97e91279bd52eadd78dd7f183f5303768f1e9bb3f5406e13a55",
-      "runtime_sha256": "6cce3a126369f97e91279bd52eadd78dd7f183f5303768f1e9bb3f5406e13a55",
-      "authored_glb_sha256": "6cce3a126369f97e91279bd52eadd78dd7f183f5303768f1e9bb3f5406e13a55",
+      "source_sha256": "37fe58b9c752d098ea442c5b7e1b7c66438336df167eae492a1812475985773f",
+      "runtime_sha256": "37fe58b9c752d098ea442c5b7e1b7c66438336df167eae492a1812475985773f",
+      "authored_glb_sha256": "37fe58b9c752d098ea442c5b7e1b7c66438336df167eae492a1812475985773f",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "T53": {
@@ -3396,9 +3396,9 @@
       "rig_set": "SHR",
       "source": "models/modular/shr_r05.glb",
       "runtime": "models/modular/shr_r05.glb",
-      "source_sha256": "6cce3a126369f97e91279bd52eadd78dd7f183f5303768f1e9bb3f5406e13a55",
-      "runtime_sha256": "6cce3a126369f97e91279bd52eadd78dd7f183f5303768f1e9bb3f5406e13a55",
-      "authored_glb_sha256": "6cce3a126369f97e91279bd52eadd78dd7f183f5303768f1e9bb3f5406e13a55",
+      "source_sha256": "37fe58b9c752d098ea442c5b7e1b7c66438336df167eae492a1812475985773f",
+      "runtime_sha256": "37fe58b9c752d098ea442c5b7e1b7c66438336df167eae492a1812475985773f",
+      "authored_glb_sha256": "37fe58b9c752d098ea442c5b7e1b7c66438336df167eae492a1812475985773f",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "A53": {
@@ -3407,9 +3407,9 @@
       "rig_set": "SHR",
       "source": "models/modular/shr_r05.glb",
       "runtime": "models/modular/shr_r05.glb",
-      "source_sha256": "6cce3a126369f97e91279bd52eadd78dd7f183f5303768f1e9bb3f5406e13a55",
-      "runtime_sha256": "6cce3a126369f97e91279bd52eadd78dd7f183f5303768f1e9bb3f5406e13a55",
-      "authored_glb_sha256": "6cce3a126369f97e91279bd52eadd78dd7f183f5303768f1e9bb3f5406e13a55",
+      "source_sha256": "37fe58b9c752d098ea442c5b7e1b7c66438336df167eae492a1812475985773f",
+      "runtime_sha256": "37fe58b9c752d098ea442c5b7e1b7c66438336df167eae492a1812475985773f",
+      "authored_glb_sha256": "37fe58b9c752d098ea442c5b7e1b7c66438336df167eae492a1812475985773f",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "L54": {
@@ -3418,9 +3418,9 @@
       "rig_set": "SHR",
       "source": "models/modular/shr_r05.glb",
       "runtime": "models/modular/shr_r05.glb",
-      "source_sha256": "6cce3a126369f97e91279bd52eadd78dd7f183f5303768f1e9bb3f5406e13a55",
-      "runtime_sha256": "6cce3a126369f97e91279bd52eadd78dd7f183f5303768f1e9bb3f5406e13a55",
-      "authored_glb_sha256": "6cce3a126369f97e91279bd52eadd78dd7f183f5303768f1e9bb3f5406e13a55",
+      "source_sha256": "37fe58b9c752d098ea442c5b7e1b7c66438336df167eae492a1812475985773f",
+      "runtime_sha256": "37fe58b9c752d098ea442c5b7e1b7c66438336df167eae492a1812475985773f",
+      "authored_glb_sha256": "37fe58b9c752d098ea442c5b7e1b7c66438336df167eae492a1812475985773f",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "H58": {
