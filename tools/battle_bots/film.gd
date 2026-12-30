@@ -35,7 +35,8 @@ func _run() -> void:
     for r: Dictionary in job.runs:
         await _load(r)
         var m: Object = w._moves; var kind: String = str(r.move); var pilot: RefCounted = null; var t := 0.0; var k := 0
-        clock.pause()
+        clock.pause(); var button: Node = w.find_child("KiteDebugToggle", true, false)
+        if button != null: button.visible = false          # 遊ぶ人に見えない所は撮らない
         if kind != "entry" and kind != "fight":
             for i in 420:
                 await process_frame
