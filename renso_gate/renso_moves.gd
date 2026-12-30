@@ -985,7 +985,7 @@ func _m_recoil() -> void:
 		fire.sound("cannon")
 		_recoil(s, 1.0)
 		_actor.look.lamp("Collar_" + s, 1.0)
-		_leap(-_ahead() * 5.0, 0.56, 0.95)
+		_leap(-_ahead() * 6.5, 0.62, 1.05)
 		_to("y", 0.42, 0.24, "out")           # 前を跳ね上げて宙に浮き、後ろの鋤から着く
 		_to("pitch", 9.0, 0.22, "out")
 		_at_late(0.26, func() -> void:
@@ -1078,9 +1078,12 @@ func _m_line() -> void:
 func _m_hop() -> void:
 	_gait = false
 	_halt()
-	_to("y", -0.62, 0.42, "back")
-	_to("pitch", -2.5, 0.4)
+	_to("y", -0.92, 0.46, "back")
+	_to("pitch", -3.5, 0.4)
 	fire.sound("servo", 4.0, 0.85)
+	for k: String in Actor.LEGS:              # 踏ん張った足元から土煙
+		_at(0.16, func() -> void: fire.dust.dust(_flat(_foot[k].at), 1.0, Vector3.ZERO))
+		_at(0.40, func() -> void: fire.dust.dust(_flat(_foot[k].at), 0.7, Vector3.ZERO))
 	_lights_to = 2.0
 	_at(0.62, func() -> void:
 		# 相手が、斜め前(前脚の下りる所)へ来るだけ回る
@@ -1486,7 +1489,7 @@ func fall() -> void:
 	for i in 26:                              # 左の砲の付け根から、黒い煙が立ち続ける
 		_at(1.15 + 0.17 * i, func() -> void:
 			var body := ground() * _actor.body_frame()
-			fire.soot.plume(body * (Actor.TURRET + Vector3(1.7, 1.5, -0.4)), Vector3(0.12, 1.0, -0.1).normalized(), 0.8))
+			fire.soot.plume(body * (Actor.TURRET + Vector3(1.7, 1.5, -0.4)), Vector3(0.12, 1.0, -0.1).normalized(), 1.5))
 	_length = 99.0
 
 

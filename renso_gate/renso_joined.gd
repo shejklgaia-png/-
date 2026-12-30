@@ -2,6 +2,7 @@ extends "res://works_gate/works_ink.gd"
 ## ドレッドノートの見た目。98個の部品を、部品ごとでなく1枚の形で描く(renso_body.res、作る道具は tools/renso/make_body.gd)。
 ## 関節の置き場所を毎コマ1つの表にして、体の1枚と、輪郭線の番号の1枚へ渡す。
 const BODY := preload("res://renso_gate/renso_body.gdshader")
+const INK := preload("res://renso_gate/renso_ink.gdshader")
 const BOOK := "res://renso_gate/renso_body.res"
 var _skin := ShaderMaterial.new()
 var _state := PackedVector4Array()
@@ -31,7 +32,7 @@ func _wear(under: Node3D, pack: Resource, joints: Dictionary) -> void:
 	_rows.resize(288)
 	_state.resize(96)
 	_state.fill(Vector4(1.0, 0.0, 0.0, 0.0))
-	_paint.shader = PAINT
+	_paint.shader = INK
 	set_meta(&"sera_id_parts", int(pack.meta.count))
 	set_meta(&"sera_id_paint", _paint)
 	set_meta(&"sera_id_live_box", true)

@@ -105,7 +105,7 @@ func _go_home(s: String) -> void:
 	for n: int in _ids(s):
 		if bugs[n].state != "docked":
 			bugs[n].state = "home"
-			bugs[n].t = -0.14 * ((n - 1) % 6)
+			bugs[n].t = -0.09 * ((n - 1) % 6)
 			bugs[n].still = false
 			bugs[n].quick = 1.0
 
@@ -134,7 +134,9 @@ func shed(s: String) -> void:
 		b.turn = from.basis.get_rotation_quaternion()
 		b.at = from.origin + from.basis.z * HEART
 		var out := (b.at as Vector3) - root.global_position
-		b.vel = Vector3(out.x, 0.0, out.z).normalized() * _rng.randf_range(0.8, 3.0) + Vector3(_rng.randfn() * 0.8, _rng.randf_range(0.8, 3.0), _rng.randfn() * 0.8)
+		var clear := (b.at as Vector3) - _player      # 自機の上には落とさない
+		out = Vector3(out.x, 0.0, out.z).normalized() + Vector3(clear.x, 0.0, clear.z).normalized()
+		b.vel = Vector3(out.x, 0.0, out.z).normalized() * _rng.randf_range(1.6, 3.4) + Vector3(_rng.randfn() * 0.6, _rng.randf_range(0.8, 3.0), _rng.randfn() * 0.6)
 		b["spin"] = Vector3(_rng.randfn(), _rng.randfn(), _rng.randfn()).normalized() * _rng.randf_range(1.5, 4.0)
 		b.state = "dead"
 		b.t = 0.0
@@ -167,7 +169,7 @@ func advance(dt: float, player: Vector3, run: Vector3) -> void:
 				for n: int in _ids(s):
 					all = all and bugs[n].state == "docked"
 				if all:
-					q.closing = move_toward(q.closing, 1.0, dt / 0.35)
+					q.closing = move_toward(q.closing, 1.0, dt / 0.28)
 					if q.closing >= 1.0:
 						q.state = "docked"
 						cool = 9.0
@@ -264,8 +266,17 @@ func _chase(s: String, q: Dictionary) -> void:
 		if not b.still:
 			var out := ahead.rotated(Vector3.UP, turn)
 			# 待つ機体は、本体の上の空に高く控える。次に撃つ1基だけが、低く前へ出て来る
+			# 機体に近い相手には、体力の表示に隠れない高さまで下げ、撃つ1基は相手の斜め横の上へ出る(機体に埋まらない)
 			var next := at - t < beat + 0.30 and at - t > -0.20
-			b.goal = _clear(_mark + out * ring * (0.84 if next else 1.0) + Vector3.UP * ((2.3 + 0.3 * (i % 3) if next else 6.7 + 0.45 * (i % 3)) + 0.14 * sin(t * 2.6 + i)))
+			var open := smoothstep(4.5, 8.5, room)
+			if next:
+				if absf(turn) < deg_to_rad(62.0) and room < 7.0:
+					out = ahead.rotated(Vector3.UP, deg_to_rad(62.0) * (signf(turn) if absf(turn) > 0.01 else 1.0))
+				b.goal = _mark + out * ring * 0.84 + Vector3.UP * (lerpf(3.4, 2.3, open) + 0.25 * (i % 3))
+			else:
+				var row := 1.0 if s == "R" else 0.0       # 両方の班が出ている時は、後ろの班が一段高く、半分ずれて待つ
+				out = ahead.rotated(Vector3.UP, turn + deg_to_rad(wide / 5.0) * row)
+				b.goal = _mark + out * (ring + 0.5 * row) + Vector3.UP * (lerpf(4.9, 6.7, open) + 0.9 * row + 0.25 * (i % 2) + 0.10 * sin(t * 2.6 + i))
 		_shoot(s, q, i, b, at, _player + Vector3.UP * 0.95, SHOT_DAMAGE, "追い撃ち", 14.0)
 
 
@@ -383,7 +394,7 @@ func _stab(s: String, q: Dictionary) -> void:
 			continue
 		if left < -0.9:
 			b.face = Vector3.DOWN.lerp(_toward(), 0.6).normalized()
-			b.goal = _clear(_mark + _toward().rotated(Vector3.UP, (i - 2.5) * 0.35) * 4.5 + Vector3.UP * 5.6)
+			b.goal = _clear(_mark + _toward().rotated(Vector3.UP, (i - 2.5) * 0.42) * 5.6 + Vector3.UP * (7.0 + 0.3 * (i % 2)))
 			continue
 		if left > 0.74:
 			b.goal = _clear(_mark + _toward().rotated(Vector3.UP, deg_to_rad((i - 2.5) * 22.0)) * 3.2 + Vector3.UP * (5.2 + 0.2 * (i % 2)))
@@ -456,10 +467,10 @@ func _fly(n: int, b: Dictionary, dt: float) -> void:
 				if slide <= 0.0:
 					var wait := seat + dock.basis.z * PRE
 					var gap := wait - at
-					vel = vel.lerp((gap * 6.0).limit_length(SPEED), 1.0 - exp(-dt * 9.0))
+					vel = vel.lerp((gap * 8.0).limit_length(SPEED * 1.4), 1.0 - exp(-dt * 11.0))
 					at += vel * dt
-					turn = turn.slerp(rest, 1.0 - exp(-dt * 8.0))
-					if gap.length() < 0.22 and turn.angle_to(rest) < 0.14 or float(b.t) > 2.4:
+					turn = turn.slerp(rest, 1.0 - exp(-dt * 12.0))
+					if gap.length() < 0.22 and turn.angle_to(rest) < 0.14 or float(b.t) > 1.6:
 						b["slide"] = 0.001
 						b["from"] = at
 						b["was"] = turn

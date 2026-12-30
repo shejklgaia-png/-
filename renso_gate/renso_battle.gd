@@ -365,6 +365,10 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
 			area.hide()
 	if defeated:
 		_moves.fall()
+		# 自機は振り終えて立ちへ戻る。照準の輪は、残骸の上に残さない
+		gesture_active = false
+		direction_input = Vector2.ZERO
+		_cancel_attack()
 	else:
 		_moves.stand_down()
 	_pending.clear()
@@ -380,6 +384,8 @@ func _physics_process(delta: float) -> void:
 	if _finished:
 		# 決着の後は共通の戦闘を進めず、機体の最後の動きだけを同じ物理コマで進める
 		if not _returning_to_nexus:
+			if target_hp <= 0:
+				super._physics_process(delta)
 			_moves.advance(delta, player.global_position, false)
 			_moves.fire.hits.clear()
 			_sample()
@@ -392,6 +398,8 @@ func _process(delta: float) -> void:
 	if _shared_ready:
 		_moves.draw(delta)
 		_shake(delta)
+		if _finished and target_hp <= 0 and touch_ui != null:
+			touch_ui.call("set_target_marker_projection", Vector2.ZERO, false)
 
 
 ## 強い着地で、画面が一度沈んで上下に弾む。自機から離れた着地ほど弱い
