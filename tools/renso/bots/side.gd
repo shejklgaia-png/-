@@ -25,7 +25,7 @@ func _run() -> void:
 	for i in 400:
 		if k >= times.size(): break
 		if m.clip_time >= times[k] or m.phase == "idle":
-			if m.clip_time <= lock or c == Vector3.INF: c = m._root.global_position * Vector3(1, 0, 1) + g.basis * Vector3(0, 0, 1.6)      # lock 秒の後は、滑りが見えるようにカメラを止める
+			if m.clip_time <= lock or c == Vector3.INF: c = m._root.global_position * Vector3(1, 0, 1) + g.basis * Vector3(0, 0, 1.6 if float(a[1]) > 0.0 else -2.4)      # lock 秒の後は、滑りが見えるようにカメラを止める
 			cam.fov = 60.0; cam.global_transform = Transform3D(Basis.IDENTITY, c + g.basis.x * 25.0 + Vector3.UP * 2.6).looking_at(c + Vector3.UP * 2.4)
 			m.draw(1.0 / 60.0); await process_frame; RenderingServer.render_loop_enabled = true; await process_frame
 			cam.global_transform = Transform3D(Basis.IDENTITY, c + g.basis.x * 25.0 + Vector3.UP * 2.6).looking_at(c + Vector3.UP * 2.4)

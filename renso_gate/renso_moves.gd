@@ -94,7 +94,7 @@ var _since_far := 0.0            # 貼り付かれている秒
 var _leapt := false              # 跳び退いた直後。次は砲を使う
 var _hug := 0.0
 var _astern := 0.0               # 横や後ろに居られた秒
-const CLING := 4.0               # 横や後ろに貼り付かれてこの秒を過ぎたら、次は必ず背中の相手への技(16〜18)を出す
+const CLING := 3.5               # 横や後ろに貼り付かれてこの秒を過ぎたら、次は必ず背中の相手への技(16〜18)を出す
 var _cling := 0.0                # 横や後ろに、近いまま居られた秒
 var _fury_due := false
 var _recent: Array[int] = []
@@ -1447,7 +1447,7 @@ func _m_ram() -> void:
 			_step(k, _home(k, base), Actor.home_yaw(k) + _root.rotation.y + deg_to_rad(30.0 * lead), 0.20, 0.34, 0.0, _stepped.bind(k)))
 	for i in 2:
 		var k: String = ["r", "l"][i] if lead > 0.0 else ["l", "r"][i]
-		_at(0.40 + 0.12 * i, func() -> void:
+		_at(0.36 + 0.10 * i, func() -> void:
 			var base := ground() * Transform3D(Basis(Vector3.UP, deg_to_rad(33.0 * lead)), Vector3(0, 0, -1.25))
 			var wide := base.basis * Vector3(0, 0, 1.2).rotated(Vector3.UP, Actor.home_yaw(k))      # 沈む分、鋤は外へ張って突っ張る
 			_step(k, _home(k, base) + wide, Actor.home_yaw(k) + _root.rotation.y + deg_to_rad(33.0 * lead), 0.22, 0.30, 0.0, _stepped.bind(k)))
@@ -1498,7 +1498,7 @@ func _advance_ram(dt: float, player: Vector3) -> void:
 	var p := ground().affine_inverse() * _flat(player)
 	var front := RAM_FRONT + maxf(0.0, _val.z)
 	if absf(p.x) < 2.3 and p.z > 0.0 and p.z < front + 0.35 and player.y < 2.4:
-		fire.hit(23.0, _flat(player - _root.global_position), true, clip)
+		fire.hit(27.0 if id == 16 else 23.0, _flat(player - _root.global_position), true, clip)
 		fire.dust.dust(_flat(player), 1.2, _ahead())
 		fire.sound("stomp", 3.0, 0.8)
 		jolts.append([_flat(player), 0.9])
@@ -1658,7 +1658,7 @@ func _m_turn_ram() -> void:
 			_lights_to = 1.25 if furious else 1.0
 			_actor.look.lamp("Collar_" + s, 1.0)
 			if _down_for <= 0.0:
-				_open(1.25, 1.2)))
+				_open(1.05, 1.2)))
 	_will(1.50, 1.74, "turn_ram")
 	_at(2.75, func() -> void: _relax(0.6))
 	_length = 3.15
@@ -1815,7 +1815,7 @@ func _choices() -> Array:
 		if _cling > CLING and not rear.is_empty():
 			return rear
 		for c: Array in rear:                 # 貼り付かれて間もないうちも、たまに出す
-			c[1] = float(c[1]) * 0.45
+			c[1] = float(c[1]) * 0.6
 		out.append_array(rear)
 	if drones.working():
 		# 後半だけ。子機の合間に、短い技を重ねる
@@ -1905,8 +1905,8 @@ func _rear_choices(turn: float, k: String, both: bool, any: bool) -> Array:
 		out.append([16, 1.0, side])
 	if not any and drones.cool <= 4.0 and not _fury_due:
 		out.append([17, 1.2, side])
-	if absf(turn) > 138.0 and _spade[k]:
-		out.append([18, 1.3, side])
+	if absf(turn) > 128.0 and _spade[k]:
+		out.append([18, 2.4, side])
 	return out
 
 
