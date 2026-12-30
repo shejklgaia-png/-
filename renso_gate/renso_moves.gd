@@ -71,6 +71,7 @@ var _hold_at := -1.0
 var _track := {}
 var _side := "L"
 var _spot := Vector3.ZERO
+var _blast := {}                 # 撃った砲の側が押し戻される形。狙いの計算には入れず、見せる姿勢にだけ足す
 var _buck_until := -1.0
 var _buck_from: Array = [0.0, 0.0, 0.0]
 var _mark := Vector3.ZERO        # 砲の狙う所
@@ -93,6 +94,9 @@ var _since_far := 0.0            # 貼り付かれている秒
 var _leapt := false              # 跳び退いた直後。次は砲を使う
 var _hug := 0.0
 var _astern := 0.0               # 横や後ろに居られた秒
+const CLING := 4.5               # 横や後ろに貼り付かれてこの秒を過ぎたら、跳んで向き直り、そのまま剥がす技へつなぐ
+var _cling := 0.0                # 横や後ろに、近いまま居られた秒。跳び旋回だけでは消えない
+var _peel := false               # いまの跳び旋回の後、休まずに剥がす
 var _fury_due := false
 var _recent: Array[int] = []
 var _forced := 0
@@ -440,7 +444,7 @@ func _land_shot(s: String, up: float, land: float) -> void:
 		_track = {"gun": [s], "low": 0.55, "lead": 0.30, "twist": 24.0, "quick": 22.0, "until": land - 0.12, "steady": land})
 	_at(land + 0.01, func() -> void:
 		_cannon(s, 18.0, true)                 # 何度も出る一発なので、伏せ撃ちより軽い
-		_skid(1.1, 0.42))
+		_skid(1.1, 0.42, s))
 	_will(land, land + 0.30, "shell", {"side": s})
 
 
@@ -510,6 +514,9 @@ func _finish() -> void:
 	_rest(0.62)
 	if last == 13:
 		_astern = 0.0
+		if _peel and _shake_off():
+			return
+	_peel = false
 	if last in [9, 14, 15]:
 		_volley = 0
 		if _gap(_player) > 2.6 and _chain():
@@ -522,6 +529,18 @@ func _finish() -> void:
 		# 跳び退いて間合いが開いたら、すぐ次の砲を向ける
 		_wait = 0.12
 		_leapt = true
+
+
+## 横や後ろに居続けた相手を剥がす。跳び旋回で向き直った所から、休まずに体当たりか飛び退きへ入る。
+## どちらも溜めが1秒前後と0.8秒あるので、見てから避けられる。相手がもう離れていれば、何もしない
+func _shake_off() -> bool:
+	_peel = false
+	_cling = 0.0
+	var off := absf(_bearing(_player))
+	if _gap(_player) > 3.2 or off > 95.0:
+		return false
+	_begin(14 if off < 50.0 and _rng.randf() < 0.65 else 15, "L" if _bearing(_player) >= 0.0 else "R")
+	return true
 
 
 func _rest(time: float) -> void:
@@ -690,7 +709,10 @@ func _recoil(s: String, power: float, thrown := true) -> void:
 	if thrown:
 		_buck(power)
 		if float(_buck_from[0]) < -15.0 and _slide.is_empty():
-			_skid(0.55 * power, 0.30)           # 前へ倒れた構えは、足ごと押し下げられる
+			_skid(0.55 * power, 0.30, s)        # 前へ倒れた構えは、足ごと押し下げられる
+		elif power > 0.9:
+			_hop_front(s)
+		_blast = {"side": s, "from": _clock, "power": power}
 	_at_late(0.75, func() -> void: _to(s + ".vent", 0.0, 0.5))
 	_kick("z", -8.0 * power)
 	_kick("y", -2.4 * power)
@@ -716,13 +738,30 @@ func _buck(power: float) -> void:
 		_to("y", from[1], 0.70))
 
 
+## 正面からは、砲身が引いても見えない。撃った側の肩が後ろへ回り、砲口が跳ね上がり、その側の前脚が浮く
+func _hop_front(s: String) -> void:
+	if float(_foot[s].dur) <= 0.0:
+		_step(s, _foot[s].at, _foot[s].yaw, 0.34, 0.42, _foot[s].tip, _stepped.bind(s))
+
+
+## 0.06秒で跳ね、0.12秒止まり、0.65秒かけて戻る
+func _jerk(s: String) -> float:
+	if _blast.is_empty() or (s != "" and s != _blast.side):
+		return 0.0
+	var t := _clock - float(_blast.from)
+	if t < 0.06:
+		return float(_blast.power) * t / 0.06
+	return float(_blast.power) * (1.0 - smoothstep(0.18, 0.83, t))
+
+
 ## 着いた勢いと反動で、4本の足が床を削りながら後ろへ滑る
-func _skid(far: float, dur: float) -> void:
+func _skid(far: float, dur: float, heavy := "") -> void:
 	var by := -_ahead() * far
 	_slide = {"by": by, "t": 0.0, "dur": dur, "from": ground().origin}
 	for k: String in Actor.LEGS:
 		var tip: float = _foot[k].tip
-		_step(k, (_foot[k].at as Vector3) + by, _foot[k].yaw, dur, 0.0, tip, Callable(), "skid")
+		var up := 0.42 if k == heavy else 0.0      # 撃った側の前脚は浮き、引きずられて着く
+		_step(k, (_foot[k].at as Vector3) + by, _foot[k].yaw, dur, up, tip, _stepped.bind(k) if up > 0.0 else Callable(), "skid")
 	for i in 3:
 		_at_late(0.02 + dur * 0.28 * i, func() -> void:
 			for k: String in Actor.LEGS:
@@ -1361,6 +1400,8 @@ func _m_hop() -> void:
 		# 相手が、斜め前(前脚の下りる所)へ来るだけ回る
 		var gap := _bearing(_player + _run * 0.3)
 		var turn := clampf(gap - signf(gap) * 34.0, -115.0, 115.0)
+		if _peel:                     # 剥がす時は、相手をほぼ正面に入れる
+			turn = clampf(gap - signf(gap) * 22.0, -132.0, 132.0)
 		var g := ground()
 		var there := Transform3D(Basis(Vector3.UP, _root.rotation.y + deg_to_rad(turn)), g.origin)
 		_slide = {"by": Vector3.ZERO, "t": 0.0, "dur": 0.44, "from": g.origin, "yaw": _root.rotation.y, "turn": deg_to_rad(turn)}
@@ -1383,6 +1424,9 @@ func _m_hop() -> void:
 		_to("roll", -5.0 * signf(turn), 0.3)
 		_at_late(0.3, func() -> void: _to("roll", 0.0, 0.3)))
 	_will(1.06, 1.20, "stomp")
+	if _peel:
+		_length = 1.30            # 剥がす時は、着地の沈みから次の技へそのまま入る
+		return
 	_at(1.25, func() -> void:
 		_lights_to = 1.25 if furious else 1.0
 		_open(0.55, 1.1)
@@ -1631,6 +1675,9 @@ func _choices() -> Array:
 	var near_gun := side if not drones.away(side) else ("R" if side == "L" else "L")
 	var out: Array = []
 	var k := side.to_lower()
+	if _cling > CLING and gap < 3.2 and off > 62.0:
+		_peel = true
+		return [[13, 1.0, ""]]
 	if drones.working():
 		# 後半だけ。子機の合間に、短い技を重ねる
 		if gun_free and off < 40.0 and gap > 1.0:
@@ -2001,6 +2048,7 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 	drones.furious = furious
 	var pace := Tuning.tempo * (Tuning.fury_tempo if furious else 1.0) if phase == "attack" else 1.0
 	slack = maxf(0.0, slack - dt)
+	_cling = _cling + dt if _gap(player) < 3.0 and absf(_bearing(player)) > 62.0 else maxf(0.0, _cling - dt * 0.7)
 	_sprung = maxf(0.0, _sprung - dt)
 	_down_for = maxf(0.0, _down_for - dt)
 	_since_far = _since_far + dt if _gap(player) < 2.6 else maxf(0.0, _since_far - dt * 2.0)
@@ -2167,13 +2215,16 @@ func _pose() -> void:
 	_actor.hull.x = _val.x
 	_actor.hull.y = float(_val.y) + float(_spring.y[0]) + 0.022 * breathe
 	_actor.hull.z = float(_val.z) + float(_spring.z[0])
-	_actor.hull.yaw = _val.yaw
+	var jerk := _jerk("")
+	var turned := jerk * (Actor.foot_side(_blast.side) if jerk > 0.0 else 0.0)
+	_actor.hull.yaw = float(_val.yaw) + 13.0 * turned
 	_actor.hull.pitch = float(_val.pitch) + float(_spring.pitch[0]) + 0.25 * breathe
-	_actor.hull.roll = float(_val.roll) + float(_spring.roll[0])
+	_actor.hull.roll = float(_val.roll) + float(_spring.roll[0]) + 7.0 * turned
 	_actor.hull.sight = _val.sight
 	for s: String in ["L", "R"]:
 		for key: String in ["el", "rec", "vent", "collar", "shield"]:
 			_actor.guns[s][key] = _val[s + "." + key]
+		_actor.guns[s].el = minf(float(_val[s + ".el"]) + 30.0 * _jerk(s), maxf(58.0, float(_val[s + ".el"])))
 	for k: String in _foot:
 		_actor.feet[k].at = _foot[k].at
 		_actor.feet[k].yaw = _foot[k].yaw
