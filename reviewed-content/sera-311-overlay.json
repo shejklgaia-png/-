@@ -1,0 +1,21 @@
+{
+  "base": 705,
+  "base_pck_sha256": "bd9a8a6ec449c2e03e0182c8fef272cf0e07aa0e26243c1e83ab8fb8397ea75a",
+  "base_entries": 950,
+  "merged_entries": 950,
+  "version": 311,
+  "game_commit": "9673853596a60a633dcd09620b3bdad8923c8fb7",
+  "changed": [
+    {
+      "path": "works_gate/models/bittaran_slim.res",
+      "before": "1071a3fc7a4f5e71230cac401319577321a0d173309232492ec19f83119bca07",
+      "sha256": "2dc606fd51e9ac7270064319d21663ea35884f9a92e7e877ac159d6543b26878"
+    },
+    {
+      "path": "works_gate/models/sera_white_slim.res",
+      "before": "0bff3febdf0c49b8c7522e8c040d9eee9c1309b135a3d93e8a08e18a3a1698a3",
+      "sha256": "ad8faa7e287b81ce5cf4f0090e8bd200b5c934aeeff6860c5b16bcb11e26b1db"
+    }
+  ],
+  "removed": []
+}
