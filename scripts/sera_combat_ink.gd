@@ -5,7 +5,9 @@ extends RefCounted
 const SEAM_LIMIT := 1.001
 ## 升目(tiled)の1辺。番号の絵の点で数える。線を探す四角の6割ほどは、機体から離れた背景で、線が出ない。
 ## 四角を1枚の板で塗る代わりに升目の板へ分け、機体が近くに無い升目は、頂点の段階で消す。引く線は同じ。
+## 残った升目の板も、線が届く所まで縮める。背景の点は、周りを外側から散らして数か所ずつ読み、機体が見つかった所でやめる(背景を読む回数は約3分の1)。
 const TILE := 32
+const STEP := 8        # 何回読むごとに、もう見つかったかを見るか。8なら、同時に使う記憶が32以下で済む(スマホのGPUは、この境目を下回ると倍の画素を同時に進める)
 
 static var _made := {}    # 倍率と太さ -> Shader。戦闘のたびに組み立て直さない
 
@@ -86,6 +88,30 @@ static func cover(spots: Array[Vector2i]) -> Array[Rect2i]:
     return reads
 
 
+## 読む場所を、外側から向きを散らして並べる。線になる点が、早く見つかる
+static func scatter(left: Array[Vector2]) -> Array[Vector2]:
+    var line: Array[Vector2] = []
+    var gaps: Array[float] = []
+    for p in left:
+        gaps.append(1000.0 + p.length_squared())
+    while line.size() < left.size():
+        var next := left[gaps.find(gaps.max())]
+        line.append(next)
+        for i in left.size():
+            gaps[i] = minf(gaps[i], left[i].distance_squared_to(next)) if left[i] != next else -1.0
+    return line
+
+
+## 周りを STEP 回ずつ読む式。unfound = まだ見つかっていない時の条件
+static func by_steps(spots: Array, unfound: String, read: String) -> String:
+    var out := ""
+    for i in spots.size():
+        if i % STEP == 0:
+            out += "%sif (%s) {\n" % ["" if i == 0 else "}\n", unfound]
+        out += "    " + read % [spots[i].x, spots[i].y] + "\n"
+    return out + "}\n"
+
+
 static func code(scale: Vector2, outside: float, tiled := false) -> String:
     var spots := disk(scale, outside)
     var reach := 1      # 端数の丸めの分
@@ -93,13 +119,25 @@ static func code(scale: Vector2, outside: float, tiled := false) -> String:
         reach = maxi(reach, maxi(absi(p.x), absi(p.y)) + 1)
     var far := ""
     var close := ""
+    var middles: Array[Vector2] = []
     for read in cover(spots):
-        var at := Vector2(read.position) + Vector2(read.size - Vector2i.ONE) * 0.5
-        far += "        most = max(most, green(at + vec2(%.1f, %.1f) * px));\n" % [at.x, at.y]
-        close += "            one = green(at + vec2(%.1f, %.1f) * px); ink = ink || (one > 0.1275 && one < 0.16); unsure = unsure || one < 0.1235 || one > 0.16;\n" % [at.x, at.y]
+        middles.append(Vector2(read.position) + Vector2(read.size - Vector2i.ONE) * 0.5)
     var each := ""
-    for p in spots:
-        each += "                one = texelFetch(mesh_id_texture, clamp(spot + ivec2(%d, %d), ivec2(0), edge), 0).g; ink = ink || (one > 0.14 && one < 0.3);\n" % [p.x, p.y]
+    if tiled:
+        middles = scatter(middles)
+        far = by_steps(middles, "most <= 0.01", "most = max(most, green(at + vec2(%.1f, %.1f) * px));")
+        close = "            float low = 1.0;\n            float most = 0.0;\n            float own = 0.0;\n"
+        close += by_steps(middles, "own <= 0.1275", "one = green(at + vec2(%.1f, %.1f) * px); low = min(low, one); most = max(most, one); own = max(own, one < 0.16 ? one : 0.0);")
+        close += "            ink = own > 0.1275;\n            unsure = low < 0.1235 || most > 0.16;\n"
+        each = "                own = 0.0;\n"
+        each += by_steps(spots, "own <= 0.14", "one = green(at + vec2(%.1f, %.1f) * px); own = max(own, one < 0.3 ? one : 0.0);")
+        each += "                ink = own > 0.14;\n"
+    else:
+        for p in middles:
+            far += "        most = max(most, green(at + vec2(%.1f, %.1f) * px));\n" % [p.x, p.y]
+            close += "            one = green(at + vec2(%.1f, %.1f) * px); ink = ink || (one > 0.1275 && one < 0.16); unsure = unsure || one < 0.1235 || one > 0.16;\n" % [p.x, p.y]
+        for p in spots:
+            each += "                one = texelFetch(mesh_id_texture, clamp(spot + ivec2(%d, %d), ivec2(0), edge), 0).g; ink = ink || (one > 0.14 && one < 0.3);\n" % [p.x, p.y]
     var seam := ""
     for p: Vector2i in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
         var x: String = {-1: "less.x", 0: "spot.x", 1: "more.x"}[p.x]
@@ -126,16 +164,26 @@ void vertex() {
     bool own = false;      // 自機があるかもしれない。どの平均も相手の値(0.1255)か0なら、無いと言い切れる(相手の縁は背景が混じるので、ある側に入れる)
     if (low.x < high.x && low.y < high.y) {
         vec2 first = UV * TILE.0 - REACH.0 + 1.0;
-        for (int y = 0; y < READS && !own; y++) {
-            for (int x = 0; x < READS && !own; x++) {
-                float one = green((first + vec2(float(x), float(y)) * 2.0) / size);
-                found = found || one > 0.01;
-                own = own || (one > 0.01 && (one < 0.1235 || one > 0.1275));
+        vec2 body_low = vec2(100000.0);      // 機体がある範囲
+        vec2 body_high = vec2(-100000.0);
+        for (int y = 0; y < READS; y++) {
+            for (int x = 0; x < READS; x++) {
+                vec2 at = first + vec2(float(x), float(y)) * 2.0;
+                float one = green(at / size);
+                if (one > 0.01) {
+                    body_low = min(body_low, at);
+                    body_high = max(body_high, at);
+                    own = own || one < 0.1235 || one > 0.1275;
+                }
             }
         }
+        found = body_low.x < body_high.x + 1.0;
+        low = max(low, (body_low - 1.0 - REACH.0) / size);
+        high = min(high, (body_high + 1.0 + REACH.0) / size);
+        found = found && low.x < high.x && low.y < high.y;
     }
     near_player = own ? 1.0 : 0.0;
-    vec2 uv = clamp((UV + VERTEX.xy + 0.5) * TILE.0 / size, ink_screen_bounds.xy, ink_screen_bounds.zw);
+    vec2 uv = mix(low, high, VERTEX.xy + 0.5);
     POSITION = found ? vec4(uv * 2.0 - 1.0, 1.0, 1.0) : vec4(-2.0, -2.0, 1.0, 1.0);
 }"""
 

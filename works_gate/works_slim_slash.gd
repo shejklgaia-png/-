@@ -31,6 +31,8 @@ func _fit(trail: Node3D) -> void:
     cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     trail.show_lens = false
     trail.flat_mesh.visible = false
+    trail.flat_shapes.clear()      # 隠した板と膨らみの形は、作らせない(陰の計算に、1振りで8回、毎回 0.4〜0.7ms かかる)
+    trail.lens_shapes.clear()
     trail.effect_root.add_child(self)
 
 
