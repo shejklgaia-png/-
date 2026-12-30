@@ -1661,7 +1661,7 @@ func _right_grip(arms: String) -> Vector3:
     if arms == NeonArmor.SET and not HandRules.is_katana(current_for("weapon_r")):
         grip_target = NeonArmor.SWORD_CONTACT
     if current_for("weapon_r") in ModularArmor.AMBER_SOCKET:
-        grip_target += HandShapes.seat(arms)
+        grip_target += HandShapes.seat(arms, current_for("weapon_r"))
     return grip_target * ModularArmor.BodyShape.hand(arms)
 
 ## 刀の握りを置く所(納刀の合わせ込みが読む)

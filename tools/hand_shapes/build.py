@@ -12,7 +12,7 @@ A = np.array
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT/'assets/hand_shapes.gd'
-POSES = ('bare', 'sword', 'great', 'fist')
+POSES = ('bare', 'sword', 'thick', 'great', 'fist')
 
 
 # ---- 回し方
@@ -51,18 +51,20 @@ class Hilt:
     def __init__(self, tri):
         self.tri, self.cache = tri, {}
 
+    def slices(self, heights):
+        t, pts = self.tri, []
+        for h in heights:
+            for a, b in ((0, 1), (1, 2), (2, 0)):
+                u, v = t[:, a], t[:, b]
+                m = (u[:, 2]-h)*(v[:, 2]-h) < 0
+                s = (h-u[m, 2])/(v[m, 2]-u[m, 2])
+                pts.append((u[m]+s[:, None]*(v[m]-u[m]))[:, :2])
+        return np.concatenate(pts)
+
     def cut(self, z):
         k = round(float(z)/.01)
         if k not in self.cache:
-            t = self.tri
-            pts = []
-            for h in (k*.01-.014, k*.01, k*.01+.014):
-                for a, b in ((0, 1), (1, 2), (2, 0)):
-                    u, v = t[:, a], t[:, b]
-                    m = (u[:, 2]-h)*(v[:, 2]-h) < 0
-                    s = (h-u[m, 2])/(v[m, 2]-u[m, 2])
-                    pts.append((u[m]+s[:, None]*(v[m]-u[m]))[:, :2])
-            p = np.concatenate(pts)
+            p = self.slices((k*.01-.014, k*.01, k*.01+.014))
             self.cache[k] = ConvexHull(p).equations if len(p) > 3 else None
         return self.cache[k]
 
@@ -75,19 +77,8 @@ class Hilt:
         return A(out)-r
 
     def box(self):
-        t = self.tri[np.abs(self.tri[:, :, 2]).max(1) < .06].reshape(-1, 3)
-        if len(t) < 12:  # 長い三角形だけの柄は、輪切りから測る
-            e = self.cut(0.)
-            t = ConvexHull(np.c_[[p for p in self.section(0.)]]).points
-            return *np.percentile(t[:, 0], [0, 100]), *np.percentile(t[:, 1], [0, 100])
+        t = self.slices((-.045, -.02, .001, .02, .045))
         return *np.percentile(t[:, 0], [0, 100]), *np.percentile(t[:, 1], [0, 100])
-
-    def section(self, h):
-        for a, b in ((0, 1), (1, 2), (2, 0)):
-            u, v = self.tri[:, a], self.tri[:, b]
-            m = (u[:, 2]-h)*(v[:, 2]-h) < 0
-            s = (h-u[m, 2])/(v[m, 2]-u[m, 2])
-            yield from (u[m]+s[:, None]*(v[m]-u[m]))[:, :2]
 
 
 def finger_grip(digits, hilt):
@@ -145,7 +136,7 @@ def thumb_to(P, r, goals, hilt=None):
     return out
 
 
-def shapes(hand, sword, great):
+def shapes(hand, sword, thick, great):
     digits = [(A(d['line'], float), d['r']) for d in hand['digits']]
     k = digits[4][1]/.0162                       # 親指の太さに合わせた倍率
     T, r = digits[4]
@@ -153,12 +144,15 @@ def shapes(hand, sword, great):
     knuckle = np.mean([P[0][0] for P, _ in digits[:3]])
     out = dict(bare=[x for f in hand.get('bare', [[0, 0, 0]]*4) for x in f]+(thumb_to(T, r, hand['bare_thumb']) if 'bare_thumb' in hand else [0.]*9))
     # 片手剣: 柄の前の面を指の付け根に、上の面を手のひらに合わせて寄せる
-    x0, x1, y0, y1 = Hilt(sword).box()
-    seat = A(hand['seat']) if 'seat' in hand else np.round([min(0., knuckle+.001-x1), min(0., hand['palm']+.005-y1), 0], 3)
-    h = Hilt(sword+seat)
-    x0, y0, y1 = x0+seat[0], y0+seat[1], y1+seat[1]
-    c = (y0+y1)/2
-    out['sword'] = [a for f in finger_grip(digits, h) for a in f]+thumb_to(T, r, [(x0-.017*k, c+.013*k, z-.018*k), (x0-.017*k, c-.038*k, z), (x0+.029*k, y0-.017*k, z+.012*k)], h)
+    seats = {}
+    for name, tri in (('sword', sword), ('thick', thick)):
+        x0, x1, y0, y1 = Hilt(tri).box()
+        seat = A(hand['seat']) if 'seat' in hand and name == 'sword' else np.round([min(0., knuckle+.001-x1), np.clip(hand['palm']+.001-y1, -.03, .012), 0], 3)
+        h = Hilt(tri+seat)
+        x0, y0, y1 = x0+seat[0], y0+seat[1], y1+seat[1]
+        c = (y0+y1)/2
+        out[name] = [a for f in finger_grip(digits, h) for a in f]+thumb_to(T, r, [(x0-.017*k, c+.013*k, z-.018*k), (x0-.017*k, c-.038*k, z), (x0+.029*k, y0-.017*k, z+.012*k)], h)
+        seats[name] = seat
     # 大剣
     h = Hilt(great)
     x0, x1, y0, y1 = h.box()
@@ -169,7 +163,7 @@ def shapes(hand, sword, great):
     i, m = bend(digits[0][0], fold[0]), bend(digits[1][0], fold[1])
     a, b = i[2]+A([-.001, -.026, -.024])*k, m[1]+A([-.018, -.035, -.001])*k
     out['fist'] = [x for f in fold for x in f]+thumb_to(T, r, [(T[0]+a)/2+A([-.006, 0, -.018])*k, a, b])
-    return seat, {p: [round(float(x), 4) for x in out[p]] for p in POSES}
+    return seats, {p: [round(float(x), 4) for x in out[p]] for p in POSES}
 
 
 # ---- 頂点がどの節に付くか
@@ -247,17 +241,17 @@ def main():
     rows = {k: v for k, v in rows.items() if k in hands}
     for name in sys.argv[2:] or hands:
         hand = hands[name]
-        tri = {w: A(hilts[name][w], float).reshape(-1, 3, 3) for w in ('AMB', 'GS')}
-        seat, poses = shapes(hand, tri['AMB'], tri['GS'])
+        tri = {w: A(hilts[name][w], float).reshape(-1, 3, 3) for w in ('AMB', 'AXD', 'GS')}
+        seats, poses = shapes(hand, tri['AMB'], tri['AXD'], tri['GS'])
         points, count = follow(hand)
         lines = [A(d['line'], float) for d in hand['digits']]
-        rows[name] = '{"seat": %s, "pins": [%s], "axes": [%s], "poses": %s, "points": %s}' % (
-            vec(seat), ', '.join(vec(P[n]) for P in lines for n in range(3)), ', '.join(vec(hinge(P)) for P in lines[:4]), json.dumps(poses), json.dumps(points))
-        print(name, '寄せる量(mm)', (np.asarray(seat)*1000).round().astype(int).tolist(), '部品の数 人差し指から親指', count[:5], '動かない部品', count[5])
+        rows[name] = '{"seat": %s, "thick_seat": %s, "pins": [%s], "axes": [%s], "poses": %s, "points": %s}' % (
+            vec(seats['sword']), vec(seats['thick']), ', '.join(vec(P[n]) for P in lines for n in range(3)), ', '.join(vec(hinge(P)) for P in lines[:4]), json.dumps(poses), json.dumps(points))
+        print(name, '寄せる量(mm)', (np.asarray(seats['sword'])*1000).round().astype(int).tolist(), '部品の数 人差し指から親指', count[:5], '動かない部品', count[5])
         for p in POSES:
             print('  ', p, '指の曲げの合計', [round(sum(poses[p][i*3:i*3+3])) for i in range(4)])
     OUT.write_text('extends RefCounted\n## 指の節の置き場所、曲がる軸、形ごとの曲げ角（tools/hand_shapes で作る。手で直さない）\n'
-                   '## pins=人差し指・中指・薬指・小指・親指の、付け根から3つずつ。seat=片手剣の柄を寄せる量\n'
+                   '## pins=人差し指・中指・薬指・小指・親指の、付け根から3つずつ。seat=片手剣の柄を寄せる量、thick_seat=まだ太い柄(斧)を寄せる量\n'
                    '## poses=4本は同じ並びの角度(正で手のひら側へ曲がる)、親指は節ごとの回転ベクトル(向き×ラジアン)\n'
                    'const HANDS := {\n'+''.join('    "%s": %s,\n' % kv for kv in sorted(rows.items()))+'}\n')
 
