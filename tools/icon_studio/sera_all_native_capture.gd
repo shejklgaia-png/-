@@ -190,6 +190,8 @@ func _run() -> void:
             if slot == "booster":
                 handler.call("select_part", "booster", set_id, false) # B14 is seated by its own pack code.
             rig.call("_apply_animation", 0.0)
+            if slot == "arms": # 部品だけの絵は、武器を持たない手の形で撮る
+                handler.hand_shapes.update(rig, set_id, pieces, "NONE", "NONE", false, true)
         var portrait := Node3D.new()
         portrait.name = "Portrait_" + id
         # Identify the cloned real meshes exactly as NEXUS contact targets.

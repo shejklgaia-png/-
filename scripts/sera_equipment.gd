@@ -31,6 +31,8 @@ const AttachmentRuntime = preload("res://scripts/sera_attachment_runtime.gd")
 const NeckCap = preload("res://scripts/sera_neck_cap.gd")
 const JointFit = preload("res://scripts/sera_joint_fit.gd")
 const ShoulderRelay = preload("res://scripts/sera_shoulder_relay.gd")
+const HandShapes = preload("res://scripts/sera_hand_shapes.gd")
+var hand_shapes: RefCounted = HandShapes.new()
 const SplitJoints = preload("res://scripts/sera_split_joints.gd")
 const PartTuning = preload("res://scripts/sera_part_tuning.gd")
 const StrikeAim = preload("res://scripts/sera_strike_aim.gd")
@@ -550,6 +552,8 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
                 not HandRules.is_katana(right) or is_katana_drawn()), 1.0 if (HandRules.ARMS.has(right) or not HandRules.combo_for(right).is_empty()) and not empty_hands else 0.0)
         hand_thumb_pose.update(rig, arms, available.get(arms, {}).get("arms", []),
             current_for("weapon_r"), current_for("weapon_l"), is_katana_drawn(), empty_hands)
+    hand_shapes.update(rig, arms, available.get(arms, {}).get("arms", []),
+        current_for("weapon_r"), current_for("weapon_l"), is_katana_drawn(), empty_hands)
     if not empty_hands:
         if arms == "C" and preview_arm_adapter != null and _f1_moved(torso):
             _settle_slim_f1_grasp()
@@ -1656,6 +1660,8 @@ func _right_grip(arms: String) -> Vector3:
         grip_target = Vector3(0.139, -0.002, -0.009)
     if arms == NeonArmor.SET and not HandRules.is_katana(current_for("weapon_r")):
         grip_target = NeonArmor.SWORD_CONTACT
+    if current_for("weapon_r") in ModularArmor.AMBER_SOCKET:
+        grip_target += HandShapes.seat(arms)
     return grip_target * ModularArmor.BodyShape.hand(arms)
 
 ## 刀の握りを置く所(納刀の合わせ込みが読む)
