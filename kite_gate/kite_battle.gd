@@ -12,6 +12,7 @@ const Tuning = preload("res://kite_gate/kite_tuning.gd")
 const JOLT_SCREEN := 0.036
 const JOLT_BOUNCES := 7.5
 const JOLT_DECAY := 9.0
+@export var fine := false      ## ハイ版の見た目で戦う(kite_fine_battle.tscn)。技、当たり、数値は同じ
 var _jolt := 0.0
 var _jolt_t := 0.0
 const ENTRY_Z := -9.0
@@ -48,6 +49,10 @@ var _held := false
 const SHOVE := 3.2
 const SHOVES := [3, 5, 6, 7, 8, 9, 13]
 var _shove := Vector3.ZERO
+## 盾で続けて受けるほど、盾の減り(倍)と、盾を抜けて体力へ届く割合が増える。たまに受ける分には0
+const GUARD_WEAR := 0.12
+const GUARD_LEAK := 0.09
+const GUARD_LEAK_MOST := 0.4
 var _held_gap := Vector3.ZERO
 var _held_time := 0.0
 var _held_way := Vector3.BACK
@@ -162,7 +167,7 @@ func _build_target() -> void:
         feet, knees, _actor.tips)
     for node in _actor.model.find_children("*", "MeshInstance3D", true, false):
         _sockets.register_mesh(node as MeshInstance3D)
-    _actor.dress()
+    _actor.dress(fine)
     _sockets.look = _actor.look
     var ink := OUTLINE_SCRIPT.new()
     ink.name = "ViewEdges"
@@ -349,12 +354,17 @@ func _update_enemy_fire_eligibility() -> void:
         return
     var power := float(hit.damage) / float(ENEMY_ATTACK_HP_DAMAGE[2])
     var shielded := guard_active
+    # 盾は、続けて受けるほど1回の減りが大きくなる。たまに受ける分には軽く、受けるだけで待つと割れる
+    BittaranTuning.guard_cost = Tuning.guard_cost * (1.0 + GUARD_WEAR * _moves.worn())
     incoming_blow = hit.get("blow", false)
     _on_enemy_projectile_hit(player.global_position, hit.direction, false, 2, false, power)
     incoming_blow = false
     if shielded:
+        var leak := clampf((_moves.worn() - 0.9) * GUARD_LEAK, 0.0, GUARD_LEAK_MOST)
+        if leak > 0.0:
+            _take_test_damage(float(hit.damage) * leak)
         _moves.blocked()
-        if int(hit.id) in SHOVES and guard_active:
+        if guard_active and int(hit.id) in SHOVES:
             _shove = (hit.direction as Vector3) * SHOVE
 
 # --- 天鉤・反転落とし ----------------------------------------------------

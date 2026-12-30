@@ -10,7 +10,7 @@ const FLASH := preload("res://kite_gate/kite_flash_join.gdshader")
 const RenderOrder := preload("res://scripts/render_order_policy.gd")
 const FORMAT := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 static var _books := {}
-static var fine := false      # true = ハイ版の形で描く。関節、大きさ、当たり、動きはロー版と同じ
+static var fine := false      # 撮影と測定の道具だけが使う。true = どの場面でもハイ版の形で描く
 
 var _lamp_paint: ShaderMaterial
 var _flash := ShaderMaterial.new()

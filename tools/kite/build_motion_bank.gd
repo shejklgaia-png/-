@@ -92,7 +92,7 @@ func _run() -> void:
 	for move: Dictionary in Moves.MOVES.values():
 		used[move.clip] = ["palm_r", "hand_r"] if move.has("grab") else []
 		for key: String in [move.get("shock", ["", ""])[1], move.get("sweep", [0, 0, ""])[2]]:
-			if key != "" and not used[move.clip].has(key):
+			if key != "" and key != "hands" and not used[move.clip].has(key):
 				used[move.clip].append(key)
 		for h: Array in move.hit:
 			for edge: Array in h[2]:

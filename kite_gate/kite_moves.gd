@@ -401,7 +401,7 @@ func _choose(distance: float, only: Array = []) -> int:
             w *= [0.0, 0.0, 0.2, 0.45, 0.7, 0.85][mini(back, 5)]
         if n == GRAB:
             # 固まって待つ相手と、盾で受け続ける相手への答え
-            w *= (4.0 if _still > 0.9 else 0.8) * (1.0 + 1.2 * _blocked)
+            w *= (4.0 if _still > 0.9 else 0.8) * (1.0 + 0.8 * _blocked)
         if w > 0.0:
             total += w
             pool.append(n)
@@ -916,6 +916,10 @@ func advance(dt: float, player_pos: Vector3, left: bool, right: bool, stunned: b
     _lean(dt)
     _ambience(dt)
     return hit
+
+## 最近、盾で続けて受けられた度合い(0〜4)
+func worn() -> float:
+    return _blocked
 
 ## 盾で受けられた
 func blocked() -> void:

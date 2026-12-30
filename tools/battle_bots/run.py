@@ -7,8 +7,13 @@ def one(a, fights, k):
     d = tempfile.mkdtemp(prefix='bots'); job = {'scene': a.scene, 'view': a.view, 'fights': fights, 'limit': a.limit}
     if a.level: job.update(level=a.level, tuning=a.tuning)
     json.dump(job, open(d+'/job.json', 'w')); env = dict(os.environ, HOME=d, XDG_DATA_HOME=d, XDG_CONFIG_HOME=d, XDG_CACHE_HOME=d, **({'SERA_GEAR': a.gear} if a.gear else {}))
-    r = subprocess.run([a.godot, '--headless', '--fixed-fps', '60', '--audio-driver', 'Dummy', '--path', a.game, '-s', 'res://tools/battle_bots/run.gd', '--', d+'/job.json'], capture_output=True, text=True, env=env, timeout=a.timeout); shutil.rmtree(d, ignore_errors=True)
-    s = r.stdout+r.stderr; got = [json.loads(l[6:]) for l in s.splitlines() if l.startswith('FIGHT ')]
+    p = subprocess.Popen([a.godot, '--headless', '--fixed-fps', '60', '--audio-driver', 'Dummy', '--path', a.game, '-s', 'res://tools/battle_bots/run.gd', '--', d+'/job.json'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env); L = []; got = []
+    for l in p.stdout:      # 1戦終わるごとに --live のファイルへ足す。途中でも様子が見える
+        L.append(l.rstrip('\n'))
+        if l.startswith('FIGHT '):
+            got.append(json.loads(l[6:]))
+            if a.live: open(a.live, 'a').write(f"{got[-1]['who']} {got[-1]['trick']} {int(got[-1]['win'])} {got[-1]['time']} {got[-1]['boss']}\n")
+    p.wait(); s = '\n'.join(L); shutil.rmtree(d, ignore_errors=True)
     bad = [l for l in s.splitlines() if 'SCRIPT ERROR' in l or 'Parse Error' in l or '          at:' in l and 'res://' in l]
     if len(got) < len(fights): print('!! 途中で止まった', k, len(got), '/', len(fights), s[-1500:])
     if bad: print('!!', collections.Counter(bad).most_common(4))
@@ -26,7 +31,7 @@ def table(R):
     return '\n'.join(L)
 if __name__ == '__main__':
     p = argparse.ArgumentParser(); A = p.add_argument
-    A('--game', default='.'); A('--godot', default='godot'); A('--scene', default='res://kite_gate/kite_battle.tscn'); A('--view', default='res://tools/battle_bots/kite_view.gd'); A('--who', default='novice,middle,expert,masher'); A('--habit', default='free'); A('--trick', default=''); A('--n', type=int, default=20); A('--level', default=''); A('--tuning', default='res://kite_gate/kite_tuning.gd'); A('--put', default=''); A('--save', default=''); A('--limit', type=float, default=420); A('--timeout', type=int, default=3000); A('--jobs', type=int, default=4); A('--seed', type=int, default=100); A('--gear', default='')
+    A('--game', default='.'); A('--godot', default='godot'); A('--scene', default='res://kite_gate/kite_battle.tscn'); A('--view', default='res://tools/battle_bots/kite_view.gd'); A('--who', default='novice,middle,expert,masher'); A('--habit', default='free'); A('--trick', default=''); A('--n', type=int, default=20); A('--level', default=''); A('--tuning', default='res://kite_gate/kite_tuning.gd'); A('--put', default=''); A('--save', default=''); A('--limit', type=float, default=420); A('--timeout', type=int, default=3000); A('--jobs', type=int, default=4); A('--seed', type=int, default=100); A('--gear', default=''); A('--live', default='')
     a = p.parse_args(); F = [{'who': w, 'habit': h, 'seed': a.seed+i, **({'trick': t} if t else {}), **({'put': json.loads(a.put)} if a.put else {})} for t in a.trick.split(',') for h in a.habit.split(',') for w in a.who.split(',') for i in range(a.n)]
     parts = [F[i::a.jobs] for i in range(a.jobs)]
     with ThreadPoolExecutor(a.jobs) as e: R = [r for g in e.map(lambda x: one(a, *x), [(q, k) for k, q in enumerate(parts) if q]) for r in g]

@@ -153,8 +153,8 @@ func lean(tilt: Vector2) -> void:
     position = Vector3.UP * WAIST - basis * (Vector3.UP * WAIST)
 
 ## 関節の部品を、まとめた1枚で描く見た目に替える
-func dress() -> void:
-    look = Look.dress(model, model, "hi" if Look.fine else "low")
+func dress(fine: bool = false) -> void:
+    look = Look.dress(model, model, "hi" if fine or Look.fine else "low")
 
 ## 発光部の明るさ。1 が元のまま、0 で消える
 func lamp(level: float) -> void:
