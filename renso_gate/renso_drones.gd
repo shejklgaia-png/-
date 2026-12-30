@@ -13,8 +13,9 @@ const TOP := 6.9                 # 機体の上を越える高さ
 const SHOT_DAMAGE := 6.0
 const COMB_DAMAGE := 16.0
 const STAB_DAMAGE := 11.5
+const REAR_DAMAGE := 8.5
 const COMB_PITCH := 2.1
-const NAMES := {"chase": "追い撃ち", "comb": "櫛", "stab": "突き立て"}
+const NAMES := {"chase": "追い撃ち", "comb": "櫛", "stab": "突き立て", "rear": "背後撃ち"}
 
 var actor: Node3D
 var fire: Fire
@@ -62,6 +63,14 @@ func busy() -> bool:
 ## 子機が飛び立ってから、撃ち終わるまで
 func working() -> bool:
 	return squads.L.state in ["opening", "out", "work"] or squads.R.state in ["opening", "out", "work"]
+
+
+## 背中へ回した子機が、まだ撃ち終わっていない
+func guarding() -> bool:
+	for s: String in squads:
+		if squads[s].state in ["opening", "out", "work"] and "rear" in squads[s].plan:
+			return true
+	return false
 
 
 ## もうすぐ子機の当たりが来る。本体の技は、この間を外して始める
@@ -287,7 +296,7 @@ func _shoot(s: String, q: Dictionary, i: int, b: Dictionary, at: float, aim: Vec
 	if left <= 0.45 and left > 0.0:
 		if not q.fired.has("c%d" % i):
 			q.fired["c%d" % i] = true
-			if tag == "追い撃ち" or i % 6 == 0:
+			if tag != "櫛" or i % 6 == 0:
 				fire.sound("charge")
 		b.lamp = 1.0 + 1.6 * (1.0 - left / 0.45)
 	if left > 0.24:
@@ -431,6 +440,38 @@ func _stab(s: String, q: Dictionary) -> void:
 			_alert("stab" if i % 3 != 2 else "stab_read", left, "突き立て/%d/%d" % [int(q.seq), i], spot)
 
 
+# --- 背後撃ち: 機体の両脇を回って背中の上へ並び、狙いの線を引いてから順に撃つ ----------------
+
+func _rear(s: String, q: Dictionary) -> void:
+	var t := float(q.t)
+	var beat := 0.38 * _pull()
+	var first := 1.55 * _pull()
+	var ids := _ids(s)
+	q["end"] = first + beat * 6.0 + 0.30
+	var middle := Vector3(root.global_position.x, 0.0, root.global_position.z)
+	var back := -(root.global_transform.basis.z * Vector3(1, 0, 1)).normalized()
+	var side := Vector3.UP.cross(back)
+	for i in 6:
+		var b: Dictionary = bugs[ids[i]]
+		var wing := -1.0 if i % 2 == 0 else 1.0        # 左右の脇へ3基ずつ
+		var at := first + beat * i
+		var left := at - t
+		if not b.still:
+			if t < 0.50 * _pull():
+				b.goal = middle + side * wing * (5.6 + 0.4 * (i / 2)) + Vector3.UP * (3.6 + 0.6 * (i / 2))
+				b.face = back
+				b.quick = 1.3
+			else:                                  # 尻の上に、背中を守る弧で並ぶ。相手からは、機体の上に見える
+				b.goal = middle + back * (3.7 - 0.45 * (i / 2)) + side * wing * (0.85 + 1.45 * (i / 2)) + Vector3.UP * (7.5 - 0.45 * (i / 2) + 0.06 * sin(t * 3.0 + i))
+				b.quick = 1.5
+				b.face = (_player + Vector3.UP * 0.8 - (b.at as Vector3)).normalized()
+		var aim := _player + Vector3.UP * 0.8
+		b["sight"] = clampf(1.0 - (left - 0.20) / 0.45, 0.0, 1.0) if left > 0.0 and left < 0.65 else 0.0
+		_shoot(s, q, i, b, at, aim, REAR_DAMAGE, "背後撃ち", 14.0)
+		if left <= 0.0:
+			b["sight"] = 0.0
+
+
 # --- 1基の動き ------------------------------------------------------------------
 
 func _fly(n: int, b: Dictionary, dt: float) -> void:
@@ -530,6 +571,11 @@ func draw() -> void:
 			var tip := at + z * (NOSE - HEART)
 			var size := 0.10 + 0.24 * heat
 			fire.streak(tip - z * size * 0.6, tip + z * size * 1.5, size, Color(Fire.AMBER, 0.35 + 0.6 * heat), 0.0, 0.0, 30.0, 0.35 + 0.5 * heat)
+		if float(b.get("sight", 0.0)) > 0.01 and z.y < -0.05:
+			# 狙いの線。止まった後は動かないので、線から外れれば当たらない
+			var tip := at + z * (NOSE - HEART)
+			var far := tip + z * ((0.04 - tip.y) / z.y)
+			fire.streak(tip, far, 0.05 + 0.03 * float(b.sight), Color(1.0, 0.30, 0.16, 0.25 + 0.6 * float(b.sight)), 0.0, 0.0, 0.0, 0.8)
 		if b.state in ["fly", "home", "dive"]:
 			var speed := (b.vel as Vector3).length() if b.state != "dive" else 20.0
 			var tail := at - z * (HEART - 0.05)
