@@ -159,6 +159,11 @@ def HKG(m, c, t, e):  # ファング。差し色は胸の両脇の柱と腹の�
 # 1つの材質が1つの区分になる機体と、区分図の絵とは別の絵を使う材質。
 # 光る材質（目・噴射口・灯り）は、ここに無ければアクセントになる。
 MATERIALS = {
+    "RBH": dict(rbh_accent=X, rbh_accentsub=AS, rbh_armor=A, rbh_armorsub=AS, rbh_face=F, rbh_frame=F, rbh_framesub=FS, rbh_glow=X, rbh_lens=X, rbh_link=J, rbh_metal=K),
+    "RBG": dict(rbg_accent=X, rbg_accentsub=AS, rbg_armor=A, rbg_frame=F, rbg_framesub=FS, rbg_glow=X, rbg_lens=X, rbg_link=J, rbg_metal=K),
+    "RBD": dict(rbd_accent=X, rbd_armor=A, rbd_core=AS, rbd_frame=F, rbd_framesub=FS, rbd_glow=X, rbd_lens=X, rbd_link=J, rbd_metal=K, rbd_shell=AS),
+    "RBC": dict(rbc_accent=X, rbc_accentsub=AS, rbc_armor=A, rbc_core=AS, rbc_frame=F, rbc_framesub=FS, rbc_lens=X, rbc_link=J, rbc_metal=K),
+    "RBA": dict(rba_accent=X, rba_accentsub=X, rba_armor=A, rba_armorsub=AS, rba_face=F, rba_frame=F, rba_framesub=FS, rba_lens=X, rba_link=J, rba_metal=K),
     # グラナイト：少し濃い装甲の板（accent）は副装甲。差し色は無い
     "GRN": dict(grn_armor=A, grn_accent=AS, grn_frame=F, grn_framesub=FS, grn_core=J, grn_glow=X, grn_lens=X),
     "KRG": dict(armorMain=A, armorDark=AS, frame=F, bronze=K, connector=J, glow=X),
