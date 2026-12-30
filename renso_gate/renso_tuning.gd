@@ -4,7 +4,7 @@ extends RefCounted
 ## 自機の回避・EN・盾の手触りは、ビットタラン戦と同じ物(bittaran_tuning.gd)を借りる。
 const SETTINGS := "user://renso_tuning.cfg"
 const NORMAL := {"sera_hp": 800.0, "guard_cost": 0.6, "guard_heavy": 2.0, "boss_hp": 2000.0, "power": 1.9, "rest": 1.0, "feint": 0.12, "tempo": 1.0}
-const HARD := {"sera_hp": 600.0, "guard_cost": 0.5, "guard_heavy": 3.6, "boss_hp": 2100.0, "power": 1.75, "rest": 0.95, "feint": 0.16, "tempo": 1.0}
+const HARD := {"sera_hp": 600.0, "guard_cost": 0.5, "guard_heavy": 2.0, "boss_hp": 2100.0, "power": 1.7, "rest": 0.95, "feint": 0.24, "tempo": 1.06}
 static var level := "normal"
 static var force := ""             # 試行の道具だけが使う。入っていれば、選んだ難しさより先に効く
 static var sera_hp := 800.0        # 標準機(320)の体力。ほかの機体は比で変わる
