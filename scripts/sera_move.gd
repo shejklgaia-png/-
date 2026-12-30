@@ -5,8 +5,8 @@ extends RefCounted
 const FORMAT := "SERA-MOVE-1"
 const ABOUT := "about.txt"
 const SETTINGS := ["cfg", "json"]   # user:// の直下は、この種類を全部移す。設定が増えても直さなくてよい
-const SAVES := ["sera_archive", "sera_archive_validation_v8", "sera_archive_high_model"]
-const FOLDERS := ["sera_archive", "sera_archive_validation_v8", "sera_archive_high_model", ".sera-placement", "texture_studio"]
+const SAVES := ["sera_archive", "sera_archive_validation_v8"]
+const FOLDERS := ["sera_archive", "sera_archive_validation_v8", ".sera-placement", "texture_studio"]
 const SLOTS := ["slot_01.json", "slot_02.json", "slot_03.json"]
 const MAX_BYTES := 200 * 1024 * 1024
 const MAX_FILES := 5000

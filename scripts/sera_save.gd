@@ -5,8 +5,9 @@ const ARCHIVE_DIR: String = "user://sera_archive"
 const INDEX_PATH: String = ARCHIVE_DIR + "/index.json"
 const VALIDATION_ARCHIVE_DIR: String = "user://sera_archive_validation_v8"
 const ValidationEconomy = preload("res://scripts/sera_validation_economy.gd")
-## 「ハイモデル版」専用のセーブ。通常のセーブは読むだけで、書き換えない。
-const HIGH_MODEL_ARCHIVE_DIR: String = "user://sera_archive_high_model"
+## 「ハイモデル版」の装備。通常と同じセーブの中の、この項目にだけ書く。通常の装備（equipment、equipped_crafted）は触らない。
+## 1つのファイルを丸ごと入れ替えるので、途中で落ちても装備だけ食い違わない。この項目を知らない古い版も、消さずに残す。
+const HIGH_GEAR := "high_model_gear"
 var validation_mode: bool = false
 var high_model_mode: bool = false
 var _archive_dir: String = ARCHIVE_DIR
@@ -39,18 +40,18 @@ func select_startup_mode(validation: bool, high_model := false) -> bool:
     validation_mode = validation
     high_model_mode = high_model and not validation
     PrototypeCatalog.high_models_only = high_model_mode
-    _archive_dir = VALIDATION_ARCHIVE_DIR if validation else (HIGH_MODEL_ARCHIVE_DIR if high_model_mode else ARCHIVE_DIR)
+    _archive_dir = VALIDATION_ARCHIVE_DIR if validation else ARCHIVE_DIR
     active_slot = 0
     active_data = {}
     working_equipment = {}
     unsaved_equipment_paint.clear()
     unsaved_combo_slots.clear()
     requested_nexus_target = ""
-    if high_model_mode and not _copy_for_high_model():
-        return false
     if not _restore_archive():
         return false
-    if (validation_mode or high_model_mode) and active_slot == 0:
+    if high_model_mode and active_slot == 0:
+        working_equipment = _fit_high_models(_unsaved_gear(PrototypeCatalog.UNSAVED_HIGH_GEAR))
+    if validation_mode and active_slot == 0:
         for slot in range(1,SLOT_COUNT + 1):
             if not _read_slot(slot).is_empty():
                 return load_data(slot)
@@ -60,18 +61,40 @@ func select_startup_mode(validation: bool, high_model := false) -> bool:
         return false
     return true
 
-# はじめてハイモデル版を選んだ時だけ、通常のセーブを写して始める。素材、倉庫、塗装、コンボ、記録も引き継ぐ。
-# 目次は最後に書く。途中で止まっても、次に選んだ時にやり直せる。
-func _copy_for_high_model() -> bool:
-    if FileAccess.file_exists(HIGH_MODEL_ARCHIVE_DIR + "/index.json"):
-        return true
-    if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(HIGH_MODEL_ARCHIVE_DIR)) != OK:
-        return false
-    for slot in range(1, SLOT_COUNT + 1):
-        var original: Dictionary = _read_json("%s/slot_%02d.json" % [ARCHIVE_DIR, slot])
-        if not original.is_empty() and not _write_json(_slot_path(slot), original):
-            return false
-    return _write_index(int(_read_json(INDEX_PATH).get("active_slot", 0)))
+# 今のモードの装備 {"equipment", "equipped_crafted"}。ハイモデル版でまだ保存していない間は、通常の装備から作る。
+func _gear_of(data: Dictionary) -> Dictionary:
+    if not high_model_mode:
+        return {"equipment": data.get("equipment", {}), "equipped_crafted": data.get("equipped_crafted", {})}
+    var kept: Variant = data.get(HIGH_GEAR)
+    if not (kept is Dictionary and kept.get("equipment") is Dictionary):
+        kept = data
+    var worn: Dictionary = _sanitize_crafted_selection(kept.get("equipped_crafted", {}), data.get("crafted_items", []))
+    for slot: String in worn.keys():
+        if PrototypeCatalog.is_hidden(str(worn[slot]).get_slice("-", 0)):
+            worn.erase(slot)
+    return {"equipment": _fit_high_models(_sanitize_equipment(kept.get("equipment", {}))), "equipped_crafted": worn}
+
+func _put_gear(data: Dictionary, gear: Dictionary) -> void:
+    if high_model_mode:
+        data[HIGH_GEAR] = gear
+    else:
+        data.merge(gear, true)
+
+func _fit_high_models(gear: Dictionary) -> Dictionary:
+    var fitted := PrototypeCatalog.with_high_models(gear)
+    # 腕の長刃は、その腕を替えたら持てない
+    if fitted["weapon_r"] in HandRules.LONG_BLADE_ARMS.values() and fitted["weapon_r"] != HandRules.arm_blade_choice(fitted):
+        fitted["weapon_r"] = PrototypeCatalog.default_rig_set("weapon_r")
+    return fitted
+
+# セーブを1つも作っていない間の装備。書くのは sera_equipment.gd。
+func _unsaved_gear(path: String) -> Dictionary:
+    var file := ConfigFile.new()
+    var gear: Dictionary = {}
+    if file.load(path) == OK and int(file.get_value("equipment", "schema_version", 1)) >= 2:
+        for part: String in EQUIPMENT_SLOTS:
+            gear[part] = str(file.get_value("equipment", part, PrototypeCatalog.default_rig_set(part)))
+    return _sanitize_equipment(gear)
 
 func _restore_archive() -> bool:
     var err: Error = DirAccess.make_dir_recursive_absolute(
@@ -86,7 +109,7 @@ func _restore_archive() -> bool:
         if not restored.is_empty():
             active_slot = requested_slot
             active_data = restored
-            working_equipment = _sanitize_equipment(restored.get("equipment", {}))
+            working_equipment = _gear_of(restored)["equipment"].duplicate(true)
     _share_combos()
     return true
 
@@ -184,11 +207,6 @@ func _sanitize_equipment(candidate: Variant, legacy: bool = false) -> Dictionary
             clean["legs"] = "D"
         # Both historical leg sets are retired as well.
         clean["legs"] = PrototypeCatalog.live_rig_set("legs", clean["legs"])
-    if high_model_mode:
-        clean = PrototypeCatalog.with_high_models(clean)
-        # 腕の長刃は、その腕を替えたら持てない
-        if clean["weapon_r"] in HandRules.LONG_BLADE_ARMS.values() and clean["weapon_r"] != HandRules.arm_blade_choice(clean):
-            clean["weapon_r"] = PrototypeCatalog.default_rig_set("weapon_r")
     return clean
 
 func _sanitize_crafted_items(raw: Variant) -> Array:
@@ -273,8 +291,6 @@ func _sanitize_crafted_selection(raw: Variant, items: Array) -> Dictionary:
         return selected
     for slot in EQUIPMENT_SLOTS:
         var uid: String = str(raw.get(slot, ""))
-        if PrototypeCatalog.is_hidden(uid.get_slice("-", 0)):
-            continue
         for item in items:
             if str(item["uid"]) == uid and str(item["slot"]) == slot:
                 selected[slot] = uid
@@ -327,8 +343,6 @@ func _new_document(slot: int) -> Dictionary:
     var gear: Dictionary = {}
     for part in EQUIPMENT_SLOTS:
         gear[part] = PrototypeCatalog.default_rig_set(part)
-    if high_model_mode:
-        gear = PrototypeCatalog.with_high_models(gear)
     var document: Dictionary = {
         "schema_version": SCHEMA_VERSION, "slot": slot,
         "created_at": now, "updated_at": now, "training_seconds": 0.0,
@@ -576,8 +590,11 @@ func warehouse_discard_candidates(slot: String, junk_only: bool = false) -> Dict
     if not _valid_slot(active_slot) or active_data.is_empty() or (
             not slot.is_empty() and not EQUIPMENT_SLOTS.has(slot)):
         return {}
-    var equipped: Dictionary = active_data.get("equipped_crafted", {})
-    var equipped_ids: Array = equipped.values()
+    # 通常とハイモデル版の、どちらかで装備中の個体は捨てさせない
+    var equipped_ids: Array = active_data.get("equipped_crafted", {}).values()
+    var high_gear: Variant = active_data.get(HIGH_GEAR)
+    if high_gear is Dictionary and high_gear.get("equipped_crafted") is Dictionary:
+        equipped_ids.append_array(high_gear["equipped_crafted"].values())
     var candidates: Dictionary = {}
     for item in active_data.get("crafted_items", []):
         var uid: String = str(item.get("uid", ""))
@@ -625,7 +642,7 @@ func get_equipped_prototype(slot: String) -> String:
     if not EQUIPMENT_SLOTS.has(slot):
         return ""
     var chosen: Dictionary = _sanitize_crafted_selection(
-        active_data.get("equipped_crafted", {}), get_owned_prototypes())
+        _gear_of(active_data)["equipped_crafted"], get_owned_prototypes())
     var uid: String = str(chosen.get(slot, ""))
     # Keep retired UID links and their affixes in the archived document, but
     # never expose them as the equipped item on the replacement rig model.
@@ -714,14 +731,14 @@ func equip_prototype(slot: String, uid: String) -> bool:
     if not HandRules.can_equip(working_equipment, slot, rig_set):
         return false
     var updated: Dictionary = active_data.duplicate(true)
+    var now: Dictionary = _gear_of(updated)
     var equipped: Dictionary = _sanitize_crafted_selection(
-        updated.get("equipped_crafted", {}), get_owned_prototypes())
+        now["equipped_crafted"], get_owned_prototypes())
     equipped[slot] = uid
-    updated["equipped_crafted"] = equipped
     # Persist the rig set independently of the owned item's UID.
-    var gear: Dictionary = _sanitize_equipment(updated.get("equipment", {}))
+    var gear: Dictionary = _sanitize_equipment(now["equipment"])
     gear[slot] = rig_set
-    updated["equipment"] = gear
+    _put_gear(updated, {"equipment": gear, "equipped_crafted": equipped})
     updated["updated_at"] = _timestamp()
     if not _write_json(_slot_path(active_slot), updated):
         return false
@@ -736,10 +753,12 @@ func clear_equipped_prototype(slot: String) -> bool:
             not EQUIPMENT_SLOTS.has(slot)):
         return false
     var updated: Dictionary = active_data.duplicate(true)
+    var gear: Dictionary = _gear_of(updated)
     var equipped: Dictionary = _sanitize_crafted_selection(
-        updated.get("equipped_crafted", {}), get_owned_prototypes())
+        gear["equipped_crafted"], get_owned_prototypes())
     equipped.erase(slot)
-    updated["equipped_crafted"] = equipped
+    gear["equipped_crafted"] = equipped
+    _put_gear(updated, gear)
     updated["updated_at"] = _timestamp()
     if not _write_json(_slot_path(active_slot), updated):
         return false
@@ -807,20 +826,22 @@ func create_data(slot: int) -> bool:
     unsaved_equipment_paint.clear()
     unsaved_combo_slots.clear()
     _share_combos()
-    working_equipment = fresh["equipment"].duplicate(true)
+    working_equipment = _gear_of(fresh)["equipment"].duplicate(true)
     return true
 
 func _prepare_manual_save(slot: int, equipment: Dictionary) -> Dictionary:
     var current: Dictionary = active_data.duplicate(true)
     if current.is_empty():
         current = _new_document(slot)
+        if high_model_mode:
+            # ハイモデル版ではじめてセーブを作っても、通常モードで選んでいた装備を残す
+            current["equipment"] = _unsaved_gear(PrototypeCatalog.UNSAVED_GEAR)
     var destination: Dictionary = _read_slot(slot)
     if not destination.is_empty():
         current["created_at"] = destination["created_at"]
     current["schema_version"] = SCHEMA_VERSION
     current["slot"] = slot
     current["updated_at"] = _timestamp()
-    current["equipment"] = _sanitize_equipment(equipment)
     current["equipment_paint"] = get_equipment_paint()
     current["combo_slots"] = get_combo_slots()
     current["materials"] = BaseMaterials.sanitize_inventory(
@@ -832,6 +853,9 @@ func _prepare_manual_save(slot: int, equipment: Dictionary) -> Dictionary:
     _issue_field_inventory(current)
     current["equipped_crafted"] = _sanitize_crafted_selection(
         current.get("equipped_crafted", {}), current["crafted_items"])
+    var worn: Dictionary = _gear_of(current)["equipped_crafted"]
+    var gear: Dictionary = _sanitize_equipment(equipment)
+    _put_gear(current, {"equipment": _fit_high_models(gear) if high_model_mode else gear, "equipped_crafted": worn})
     return current
 
 func _write_manual_save(slot: int, current: Dictionary) -> bool:
@@ -844,7 +868,7 @@ func _commit_manual_save(slot: int, current: Dictionary) -> void:
     unsaved_equipment_paint.clear()
     unsaved_combo_slots.clear()
     _share_combos()
-    working_equipment = current["equipment"].duplicate(true)
+    working_equipment = _gear_of(current)["equipment"].duplicate(true)
 
 func save_data(slot: int, equipment: Dictionary) -> bool:
     if _manual_save_busy or not _valid_slot(slot):
@@ -895,7 +919,7 @@ func load_data(slot: int) -> bool:
     unsaved_equipment_paint.clear()
     unsaved_combo_slots.clear()
     _share_combos()
-    working_equipment = stored["equipment"].duplicate(true)
+    working_equipment = _gear_of(stored)["equipment"].duplicate(true)
     return true
 
 func delete_data(slot: int) -> bool:
@@ -910,7 +934,7 @@ func delete_data(slot: int) -> bool:
     if slot == active_slot:
         active_slot = 0
         active_data = {}
-        working_equipment = _sanitize_equipment({}) if high_model_mode else {}
+        working_equipment = _fit_high_models(_unsaved_gear(PrototypeCatalog.UNSAVED_HIGH_GEAR)) if high_model_mode else {}
         unsaved_equipment_paint.clear()
         unsaved_combo_slots.clear()
         _share_combos()

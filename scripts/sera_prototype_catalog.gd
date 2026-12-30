@@ -30,6 +30,9 @@ const MAX_SERIAL: int = 2147483646
 static var high_models_only := false
 ## ハイモデル版で、印の無い機体の代わりに着ける機体。5部位がそろう物にする。
 const HIGH_MODEL_START := "LNX"
+## セーブを1つも作っていない間の装備を残す所。通常モードと、ハイモデル版。
+const UNSAVED_GEAR := "user://sera_equipment.cfg"
+const UNSAVED_HIGH_GEAR := "user://sera_high_model_equipment.cfg"
 static var _high_sets: Dictionary = {}
 
 ## 見た目の仲間。カスタマイズ画面は、この順に棚を分けて機体を並べる。

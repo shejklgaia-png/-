@@ -60,7 +60,7 @@ var ast_pack := AstPack.new()
 var ast_reach := preload("res://scripts/sera_ast_reach.gd").new()
 var ast_wrist := preload("res://scripts/sera_ast_wrist.gd").new()
 
-const SAVE_PATH: String = "user://sera_equipment.cfg"
+const SAVE_PATH: String = PrototypeCatalog.UNSAVED_GEAR
 const SLOTS = ["head", "torso", "legs", "arms", "booster", "weapon_r", "weapon_l"]
 # v291: weapon occupation is a SHARED rule for both hands. A future
 # left-hand two-handed set disables RIGHT WEAPON in exactly the same way.
@@ -3312,16 +3312,17 @@ func _restore_saved() -> void:
 
 func _save_selection() -> void:
     var archive: Node = rig.get_node_or_null("/root/SeraSave")
+    var path := SAVE_PATH
     if archive != null:
         for slot in SLOTS:
             archive.call("update_working_equipment", slot, str(selected.get(slot, "A")))
         if bool(archive.get("high_model_mode")):
-            return # この設定はセーブを作る前の通常モードの装備。ハイモデル版からは書き換えない
+            path = PrototypeCatalog.UNSAVED_HIGH_GEAR
     var cfg := ConfigFile.new()
     for slot in SLOTS:
         cfg.set_value("equipment", slot, selected.get(slot, "A"))
     cfg.set_value("equipment", "schema_version", 2)
-    if cfg.save(SAVE_PATH) != OK:
+    if cfg.save(path) != OK:
         push_warning("SERA equipment: unable to save selection")
 
 func _sync_afterimage_visibility() -> void:
