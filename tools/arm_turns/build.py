@@ -1,111 +1,285 @@
-"""大剣で、手首と前腕を人の範囲に収める回し方の表を作る。使い方は README_ja.md。
-python3 tools/arm_turns/build.py 測った物のフォルダ [記号…]
+"""大剣と長剣で、手首と前腕を人の範囲に収める回し方の表を作る。使い方は README_ja.md。
+python3 tools/arm_turns/build.py 測った物のフォルダ [胸を見る機体[:右の重さ[:左の重さ]] …]
 """
-import itertools,json,os,re,sys
+import os
+os.environ['OMP_NUM_THREADS'] = '1'
+import itertools, json, re, sys
 from multiprocessing import Pool
 import numpy as np
-A=np.array; D=np.degrees; Rd=np.radians
-LU,LF=.283,.328             # 上腕と前腕の長さ(m)
-G0=A([.131,-.052,0.])       # 手首から見た、柄の中心
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../assets/arm_turns.gd')
+from chest import Chest, save
 
-def M(q,l):
-    x,y,z,w=q; 
-    if l: y,z=-y,-z
-    n=np.sqrt(x*x+y*y+z*z+w*w); x,y,z,w=x/n,y/n,z/n,w/n
-    return A([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
-def unit(v): return v/(np.linalg.norm(v)+1e-12)
-def rot(ax,t): ax=ax/np.linalg.norm(ax); K=A([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]); return np.eye(3)+np.sin(t)*K+(1-np.cos(t))*K@K
-def st(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
-def bases(r,l): Rf,Ru,Rc=[M(q,l) for q in r[:3]]; return Rc@Ru.T,Rc,Rc@Rf
-PS=np.arange(-80,81,8.); PH=np.arange(-120,121,10.); CH=A([-24,-12,0,12,24.]); S_=np.stack(np.meshgrid(PS,PH,CH,indexing='ij'),-1).reshape(-1,3)
-def Rz(t): c,s=np.cos(t),np.sin(t); o=np.zeros((*t.shape,3,3)); o[...,0,0]=c; o[...,0,1]=-s; o[...,1,0]=s; o[...,1,1]=c; o[...,2,2]=1; return o
-def Ry(t): c,s=np.cos(t),np.sin(t); o=np.zeros((*t.shape,3,3)); o[...,0,0]=c; o[...,0,2]=s; o[...,2,0]=-s; o[...,2,2]=c; o[...,1,1]=1; return o
-un=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-12)
-def pose(U,F,H,x,hold=1.):
-    """x: (...,3) 度"""
-    x=np.radians(x); E0=U[:,0]*LU; W0=E0+F[:,0]*LF; g=W0+H@G0; H2=H@Rz(x[...,0])@Ry(x[...,2]); W=g-H2@G0; d=np.linalg.norm(W,axis=-1); far=np.maximum(d-(LU+LF)*.995,0); ax=W/d[...,None]; W=ax*np.minimum(d,(LU+LF)*.995)[...,None]; d=np.minimum(d,(LU+LF)*.995)
-    q=(d*d+LU*LU-LF*LF)/(2*d); h=np.sqrt(np.maximum(LU*LU-q*q,0)); v=un(E0-ax*(ax@E0)[...,None]); w=np.cross(ax,v); E=ax*q[...,None]+(v*np.cos(x[...,1])[...,None]+w*np.sin(x[...,1])[...,None])*h[...,None]; return E,W,H2,far
-def angles(E,W,H):
-    u,f=un(E),un(W-E); c=np.clip((f*H[...,:,0]).sum(-1),-1,1); wr=D(np.arccos(c)); n=np.cross(u,f); s=np.linalg.norm(n,axis=-1); n=n/(s[...,None]+1e-9)
-    h=H[...,:,0]; b=H[...,:,1]; k=np.cross(h,f); b2=b*c[...,None]+np.cross(k,b)+k*(k*b).sum(-1,keepdims=True)/(1+c+1e-3)[...,None]   # 手首を最短で戻した甲
-    p=np.abs(D(np.arctan2((np.cross(n,b2)*f).sum(-1),(n*b2).sum(-1)))); return wr,p,s
-def run(fr,hold,pin=None):
-    N=len(fr); K=len(S_); C=np.zeros((N,K)); 
-    for i,(U,F,H) in enumerate(fr):
-        E,W,H2,far=pose(U,F,H,S_); wr,p,s=angles(E,W,H2); bw=st(.1,.3,s)
-        C[i]=np.maximum(wr-55,0)**2/250*hold[i]+np.maximum(p-80,0)**2/300*bw+(far*1000)**2/60+(S_[:,0]/60)**2*.5+(S_[:,1]/90)**2*.4+(S_[:,2]/24)**2*.4
-        if hold[i]<.5: C[i]+=(S_[:,0]/30)**2
-        if pin is not None and pin[i] is not None: C[i]=(((S_-pin[i])/A([8,10,12.]))**2).sum(1)*40
-    n=(len(PS),len(PH),len(CH)); g=lambda a,w:((a[:,None]-a[None])/w)**2
-    T=[g(PS,30.),g(PH,34.),g(CH,18.)]; V=C[0].reshape(n); B=[]
-    for i in range(1,N):
-        X=V; arg=[]
-        for ax in range(3): Y=np.moveaxis(X,ax,-1)[...,None,:]+T[ax]; j=Y.argmin(-1); X=np.moveaxis(np.take_along_axis(Y,j[...,None],-1)[...,0],-1,ax); arg.append(np.moveaxis(j,-1,ax))
-        B.append(arg); V=X+C[i].reshape(n)
-    k=list(np.unravel_index(V.argmin(),n)); out=[k[:]]
-    for arg in B[::-1]:
-        for ax in(2,1,0): k[ax]=int(arg[ax][tuple(k)])
-        out.append(k[:])
-    o=A([[PS[a],PH[b],CH[c]] for a,b,c in out[::-1]])
-    if N>4:
-        P=np.vstack([o[:1],o,o[-1:]]); o=(P[:-2]+2*P[1:-1]+P[2:])/4
-        for _ in range(1): P=np.vstack([o[:1],o,o[-1:]]); o=(P[:-2]+2*P[1:-1]+P[2:])/4
-        if pin is not None: o=A([o[i] if pin[i] is None else pin[i] for i in range(N)])
-    return o
-def holds(rows,l):
-    h=[]
-    for r in rows:
-        B=M(r[l][3],0); p=A(r[l][4]); g=B.T@(G0*([-1,1,1] if l else 1)-p); h.append(float(1-st(.08,.22,np.hypot(g[0]-.005,g[1]-np.clip(g[1],0,.05)))))
-    return h
-def clampw(E,W,H,lim=50.):
-    f=unit(W-E); a=D(np.arccos(np.clip(f@H[:,0],-1,1))); return rot(np.cross(H[:,0],f),Rd(a-lim))@H if a>lim else H
-def clipname(c): return 'hold' if c=='Wait_motion' or c.startswith('run') or c.startswith('Boost') else c
-def seq(rows,l,table,rep=None):
-    R=[r[2+l] for r in rows]; fr=[bases(r,l) for r in R]; h=holds([[r[2],r[3]] for r in rows],l); c=[clipname(r[0]) for r in rows]; t=[r[1] for r in rows]
-    pin=[]
-    for a,b in zip(c,t): pin.append(table[a] if a=='hold' and a in table else (at(table[a],b) if a in table else None))
-    x=run(fr,h,pin); o=[]
-    for (U,F,H),q,k in zip(fr,x,h):
-        E0=U[:,0]*LU; a=angles(E0,E0+F[:,0]*LF,H); E,W,H2,far=pose(U,F,H,q); H2=clampw(E,W,H2) if k<.5 else H2; b=angles(E,W,H2); o.append([a[0],a[1]*(a[2]>.14),b[0],b[1]*(b[2]>.14),far*1000])
-    o=A(o)
-    for cl,g in itertools.groupby(range(len(c)),lambda i:c[i]):
-        g=list(g)
-        if cl in table: continue
-        T=A([t[i] for i in g]); Y=np.c_[x[g],A(h)[g]]
-        n=int(np.ceil(T[-1]*30))+1; tt=np.arange(n)/30; table[cl]=A([np.interp(tt,T,Y[:,j]) for j in range(4)]).T
-        if rep is not None: ng=lambda i:100*((o[g,i]>75)|(o[g,i+1]>100)).mean(); rep.append((cl,'右左'[l],o[g,0].max(),o[g,1].max(),ng(0),o[g,2].max(),o[g,3].max(),ng(2),o[g,4].max(),np.abs(np.diff(x[g],axis=0)).max(0).round(1).tolist()))
-def at(tb,t): i=np.clip(t*30,0,len(tb)-1); a=int(i); b=min(a+1,len(tb)-1); return (tb[a]+(tb[b]-tb[a])*(i-a))[:3]
-def grips(d):
-    r=d['seq']['combo'][0]; o=[]
-    for l in(0,1):
-        B=M(r[2+l][3],0); p=A(r[2+l][4]); q=B@A([.005,0,0])+p; q=q-B[:,2]*(q[2]/B[2,2]); o.append([abs(q[0]),q[1]])
-    return o
-def one(s):
-    try:
-        d=json.load(open(os.path.join(sys.argv[1],s+'.json')))[s]; g=grips(d); out=[]; rep=[]
-        for l in(0,1):
-            G=A([g[l][0],g[l][1],0.])
-            globals()['G0']=G
-            T={}; w=d['seq']['combo'][0]; x=run([bases(w[2+l],l)],[1.]); T['hold']=x[0]
-            U,F,H=bases(w[2+l],l); E0=U[:,0]*LU; a=angles(E0,E0+F[:,0]*LF,H); E,W,H2,far=pose(U,F,H,x[0]); b=angles(E,W,H2)
-            rep.append(['構え','右左'[l],float(a[0]),float(a[1]),0,float(b[0]),float(b[1]),0,float(far*1000)])
-            for k in('combo','ret1','ret2'): seq(d['seq'][k][::2],l,T,rep)
-            out.append({k:np.round(np.asarray(v,float),1).ravel().tolist() for k,v in T.items()})
-        return s,g,out,[list(map(lambda v:v if isinstance(v,(str,list)) else float(v),r)) for r in rep]
-    except Exception as e:
-        import traceback; return s,None,traceback.format_exc()[-600:],None
+A, D, Rd = np.array, np.degrees, np.radians
+TILT = Rd(22.)                       # 剣が手から離れている間に使う、柄の傾き
+HERE = os.path.dirname(os.path.abspath(__file__))
+EACH, SHARED = [os.path.join(HERE, '../../assets', n) for n in ('arm_turns.gd', 'arm_turns_combo.gd')]
+# 選べる回し方: 柄まわり、肘の向き、斜めの握り(度)
+PS, PH, CH = np.arange(-110, 111, 10.), np.arange(-130, 131, 13.), A([-32, -16, 0, 12.])
+S = np.stack(np.meshgrid(PS, PH, CH, indexing='ij'), -1).reshape(-1, 3)
+
+
+def matrix(q, left):
+    """四元数を行列へ。左手は鏡にして、右手と同じ式で扱う"""
+    x, y, z, w = q
+    if left:
+        y, z = -y, -z
+    n = np.sqrt(x*x+y*y+z*z+w*w)
+    x, y, z, w = x/n, y/n, z/n, w/n
+    return A([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)], [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)], [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]])
+
+
+def smooth(a, b, x):
+    t = np.clip((x-a)/(b-a), 0, 1)
+    return t*t*(3-2*t)
+
+
+def unit(v):
+    return v/(np.linalg.norm(v, axis=-1, keepdims=True)+1e-12)
+
+
+def about(axis, t):
+    K = A([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+    return np.eye(3)+np.sin(t)[..., None, None]*K+(1-np.cos(t))[..., None, None]*(K@K)
+
+
+def bones(row, left, grip):
+    """上腕、前腕、手の向きと、上腕と前腕の長さ、手首から見た柄の中心"""
+    fore, elbow, chest = [matrix(q, left) for q in row[:3]]   # 手/前腕、前腕/上腕、前腕/胸
+    return chest@elbow.T, chest, chest@fore, *row[5], A([grip[2*left], grip[2*left+1], 0.])
+
+
+def hilt(row, left, grip):
+    """手から見た柄の軸と、手のひらの中心から柄までの距離 → (軸, 柄を持つ重さ)"""
+    B, p = matrix(row[3], 0), A(row[4])
+    flip = A([-1, 1, 1]) if left else A([1, 1, 1])
+    g = B.T@(A([grip[2*left], grip[2*left+1], 0.])*flip-p)
+    weight = float(1-smooth(.08, .22, np.hypot(g[0]-.005, g[1]-np.clip(g[1], 0, .05))))
+    axis = B[:, 2]*flip
+    axis = axis*(1 if axis[2] > 0 else -1)
+    return (axis if axis[2] > .5 and weight > .5 else A([-np.sin(TILT), 0, np.cos(TILT)])), weight
+
+
+def pose(frame, axis, x):
+    """回した後の肘、手首、手の向き、届かない距離"""
+    U, F, H, LU, LF, G0 = frame
+    x = Rd(x)
+    E0 = U[:, 0]*LU
+    grip = E0+F[:, 0]*LF+H@G0
+    hand = H@about(axis, x[..., 0])@about(A([0, 1, 0]), x[..., 2])
+    W = grip-hand@G0
+    d = np.linalg.norm(W, axis=-1)
+    full = (LU+LF)*.995
+    far, way, d = np.maximum(d-full, 0), W/d[..., None], np.minimum(d, full)
+    q = (d*d+LU*LU-LF*LF)/(2*d)
+    out = unit(E0-way*(way@E0)[..., None])
+    side = np.cross(way, out)
+    c, s = np.cos(x[..., 1])[..., None], np.sin(x[..., 1])[..., None]
+    return way*q[..., None]+(out*c+side*s)*np.sqrt(np.maximum(LU*LU-q*q, 0))[..., None], way*d[..., None], hand, far
+
+
+def angles(E, W, H):
+    """手首の折れ、前腕のねじれ(度)、肘の曲がり(sin)"""
+    u, f = unit(E), unit(W-E)
+    c = np.clip((f*H[..., :, 0]).sum(-1), -1, 1)
+    n = np.cross(u, f)
+    s = np.linalg.norm(n, axis=-1)
+    n = n/(s[..., None]+1e-9)
+    b = H[..., :, 1]
+    k = np.cross(H[..., :, 0], f)
+    b = b*c[..., None]+np.cross(k, b)+k*(k*b).sum(-1, keepdims=True)/(1+c+1e-3)[..., None]   # 手首を最短で戻した甲
+    return D(np.arccos(c)), np.abs(D(np.arctan2((np.cross(n, b)*f).sum(-1), (n*b).sum(-1)))), s
+
+
+RATE = 60                            # 表の1秒あたりの数
+LEAD = .045                          # ゲームは表へ 0.045 秒かけて寄る(sera_arm_limits.gd の FOLLOW)。その分だけ先の値を書く
+
+
+def price(frames, hilts, chest=None, spots=None):
+    """コマごと、回し方ごとの悪さ: 手首50度、ねじれ75度を超えた分、届かない分、回す量"""
+    cost = np.zeros((len(frames), len(S)))
+    for i, (frame, (axis, hold)) in enumerate(zip(frames, hilts)):
+        E, W, H, far = pose(frame, axis, S)
+        wrist, twist, s = angles(E, W, H)
+        lean = D(np.arctan2(axis[0], axis[2]))-S[:, 2]*-1          # 柄が指先の側(マイナス)へ傾く角度
+        cost[i] = (np.maximum(wrist-50, 0)**2/200+np.maximum(twist-75, 0)**2/120*smooth(.1, .3, s))*min(1, hold*2)**2+(far*1000)**2/60
+        cost[i] += (S[:, 0]/70)**2*.4+(S[:, 1]/90)**2*.5+(S[:, 2]/24)**2*.2+(np.maximum(np.abs(lean+15)-20, 0)/15)**2
+        if chest:
+            cost[i] += chest.cost(A(spots[i]), E, W)
+        if hold < .5:
+            cost[i] += (S[:, 0]/25)**2+(S[:, 1]/40)**2
+    return cost
+
+
+def solve(cost, pins):
+    """悪さと、1コマの変化が一番小さい並び(ビタビ)"""
+    for i, pin in enumerate(pins):
+        if pin is not None:
+            cost[i] = (((S-pin)/A([8, 10, 12.]))**2).sum(1)*40
+    n = (len(PS), len(PH), len(CH))
+    move = [((a[:, None]-a[None])/w)**2 for a, w in ((PS, 19.), (PH, 19.), (CH, 10.))]
+    V, back = cost[0].reshape(n), []
+    for i in range(1, len(cost)):
+        best = []
+        for k in range(3):
+            Y = np.moveaxis(V, k, -1)[..., None, :]+move[k]
+            j = Y.argmin(-1)
+            V = np.moveaxis(np.take_along_axis(Y, j[..., None], -1)[..., 0], -1, k)
+            best.append(np.moveaxis(j, -1, k))
+        back.append(best)
+        V = V+cost[i].reshape(n)
+    k = list(np.unravel_index(V.argmin(), n))
+    path = [k[:]]
+    for best in back[::-1]:
+        for q in (2, 1, 0):
+            k[q] = int(best[q][tuple(k)])
+        path.append(k[:])
+    x = A([[PS[a], PH[b], CH[c]] for a, b, c in path[::-1]])
+    for _ in range(4):
+        P = np.vstack([x[:1], x, x[-1:]])
+        x = (P[:-2]+2*P[1:-1]+P[2:])/4
+        x = A([x[i] if pins[i] is None else pins[i] for i in range(len(x))])
+    return x
+
+
+def stances(cost):
+    """待機、走り、ブーストの回し方。肘は40度まで(それ以上は構えの形が変わる)。3つの間で大きく動かさない"""
+    fit = np.where(np.abs(S[:, 1]) <= 40)[0]
+    x, cost = S[fit], cost[:, fit]
+    apart = (((x[:, None]-x[None])/A([25, 20, 20.]))**2).sum(-1)
+    run, boost = cost[1]+apart, cost[2]+apart
+    i = (2*cost[0]+run.min(1)+boost.min(1)).argmin()
+    return [x[k].astype(int).tolist() for k in (i, run[i].argmin(), boost[i].argmin())]
+
+
+def label(clip):
+    if clip == 'Wait_motion' or clip.startswith(('run', 'Boost')):
+        return 'hold'
+    return clip.replace('Claw_0_', '').replace('Claw_Return_', '<')
+
+
+def read(table, t):
+    i = np.clip(t*RATE, 0, len(table)-1)
+    a = int(i)
+    b = min(a+1, len(table)-1)
+    return (table[a]+(table[b]-table[a])*(i-a))[:3]
+
+
+def side(group, left, still, chests):
+    """片腕の表。group=[(動き, 柄の中心)]。2機より多い時は、どの機体でも悪くならない1つの表にする。still=構えを変えない(ロイヤル)"""
+    table, report = {}, []
+    lead = group[0][0]
+
+    def lines(k, limit=10**6):
+        rows = [seqs[k] for seqs, _ in group]
+        n = min(limit, *map(len, rows))
+        return [([bones(r[2+left], left, g) for r in q[:n]], [hilt(r[2+left], left, g) for r in q[:n]], chest, [r[4][left] for r in q[:n]]) for q, (_, g), chest in zip(rows, group, chests)]
+
+    def total(parts):
+        return np.mean([price(*part) for part in parts], 0)
+    # 構えは、待機と走りとブーストに同じ値を使う
+    stand = total(lines('hold')).sum(0)+2*total(lines(next(iter(lead)), 1))[0]
+    table['hold'] = np.zeros(3) if still else S[stand.argmin()]
+    todo = [k for k in lead if k != 'hold']
+    while todo:                       # 前の技の表ができた物から
+        ready = lambda k: all(c in table for c in {label(r[0]) for r in lead[k]}-{k, '<'+k})
+        k = next((k for k in todo if ready(k)), todo[0])
+        todo.remove(k)
+        parts = lines(k)
+        rows = lead[k][:len(parts[0][0])]
+        names, times = [label(r[0]) for r in rows], [r[1] for r in rows]
+        x = solve(total(parts), [table['hold'] if c == 'hold' else read(table[c], t) if c in table else None for c, t in zip(names, times)])
+        for name, g in itertools.groupby(range(len(rows)), lambda i: names[i]):
+            g = list(g)
+            if name in table:
+                continue
+            T = [times[i] for i in g]
+            Y = np.c_[x[g], [parts[0][1][i][1] for i in g]]
+            table[name] = A([np.interp(np.arange(int(np.ceil(T[-1]*RATE))+1)/RATE, T, Y[:, j]) for j in range(4)]).T
+            for q, (frames, hilts, *_) in enumerate(parts):
+                o = []
+                for i in g:
+                    if hilts[i][1] > .5:
+                        U, F, H, LU, LF, _ = frames[i]
+                        (a, b, s), (c, d, e) = angles(U[:, 0]*LU, U[:, 0]*LU+F[:, 0]*LF, H), angles(*pose(frames[i], hilts[i][0], x[i])[:3])
+                        o.append([a, b*(s > .25), c, d*(e > .25)])
+                if o:
+                    report.append((name, q, '右左'[left], *A(o).max(0).round().astype(int).tolist()))
+    return table, report
+
+
+def grips(row):
+    """その機体で、手首から見た柄の中心(指先, 甲)"""
+    out = []
+    for left in (0, 1):
+        B, p = matrix(row[2+left][3], 0), A(row[2+left][4])
+        q = B@A([.005, 0, 0])+p
+        q = q-B[:, 2]*(q[2]/B[2, 2])
+        out += [round(abs(q[0]), 4), round(q[1], 4)]
+    return out
+
+
+def one(job):
+    folder, combo, names, left, weights = job
+    group, chests = [], []
+    for arms in names:
+        data = json.load(open(os.path.join(folder, arms+'_'+combo+'.json')))[arms]
+        group.append((data['seq'], grips(next(iter(data['seq'].values()))[0])))
+        chests.append(Chest(os.path.join(folder, arms+'_chest.npy'), left, weights[left] if weights else .5))
+    seqs, grip = group[0]
+    stance = {}
+    for k in [k for k in seqs if k.startswith('構え_')]:      # 待機、走り、ブースト
+        rows = [r[2+left] for r in seqs[k]]
+        stance[k[3:]] = stances(price([bones(r, left, grip) for r in rows], [hilt(r, left, grip) for r in rows], chests[0], [r[4][left] for r in seqs[k]]))
+    group = [({k: v for k, v in q.items() if not k.startswith('構え_')}, g) for q, g in group]
+    return combo, names, left, grip, stance, *side(group, left, combo == 'ROYAL', chests if weights or combo != 'NORMAL' else [None])
+
+
+def ahead(k, v):
+    """構えのほかは、回し方を LEAD だけ先へずらす"""
+    if k == 'hold':
+        return v
+    i = np.arange(len(v))
+    return np.c_[A([np.interp(i+LEAD*RATE, i, v[:, j]) for j in range(3)]).T, v[:, 3]]
+
+
+def write(table):
+    text = lambda v, k: '[%s]' % ', '.join('%g' % (round(x) if j % 4 < 3 or k == 'hold' else round(x, 1)) for j, x in enumerate(np.ravel(v)))
+    return '[%s]' % ', '.join('{%s}' % ', '.join('"%s": %s' % (k, text(ahead(k, v), k)) for k, v in t.items()) for t in table)
+
 
 def main():
-    names=sys.argv[2:] or sorted(f[:-5] for f in os.listdir(sys.argv[1]) if f.endswith('.json'))
-    text=open(OUT).read(); turns=dict(re.findall(r'^    "(\w+)": (\{"GS": .*\}),$',text,re.M)); spots=dict(re.findall(r'^    "(\w+)": (\[[-0-9., ]+\]),$',text,re.M))
-    f=lambda a:'['+', '.join('%g'%x for x in a)+']'
-    with Pool() as p: R=p.map(one,names,chunksize=1)
-    for s,g,o,rep in R:
-        if g is None: print(s,o); continue
-        turns[s]='{"GS": [%s]}'%', '.join('{%s}'%', '.join('"%s": %s'%(k,f(v)) for k,v in t.items()) for t in o); spots[s]=f([round(x,4) for q in g for x in q])
-        print(s,'構えの右 手首%.0f→%.0f ねじれ%.0f→%.0f'%(rep[0][2],rep[0][5],rep[0][3],rep[0][6]),'攻撃の最大 手首%.0f→%.0f'%(max(r[2] for r in rep),max(r[5] for r in rep)))
-    head=text[:text.index('const TURNS')]; mid=text[text.index('## 手首から見た'):text.index('const GRIPS')]
-    open(OUT,'w').write(head+'const TURNS := {\n'+''.join('    "%s": %s,\n'%kv for kv in sorted(turns.items()))+'}\n'+mid+'const GRIPS := {\n'+''.join('    "%s": %s,\n'%kv for kv in sorted(spots.items()))+'}\n')
+    folder, near = sys.argv[1], {a: ([float(x) for x in w] or [1.]) for a, *w in (x.split(':') for x in sys.argv[2:])}
+    near = {a: [w[0], w[-1]] for a, w in near.items()}
+    files = [f[:-5].split('_') for f in sorted(os.listdir(folder)) if f.endswith('.json')]
+    jobs = [(folder, 'NORMAL', [a], left, near.get(a)) for a, c in files if c == 'NORMAL' for left in (0, 1)]
+    for combo in ('FLOW', 'GHEAVY', 'ROYAL'):
+        group = [a for a, c in files if c == combo]
+        jobs += [(folder, combo, group, left, None) for left in (0, 1) if group]
+    each, shared = open(EACH).read(), open(SHARED).read() if os.path.exists(SHARED) else ''
+    turns = dict(re.findall(r'^    "(\w+)": (\[\{.*\}\]),$', each, re.M))
+    spots = dict(re.findall(r'^    "(\w+)": (\[[-0-9., ]+\]),$', each, re.M))
+    combos = dict(re.findall(r'^    "(\w+)": (\[\{.*\}\]),$', shared, re.M))
+    stands = dict(re.findall(r'^    "(\w+)": (\{.*\}),$', each, re.M))
+    first, right = {}, {}
+    with Pool() as pool:
+        pool.map(save, {a: (os.path.join(folder, a+'_'+c+'.json'), a, os.path.join(folder, a+'_chest.npy')) for a, c in files}.values(), 1)
+        for combo, names, left, grip, stance, table, report in pool.imap(one, jobs):
+            if not left:
+                first, right = table, stance
+            elif combo == 'NORMAL':
+                turns[names[0]], spots[names[0]] = write([first, table]), json.dumps(grip)
+                stands[names[0]] = json.dumps({k: [right[k], stance[k]] for k in stance})
+            else:
+                combos[combo] = write([first, table])
+            for name, q, *r in report:
+                print('%s %s %s %s 手首%d→%d ねじれ%d→%d' % (names[q], combo, name, r[0], r[1], r[3], r[2], r[4]))
+    rows = lambda d: ''.join('    "%s": %s,\n' % kv for kv in sorted(d.items()))
+    note = '## [右, 左] → 動きの名前（hold は構え、< は戻り） → 1/60秒ごとの 柄まわり、肘、斜めの握り(度)、柄を持つ重さ\n'
+    open(EACH, 'w').write('extends RefCounted\n## 大剣・大斧・長剣のノーマルの連撃で、手首と前腕を人の範囲に収める回し方（tools/arm_turns で作る。手で直さない）\n'
+                          + note+'const TURNS := {\n'+rows(turns)+'}\n## 手首から見た柄の中心(m)。右の指先向き、右の甲向き、左の指先向き、左の甲向き\nconst GRIPS := {\n'+rows(spots)
+                          +'}\n## ヘヴィとフロウの構え [右, 左] → [待機, 走り, ブースト] の 柄まわり、肘、斜めの握り(度)。技の表の hold の代わりに使う\nconst STANCES := {\n'+rows(stands)+'}\n')
+    open(SHARED, 'w').write('extends RefCounted\n## ヘヴィ・フロウ・ロイヤルの回し方。全機で共通（tools/arm_turns で作る。手で直さない）\n'
+                            + note+'const TURNS := {\n'+rows(combos)+'}\n')
 
-if __name__=='__main__': main()
+
+if __name__ == '__main__':
+    main()

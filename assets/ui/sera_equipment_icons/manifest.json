@@ -2329,21 +2329,21 @@
       "slot": "weapon_r",
       "rig_set": "AXI",
       "source_model": "models/modular/AXI_Blade.glb",
-      "source_sha256": "45c64226e0f923fd5ec1651095519ee7d997e22bf25eaf8dc5ec2942a24f260c",
+      "source_sha256": "6c938fbdc69886f9cb4d8a79c9bb821a4c308359663c2235286851b4ae920f98",
       "capture": "AXI axe game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: roll 135 / pitch 0 / yaw 0 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR16.png",
           "size": 82,
-          "png_sha256": "30bbc3789cdd66afd147fbf20c44323bde545cced12dcb75d151413afb73c1f7"
+          "png_sha256": "ee254f29f86ae85552f7e1954692655d4ffe1e675838e7c49108d0b0f8f8958c"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR16.png",
           "size": 96,
-          "png_sha256": "bf61c9a022425e46b0de897da659d95d8e5fc5671fac6c44649b15115448db3c"
+          "png_sha256": "d1a317d610bfa58159c1efbd09eb1433db0d879311f2be515bdbbb1f1045e954"
         }
       },
-      "png_sha256": "d85d95669bafe2fb90c2eef80d786158a6e2b0481a76a43a029dd8414bd8872b"
+      "png_sha256": "9778a96600305437b5034006c117986259aef2fffd6d16274e2af3c9b1a6a099"
     },
     "WR17": {
       "name": "牙鋼",

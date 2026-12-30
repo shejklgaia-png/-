@@ -1,6 +1,6 @@
 extends SceneTree
-# 大剣の構えと3段の動きで、腕の配分をする前の骨の向きと、手から見た剣の位置を書き出す。
-# godot --headless --path . -s res://tools/arm_turns/measure.gd -- 出力.json 機体の記号 GS
+# 大剣と長剣の構えと技で、腕の配分をする前の骨の向きと、手から見た剣の位置を書き出す。
+# godot --headless --path . -s res://tools/arm_turns/measure.gd -- 出力.json 機体の記号 NORMAL（または GHEAVY FLOW ROYAL）
 const Rig = preload("res://scripts/sera_rig.gd")
 const SLOTS := ["head", "torso", "arms", "legs", "booster", "weapon_r", "weapon_l"]
 const DT := 1.0 / 60.0
@@ -8,6 +8,8 @@ var player: CharacterBody3D
 var rig: Node3D
 var gear: RefCounted
 var rejected := []
+const Bank = preload("res://assets/arms/poses.gd")
+const HR = preload("res://scripts/sera_hand_equipment_rules.gd")
 
 func new_rig(ids: Array) -> void:
     if player != null:
@@ -57,13 +59,12 @@ func note() -> void:
         var U: Transform3D = (u.get_parent() as Node3D).global_transform*j.source(u); var F: Transform3D = U*j.source(f); var H: Transform3D = F*j.source(h)
         var w := H.orthonormalized().affine_inverse()*blade.global_transform
         row.append([q(F.basis.orthonormalized().inverse()*H.basis.orthonormalized()),q(U.basis.orthonormalized().inverse()*F.basis.orthonormalized()),q(body.inverse()*F.basis.orthonormalized()),q(w.basis),[snappedf(w.origin.x,1e-4),snappedf(w.origin.y,1e-4),snappedf(w.origin.z,1e-4)],[snappedf(f.position.length(),1e-4),snappedf(h.position.length(),1e-4)]])
-    # 胸から見た肩の場所（chest.py が使う。build.py は読まない）
+    # 胸から見た肩の場所
     var chest: Transform3D = rig.find_child("Chest",true,false).global_transform; var spots := []
     for s in ["R","L"]:
         var u: Node3D = rig.find_child("UpperArm_"+s,true,false); var o: Vector3 = chest.affine_inverse()*((u.get_parent() as Node3D).global_transform*gear.split_joints.source(u)).origin
         spots.append([snappedf(o.x,1e-4),snappedf(o.y,1e-4),snappedf(o.z,1e-4)])
-    row.append(spots)
-    log.append(row)
+    row.append(spots); log.append(row)
 func play(n: int) -> void:
     for i in n: rig._process(DT); note()
 func until_done(limit := 200) -> void:
@@ -71,27 +72,49 @@ func until_done(limit := 200) -> void:
     for i in limit:
         rig._process(DT); note()
         if rig.current_clip != last or rig.clip_finished(last): return
+## 1つの技の前に来る技。無ければ構えから
+func before(name: String) -> Array:
+    for k: String in Bank.CLIPS:
+        if k.begins_with(name.get_slice("_",0)+"_") :
+            for w in Bank.CLIPS[k].next:
+                if Bank.CLIPS[k].next[w][0]==name: return [k]
+    return []
 func _initialize() -> void:
     await process_frame
-    var a := OS.get_cmdline_user_args(); var out := {}
+    var a := OS.get_cmdline_user_args(); var out := {}; var combo: String = a[2]
+    HR.combo_slots={"GREAT":combo,"LONG":combo}
     for s in a[1].split(","):
-        await new_rig([s,s,s,s,"NONE",a[2],"NONE"]); idle(60); blade=null; var best := 0.0
+        await new_rig([s,s,s,s,"NONE","LSA" if combo=="ROYAL" else "GS","NONE"]); idle(60); blade=null; var best := 0.0
         for m: MeshInstance3D in rig.find_children("*","MeshInstance3D",true,false):
             if m.mesh != null and m.is_visible_in_tree() and str(m.get_meta("sera_equipment_slot",""))=="weapon_r" and m.mesh.get_aabb().get_longest_axis_size()>best: best=m.mesh.get_aabb().get_longest_axis_size(); blade=m
-        var seqs := {}; var clips: Array = rig.HeavySword.CLIPS
-        log=[]; play(4); 
-        for c in clips: rig.start_strike(c); until_done()
-        rig.finish_attack(false,false,true); play(70); seqs["combo"]=log
-        for n in [1,2]:
-            idle(40); log=[]
-            for c in clips.slice(0,n): rig.start_strike(c); until_done()
-            rig.finish_attack(false,false,true); play(70); seqs["ret%d"%n]=log
+        var seqs := {}
+        if combo=="NORMAL":
+            var clips: Array = rig.HeavySword.CLIPS
+            for n in [3,1,2]: # 3段を通し、1段と2段で止めた戻りも書く
+                idle(40); log=[]; play(4)
+                for c in clips.slice(0,n): rig.start_strike(c); until_done()
+                rig.finish_attack(false,false,true); play(70); seqs["%d段"%n]=log
+        else:
+            for k: String in Bank.CLIPS:
+                if not k.begins_with(combo+"_"): continue
+                idle(50); log=[]; play(4); var p := before(k)
+                if not p.is_empty():
+                    rig.start_strike("Claw_0_"+p[0]); play(int(Bank.CLIPS[p[0]].cancel))
+                rig.start_strike("Claw_0_"+k); until_done(); rig.finish_attack(false,false,true); play(70); seqs[k]=log
         log=[]; run(0,30); note(); run(0,30,true); note(); seqs["hold"]=log
+        if combo=="NORMAL": # ほかの連撃の構え
+            for other in ["GHEAVY","FLOW"]:
+                HR.combo_slots={"GREAT":other,"LONG":other}
+                await new_rig([s,s,s,s,"NONE","GS","NONE"]); idle(60); blade=null
+                for m: MeshInstance3D in rig.find_children("*","MeshInstance3D",true,false):
+                    if m.mesh != null and m.is_visible_in_tree() and str(m.get_meta("sera_equipment_slot",""))=="weapon_r" and (blade==null or m.mesh.get_aabb().get_longest_axis_size()>blade.mesh.get_aabb().get_longest_axis_size()): blade=m
+                log=[]; idle(1); note(); run(0,30); note(); run(0,30,true); note(); seqs["構え_"+other]=log
+            HR.combo_slots={"GREAT":combo,"LONG":combo}
         # 胸の部品の三角形（胸の骨から見た座標、mm）
         var bone: Node3D = rig.find_child("Chest",true,false); var tri := []
         for m: MeshInstance3D in rig.find_children("*","MeshInstance3D",true,false):
             if m.mesh != null and m.is_visible_in_tree() and str(m.get_meta("sera_equipment_slot",""))=="torso" and bone.is_ancestor_of(m) and String(m.get_parent().name).ends_with("Chest"):
                 var x := bone.global_transform.affine_inverse()*m.global_transform
-                for p in m.mesh.get_faces(): var q := x*p*1000.0; tri.append_array([roundi(q.x),roundi(q.y),roundi(q.z)])
+                for p in m.mesh.get_faces(): var v := x*p*1000.0; tri.append_array([roundi(v.x),roundi(v.y),roundi(v.z)])
         out[s]={"worn":gear.current_for("weapon_r"),"seq":seqs,"chest":tri}
     FileAccess.open(a[0],FileAccess.WRITE).store_string(JSON.stringify(out)); print("OK ",a[1]); quit()

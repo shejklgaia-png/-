@@ -921,9 +921,9 @@
       "rig_set": "AXI",
       "source": "models/modular/AXI_Blade.glb",
       "runtime": "models/modular/AXI_Blade.glb",
-      "source_sha256": "45c64226e0f923fd5ec1651095519ee7d997e22bf25eaf8dc5ec2942a24f260c",
-      "runtime_sha256": "45c64226e0f923fd5ec1651095519ee7d997e22bf25eaf8dc5ec2942a24f260c",
-      "authored_glb_sha256": "45c64226e0f923fd5ec1651095519ee7d997e22bf25eaf8dc5ec2942a24f260c",
+      "source_sha256": "6c938fbdc69886f9cb4d8a79c9bb821a4c308359663c2235286851b4ae920f98",
+      "runtime_sha256": "6c938fbdc69886f9cb4d8a79c9bb821a4c308359663c2235286851b4ae920f98",
+      "authored_glb_sha256": "6c938fbdc69886f9cb4d8a79c9bb821a4c308359663c2235286851b4ae920f98",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "WR17": {
