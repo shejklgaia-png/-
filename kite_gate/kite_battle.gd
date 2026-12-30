@@ -45,6 +45,12 @@ const CLAW_REACH := 0.32
 const RELEASE_AT := 2.60
 const ROLL := 0.52
 var _held := false
+## 足元の影。逆落としの間だけ、広さと濃さで落ちて来る時を知らせる
+const SHADE := Color("202329")
+const SHADE_FAR := Color("30353d")
+const SHADE_NEAR := Color("07080a")
+var _shade_paint: StandardMaterial3D
+var _sparks := 0
 ## 重い技を盾で受けた時に、攻撃の向きへ押し下げられる距離(m)と、残り。受けても、そのまま斬り返せる近さには残れない
 const SHOVE := 3.2
 const SHOVES := [3, 5, 6, 7, 8, 9, 13]
@@ -325,6 +331,13 @@ func _finalize_target_pose(_delta: float) -> void:
 func _place_shade() -> void:
     if target_floor_mark != null:
         target_floor_mark.position = Vector3(target.position.x, -0.026, target.position.z)
+        var cue: Vector2 = _moves.shade()
+        target_floor_mark.scale = Vector3(cue.x, 1.0, cue.x)
+        if _shade_paint == null and target_floor_mark is MeshInstance3D:
+            _shade_paint = (target_floor_mark as MeshInstance3D).material_override.duplicate()
+            (target_floor_mark as MeshInstance3D).material_override = _shade_paint
+        if _shade_paint != null:
+            _shade_paint.albedo_color = SHADE.lerp(SHADE_FAR, clampf((cue.x - 1.0) / 0.95, 0.0, 1.0)).lerp(SHADE_NEAR, cue.y)
 
 func _end_move_fx(natural: bool = false) -> void:
     if _fx_id == 0 and not _flight_settling:
@@ -654,8 +667,19 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
 
 func _process(delta: float) -> void:
     super._process(delta)
+    _last_sparks()
     _lean_rig()
     _shake(delta)
+
+## 撃破で崩れる間、体のあちこちから火花が出る
+func _last_sparks() -> void:
+    if not _finished or target_hp > 0 or _sparks >= KiteMoves.LAST_SPARKS.size() or _moves.clip != "Down":
+        return
+    var next: Array = KiteMoves.LAST_SPARKS[_sparks]
+    if _moves.clip_time >= float(next[0]):
+        _sparks += 1
+        var at: Vector3 = (_actor.joints[next[1]] as Node3D).global_position
+        hit_burst.start_burst(at + (camera.global_position - at).normalized() * 0.7, camera.global_basis.x)
 
 ## 強い着地で、画面が一度沈んで上下に弾む。自機から離れた着地ほど弱い
 func _shake(delta: float) -> void:

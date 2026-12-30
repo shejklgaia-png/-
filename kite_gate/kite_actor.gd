@@ -155,6 +155,7 @@ func lean(tilt: Vector2) -> void:
 ## 関節の部品を、まとめた1枚で描く見た目に替える
 func dress(fine: bool = false) -> void:
     look = Look.dress(model, model, "hi" if fine or Look.fine else "low")
+    set_broken_wings(false, false)
 
 ## 発光部の明るさ。1 が元のまま、0 で消える
 func lamp(level: float) -> void:
@@ -164,3 +165,6 @@ func lamp(level: float) -> void:
 func set_broken_wings(left: bool, right: bool) -> void:
     (joints.Wing_L as Node3D).visible = not left
     (joints.Wing_R as Node3D).visible = not right
+    # 折れた後は、裂けた付け根が肩を支えて見える(tools/kite/stump.py)
+    (joints.Stump_L as Node3D).visible = left
+    (joints.Stump_R as Node3D).visible = right

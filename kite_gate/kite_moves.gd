@@ -102,7 +102,7 @@ const MOVES := {
         "aim": [[0.0, 1.02, 2.4], [1.74, 2.50, 4.5], [5.00, 5.70, 3.0]],
         "go": [{"kind": "gap", "t": [0.16, 1.02], "d": Vector2(8.0, 11.0)},
             {"kind": "pass", "t": [1.04, 1.94], "past": 7.0, "z": Vector2(12.0, 18.5)},
-            {"kind": "pass", "t": [2.56, 3.80], "past": 6.0, "z": Vector2(10.0, 20.0)}],
+            {"kind": "pass", "t": [2.56, 3.80], "past": 9.0, "z": Vector2(12.0, 23.0)}],
         "hit": [[1.22, 1.64, [["wing_l", "root_l"], ["wing_r", "root_r"], ["body", "nose"]], 0.24, 34],
             [2.68, 3.10, [["wing_l", "root_l"], ["wing_r", "root_r"], ["body", "nose"]], 0.26, 34]], "blow": true, "open": [3.70, 4.90, "back", 1.8],
         "burn": [[0.60, 1.02, 0.5], [1.04, 1.66, 1.0], [1.80, 2.20, 0.7], [2.56, 3.12, 1.0], [3.30, 3.56, 0.5], [4.86, 5.20, 0.5]],
@@ -112,7 +112,7 @@ const MOVES := {
     9: {"clip": "逆落とし", "lead": 0.30, "range": Vector2(0.0, 14.0), "need": "both", "weight": 0.6, "rest": 0.50,
         "aim": [[0.0, 0.90, 2.4], [1.50, 2.20, 60.0]],
         "go": [{"kind": "over", "t": [1.05, 2.34], "site": 1.25, "speed": 11.0}],
-        "hit": [[2.54, 2.67, [["hand_l", "hand_r"], ["elbow_l", "hand_l"], ["elbow_r", "hand_r"]], 0.30, 50]], "shock": [2.67, "hands", 2.3, 22], "blow": true, "open": [2.95, 3.80, "any", 1.4],
+        "hit": [[2.54, 2.67, [["hand_l", "hand_r"], ["elbow_l", "hand_l"], ["elbow_r", "hand_r"]], 0.30, 50]], "shock": [2.68, "hands", 2.3, 22], "blow": true, "open": [2.95, 3.80, "any", 1.4],
         "burn": [[0.50, 0.82, 0.6], [0.84, 1.50, 1.0], [2.10, 2.52, 1.0], [3.80, 4.10, 0.7]], "beat": [[0.86, "dust", "Pelvis", 1.0]],
         "pass": [[0.30, 3.00]], "air": [], "trail": [[2.36, 2.66]]},
     10: {"clip": "天鉤", "tall": 5.9, "range": Vector2(1.2, 5.0), "weight": 0.5, "rest": 0.70, "hold": 0.70,
@@ -149,11 +149,11 @@ const MOVES := {
         "pass": [[0.10, 1.10]], "air": [], "trail": []},
 }
 ## 空を切った後の手は床へ刺さる。そこで起きること
-const WHIFF_BEAT := [[1.40, "strike", "Hand_R", 0.7], [2.36, "dust", "Hand_R", 0.5]]
+const WHIFF_BEAT := [[1.33, "strike", "Hand_R", 1.1], [2.34, "dust", "Hand_R", 0.7]]
 ## 落ちてきた足が床に着く、動作の中の秒
 const LANDS := {"Down": 0.36, "Hit_Ground": 0.0, "翼折れ": 0.40, "翼折れ・右": 0.40}
 const GRAVITY := 26.0
-const FALL_BEAT := [[0.36, "strike", "Foot_L", 0.8], [0.38, "dust", "Foot_R", 0.7], [1.46, "strike", "Shin_R", 0.5]]
+const FALL_BEAT := [[0.36, "strike", "Foot_L", 0.8], [0.38, "dust", "Foot_R", 0.7], [1.46, "strike", "Shin_R", 0.5], [2.52, "strike", "Shell", 1.3], [2.54, "dust", "Pelvis", 1.4]]
 ## 盾で受け続ける相手には、振り終わりから崩しへつなぐ。先頭から順に、間合いに合う方を出す
 const BREAKERS := [10, 3]
 ## つかんだ瞬間と叩きつけた瞬間だけ、機体が止まる秒
@@ -752,12 +752,35 @@ func _burning() -> float:
         return 0.0
     return 0.16 + minf(0.4, _push.length() * 0.05)
 
+## 背中の炎。飛び抜ける間は誰でも見え、点火した後は燃え続ける。撃破では、咳き込んで、最後に一度吹いて消える
+func _plume(power: float) -> float:
+    if phase == "fall":
+        if clip != "Down" or clip_time > 2.75:
+            return 0.0
+        return 1.0 if clip_time > 2.50 else (0.8 if fposmod(clip_time * 2.3, 1.0) < 0.22 else 0.0)
+    if phase == "fury":
+        return 0.0 if not _lit else (1.25 if clip_time < 2.0 else 0.6)
+    if _lit:
+        return 0.55 + 0.6 * clampf(power - 0.2, 0.0, 1.0)
+    return power if phase == "attack" and power >= 0.95 and passing else 0.0
+
+## 逆落としで空にいる間、床の影は広く薄く、落ちて来るほど縮んで濃くなる。x = 広さ(倍)、y = 濃さ(0〜1)
+func shade() -> Vector2:
+    if phase != "attack" or id != 9 or clip_time < 1.0 or clip_time > 2.75:
+        return Vector2(1.0, 0.0)
+    var up := smoothstep(1.0, 1.35, clip_time)
+    var near := smoothstep(1.45, 2.58, clip_time)
+    return Vector2(1.0 + 0.95 * up * (1.0 - near), near if clip_time < 2.68 else 1.0 - smoothstep(2.68, 2.75, clip_time))
+
+## 撃破の火花を出す、動作の中の秒と部品
+const LAST_SPARKS := [[0.05, "Shell"], [0.55, "Wing_L"], [1.05, "Waist_A"], [1.62, "Wing_R"], [2.52, "Shell"], [2.66, "Head"]]
+
 func _ambience(dt: float) -> void:
     _takeoff = maxf(0.0, _takeoff - dt)
     var power := maxf(_burning(), 0.6 if _takeoff > 0.0 else 0.0)
     _jets.advance(power, dt)
-    _wing_jets.advance(0.0 if not _lit or phase == "fall" else (1.0 if phase == "fury" and clip_time < 1.9 else 0.42 + 0.5 * clampf(power - 0.2, 0.0, 1.0)), dt)
-    var glow := (1.35 if _lit else 1.0) + 0.9 * clampf(power - 0.12, 0.0, 1.0)
+    _wing_jets.advance(_plume(power), dt)
+    var glow := (1.9 if _lit else 1.0) + 0.9 * clampf(power - 0.12, 0.0, 1.0)
     if exposed():
         # 隙の合図。背中の噴射口が、冷えるまで明るく脈打つ
         glow = 2.4 + 0.7 * sin(clip_time * 16.0)

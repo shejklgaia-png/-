@@ -5,23 +5,23 @@ extends Node3D
 const Shots = preload("res://quartet_gate/quartet_shots.gd")
 const MAX_LANES := 3
 const CAP := 14
-const LIFETIME := 0.12
+const LIFETIME := 0.17
 # Part, maximum full line width (m), maximum wake length (m). Points come from the motion bank.
 # Only the part that strikes leaves a line, and only while it is at speed.
 const BINDS := {
- 1:[["Wing_L",.16,2.8]],
- 2:[["Wing_R",.16,2.8]],
- 3:[["ToeC_R",.10,1.8]],
- 4:[["ToeC_L",.10,1.4],["ToeC_R",.12,2.0]],
- 5:[["Wing_L",.11,2.4],["Wing_R",.11,2.4]],
- 6:[["Wing_R",.14,2.6]],
- 7:[["Wing_L",.14,2.6]],
- 8:[["Wing_L",.12,2.4],["Wing_R",.12,2.4]],
- 9:[["Hand_L",.12,1.8],["Hand_R",.12,1.8]],
- 10:[["Hand_R",.09,1.6]],
- 11:[["ToeC_R",.11,1.6]],
- 12:[["Hand_L",.10,1.6],["Hand_R",.10,1.6]],
- 13:[["Hand_L",.09,1.8]],
+ 1:[["Wing_L",0.27,3.5]],
+ 2:[["Wing_R",0.27,3.5]],
+ 3:[["ToeC_R",0.20,2.2]],
+ 4:[["ToeC_L",0.20,1.8],["ToeC_R",0.24,2.5]],
+ 5:[["Wing_L",0.22,3.0],["Wing_R",0.22,3.0]],
+ 6:[["Wing_R",0.24,3.2]],
+ 7:[["Wing_L",0.24,3.2]],
+ 8:[["Wing_L",0.24,3.0],["Wing_R",0.24,3.0]],
+ 9:[["Hand_L",0.24,2.2],["Hand_R",0.24,2.2]],
+ 10:[["Hand_R",0.18,2.0]],
+ 11:[["ToeC_R",0.22,2.0]],
+ 12:[["Hand_L",0.20,2.0],["Hand_R",0.20,2.0]],
+ 13:[["Hand_L",0.18,2.2]],
 }
 class Lane:
     var part:Node3D
