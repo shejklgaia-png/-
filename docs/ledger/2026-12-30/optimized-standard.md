@@ -17,6 +17,6 @@
 - 採用：`2026-12-30-01-references-manual-joined-mesh-hud-tiles`（1枚にまとめる、升目）、`2026-12-30-02-references-manual-million-poly-battle`（細部の置き方）、`2026-12-30-10-modeling-manual-armor-panel-lines`、`2026-12-30-11-references-manual-ink-early-stop`。
 
 ### 残る点
-- ユーザーに確認中：円の10角形と、全部フラットの決まりを、最適化版（角の数は画素で決める、曲面はなめらかな陰影）に合わせるか。
+- 円の10角形と全部フラットの扱いは、同じ日の11:56に決定。記録は `optimized-standard-curves.md`。
 - 未確認：敵が多い戦い、超巨大重機戦、通信対戦、機体が並ぶ一覧の重さ。
 - 確認：変えた文書を読み返し、リンク先と、書いた数を台帳 v826・v827 と実物に照らした。CIと既存の検査は動かしていない。
