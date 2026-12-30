@@ -11,6 +11,9 @@ const FlatGlass := preload("res://scripts/sera_lens_glass.gd")
 const InnerGlass := preload("res://scripts/sera_inner_glass.gd")
 const LENS_SHADER := preload("res://shaders/sera_lens_depth.gdshader")
 const LENSES := {
+    # ミリタリーの目。V字のガラスの奥、中央寄りに光る芯
+    "FIN": {"head__Head__GlowYellow": {"lens_center": Vector3(-0.0480, 0.0895, -0.1510), "lens_normal": Vector3(-0.616, 0.0, -0.788), "lens_half": Vector2(0.102, 0.100), "lens_depth": 0.030,
+        "hot_color": Color(1.0, 0.95, 0.58), "glow_color": Color(1.0, 0.74, 0.10), "deep_color": Color(0.92, 0.47, 0.03)}},
     "ORG": {"torso__Chest__GlowOrange": {"lens_center": Vector3(-0.0981, 0.0807, -0.1834), "lens_normal": Vector3(-0.8032, -0.0804, -0.5902), "lens_half": Vector2(0.036, 0.026)}},
 }
 static var _made: Dictionary = {}

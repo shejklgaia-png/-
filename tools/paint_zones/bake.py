@@ -132,13 +132,6 @@ def S13(m, c, t, e):
     return np.where(red(c) | warm(c, .45, .45), X, zone)
 
 
-def FIN(m, c, t, e):
-    v = lum(t)
-    if "armor" in m:
-        return np.where(v > .2, A, F)
-    return np.where(v > .40, FS, np.where(v > .30, AS if e["area"] > .02 else FS, F))
-
-
 def TIN(m, c, t, e):
     h, s, v = hsv(t)
     if "armor" in m:
@@ -280,7 +273,6 @@ MATERIALS = {
     "SPK": dict(GlowLine=K),  # 体の光る線が、この機体の差し色
     "WHT": dict(Amber_Core=K),  # 正面の橙の灯りが、この機体の差し色
     "D02": {"D02 exposed fracture layers": AS, "Amber_Core": K},
-    "FIN": {"fin_glow_yellow": K},
 }
 # H05は材質名を持たず、部位の名前だけがある。先に当たった行を使う。
 PARTS = {"E": [("AuxLightFrame|OpticBezel", K), ("MonoLens|AuxLight", X), ("Neck|Bearing|Axle", J),

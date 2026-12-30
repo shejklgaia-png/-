@@ -3662,7 +3662,7 @@ func _present_heavy_boot(foot: Node3D, index: int) -> void:
 # S13 has no toe joint. ORG bends its long toe on the floor. Where the ball of the foot or the heel
 # still dips, tip the shoe back towards level, only as far as its real sole
 # dips. Pure function of the finished pose.
-const LONG_BOOTS := {"ORG": 0.32, "S13": 0.40, "GAI": 0.37, "KAM": 0.374, "BEN": 0.416, "BAN": 0.351, "MAK": 0.382}
+const LONG_BOOTS := {"FIN": 0.32, "ORG": 0.32, "S13": 0.40, "GAI": 0.37, "KAM": 0.374, "BEN": 0.416, "BAN": 0.351, "MAK": 0.382}
 func _clear_long_boots() -> void:
     var reach := float(LONG_BOOTS.get(get_equipment_selection("legs"), 0.0))
     if reach <= 0.0:

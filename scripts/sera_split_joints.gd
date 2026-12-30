@@ -51,6 +51,8 @@ const OWN_PROFILES := {
         "knee_armor": {"near": Vector3(0.0, -0.11081707, -0.00510213), "share": [0.5],
             "tuck": Vector3(0.0, 0.015, 0.06)},
         "hip_armor": {"near": Vector3(-0.16, 0.137, 0.158), "share": [0.25]},
+        "toe": {"pivot": Vector3(0.0, -0.20427, -0.24206), "sole": 0.030, "length": 0.237,
+            "up": 0.96, "down": 0.31},
         "abdomen": {"pivots": [Vector3(0.0, 0.14720738, -0.0189945),
             Vector3(0.0, 0.2105, -0.016), Vector3(0.0, 0.264, -0.0127)],
             "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]},

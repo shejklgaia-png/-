@@ -372,7 +372,7 @@ const SOURCES := {
     "D02": "res://models/modular/white_d02.glb",
     "VSP": "res://models/modular/vespa_r10.glb",
     S13: "res://models/modular/s13_heavy_r05.glb",
-    FIN: "res://models/modular/fin_r13.glb",
+    FIN: "res://models/modular/fin_r14.glb",
     R07: "res://models/modular/heavy_white_r23.glb",
     ORG: "res://models/modular/orange_r05.glb",
     PAK: "res://models/modular/pak_r02.glb",
