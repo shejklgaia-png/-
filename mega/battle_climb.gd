@@ -92,6 +92,7 @@ func after(dt: float) -> void:
     boss.unseen(surf if live and leap.is_empty() and shot_w <= 0.0 and Profile.get_battle_fov() <= Profile.BATTLE_FOV_DEFAULT else "")      # 映らない部品の一覧は標準の視野角で調べた物。広げている時は全部描く
     wear_view()
 func quiet() -> bool: return false      # 演出の間。敵も目印も止める
+func foot_line() -> float: return FOOT - 0.03 * Profile.get_battle_rise()      # 左上の「上下」で選んだ高さ
 func wear_view() -> void: cam.fov = Profile.vertical_fov(shot_fov(), cam.get_viewport().get_visible_rect().size)
 func shot_fov() -> float: var e: float = Profile.battle_fov_for(cs.fov); return lerpf(e, shot.call.call(T - float(shot.t))[2], smoothstep(0.0, 1.0, shot_w)) if shot_w > 0.0 and not shot.is_empty() else e
 ## 面から出さない。置いてある物と縁は硬く止め、動く物(砲身・頭)に押された時だけ滑らせて出す

@@ -121,7 +121,17 @@ void fragment() {
 #else
     mediump vec3 sd = mega_sun_d; if (lamp.w > 0.0) sd = vec3(-0.426162, 0.615568, 0.662919); mediump float key = dot(n, sd);
 #endif
-    mediump vec3 st = clamp(key * vec3(12.5, 12.5, 16.666667) + vec3(4.25, -0.75, -9.333333), 0.0, 1.0); st = st * st * (3.0 - 2.0 * st);      // 影・日なた・いちばん明るい所の3段
+#ifdef GUARD
+    mediump vec3 st = clamp(key * vec3(4.5, 4.5, 6.0) + vec3(1.85, 0.05, -3.04), 0.0, 1.0);      // 明暗の境は、曲面の装甲が粗い三角でまだらに見えないよう幅を持たせる
+#else
+#ifdef GUARD
+    mediump vec3 st = clamp(key * vec3(4.5, 4.5, 6.0) + vec3(1.85, 0.05, -3.04), 0.0, 1.0);      // 明暗の境は、曲面の装甲が粗い三角でまだらに見えないよう幅を持たせる
+#else
+    mediump vec3 st = clamp(key * vec3(12.5, 12.5, 16.666667) + vec3(4.25, -0.75, -9.333333), 0.0, 1.0);
+#endif
+   
+#endif
+    st = st * st * (3.0 - 2.0 * st);      // 影・日なた・いちばん明るい所の3段
     mediump float sun = 1.0;
 #ifndef OUT
     mediump vec2 fl = vec2(0.0);
@@ -240,12 +250,38 @@ void fragment() {
         c = mix(c, vec3(0.30, 0.215, 0.155) * band * occ, dust * clamp(d, 0.0, 0.62) * (1.0 - emit));
     }
 #endif
+#ifdef GUARD
+    if (emit < 0.5) {      // 装甲のつや。絵には描かず、天井の灯りの映り込みを見る向きで動かす。
+        mediump vec3 rf = reflect(eye, n); mediump float gl = smoothstep(0.66, 0.94, rf.y + 0.22 * rf.x);
+        c += (tint * 0.34 + 0.012) * vec3(0.92, 0.98, 1.06) * (gl * occ * plate.r);
+    }
+#endif
+#ifdef GUARD
+    if (emit < 0.5) {      // 装甲のつや。絵には描かず、天井の灯りの映り込みを見る向きで動かす。
+        mediump vec3 rf = reflect(eye, n); mediump float gl = smoothstep(0.66, 0.94, rf.y + 0.22 * rf.x);
+        c += (tint * 0.34 + 0.012) * vec3(0.92, 0.98, 1.06) * (gl * occ * plate.r);
+    }
+#endif
     if (burn > 0.0) { mediump float bk = clamp(burn * (0.55 + 0.75 * soot) + 0.35 * burn * (1.0 - occ), 0.0, 1.0); c = mix(c, c * vec3(0.30, 0.265, 0.255) + vec3(0.008), bk); }      // すすは、むらを付けて残す
     c = mix(mix(c, vec3(1.0, 0.36, 0.05), heat), vec3(1.0), flash);
     mediump float glow = 0.0;
     if (emit > 0.5) {
         c *= mix(1.0, 0.32, 1.0 - power); glow = (1.0 - burn) * power;
         mediump vec3 hot = tint * 1.25 + vec3(0.10, 0.05, 0.0); if (ed.w > 0.0) hot = mix(tint * (tint.b > tint.r ? vec3(0.20, 0.34, 0.48) : vec3(0.62, 0.50, 0.45)), mix(hot, vec3(1.0, 0.93, 0.74), 0.55 * smoothstep(0.55, 0.95, lamp_)), smoothstep(0.0, 0.6, lamp_));      // 灯りは、枠・硝子・芯の順に明るい
+#ifdef GUARD
+        if (COLOR.a < 0.97) {      // 光る目: 奥まった硝子。芯の明るさは頂点に入れ、照り返しは見る向きで動く
+            mediump float k = COLOR.a; hot = tint * vec3(1.0, 0.60, 0.5) * mix(0.16, 1.30, k) + vec3(1.0, 0.70, 0.30) * (0.62 * smoothstep(0.66, 0.92, k) * smoothstep(0.15, 0.60, tint.r)) * smoothstep(0.15, 0.75, -dot(n, eye));
+            mediump vec3 rf = reflect(eye, n); mediump float sky = smoothstep(0.30, 0.34, rf.y) * (1.0 - smoothstep(0.56, 0.60, rf.y)) + 0.6 * smoothstep(0.66, 0.70, rf.y) * (1.0 - smoothstep(0.76, 0.80, rf.y));
+            hot += vec3(0.46, 0.50, 0.54) * sky * 0.55;
+        }
+#endif
+#ifdef GUARD
+        if (COLOR.a < 0.97) {      // 光る目: 奥まった硝子。芯の明るさは頂点に入れ、照り返しは見る向きで動く
+            mediump float k = COLOR.a; hot = tint * vec3(1.0, 0.60, 0.5) * mix(0.16, 1.30, k) + vec3(1.0, 0.70, 0.30) * (0.62 * smoothstep(0.66, 0.92, k) * smoothstep(0.15, 0.60, tint.r)) * smoothstep(0.15, 0.75, -dot(n, eye));
+            mediump vec3 rf = reflect(eye, n); mediump float sky = smoothstep(0.30, 0.34, rf.y) * (1.0 - smoothstep(0.56, 0.60, rf.y)) + 0.6 * smoothstep(0.66, 0.70, rf.y) * (1.0 - smoothstep(0.76, 0.80, rf.y));
+            hot += vec3(0.46, 0.50, 0.54) * sky * 0.55;
+        }
+#endif
         if (core > 0.0) { mediump float f = -dot(n, eye) + 0.10 * n.y; hot = mix(vec3(0.02, 0.30, 0.50), vec3(0.05, 0.62, 0.85), smoothstep(0.30, 0.34, f)); hot = mix(hot, vec3(0.22, 0.92, 1.0), smoothstep(0.62, 0.66, f)); hot = mix(hot, vec3(0.80, 1.0, 1.0), smoothstep(0.90, 0.93, f)); }
 #ifndef OUT
         if (red_ > 0.0 && core <= 0.0) hot = mix(hot, dot(hot, vec3(0.30, 0.56, 0.14)) * vec3(1.55, 0.30, 0.20), red_ * 0.85);

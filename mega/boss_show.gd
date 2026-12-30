@@ -655,9 +655,9 @@ const NEVER := "cleat drop_0 drop_1 drop_2 drop_3 drop_4 drop_5 drop_6 drop_7 fl
 const UNSEEN := {
     "ground": NEVER + "hull_up__C1 hull_up__C2 slab_2 slab_3 slab_4 slab_5",
     "deck1_f": NEVER + "bridge hull_low__C0 hull_low__C1 hull_up__C0 hull_up__C2 slab_2 slab_3 slab_4 slab_5 track_L0/1",
-    "deck1_m": NEVER + "bridge hull_low__C0 hull_low__C1 hull_low__C2 hull_up__C0 hull_up__C1 hull_up__C2 pod_arms slab_2 slab_3 slab_4 slab_5 track_L0/0 track_L0/1 track_L2",
+    "deck1_m": NEVER + "bridge hull_low__C0 hull_low__C1 hull_low__C2 hull_up__C0 hull_up__C1 hull_up__C2 pod_arms slab_2 slab_3 slab_4 slab_5",
     "deck2": NEVER + "bridge bw_F deck1_f__L0 deck2__L0 deck_top hull_low__C0 hull_low__C1 hull_low__C2 hull_low__L0 hull_up__C0 hull_up__C1 hull_up__L0 pod_L1 pod_L2 pod_arms slab_2 slab_3 slab_4 slab_5 track_L0 track_L0/0 track_L0/1 track_L1 track_L1/0 track_L2 head jaw horn arm boom slew cowl_L cowl_R mill radar eye crown gun gun_b",
-    "deck3": NEVER + "bridge hull_low__C0 hull_low__C1 hull_low__C2 hull_low__L2 mt_L2 mt_L2_b pod_arms track_L2 track_L2/0"}
+    "deck3": NEVER + "hull_low__C0 hull_low__C1 hull_low__C2 hull_low__L2 pod_arms track_L2 track_L2/0"}
 var gone := []; var gone_at := ""
 func unseen(at_: String) -> void:      # at_ は立っている面。映像の間や跳んでいる間は "" を渡して、全部描く
     if at_ == gone_at: return

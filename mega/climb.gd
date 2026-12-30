@@ -182,6 +182,16 @@ func shear() -> void:
 # ---- カメラ: 目標を上、セラを下に収める
 var crowd := 0.0      # 大きな相手がすぐ前まで来ている度合い(0〜1)。画面が相手の面で埋まらないよう、ゆっくり引く
 func crowd_goal() -> float: return 0.0
+## 指を置く余白(本人の指示)。セラの足元が画面の上から foot_line() より下へ出ないように、カメラを下へ傾ける。セラの頭と相手の狙う所が HEAD_ROOM より上へ出る所までは傾けない
+const FOOT := 0.64; const HEAD_ROOM := 0.22
+func foot_line() -> float: return FOOT
+var nod := 0.0
+func thumb_room(me: Vector3, half: float, dt: float) -> Vector3:
+    var u := (caim - cpos) * Vector3(1, 0, 1); var l := maxf(u.length(), 0.01); u /= l; var p := atan2(caim.y - cpos.y, l); var g := me - cpos; var low := atan2(g.y, maxf(g.dot(u), 0.8)) + atan((2.0 * foot_line() - 1.0) * tan(half)); var to := maxf(0.0, p - low)
+    var tops := [me + Vector3.UP * 2.3]      # 上へ切らさない所: セラの頭と、相手の狙う所
+    if lock_on and lock.is_valid(): tops.append(lock.call())
+    for q in tops: var e: Vector3 = q - cpos; var a := e.dot(u); if a > 0.8: to = minf(to, maxf(0.0, p - atan2(e.y, a) + atan((1.0 - 2.0 * HEAD_ROOM) * tan(half))))
+    nod = to if dt < 0.0 else lerpf(nod, to, 1.0 - exp(-5.0 * dt)); p = maxf(p - nod * (1.0 - smoothstep(0.0, 1.0, shot_w)), -1.35); return cpos + (u * cos(p) + Vector3.UP * sin(p)) * caim.distance_to(cpos)
 func _camera(dt: float) -> void:
     fx.eye = cpos; var me := W(); var tg: Vector3 = cam_at.call() if cam_at.is_valid() else lock.call(); var d := tg - me; d.y = 0
     if d.length() > 0.6:
@@ -205,10 +215,10 @@ func _camera(dt: float) -> void:
         var q := smoothstep(0.0, 1.0, shot_w); var e: Array = shot.call.call(T - float(shot.t))
         pos = pos.lerp(e[0], q); aim = aim.lerp(e[1], q); fov = lerpf(fov, e[2], q)
     # 演出の画へ移る間は、追いかける遅れを少しずつ0へ減らす。終わりぎわに一度で0にすると、残りの距離を1コマで跳んで、カクッと見える
-    cpos = cpos.lerp(pos, 1.0 if cut else lerpf(1.0 - exp(-float(cs.k) * 1.6 * dt), 1.0, shot_w)); caim = caim.lerp(aim, 1.0 if cut else lerpf(1.0 - exp(-7.0 * dt), 1.0, shot_w)); cut = false
+    cpos = cpos.lerp(pos, 1.0 if cut else lerpf(1.0 - exp(-float(cs.k) * 1.6 * dt), 1.0, shot_w)); caim = caim.lerp(aim, 1.0 if cut else lerpf(1.0 - exp(-7.0 * dt), 1.0, shot_w)); var look := thumb_room(me, deg_to_rad(cam.fov) * 0.5, -1.0 if cut else dt); cut = false
     var sk: float = boss.jar * 0.35; var j := Vector3(sin(T * 61.0), sin(T * 53.0 + 1.0), 0) * sk
     cam.fov = fov
-    cam.look_at_from_position(cpos + j + Vector3.UP * world.position.y, caim + j * 0.6 + Vector3.UP * world.position.y)
+    cam.look_at_from_position(cpos + j + Vector3.UP * world.position.y, look + j * 0.6 + Vector3.UP * world.position.y)
     cam.v_offset = 2.0 * cpos.distance_to(me) * tan(deg_to_rad(fov) * 0.5) * fx.jolting(dt)
     var up := Vector3.UP * world.position.y; var far_ := clampf(cpos.distance_to(caim), 6.0, 46.0); var mid := cpos + (caim - cpos).normalized() * far_ * 0.85
     if room.size == Vector3.ZERO or stage.visible: sun_map.look(mid + up, snappedf(clampf(far_ * 2.0 + 10.0, 34.0, 96.0), 6.0), key)

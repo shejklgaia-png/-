@@ -331,7 +331,7 @@ func home_() -> void:
 func dive(up_ := Callable()) -> void:
     var g := gen; var S := hip(); var ex := clampf((Vector2(S.x, S.z - 9.4).length() - 2.5) * 0.07, 0.0, 0.7); var c0 := [false]; gcut = c0; tip("wait,side"); rush(2.56 + ex, 2.90 + ex, 56.0, 0.1); expose(3.05 + ex, "back"); shadow(2.0 + ex)
     await show.dive_(spent(c0, 2.8), up_); if not alive(g) or foes.warden.hp <= 0.0: return
-    shut(); show.g.tw("crouch", 0.75, 0.3); await show.settle(); if alive(g): await home_()
+    shut(); show.g.tw("crouch", M.CR[M.stance], 0.3); await show.settle(); if alive(g): await home_()
 func shadow(a: float) -> void:
     var g := gen; var jb: int = show.job; await ticked; while alive(g) and jb == show.job and show.clk[0] < a: await ticked
     if alive(g) and jb == show.job: fx.warn(boss.W(Vector3(clampf(me().x, -4.2, 4.2), 5, me().z)), 2.4, 0.66, true)
