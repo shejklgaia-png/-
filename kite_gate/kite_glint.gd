@@ -1,7 +1,7 @@
 extends MeshInstance3D
 ## 十字の光。遠くから来る技の始まりと、錐揉みが来る側を、短く光って知らせる。音を切っていても分かる合図。
 const Shots = preload("res://quartet_gate/quartet_shots.gd")
-const LIFE := 0.42
+const LIFE := 0.30
 var _left := 0.0
 var _wide := 1.0
 var _follow: Node3D
@@ -19,7 +19,7 @@ func _init() -> void:
     paint.cull_mode = BaseMaterial3D.CULL_DISABLED
     paint.no_depth_test = true
     mesh = _flash
-    for layer: Array in [[1.0, 0.085, Color(0.55, 0.88, 1.0, 0.75)], [0.72, 0.042, Color(1, 1, 1, 1)]]:
+    for layer: Array in [[1.0, 0.085, Color(0.70, 0.86, 0.94, 0.55)], [0.72, 0.042, Color(1, 1, 1, 0.85)]]:
         _flash.surface_begin(Mesh.PRIMITIVE_TRIANGLES, paint)
         for k in 4:
             var way := Vector3.RIGHT.rotated(Vector3.BACK, k * PI * 0.5)

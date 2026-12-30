@@ -27,6 +27,7 @@ def table(R):
         L.append(f"{NAMES[k[0]]}{'/'+k[1] if k[1] != 'free' else ''}{'/'+k[2] if k[2] else ''}: 勝率 {100*len(W)/len(G):.0f}% ({len(W)}/{len(G)}) 勝った時 {tm:.0f}秒 残り体力 {100*st.mean(r['left'] for r in W) if W else 0:.0f}% 負けた時のボス残り {100*st.mean(r['boss']/r['boss_full'] for r in G if not r['win']) if len(W) < len(G) else 0:.0f}% 被弾 {st.mean(r['hits'] for r in G):.1f}回 時間切れ {sum(r['timeout'] for r in G)} 攻撃の空き最長 {max(r['quiet'] for r in G):.1f}秒 背後の与ダメ {100*sum(r['dealt']['back'] for r in G)/max(1, sum(r['dealt']['open']+r['dealt']['other'] for r in G)):.0f}%")
         L.append('   受けたダメージ: '+' '.join(f'{n} {100*v/tot:.0f}%' for n, v in hurt.most_common(12)))
         cs = collections.Counter(); [cs.update(r.get('causes', {})) for r in G]; L.append(f"   当たった訳(1戦あたり) EN不足で避けられず {st.mean(r['starved'] for r in G):.1f}回 避けた {st.mean(r['steps'] for r in G):.0f}回: "+' '.join(f'{n} {v/len(G):.1f}' for n, v in cs.most_common(9)))
+        if 'span' in G[0]: L.append('   間合い: 近 {:.0f}% 中 {:.0f}% 遠 {:.0f}%'.format(*[100*st.mean(r['span'][i] for r in G) for i in range(3)])+f"  行き来 {st.mean(r['swaps'] for r in G):.1f}回")
         L.append('   出した回数: '+' '.join(f'{n} {v/len(G):.1f}' for n, v in use.most_common(16)))
     return '\n'.join(L)
 if __name__ == '__main__':

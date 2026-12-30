@@ -5,31 +5,35 @@ extends Node3D
 const Shots = preload("res://quartet_gate/quartet_shots.gd")
 const MAX_LANES := 6
 const CAP := 44
-const LIFETIME := 0.24
-# Part, maximum full line width (m), maximum wake length (m). Points come from the motion bank.
-# Only the part that strikes leaves a line, and only while it is at speed.
+const LIFETIME := 0.16
+const THIN := 0.12           # 尾の先の太さ(幅に対する割合)
+const INK := Color(0.80, 0.85, 0.88)   # 薄い灰。白い装甲より明るくしない
+const DENSE := 0.42
+const FAINT := {12:0.26}      # 爪は一番薄い(本人「残像細く薄くして」)
+# Part, full line width (m), maximum wake length (m). Points come from the motion bank.
+# 軌跡は動きを読むための細い線で、機体より目立たせない(本人「派手すぎるな」)。
 # 4つ目は、先端からのずれ(部品の中のm)。爪は3本に分けて、引っかいた筋に見せる
 const BINDS := {
- 1:[["Wing_L",0.74,7.6]],
- 2:[["Wing_R",0.74,7.6]],
- 3:[["ToeC_R",0.36,3.8]],
- 4:[["ToeC_L",0.36,3.1],["ToeC_R",0.44,4.3]],
- 5:[["Wing_L",0.62,7.4],["Wing_R",0.62,7.4]],
- 6:[["Wing_R",0.74,7.8]],
- 7:[["Wing_L",0.74,7.8]],
- 8:[["Wing_L",0.64,7.4],["Wing_R",0.64,7.4]],
- 9:[["Hand_L",0.44,3.8],["Hand_R",0.44,3.8]],
- 10:[["Wing_L",0.36,14.0],["Wing_R",0.36,14.0],["Hand_R",0.40,9.0]],
- 11:[["ToeC_R",0.54,3.4]],
- 12:[["Hand_L",0.27,5.0,Vector3(0,0,-0.36)],["Hand_L",0.36,5.8,Vector3(0,-0.10,0)],["Hand_L",0.27,5.0,Vector3(0,0,0.36)],
-  ["Hand_R",0.27,5.0,Vector3(0,0,-0.36)],["Hand_R",0.36,5.8,Vector3(0,-0.10,0)],["Hand_R",0.27,5.0,Vector3(0,0,0.36)]],
- 13:[["Hand_R",0.54,4.1],["Hand_L",0.54,4.1]],
- 15:[["Wing_L",0.42,11.0],["Wing_R",0.42,11.0]],
- 16:[["Wing_L",0.46,13.0],["Wing_R",0.46,13.0],["Nose",0.60,10.0]],
- 17:[["Wing_L",0.44,6.5],["Wing_R",0.44,6.5]],
+ 1:[["Wing_L",0.15,4.2]],
+ 2:[["Wing_R",0.15,4.2]],
+ 3:[["ToeC_R",0.12,2.6]],
+ 4:[["ToeC_L",0.12,2.2],["ToeC_R",0.13,2.8]],
+ 5:[["Wing_L",0.14,5.0],["Wing_R",0.14,5.0]],
+ 6:[["Wing_R",0.15,5.4]],
+ 7:[["Wing_L",0.15,5.4]],
+ 8:[["Wing_L",0.14,5.0],["Wing_R",0.14,5.0]],
+ 9:[["Hand_L",0.13,2.8],["Hand_R",0.13,2.8]],
+ 10:[["Wing_L",0.10,4.0],["Wing_R",0.10,4.0]],
+ 11:[["ToeC_R",0.14,2.4]],
+ 12:[["Hand_L",0.038,2.6,Vector3(0,0,-0.40)],["Hand_L",0.046,2.9,Vector3(0,-0.16,0)],["Hand_L",0.038,2.6,Vector3(0,0,0.40)],
+  ["Hand_R",0.038,2.6,Vector3(0,0,-0.40)],["Hand_R",0.046,2.9,Vector3(0,-0.16,0)],["Hand_R",0.038,2.6,Vector3(0,0,0.40)]],
+ 13:[["Hand_R",0.14,2.8],["Hand_L",0.14,2.8]],
+ 15:[["Wing_L",0.09,3.0],["Wing_R",0.09,3.0]],
+ 16:[["Wing_L",0.10,3.4],["Wing_R",0.10,3.4]],
+ 17:[["Wing_L",0.07,1.3],["Wing_R",0.07,1.3]],
 }
 # 尾が消えるまでの秒。書いていない技は LIFETIME
-const LIVES := {10:0.62, 12:0.26, 15:0.40, 16:0.34, 17:0.22}
+const LIVES := {5:0.28, 6:0.28, 7:0.28, 8:0.26, 10:0.28, 12:0.17, 15:0.18, 16:0.16, 17:0.10}
 class Lane:
     var part:Node3D
     var anchor:Vector3
@@ -59,6 +63,7 @@ var _n:=0
 var _id:=0
 var _t:=0.0
 var _life:=LIFETIME
+var _dense:=DENSE
 var _mesh:=ImmediateMesh.new()
 var _visual:=MeshInstance3D.new()
 ## 光はどれも同じ設定(半透明・深度を書かない)で、枠線より後に描く
@@ -91,6 +96,7 @@ func begin_attack(attack_number:int) -> void:
     if not BINDS.has(attack_number): return
     _id=attack_number
     _life=LIVES.get(attack_number,LIFETIME)
+    _dense=FAINT.get(attack_number,DENSE)
     for row:Array in BINDS[attack_number]:
         var part:=_parts.get(row[0]) as Node3D
         if part==null: continue
@@ -181,22 +187,19 @@ func _draw_lane(l:Lane,cam:Camera3D) -> void:
         var gb:=(1.-clampf(lerpf(ages[a],ages[b],fraction)/_life,0,1))*(1.-travelled/l.reach)
         if b==points.size()-1: gb=0.
         if ga<.008: break
-        ga=sqrt(ga); gb=sqrt(gb)          # 尾の先まで見えるように、始めは濃いまま、終わりで急に消える
-        var hi:=(0.30+0.70*ga)*sqrt(gains[a])*l.width*.70
-        var lo:=(0.30+0.70*gb)*sqrt(gains[b])*l.width*.70
+        # 先は細く消える。太さも濃さも、尾へ向かって落とす
+        var ra:=prev_side*(THIN+(1.-THIN)*ga)*l.width*.5
+        var rb:=side*(THIN+(1.-THIN)*gb)*l.width*.5
         var pa:=p; var pb:=p.lerp(q,fraction)
-        var ra:=prev_side*hi; var rb:=side*lo
-        var ca:=Color(.86,.95,1.,ga*.95*sqrt(gains[a]))
-        var cb:=Color(.78,.91,1.,gb*.95*sqrt(gains[b]))
-        var oa:=Color(.42,.66,.80,ga*.42*sqrt(gains[a]))
-        var ob:=Color(.34,.52,.66,gb*.42*sqrt(gains[b]))
+        var ca:=Color(INK,_dense*sqrt(ga*gains[a])); var cb:=Color(INK,_dense*sqrt(gb*gains[b]))
         if not _open:
             _mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES,_mat);_open=true
-        _point(pa-ra,oa); _point(pa,ca); _point(pb,cb)
-        _point(pa-ra,oa); _point(pb,cb); _point(pb-rb,ob)
-        _point(pa,ca); _point(pa+ra,oa); _point(pb+rb,ob)
-        _point(pa,ca); _point(pb+rb,ob); _point(pb,cb)
+        _strip(pa-ra,ca,pa+ra,ca,pb-rb,cb,pb+rb,cb)
         if fraction<1.: break
+
+func _strip(a:Vector3,ca:Color,b:Vector3,cb:Color,c:Vector3,cc:Color,d:Vector3,cd:Color) -> void:
+    _point(a,ca); _point(b,cb); _point(d,cd)
+    _point(a,ca); _point(d,cd); _point(c,cc)
 
 func _point(p:Vector3,c:Color) -> void:
     _mesh.surface_set_color(c)

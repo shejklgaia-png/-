@@ -2,7 +2,7 @@
 import json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 GODOT = os.environ.get('GODOT', '/home/claude/tools/godot/Godot_v4.7.2-stable_linux.x86_64'); GAME = os.environ.get('SERA_GAME', '/home/claude/g')
-D = {1: [1.6, 3, 4.6], 2: [1.6, 3, 4.6], 3: [2, 5, 8.5], 4: [1.6, 2.6, 3.6], 5: [6, 10, 16], 6: [5, 8, 12], 7: [5, 8, 12], 8: [6, 10, 15], 9: [2, 6, 12], 10: [1.6, 3, 4.6], 11: [1.6, 2.4, 3.2], 12: [1.6, 2.8, 4.2], 13: [3.5, 7, 12]}
+D = {1: [1.6, 3, 4.6], 2: [1.6, 3, 4.6], 3: [2, 5, 8.5], 4: [1.6, 2.6, 3.6], 5: [6, 10, 16], 6: [5, 8, 12], 7: [5, 8, 12], 8: [6, 10, 15], 9: [2, 6, 12], 10: [1.6, 3, 4.6], 11: [1.6, 2.4, 3.2], 12: [1.6, 2.8, 4.2], 13: [3.5, 7, 12], 15: [3, 9]}
 L = [.06, .12, .18, .24, .30, .38]
 A = [['立', 'stand', 'x'], ['走左', 'run', 'left'], ['走右', 'run', 'right'], ['走外', 'run', 'out'], ['走内', 'run', 'in'], ['歩左', 'step', 'left', *L], ['歩右', 'step', 'right', *L], ['歩外', 'step', 'out', *L], ['歩内', 'step', 'in', *L], ['盾', 'guard', 'x', .3]]
 def one(ms, lost, level):

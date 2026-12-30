@@ -65,6 +65,7 @@ func _fight(f: Dictionary) -> Dictionary:
     var hurt := {}; var struck := {}; var used := {}; var guarded := {}
     var last_id := 0; var last_clip := 0.0; var last_name := ""; var quiet := 0.0; var quiet_max := 0.0
     var broke: Array = []; var hits := 0; var dealt := {"open": 0, "other": 0, "back": 0}; var bhp := boss_full
+    var band := 2; var swaps := 0; var fresh := 0.0; var span := [0.0, 0.0, 0.0]
     var shield: float = world.shield; var stage_at := {}; var causes := {}
     while t < limit and is_instance_valid(world) and not world._finished:
         await physics_frame
@@ -90,11 +91,17 @@ func _fight(f: Dictionary) -> Dictionary:
             bhp = world.target_hp
         for id in ["wing_l", "wing_r"]:
             if not world.target_parts.is_intact(id) and not stage_at.has(id): stage_at[id] = snappedf(t, 0.1); broke.append([id, snappedf(t, 0.1)])
+        # 間合い: 近(2.2m以内、剣が届く) 中(6.5mまで) 遠。行き来は、0.7秒より長く続いた時だけ数える
+        var d: float = pilot.gap() if m.lift < 6.0 and not m.get("_afar") else 12.0
+        var zone := 0 if d < 2.2 else (1 if d < 6.5 else 2)
+        fresh = fresh + 1.0 / 60.0 if zone != band else 0.0
+        if fresh > 0.7: band = zone; swaps += 1; fresh = 0.0
+        span[band] += 1.0 / 60.0
         pilot.tick(1.0 / 60.0)
     var ok := is_instance_valid(world)
     var r := {"who": f.who, "habit": f.get("habit", "free"), "trick": f.get("trick", ""), "seed": f.seed, "win": ok and world.target_hp <= 0, "time": snappedf(t, 0.1),
         "left": snappedf(maxf(0.0, world.player_hp) / full, 0.01) if ok else 0.0, "full": full, "boss": world.target_hp if ok else -1, "boss_full": boss_full, "hurt": hurt, "struck": struck, "used": used, "guarded": guarded,
-        "hits": hits, "causes": causes, "steps": pilot.steps, "starved": pilot.starved, "taps": pilot.taps, "quiet": snappedf(quiet_max, 0.1), "front": snappedf(pilot.front / maxf(t, 0.1), 0.01), "back": snappedf(pilot.back / maxf(t, 0.1), 0.01), "dealt": dealt, "broke": broke, "timeout": t >= limit}
+        "hits": hits, "causes": causes, "steps": pilot.steps, "starved": pilot.starved, "taps": pilot.taps, "quiet": snappedf(quiet_max, 0.1), "front": snappedf(pilot.front / maxf(t, 0.1), 0.01), "back": snappedf(pilot.back / maxf(t, 0.1), 0.01), "dealt": dealt, "broke": broke, "span": span.map(func(x: float) -> float: return snappedf(x / maxf(t, 0.1), 0.01)), "swaps": swaps, "timeout": t >= limit}
     world = null
     return r
 
