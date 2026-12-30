@@ -344,7 +344,6 @@ const TIN_SHOULDER_BIND := {
     "UpperArm_L": Vector3(-0.06219136, 0.00000000, 0.00000000),
     "UpperArm_R": Vector3(0.06219136, 0.00000000, 0.00000000),
 }
-const ARIA_HEAD_PITCH_DEG := -10.0
 const S04_ARM_BIND := {
     "Forearm_L": Vector3(-0.26558488, 0, 0),
     "Hand_L": Vector3(-0.40154905, 0, 0),
@@ -371,13 +370,12 @@ const SOURCES := {
     S04: "res://models/modular/s04_r5.glb",
     "WHT": "res://models/modular/white_r9.glb",
     "D02": "res://models/modular/white_d02.glb",
-    "ARIA": "res://models/modular/aria_r8.glb",
     "VSP": "res://models/modular/vespa_r10.glb",
     S13: "res://models/modular/s13_heavy_r05.glb",
     FIN: "res://models/modular/fin_r13.glb",
     R07: "res://models/modular/heavy_white_r23.glb",
-    ORG: "res://models/modular/orange_r04.glb",
-    PAK: "res://models/modular/pak_r01.glb",
+    ORG: "res://models/modular/orange_r05.glb",
+    PAK: "res://models/modular/pak_r02.glb",
     TIN: "res://models/modular/tin_r01.glb",
     KRG: "res://models/modular/krg_r04.glb",
     GAI: "res://models/modular/gai_r01.glb",
@@ -465,7 +463,6 @@ const REQUIRED := {
     S04: ["head", "torso", "arms", "legs"],
     "WHT": ["head", "torso", "arms", "legs"],
     "D02": ["head", "torso", "arms", "legs"],
-    "ARIA": ["head", "torso", "arms", "legs", "booster"],
     "VSP": ["head", "torso", "arms", "legs", "booster"],
 }
 # Measured from the authored closed right fist in the White/ARIA viewer.
@@ -730,12 +727,11 @@ const HEAD_FIT := {
 }
 
 
-static func install(rig: Node3D, register: Callable, only_sets: Variant = null) -> bool:
+static func install(rig: Node3D, register: Callable, only_sets: Variant = null) -> void:
     var bones: Dictionary = {}
     for candidate in (rig.get("bones") as Dictionary).values():
         if candidate is Node3D:
             bones[String(candidate.name)] = candidate
-    var aria_installed := false
     for set_id: String in SOURCES:
         if only_sets is Array and not only_sets.has(set_id):
             continue
@@ -774,17 +770,13 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
             piece.mesh = part["geometry"]
             if set_id != NeonArmor.SET:
                 piece.position = LEGACY_SHOULDER_MESH_OFFSET.get(part["joint"], Vector3.ZERO)
-            if set_id == "ARIA" and part["slot"] == "head" and part["joint"] == "Head":
-                # Fixed H07 visual rest angle on its own pivot; leave Neck
-                # seating, authored head rotation and targeting untouched.
-                piece.rotation.x = deg_to_rad(ARIA_HEAD_PITCH_DEG)
             if part["slot"] == "head" and part["joint"] == "Head" and HEAD_FIT.has(set_id):
                 var chin := Vector3(0.0, HEAD_FIT[set_id][1], 0.0)
                 piece.position = chin + (piece.position - chin) * float(HEAD_FIT[set_id][0])
                 piece.scale = Vector3.ONE * float(HEAD_FIT[set_id][0])
             if part["slot"] == "booster" and BodyShape.has(set_id):
                 piece.scale = Vector3.ONE * BodyShape.pack(set_id)
-            piece.material_override = part["material"]
+            piece.material_override = preload("res://scripts/sera_visor_depth.gd").dress(set_id, part["material"], part["label"])
             if set_id == NeonArmor.SET:
                 NeonArmor.tag_panel(piece, part["label"], part["material"])
             if (set_id in ["VSP", S04, NeonArmor.SET, S13, S01, FIN, TIN, PAK, ORG, KRG, AST, IVR, SUI, GAI, KAM, BEN, BAN, MAK, MAR, TWN, DME, SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "SHR"] or set_id in Letters.IDS) and (part["material"] as StandardMaterial3D).emission_enabled:
@@ -800,9 +792,6 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
             piece.visible = false
             pivot.add_child(piece)
             register.call(set_id, part["slot"], piece)
-        if set_id == "ARIA":
-            aria_installed = true
-    return aria_installed
 
 
 # B07 has its own source so the existing four D02 pieces remain usable if

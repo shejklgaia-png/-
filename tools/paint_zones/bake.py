@@ -146,16 +146,6 @@ def TIN(m, c, t, e):
     return np.where((s > .46) & (v > .6), X, np.where(v > .4, F, FS))
 
 
-def PAK(m, c, t, e):
-    if m != "pak_armor":
-        return {"pak_core": J, "pak_frame": F, "pak_metal": FS, "pak_armorsub": K, "pak_cable": X}[m]
-    j, x, y = e["joint"], e["x"], e["y"]
-    lower = (j.startswith("Forearm") and y < 1.5) or (j.startswith("LowerLeg") and y < .45) or (
-        j.startswith("UpperArm") and x > .3) or (j == "Head" and (y < 1.72 or x > .08)) or (
-        j == "Waist") or j.startswith("Foot")
-    return AS if lower else A
-
-
 def ORG(m, c, t, e):
     z = {"org_core": J, "org_frame": F, "org_framesub": FS, "org_metal": FS, "org_armorsub": AS, "org_armor": A,
          "org_accent": K}[m]

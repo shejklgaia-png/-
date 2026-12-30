@@ -2711,8 +2711,6 @@ func _quad_starting_modular_families() -> Variant:
 
 func _finish_modular_family(set_id: String) -> void:
     match set_id:
-        "ARIA":
-            _install_modular_exhaust("ARIA", (Vector3(0.21, 0.30, 0.40) - ModularArmor.BACK_SOCKET) * ModularArmor.BodyShape.pack("ARIA"))
         "VSP":
             _install_modular_exhaust("VSP", Vector3(0.0993, 0.2157, 0.252))
         ModularArmor.FIN:
@@ -2790,10 +2788,8 @@ func _ensure_quad_requested_part(slot: String, set_id: String) -> void:
 func _install_modular_armor() -> void:
     part_tuning.setup(rig, self)
     strike_aim.setup(rig.get("bones"))
-    var aria_installed := ModularArmor.install(rig, _add_mesh, _quad_starting_modular_families())
+    ModularArmor.install(rig, _add_mesh, _quad_starting_modular_families())
     split_joints.setup(rig, self)
-    if aria_installed:
-        _finish_modular_family("ARIA")
     _finish_modular_family("VSP")
     _finish_modular_family(ModularArmor.FIN)
     _finish_modular_family(ModularArmor.ORG)

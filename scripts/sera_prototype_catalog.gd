@@ -16,7 +16,8 @@ const VALIDATION_EXCLUSIVE_ORDER = ["HBT01","LBT01","WRBT01"]
 const RETIRED_BLUEPRINTS := ["H01", "H03", "H04", "T01", "T02", "T03", "A01", "A02", "A03",
     "L01", "L02", "L03", "L04", "B01", "B02", "B03", "WR01", "WR02", "WL01", "WL02",
     "HBT01", "LBT01", "WRBT01", "H02", "H05",
-    "H14", "T12", "A12", "L13", "B10"] # セラワン（S01）。2026-12-28 にラピスへ置き換えた
+    "H14", "T12", "A12", "L13", "B10", # セラワン（S01）。2026-12-28 にラピスへ置き換えた
+    "H07", "T05", "A05", "L06", "B04"] # アリア（ARIA）。2026-12-30 に消した
 # 消した機体のうち、別の機体が役目を継いだもの。セーブに残った型式とセットは、部位ごとにこちらへ読み替える。
 const SUCCESSORS := {"H14": "H54", "T12": "T52", "A12": "A52", "L13": "L53", "B10": "B32"}
 const SUCCESSOR_SETS := {"S01": "LPS"}
@@ -27,7 +28,7 @@ const MAX_SERIAL: int = 2147483646
 ## 書いていない機体は「そのほか」の棚へ自動で出る。新しい機体は、似た仲間の sets へ型式を足すだけでよい。
 const KINDRED: Array[Dictionary] = [
     {"name": "重装", "sets": ["WHT", "R07", "S04", "S13", "FIN", "PAK", "DME", "SOH"]},
-    {"name": "とがり", "sets": ["ARIA", "ORG", "KRG", "AST", "SUI"]},
+    {"name": "とがり", "sets": ["ORG", "KRG", "AST", "SUI"]},
     {"name": "流線", "sets": ["IVR", "NEON", "MAR", "TWN", "HKG", "LPS", "SHR"]},
     {"name": "うさぎ", "sets": ["RBA", "RBC", "RBD", "RBG", "RBH", "RAI", "TAR", "FUJ"]},
     {"name": "さび", "sets": ["TIN", "GAI", "KAM", "BEN", "BAN", "MAK"]},
@@ -519,19 +520,19 @@ const PROTOTYPES = {
         "rig_set": "FIN", "source_model": "models/modular/fin_r13.glb",
         "description": "左右の噴射パックと、背中に立つ一枚の尾翼。"},
     "H18": {"name": "オレンジ 頭部", "slot": "head",
-        "rig_set": "ORG", "source_model": "models/modular/orange_r04.glb",
+        "rig_set": "ORG", "source_model": "models/modular/orange_r05.glb",
         "description": "後ろへ長く伸びる一枚の兜と、二本の細いアンテナ。"},
     "T16": {"name": "オレンジ 胴部", "slot": "torso",
-        "rig_set": "ORG", "source_model": "models/modular/orange_r04.glb",
+        "rig_set": "ORG", "source_model": "models/modular/orange_r05.glb",
         "description": "前へ張り出す白い胸と、肩上の丸いポッド。腹部は二段で曲がる。"},
     "A16": {"name": "オレンジ 腕部", "slot": "arms",
-        "rig_set": "ORG", "source_model": "models/modular/orange_r04.glb",
+        "rig_set": "ORG", "source_model": "models/modular/orange_r05.glb",
         "description": "窓付きの肩装甲と、肘外側の円盤。肘は二重関節。"},
     "L17": {"name": "オレンジ 脚部", "slot": "legs",
-        "rig_set": "ORG", "source_model": "models/modular/orange_r04.glb",
+        "rig_set": "ORG", "source_model": "models/modular/orange_r05.glb",
         "description": "前へ張る長い腿装甲と、後方へ伸びる踵の刃。膝は二重関節。"},
     "B13": {"name": "オレンジ ブースター", "slot": "booster",
-        "rig_set": "ORG", "source_model": "models/modular/orange_r04.glb",
+        "rig_set": "ORG", "source_model": "models/modular/orange_r05.glb",
         "description": "大型の噴射口二基と、左右に下がる長い刃。"},
     "H19": {"name": "レイブン 頭部", "slot": "head",
         "rig_set": "KRG", "source_model": "models/modular/krg_r04.glb",
@@ -1065,19 +1066,19 @@ const PROTOTYPES = {
         "rig_set": "TIN", "source_model": "models/modular/tin_r01.glb",
         "description": "骨組みの脚と丸い大きな靴。膝は二重関節。"},
     "H17": {"name": "スカベンジャー 頭部", "slot": "head",
-        "rig_set": "PAK", "source_model": "models/modular/pak_r01.glb",
+        "rig_set": "PAK", "source_model": "models/modular/pak_r02.glb",
         "description": "前へ傾く丸い兜と、横一文字の黄色いバイザー。"},
     "T15": {"name": "スカベンジャー 胴部", "slot": "torso",
-        "rig_set": "PAK", "source_model": "models/modular/pak_r01.glb",
+        "rig_set": "PAK", "source_model": "models/modular/pak_r02.glb",
         "description": "橙の印が付いた、折れ板の白い胸。腹部は二段で曲がる。"},
     "A15": {"name": "スカベンジャー 腕部", "slot": "arms",
-        "rig_set": "PAK", "source_model": "models/modular/pak_r01.glb",
+        "rig_set": "PAK", "source_model": "models/modular/pak_r02.glb",
         "description": "上に取っ手の付いた丸い肩装甲と、厚い前腕。肘は二重関節。"},
     "L16": {"name": "スカベンジャー 脚部", "slot": "legs",
-        "rig_set": "PAK", "source_model": "models/modular/pak_r01.glb",
+        "rig_set": "PAK", "source_model": "models/modular/pak_r02.glb",
         "description": "腿・すね・足首の三段装甲。膝は円盤を挟む二重関節。"},
     "B12": {"name": "スカベンジャー ブースター", "slot": "booster",
-        "rig_set": "PAK", "source_model": "models/modular/pak_r01.glb",
+        "rig_set": "PAK", "source_model": "models/modular/pak_r02.glb",
         "description": "取っ手と左右のドラムを備えた、大型の背負い式動力部。"},
     "HBT01": {"name": "ビットタラン・測距頭部（仮）", "slot": "head",
         "rig_set": "E", "source_model": "assets/grave_h05/mesh.json",
@@ -1108,13 +1109,14 @@ static func is_retired_set(slot: String, set_id: String) -> bool:
     # C was removed from every body slot and the booster (T03 / A03 / B03 on 2026-12-27).
     # The single heads H02 (D) and H05 (E) were removed on 2026-12-27.
     # セラワン (S01) was replaced by ラピス (LPS) in every slot on 2026-12-28.
-    return set_id in ["A", "B"] or SUCCESSOR_SETS.has(set_id) or (slot == "head" and set_id in ["D", "E"]) or (set_id == "C" and (slot in WHITE_BODY_SLOTS or slot == "booster")) or (
+    # アリア (ARIA) was removed from every slot on 2026-12-30. Old saves fall back to the default part.
+    return set_id in ["A", "B", "ARIA"] or SUCCESSOR_SETS.has(set_id) or (slot == "head" and set_id in ["D", "E"]) or (set_id == "C" and (slot in WHITE_BODY_SLOTS or slot == "booster")) or (
         slot == "legs" and set_id == "D")
 
 static func default_rig_set(slot: String) -> String:
     if WHITE_BODY_SLOTS.has(slot):
         return "WHT"
-    return "ARIA" if slot == "booster" else "AMB"
+    return "WHT" if slot == "booster" else "AMB"
 
 static func live_rig_set(slot: String, set_id: String) -> String:
     set_id = SUCCESSOR_SETS.get(set_id, set_id)

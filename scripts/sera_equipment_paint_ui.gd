@@ -5,6 +5,7 @@ const Paint = preload("res://scripts/sera_equipment_paint.gd")
 const Zones = preload("res://scripts/sera_paint_zones.gd")
 const Weapons = preload("res://scripts/sera_paint_weapons.gd")
 const Bits = preload("res://scripts/sera_paint_parts.gd")
+const Finish = preload("res://scripts/sera_paint_finish.gd")
 
 const CORNER := 74.0 # 3Dの隅のボタンの高さ
 const ZONE := 78.0
@@ -43,6 +44,7 @@ var _gloss: Bits.Dial
 var _metal: Bits.Dial
 var _sample: Bits.Sample
 var _restore_button: Tiles.Command
+var _spread_button: Tiles.Command
 var _default_button: Tiles.Command
 var _wheel_button: Bits.Word
 var _more_button: Tiles.Command
@@ -61,6 +63,7 @@ func build() -> void:
         add_child(tab)
         _zone_tabs.append(tab)
     _restore_button = command("", "元の色", _restore)
+    _spread_button = command("", "", _spread_finish)
     for i in range(Bits.FINISHES.size()):
         _finish_tabs.append(_word(Bits.FINISHES[i]["name"], _pick_finish.bind(i)))
     _wheel_button = _word("カラーサークル", _toggle_wheel)
@@ -157,7 +160,7 @@ func lay() -> void:
     reel.visible = pane.is_empty() and not _wheel_shown
     for node: Control in [_wheel, _sample, _bright, _gloss, _metal]:
         node.visible = pane.is_empty() and _wheel_shown
-    for node: Control in _finish_tabs + [_restore_button, _default_button]:
+    for node: Control in _finish_tabs + [_spread_button, _restore_button, _default_button]:
         node.visible = pane == "more"
     if _wheel_shown:
         var side := minf(tall, 330.0)
@@ -170,10 +173,11 @@ func lay() -> void:
         var sliders: Array[Bits.Dial] = [_bright, _gloss, _metal]
         for i in range(sliders.size()):
             fit(sliders[i], Rect2(x, y + step * (i + 1), beside, step))
-    var step_y := minf(96.0, (tall - CELL_GAP * 2.0) / 3.0)
-    tile(_finish_tabs, area, 4, step_y)
-    fit(_restore_button, Rect2(area.position + Vector2(0.0, step_y + CELL_GAP), Vector2(area.size.x, step_y)))
-    fit(_default_button, Rect2(area.position + Vector2(0.0, (step_y + CELL_GAP) * 2.0), Vector2(area.size.x, step_y)))
+    var step_y := minf(96.0, (tall - CELL_GAP * 4.0) / 5.0)
+    tile(_finish_tabs, area, 3, step_y)
+    fit(_spread_button, Rect2(area.position + Vector2(0.0, (step_y + CELL_GAP) * 2.0), Vector2(area.size.x, step_y)))
+    fit(_restore_button, Rect2(area.position + Vector2(0.0, (step_y + CELL_GAP) * 3.0), Vector2(area.size.x, step_y)))
+    fit(_default_button, Rect2(area.position + Vector2(0.0, (step_y + CELL_GAP) * 4.0), Vector2(area.size.x, step_y)))
     y -= GAP + ZONE
     tile(_zone_tabs, Rect2(room.position.x, y, room.size.x, 0.0), _zone_tabs.size(), ZONE, 4.0)
     var h := clampf(room.size.y * 0.07, 70, 86)
@@ -257,8 +261,8 @@ func _first_zone() -> int:
 
 
 ## 今見えている、選んだ区分の設定。塗っていなければ空。
-func _edit_of(slot: String, settings: Dictionary) -> Dictionary:
-    return Paint.zone_edits(slot, _set_of(slot), settings).get(zone, {})
+func _edit_of(slot: String, settings: Dictionary, id := zone) -> Dictionary:
+    return Paint.zone_edits(slot, _set_of(slot), settings).get(id, {})
 
 
 ## 範囲の全部位で同じ値ならその値、違えば null。
@@ -297,8 +301,15 @@ func sync() -> void:
         known = known or cell.chosen
     var finish: Variant = _shared(settings, func(_slot: String, edit: Dictionary) -> Vector2:
         return Vector2(edit.get("roughness", -1.0), edit.get("metallic", -1.0)))
+    var kind: Variant = _shared(settings, func(_slot: String, edit: Dictionary) -> String:
+        return str(edit.get("finish", "")))
     for i in range(_finish_tabs.size()):
-        _finish_tabs[i].chosen = finish != null and (finish as Vector2).is_equal_approx(Bits.FINISHES[i]["value"])
+        # 前の版で選んだ質感は種類を持たない。値だけで見分ける。
+        _finish_tabs[i].chosen = finish != null and (finish as Vector2).is_equal_approx(Bits.FINISHES[i]["value"]) and (
+            kind != null and (kind == "" or kind == Bits.FINISHES[i].get("finish", "")))
+        _finish_tabs[i].muted = i > 0 and zone == Finish.LIGHTS
+    _spread_button.title = "%sの全区分を「%s」にする" % [SCOPE_LABELS[scope], _finish_name(finish, kind)]
+    _spread_button.muted = _spread_block(finish, settings) != ""
     _restore_button.title = "%sを元の色に戻す" % _place_name()
     _restore_button.muted = _slots_with(zone).all(func(slot: String) -> bool:
         var edit := _edit_of(slot, settings)
@@ -396,11 +407,12 @@ func _pick_zone(id: int) -> void:
 func _pick_color(cell: Bits.Swatch) -> void:
     var fields := {"color": cell.color.to_html(false)}
     var plain: Vector2 = Bits.FINISHES[0]["value"]
-    var shiny: Vector2 = Bits.FINISHES.back()["value"]
+    var shiny: Vector2 = Bits.FINISHES[Bits.METAL]["value"]
     if cell.metal:
-        fields.merge({"roughness": shiny.x, "metallic": shiny.y})
+        if not _has_strong_finish(): # 自分で選んだ強いメタルや偏光は、色を替えても残す
+            fields.merge({"roughness": shiny.x, "metallic": shiny.y, "finish": Bits.FINISHES[Bits.METAL]["finish"]})
     elif _wearing_metal(shiny): # 金属の色から普通の色へ替えたら、金属の質感も外す
-        fields.merge({"roughness": plain.x, "metallic": plain.y})
+        fields.merge({"roughness": plain.x, "metallic": plain.y, "finish": ""})
     _change(fields, "%sを「%s」にしました" % [_place_name(), cell.title])
 
 
@@ -413,17 +425,72 @@ func _wearing_metal(shiny: Vector2) -> bool:
             Vector2(edit.get("roughness", -1.0), edit.get("metallic", -1.0))))
 
 
+func _has_strong_finish() -> bool:
+    var settings: Dictionary = SeraSave.get_equipment_paint()
+    return _slots_with(zone).any(func(slot: String) -> bool:
+        return Finish.style_of(_edit_of(slot, settings)) > Bits.METAL)
+
+
 func _pick_finish(index: int) -> void:
+    if _finish_tabs[index].muted:
+        sheet.say("%sは灯りや目なので、色だけ選べます" % Zones.LABELS[zone - 1], true)
+        return
     var pair: Vector2 = Bits.FINISHES[index]["value"]
-    _change({"roughness": pair.x, "metallic": pair.y},
+    _change({"roughness": pair.x, "metallic": pair.y, "finish": Bits.FINISHES[index].get("finish", "")},
         "%sの質感を「%s」にしました" % [_place_name(), Bits.FINISHES[index]["name"]])
+
+
+## 今の質感の名前。つまみで作った物は「今の質感」。
+func _finish_name(pair: Variant, kind: Variant) -> String:
+    if pair == null or kind == null:
+        return "今の質感"
+    for entry in Bits.FINISHES:
+        if (pair as Vector2).is_equal_approx(entry["value"]) and (kind == "" or kind == entry.get("finish", "")):
+            return entry["name"]
+    return "今の質感"
+
+
+## まとめて当てられない理由。当てられる時は空。
+func _spread_block(pair: Variant, settings: Dictionary) -> String:
+    if zone == Finish.LIGHTS:
+        return "先に、装甲などの区分で質感を選んでください"
+    if pair == null or _shared(settings, func(_slot: String, edit: Dictionary) -> String:
+            return str(edit.get("finish", ""))) == null:
+        return "部位ごとに質感が違います。先に質感を1つ選んでください"
+    var want := _finish_fields(_edit_of(_slots_with(zone)[0], settings))
+    for slot in _slots_in(scope):
+        for id: int in _now[slot]:
+            if id != Finish.LIGHTS and _finish_fields(_edit_of(slot, settings, id)) != want:
+                return ""
+    return "全部の区分が、もうこの質感です"
+
+
+func _finish_fields(edit: Dictionary) -> Dictionary:
+    return {"roughness": float(edit.get("roughness", -1.0)), "metallic": float(edit.get("metallic", -1.0)),
+        "finish": str(edit.get("finish", ""))}
+
+
+## 選んでいる区分の質感を、範囲の全区分へ当てる。色と、灯りや目（アクセント）は変えない。1回で元に戻せる。
+func _spread_finish() -> void:
+    var settings: Dictionary = SeraSave.get_equipment_paint()
+    var pair: Variant = _shared(settings, func(_slot: String, edit: Dictionary) -> Vector2:
+        return Vector2(edit.get("roughness", -1.0), edit.get("metallic", -1.0)))
+    var reason := _spread_block(pair, settings)
+    if not reason.is_empty():
+        sheet.say(reason, true)
+        return
+    var fields := _finish_fields(_edit_of(_slots_with(zone)[0], settings))
+    var ids: Array = range(1, Zones.ZONES.size() + 1).filter(func(id: int) -> bool: return id != Finish.LIGHTS)
+    _begin_change(ids)
+    if _write(fields, ids):
+        _end_change("%sの全区分を「%s」にしました" % [SCOPE_LABELS[scope], _finish_name(pair, fields["finish"])])
 
 
 func _restore() -> void:
     if _restore_button.muted:
         sheet.say("%sは元の色です" % _place_name())
     else:
-        _change({"color": "", "roughness": -1.0, "metallic": -1.0}, "%sを元の色に戻しました" % _place_name())
+        _change({"color": "", "roughness": -1.0, "metallic": -1.0, "finish": ""}, "%sを元の色に戻しました" % _place_name())
 
 
 ## 選んだ範囲の塗装をすべて消す。以前の版でパーツごとに塗った分も一緒に消し、1回で元に戻せる。
@@ -469,29 +536,33 @@ func _change(fields: Dictionary, text: String) -> void:
         _end_change(text)
 
 
-func _begin_change() -> void:
+func _begin_change(ids: Array = [zone]) -> void:
     var settings: Dictionary = SeraSave.get_equipment_paint()
     _gesture = {}
     for slot in _slots_in(scope):
-        var key := Paint.slot_key(slot, zone)
-        _gesture[key] = settings.get(key, {})
+        for id: int in ids:
+            var key := Paint.slot_key(slot, id)
+            _gesture[key] = settings.get(key, {})
 
 
 ## 範囲の全部位へ書く。今のパーツにこの区分が無い部位にも書き、区分のあるパーツへ替えた時に出す。
-func _write(fields: Dictionary) -> bool:
+func _write(fields: Dictionary, ids: Array = [zone]) -> bool:
     var settings: Dictionary = SeraSave.get_equipment_paint()
     var edits: Dictionary = {}
     for slot in _slots_in(scope):
-        var shown := _edit_of(slot, settings)
-        var edit: Dictionary = {"color": "", "roughness": -1.0, "metallic": -1.0}
-        edit.merge(shown, true)
-        edit.erase("carried")
-        if Paint.is_restored(shown):
-            edit["clear"] = true # 戻した色のまま、質感だけを変えられるようにする
-        edit.merge(fields, true)
-        # 何も選んでいない設定は消す。以前の塗装が下にある時だけ「元に戻した」印として残す。
-        var bare := Paint.is_restored(edit) and not Paint.has_underlay(slot, zone, settings)
-        edits[Paint.slot_key(slot, zone)] = {} if bare else edit
+        for id: int in ids:
+            var shown := _edit_of(slot, settings, id)
+            var edit: Dictionary = {"color": "", "roughness": -1.0, "metallic": -1.0}
+            edit.merge(shown, true)
+            edit.erase("carried")
+            if Paint.is_restored(shown):
+                edit["clear"] = true # 戻した色のまま、質感だけを変えられるようにする
+            edit.merge(fields, true)
+            if str(edit.get("finish", "")).is_empty():
+                edit.erase("finish")
+            # 何も選んでいない設定は消す。以前の塗装が下にある時だけ「元に戻した」印として残す。
+            var bare := Paint.is_restored(edit) and not Paint.has_underlay(slot, id, settings)
+            edits[Paint.slot_key(slot, id)] = {} if bare else edit
     if not SeraSave.set_equipment_paints(edits):
         sheet.say("今は塗れません。保存が終わってからもう一度", true)
         return false
@@ -591,9 +662,11 @@ func pull(point: Vector2) -> void:
     elif _dial == _gloss:
         _gloss.value = _gloss.pick(spot)
         fields["roughness"] = 1.0 - _gloss.value
+        fields["finish"] = "" # つまみは、種類の無い細かい調整
     else:
         _metal.value = _metal.pick(spot)
         fields["metallic"] = _metal.value
+        fields["finish"] = ""
     if fields.is_empty():
         fields["color"] = Color.from_hsv(_hsv.x, _hsv.y, _hsv.z).to_html(false)
     _flash_left = 0.0

@@ -61,6 +61,7 @@ float sera_band_brightness(int levels, float threshold, float lighting) {
 #include "res://shaders/sera_armor_cel.gdshaderinc"
 
 #include "res://shaders/sera_far_side.gdshaderinc"
+#include "res://shaders/sera_groove.gdshaderinc"
 
 void fragment() {
     vec3 pixel_color = texture(source_texture,
@@ -117,6 +118,13 @@ void fragment() {
     if (UV2.x > 0.5) {
         flat_normal = authored_normal;
     }
+    // 分割線の溝。UV2.y が 1〜2 の細い帯だけ、向きを溝の断面に合わせて傾ける。
+    float groove_shade = 1.0;
+    if (UV2.y > 0.9) {
+        vec4 groove = sera_groove(flat_normal, dFdx(VERTEX), dFdy(VERTEX), dFdx(UV2.y), dFdy(UV2.y), UV2.y);
+        flat_normal = groove.xyz;
+        groove_shade = groove.w;
+    }
     vec3 world_normal = normalize((INV_VIEW_MATRIX *
         vec4(flat_normal, 0.0)).xyz);
     float illumination = clamp(
@@ -171,7 +179,7 @@ void fragment() {
     // Preserve authored black details and relative tonal variation. Classify
     // above using ORIGINAL color; user paint cannot turn armor into a lens.
     vec4 wear_result = (kind == 2 || lens_emissive || material_hint == 3) ? vec4(original, 1.0) : sera_surface_wear(original);
-    original = wear_result.rgb;
+    original = wear_result.rgb * groove_shade;
     vec3 shaded = original * multiplier;
     if (character_cel && kind != 2 && levels >= 2) {
         float alloy = mix(0.32, max(finish.y, 0.0), finish.y >= 0.0 ? mask : 0.0);

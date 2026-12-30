@@ -5,6 +5,7 @@ extends RefCounted
 ## 元の材質は共有されているので書き換えず、塗る面だけ複製に差し替える。
 const Zones = preload("res://scripts/sera_paint_zones.gd")
 const Data = preload("res://assets/sera_paint_weapon_data.gd")
+const Finish = preload("res://scripts/sera_paint_finish.gd")
 const SLOTS: Array[String] = ["weapon_r", "weapon_l"]
 const NOTES: Array[String] = [
     "本体や盾の広い面", "2番目に広い面や鍔", "内側の暗い骨組み", "斧の刃・刃先・金具",
@@ -106,6 +107,7 @@ static func _color(source: Material) -> Color:
 static func _paint_shaded(shaded: ShaderMaterial, plan: Dictionary, zoned: Dictionary) -> void:
     if plan["kind"] == "map":
         Zones.write_map(shaded, plan, zoned)
+        Finish.write(shaded, 0, Finish.map_styles(plan, zoned))
         return
     var edit: Dictionary = zoned[plan["zones"][0]]
     var c := str(edit.get("color", ""))
@@ -113,6 +115,7 @@ static func _paint_shaded(shaded: ShaderMaterial, plan: Dictionary, zoned: Dicti
     shaded.set_shader_parameter("finish_all", Vector2(
         float(edit.get("roughness", -1.0)), float(edit.get("metallic", -1.0))))
     shaded.set_shader_parameter("paint_bright", 0.0 if c.is_empty() else plan["bright"])
+    Finish.write(shaded, Finish.whole_style(plan, edit))
 
 
 ## 灯りと宝石。選んだ色で光らせる。暗く沈んだ宝石は、元の光り方の弱さを保つ。
