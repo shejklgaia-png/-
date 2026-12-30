@@ -4,24 +4,24 @@ extends Node3D
 ## two physics ticks), so it never runs ahead of the blade.
 const Shots = preload("res://quartet_gate/quartet_shots.gd")
 const MAX_LANES := 3
-const CAP := 14
-const LIFETIME := 0.20
+const CAP := 18
+const LIFETIME := 0.24
 # Part, maximum full line width (m), maximum wake length (m). Points come from the motion bank.
 # Only the part that strikes leaves a line, and only while it is at speed.
 const BINDS := {
- 1:[["Wing_L",0.39,3.9]],
- 2:[["Wing_R",0.39,3.9]],
- 3:[["ToeC_R",0.29,2.4]],
- 4:[["ToeC_L",0.29,2.0],["ToeC_R",0.35,2.8]],
- 5:[["Wing_L",0.32,3.3],["Wing_R",0.32,3.3]],
- 6:[["Wing_R",0.35,3.5]],
- 7:[["Wing_L",0.35,3.5]],
- 8:[["Wing_L",0.35,3.3],["Wing_R",0.35,3.3]],
- 9:[["Hand_L",0.35,2.4],["Hand_R",0.35,2.4]],
- 10:[["Hand_R",0.26,2.2]],
- 11:[["ToeC_R",0.32,2.2]],
- 12:[["Hand_L",0.29,2.2],["Hand_R",0.29,2.2]],
- 13:[["Hand_L",0.26,2.4]],
+ 1:[["Wing_L",0.49,6.1]],
+ 2:[["Wing_R",0.49,6.1]],
+ 3:[["ToeC_R",0.36,3.8]],
+ 4:[["ToeC_L",0.36,3.1],["ToeC_R",0.44,4.3]],
+ 5:[["Wing_L",0.40,5.1],["Wing_R",0.40,5.1]],
+ 6:[["Wing_R",0.44,5.4]],
+ 7:[["Wing_L",0.44,5.4]],
+ 8:[["Wing_L",0.44,5.1],["Wing_R",0.44,5.1]],
+ 9:[["Hand_L",0.44,3.8],["Hand_R",0.44,3.8]],
+ 10:[["Hand_R",0.33,3.4]],
+ 11:[["ToeC_R",0.40,3.4]],
+ 12:[["Hand_L",0.36,3.4],["Hand_R",0.36,3.4]],
+ 13:[["Hand_R",0.40,4.1],["Hand_L",0.40,4.1]],
 }
 class Lane:
     var part:Node3D
@@ -172,14 +172,15 @@ func _draw_lane(l:Lane,cam:Camera3D) -> void:
         var gb:=(1.-clampf(lerpf(ages[a],ages[b],fraction)/LIFETIME,0,1))*(1.-travelled/l.reach)
         if b==points.size()-1: gb=0.
         if ga<.008: break
+        ga=sqrt(ga); gb=sqrt(gb)          # 尾の先まで見えるように、始めは濃いまま、終わりで急に消える
         var hi:=(0.30+0.70*ga)*sqrt(gains[a])*l.width*.70
         var lo:=(0.30+0.70*gb)*sqrt(gains[b])*l.width*.70
         var pa:=p; var pb:=p.lerp(q,fraction)
         var ra:=prev_side*hi; var rb:=side*lo
-        var ca:=Color(.86,.95,1.,ga*.80*sqrt(gains[a]))
-        var cb:=Color(.78,.91,1.,gb*.80*sqrt(gains[b]))
-        var oa:=Color(.42,.66,.80,ga*.34*sqrt(gains[a]))
-        var ob:=Color(.34,.52,.66,gb*.34*sqrt(gains[b]))
+        var ca:=Color(.86,.95,1.,ga*.95*sqrt(gains[a]))
+        var cb:=Color(.78,.91,1.,gb*.95*sqrt(gains[b]))
+        var oa:=Color(.42,.66,.80,ga*.42*sqrt(gains[a]))
+        var ob:=Color(.34,.52,.66,gb*.42*sqrt(gains[b]))
         if not _open:
             _mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES,_mat);_open=true
         _point(pa-ra,oa); _point(pa,ca); _point(pb,cb)

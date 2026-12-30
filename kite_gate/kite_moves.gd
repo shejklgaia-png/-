@@ -140,7 +140,7 @@ const MOVES := {
     13: {"clip": "低い突進", "lead": 0.30, "range": Vector2(2.6, 60.0), "ground": true, "weight": 2.4, "rest": 0.40, "hold": 0.66,
         "aim": [[0.0, 0.72, 3.0], [2.44, 2.86, 3.0]],
         "go": [{"kind": "pass", "t": [0.78, 1.86], "past": 4.6, "z": Vector2(7.5, 16.0)}],
-        "hit": [[0.84, 1.40, [["elbow_l", "hand_l"], ["hood", "body"], ["root_l", "root_r"]], 0.28, 38]], "blow": true, "open": [1.52, 2.44, "back", 1.8],
+        "hit": [[0.84, 1.40, [["elbow_l", "hand_l"], ["elbow_r", "hand_r"], ["hood", "body"], ["root_l", "root_r"]], 0.28, 38]], "blow": true, "open": [1.52, 2.44, "back", 1.8],
         "burn": [[0.50, 0.76, 0.4], [0.78, 1.32, 1.0], [2.40, 2.84, 0.6]], "beat": [[0.40, "dust", "Foot_R", 0.6], [0.79, "strike", "Foot_R", 0.7], [2.90, "dust", "Foot_L", 0.6]],
         "skid": [[0.90, 1.34, ["Foot_R"], 0.5], [1.46, 1.84, ["Foot_L", "Foot_R"], 0.6]], "pass": [[0.70, 1.95]], "air": [[0.78, 1.36]], "trail": [[0.86, 1.46]]},
     14: {"clip": "離脱", "range": Vector2(0.0, 3.4), "need": "both", "weight": 1.6, "rest": 0.10, "then": [5, 6, 7, 8, 9],
@@ -760,7 +760,7 @@ func _plume(power: float) -> float:
             return 0.0
         return 1.0 if clip_time > 2.72 else (0.8 if fposmod(clip_time * 2.3, 1.0) < 0.22 else 0.0)
     if phase == "fury":
-        return 0.0 if not _lit else (1.25 if clip_time < 2.0 else 0.6)
+        return 0.0 if not _lit else (0.95 if clip_time < 2.0 else 0.6)
     if _lit:
         return 0.55 + 0.6 * clampf(power - 0.2, 0.0, 1.0)
     return power if phase == "attack" and power >= 0.95 and passing else 0.0
@@ -785,6 +785,8 @@ func _ambience(dt: float) -> void:
     if exposed():
         # 隙の合図。背中の噴射口が、冷えるまで明るく脈打つ
         glow = 2.4 + 0.7 * sin(clip_time * 16.0)
+    if phase == "fury" and _lit:
+        glow += 2.2 * (1.0 - smoothstep(1.05, 1.5, clip_time))      # 点いた瞬間、全身の灯りが強く光る
     if phase == "fall" and clip == "Down":
         glow = 1.0 - smoothstep(3.0, 3.4, clip_time)
         if clip_time < 0.7 and fposmod(clip_time, 0.13) < 0.05:
