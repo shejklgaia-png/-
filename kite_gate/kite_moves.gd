@@ -171,7 +171,7 @@ const MOVES := {
         "aim": [[0.0, 1.10, 2.4]], "go": [], "hit": [],
         "burn": [[0.18, 0.62, 1.0]], "beat": [[0.20, "dust", "Foot_L", 0.9], [0.22, "dust", "Foot_R", 0.9]],
         "pass": [[0.10, 1.10]], "air": [], "trail": []},
-    15: {"clip": "錐揉み・昇", "tall": 7.0, "range": Vector2(0.0, 60.0), "need": "one", "fury": true, "weight": 0.0, "rest": 0.0,
+    15: {"clip": "錐揉み・昇", "tall": 4.4, "range": Vector2(0.0, 60.0), "need": "one", "fury": true, "weight": 0.0, "rest": 0.0,
         "aim": [[0.00, 0.73, 2.4]], "go": [], "hit": [],
         "burn": [[0.41, 0.78, 0.4], [0.80, 1.95, 1.0]], "beat": [[0.82, "dust", "Pelvis", 0.9], [0.94, "dust", "Pelvis", 0.7]],
         "pass": [[0.24, 2.05]], "air": [[0.82, 2.05]], "trail": [[0.90, 1.95]]},
@@ -1234,6 +1234,10 @@ func shade_offset(player_pos: Vector3) -> Vector3:
 
 func hidden() -> bool:
     return phase == "away" or phase == "attack" and id == RISE and clip_time > 1.75
+
+## 螺旋を描いて昇っている間(見えている所だけ)
+func spiralling() -> bool:
+    return phase == "attack" and id == RISE and clip_time > 0.70 and clip_time < 1.60
 
 ## 画面の外にいる間。床の鉄の欠片だけが、来る事と、来る側を知らせる
 func _hide(dt: float, player_pos: Vector3) -> void:

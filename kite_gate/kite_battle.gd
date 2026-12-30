@@ -42,7 +42,7 @@ const LYING_CHEST := 0.58
 const LYING_TILT := 1.74
 const CLAW_REACH := 0.32
 ## 叩きつけてから手が開くまで。動作の中の秒
-const RELEASE_AT := 3.92
+const RELEASE_AT := 3.04
 const ROLL := 0.52
 var _held := false
 ## 足元の影。逆落としの間だけ、広さと濃さで落ちて来る時を知らせる
@@ -71,8 +71,8 @@ var _held_height := HELD_CHEST
 var _held_before := Vector2(0.0, HELD_CHEST)
 var _pinned := false
 ## 空へ連れて行かれる間、体は手に付いて回る。つかんだ手の向きと、その時の体の向き、手から胸までの向き
-const CARRY_AT := 1.66
-const LET_DOWN := 3.36
+const CARRY_AT := 1.54
+const LET_DOWN := 2.59
 var _carried := false
 var _carry_hand := Basis.IDENTITY
 var _carry_body := Basis.IDENTITY
@@ -84,6 +84,7 @@ var _bored := false
 var _bore_hits := 0
 ## 空へ連れて行かれる時、カメラが見上げる高さ(m)
 var _rise_view := 0.0
+const SPIRAL_VIEW := 1.5
 var _roll := 0.0
 var _rig_own := Transform3D.IDENTITY
 var _rig_leaned := false
@@ -814,6 +815,8 @@ func _shake(delta: float) -> void:
     var goal := 0.0
     if _held and not _bored and not _pinned:
         goal = maxf(0.0, player.global_position.y - 1.6)
+    elif _moves.spiralling():
+        goal = SPIRAL_VIEW          # 螺旋で昇る間は、引く代わりに少し見上げる
     _rise_view = lerpf(_rise_view, goal, 1.0 - exp(-delta * (16.0 if goal < _rise_view else 11.0)))
     if _rise_view < 0.01:
         _rise_view = 0.0
@@ -913,7 +916,7 @@ func _measure_kite() -> void:
 
 ## 空へ連れて行かれる間は、カメラが見上げて追う。引いて全部を入れようとしない
 func _soaring() -> bool:
-    return _rise_view > 0.0 or _held and not _bored and _moves.clip_time >= CARRY_AT and not _pinned
+    return _rise_view > 0.0 and _held or _held and not _bored and _moves.clip_time >= CARRY_AT and not _pinned
 
 func _full_frame_safe() -> bool:
     return true if _soaring() else super._full_frame_safe()

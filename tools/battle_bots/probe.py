@@ -10,5 +10,5 @@ def one(ms, lost, level):
     s = subprocess.run([GODOT, '--headless', '--fixed-fps', '60', '--audio-driver', 'Dummy', '--path', GAME, '-s', 'res://tools/battle_bots/probe.gd', '--', d+'/j.json'], capture_output=True, text=True, env=env).stdout; return [l[2:] for l in s.splitlines() if l.startswith('P ') or 'SCRIPT ERROR' in l]
 if __name__ == '__main__':
     level = sys.argv[1] if len(sys.argv) > 1 else 'normal'; ms = [int(x) for x in sys.argv[2].split(',')] if len(sys.argv) > 2 else sorted(D)
-    J = [([m], 'lr' if m in (12, 13) else '', level) for m in ms]; print('向きは、ボスから見た左右と、ボスから離れる外・近づく内。歩=ステップ(当たる何秒前か ', L, ')')
+    J = [([m], 'lr' if m == 13 else '', level) for m in ms]; print('向きは、ボスから見た左右と、ボスから離れる外・近づく内。歩=ステップ(当たる何秒前か ', L, ')')
     with ThreadPoolExecutor(4) as e: [print('\n'.join(r)) for r in e.map(lambda j: one(*j), J)]
