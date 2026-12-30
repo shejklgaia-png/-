@@ -1362,106 +1362,106 @@
       "name": "モノリス 頭部",
       "slot": "head",
       "rig_set": "S13",
-      "source_model": "models/modular/s13_heavy_r05.glb",
-      "source_sha256": "19c3dde73d6c4fbf1f7a777c56df69fac587a753efd8b6db6873c793ff5541ba",
-      "capture": "SERA 13 heavy R05 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "source_model": "models/modular/s13_heavy_r06.glb",
+      "source_sha256": "82a823daad3f0f1ef45c38939a9a8a8ddbb175b421140c24ab661162908be58b",
+      "capture": "SERA 13 heavy R06 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/H13.png",
           "size": 82,
-          "png_sha256": "6b229a558883cc1783b2558818016cb476e26419c81ae2e49d634872b6303af7"
+          "png_sha256": "c60639b9836970421537cb8737031e5d0eb790692458d256e6072e78311958ec"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/H13.png",
           "size": 96,
-          "png_sha256": "982d4a105a9cf218a0dbf57532ed77652aab9cba246cc9a26a3c19a5dce06e2b"
+          "png_sha256": "737008f730b03860d7863897214a1f97d2d99dffb91556325e7c5ceec48a6ad1"
         }
       },
-      "png_sha256": "435da844d526c3164f7f84ff414f97f5cb0c875bf26f086bc5f321d7c8a4b0e1"
+      "png_sha256": "e0579a657c8986edf798fc9347db886ec0e7865fd2af5362e4cbe53e972d1626"
     },
     "T11": {
       "name": "モノリス 胴部",
       "slot": "torso",
       "rig_set": "S13",
-      "source_model": "models/modular/s13_heavy_r05.glb",
-      "source_sha256": "19c3dde73d6c4fbf1f7a777c56df69fac587a753efd8b6db6873c793ff5541ba",
-      "capture": "SERA 13 heavy R05 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "source_model": "models/modular/s13_heavy_r06.glb",
+      "source_sha256": "82a823daad3f0f1ef45c38939a9a8a8ddbb175b421140c24ab661162908be58b",
+      "capture": "SERA 13 heavy R06 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/T11.png",
           "size": 82,
-          "png_sha256": "081fd29813be96c615867b4fddde6c4f4ea4c353e4dcfc8a2325af8a2de14f9e"
+          "png_sha256": "2a9014d34915daa0281ecbc4ee31f84e5621063d70bc109be340db04f79e00df"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/T11.png",
           "size": 96,
-          "png_sha256": "ffe49d963913dff96135dbfb031318fc0b7b3b07af3c7920bb88f8f27ccacdab"
+          "png_sha256": "50867ab16609fa1d220584e95027df07d44814a8bcce8146f2095f72ecae1e19"
         }
       },
-      "png_sha256": "1198fe7b50260760f0735ca5999b46fd6ba0143dc5ad0a371212feccca7f1b04"
+      "png_sha256": "11a5d4e58a58787253298973fca6afbb232cce6c2122489ab5ad425b4d203443"
     },
     "A11": {
       "name": "モノリス 腕部",
       "slot": "arms",
       "rig_set": "S13",
-      "source_model": "models/modular/s13_heavy_r05.glb",
-      "source_sha256": "19c3dde73d6c4fbf1f7a777c56df69fac587a753efd8b6db6873c793ff5541ba",
-      "capture": "SERA 13 heavy R05 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "source_model": "models/modular/s13_heavy_r06.glb",
+      "source_sha256": "82a823daad3f0f1ef45c38939a9a8a8ddbb175b421140c24ab661162908be58b",
+      "capture": "SERA 13 heavy R06 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/A11.png",
           "size": 82,
-          "png_sha256": "7dcb48c1156948c0142f5b018cc13a78a482bf15cd9b0ff4a4698f4cd60a0e53"
+          "png_sha256": "e1c292e24d2a3a3547c9fab939fceb5c4d56053a4466bfba4908de0362f628f1"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/A11.png",
           "size": 96,
-          "png_sha256": "a04aa12d2f194b6725c94cbf1499054611dc16125eabd2707ca735a7b0425195"
+          "png_sha256": "16c0407da1b4bc6df666e514d4c66e23e1b051298355d217dd4a75b059432901"
         }
       },
-      "png_sha256": "c160b8b05be2a03887f3ede3f90b40d26d40298a4d486d2a63c39ad5260d53d1"
+      "png_sha256": "03ee9e2d52afd59b289dc35dc44b4ec580b23bb101ba8396b8b5506bb80161b8"
     },
     "L12": {
       "name": "モノリス 脚部",
       "slot": "legs",
       "rig_set": "S13",
-      "source_model": "models/modular/s13_heavy_r05.glb",
-      "source_sha256": "19c3dde73d6c4fbf1f7a777c56df69fac587a753efd8b6db6873c793ff5541ba",
-      "capture": "SERA 13 heavy R05 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "source_model": "models/modular/s13_heavy_r06.glb",
+      "source_sha256": "82a823daad3f0f1ef45c38939a9a8a8ddbb175b421140c24ab661162908be58b",
+      "capture": "SERA 13 heavy R06 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/L12.png",
           "size": 82,
-          "png_sha256": "cb26e0bc6c1733be11bfc0afb250f2b20f1e51a1e4809ee97bd32c9cf118db13"
+          "png_sha256": "de466a780b760aac67ab0de1b4b7eb2a375c0c89bdaaa8b4fade31bc34168b11"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/L12.png",
           "size": 96,
-          "png_sha256": "ff25f749619e83f598b539910ec943a308998357bac90d3ce0ddf26f57e56f6c"
+          "png_sha256": "ef2f68af76abd49cc5994eafa36d7bfd673e77663879c2720b03dbef951ef9fe"
         }
       },
-      "png_sha256": "57697ce77f895ec27d42556d2ebd3aa82112bdccb7d8df8ba18959e6beec6cd4"
+      "png_sha256": "b5023b9d829d4e4d49b343d0cda13438f5687873fe8fc74d7692d0b53eef0d79"
     },
     "B08": {
       "name": "モノリス ブースター",
       "slot": "booster",
       "rig_set": "S13",
-      "source_model": "models/modular/s13_heavy_r05.glb",
-      "source_sha256": "19c3dde73d6c4fbf1f7a777c56df69fac587a753efd8b6db6873c793ff5541ba",
-      "capture": "SERA 13 heavy R05 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "source_model": "models/modular/s13_heavy_r06.glb",
+      "source_sha256": "82a823daad3f0f1ef45c38939a9a8a8ddbb175b421140c24ab661162908be58b",
+      "capture": "SERA 13 heavy R06 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/B08.png",
           "size": 82,
-          "png_sha256": "a9f7bd68a85a65f4f178f4935bf8c8b47ea37458d2e0042a0447a813d57925db"
+          "png_sha256": "02dda6a79625a19128fab49d2a966fc1a28ae48a896330f8cf5af57d57639789"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/B08.png",
           "size": 96,
-          "png_sha256": "c0b342696a8eff929a148432097f18275ebd174e4e4a143a9e228d4faf0e1d72"
+          "png_sha256": "d26b34246a57d2d762b6d431bd6366f7e8f3b1fdbb82332e738b21fe6e9989d6"
         }
       },
-      "png_sha256": "b2815ef31cb246bb8e13d423eb46830fa208cb0a678b83904ccc6195a3e271a1"
+      "png_sha256": "a6660ed85097732b3c902a1ee67b2173431544b2500e398249619a6d5e573a77"
     },
     "B09": {
       "name": "セラホワイト ブースター",

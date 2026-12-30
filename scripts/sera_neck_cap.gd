@@ -35,6 +35,7 @@ const DROP := {
     "RIN": {"TWN": 8},
     "RNG": {"BAN": 20, "DOM": 24, "FIN": 2, "HWK": 24, "IVR": 30, "MAR": 8, "OBS": 12, "RIN": 30, "SHR": 20, "SND": 22, "TIN": 1, "TWN": 28, "VAL": 26},
     "S01": {"BAN": 26, "D": 54, "DOM": 24, "HWK": 8, "IVR": 16, "KAM": 22, "PAK": 4, "RIN": 4, "SND": 12, "VAL": 12, "WHL": 26},
+    "S13": {"RIN": 6, "VAL": 4},
     "SHR": {"IVR": 18},
     "SND": {"TWN": 2},
     "SOH": {"TWN": 10},

@@ -286,8 +286,8 @@ const KRG_SHOULDER_BIND := {
 # Neck・Head は他機の頭を載せる位置。
 # 柄の中心を握りの中に置く位置。AMB は WR04 と同じ柄の武器で共通。
 const S13_GRIPS := {
-    "A": Vector3(0.1355, -0.0453, -0.030), "B": Vector3(0.1355, -0.0453, -0.030),
-    "AMB": Vector3(0.1355, -0.0453, -0.030), "K": Vector3(0.1355, -0.0453, -0.030),
+    "A": Vector3(0.1155, -0.0480, -0.030), "B": Vector3(0.1155, -0.0480, -0.030),
+    "AMB": Vector3(0.1155, -0.0480, -0.030), "K": Vector3(0.1155, -0.0480, -0.030),
 }
 const S13_TORSO_BIND := {
     "Torso": Vector3(0.0, 0.14720738, -0.0189945),
@@ -370,7 +370,7 @@ const SOURCES := {
     "WHT": "res://models/modular/white_r9.glb",
     "D02": "res://models/modular/white_d02.glb",
     "VSP": "res://models/modular/vespa_r10.glb",
-    S13: "res://models/modular/s13_heavy_r05.glb",
+    S13: "res://models/modular/s13_heavy_r06.glb",
     FIN: "res://models/modular/fin_r14.glb",
     R07: "res://models/modular/heavy_white_r24.glb",
     ORG: "res://models/modular/orange_r05.glb",

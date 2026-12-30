@@ -106,7 +106,7 @@ def S13(m, c, t, e):
     if "core" in m:
         return J
     if "armor" not in m:
-        return np.where(lum(t) > .62, F, FS)
+        return np.where(lum(t) > .29, F, FS)
     # 元は白一色なので、面の切れ目で分ける。
     j, x, y, z = e["joint"], e["x"], e["y"], e["z"]
     zone = A
