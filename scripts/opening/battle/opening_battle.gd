@@ -458,6 +458,10 @@ func _build_overlay() -> void:
             item.modulate.a = 0.0
 
 
+## オープニングの構図は決まっているので、離れた時の寄せは使わない
+func _camera_zoom() -> Dictionary:
+    return CAMERA_ZOOM.OFF
+
 func _desired_camera_follow_focus_xz() -> Vector2:
     # At the ten-metre establishing distance only, compensate the extra
     # separation floor by looking toward the tall collector. By 7.4 metres

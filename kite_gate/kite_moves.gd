@@ -1326,3 +1326,8 @@ func menacing() -> bool:
         if not _spent.has(i) and clip_time < float(_m.hit[i][1]):
             return true
     return false
+
+
+## 飛んで来ている間と、その少し前(秒)。カメラは、この間は寄せるのをやめて広く見せる
+func rushing(ahead: float) -> bool:
+    return phase == "away" or phase == "attack" and (id == RISE or _within(_m.air, clip_time) or _within(_m.air, clip_time + ahead))

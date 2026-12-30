@@ -239,5 +239,9 @@ func _place_camera() -> void:
 func _adaptive_camera_yaw(_b: float, _d: float) -> float: return climb.cyaw + PI
 func _stable_shoulder_camera_yaw(_b: float, _d: float) -> float: return climb.cyaw + PI
 func _enforce_screen_edge(_b: float, _d: float) -> void: pass
+## 登り道は専用のカメラを使うので、離れた時の寄せは使わない
+func _camera_zoom() -> Dictionary:
+    return CAMERA_ZOOM.OFF
+
 func _fit_full_frame() -> void: pass
 func _relax_camera_fit_radius(_d: float) -> void: pass

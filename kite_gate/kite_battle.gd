@@ -922,6 +922,15 @@ func _soaring() -> bool:
 func _full_frame_safe() -> bool:
     return true if _soaring() else super._full_frame_safe()
 
+## 離れるほど寄せて、次の技の予備動作を大きく見せる。飛んで来る直前と、空へ消えている間は寄せない
+func _camera_zoom() -> Dictionary:
+    if _soaring():
+        return CAMERA_ZOOM.OFF
+    var busy := _held or _rise_view > 0.0 or _finished or _moves.phase == "entry" or _moves.rushing(0.12)
+    return {"near": 3.0, "far": 7.5, "most": 1.5, "room": 0.0 if busy else 1.0, "calm": 20.0, "side": 0.056, "top": 0.205,
+        "lift": 0.0 if _held or _moves.phase == "away" or _moves.id >= KiteMoves.RISE else 1.0}
+
+
 func _minimum_boost_camera_radius() -> float:
     var tall := camera_player_render_position.y
     if _soaring():
@@ -952,10 +961,18 @@ func _minimum_boost_camera_radius() -> float:
 func _adaptive_camera_yaw(player_bearing: float, delta: float) -> float:
     # Preserve the player's reference direction through the crossing. Track
     # the departing target gradually, using the same continuous frame fit.
-    if _moves.airborne:
+    if _moves.airborne and not (camera_zoom.fits and damage_reaction_active and _moves.clip_time > 1.3):
         return camera_yaw
     var desired := super._adaptive_camera_yaw(player_bearing, delta)
-    return rotate_toward(camera_yaw, desired, deg_to_rad(115.0) * delta)
+    # 離れて左右に分かれた時は、早く相手の方へ回り込む。2機を小さくせずに済む
+    var turn := 115.0
+    if camera_zoom.fits:
+        if damage_reaction_active or down_remaining > 0.0:
+            turn = 260.0
+            desired = lerp_angle(camera_yaw, player_bearing, 0.9)
+        elif absf(wrapf(player_bearing - camera_yaw, -PI, PI)) > 0.8:
+            turn = 190.0
+    return rotate_toward(camera_yaw, desired, deg_to_rad(turn) * delta)
 
 func _stable_shoulder_camera_yaw(player_bearing: float, delta: float) -> float:
     return _adaptive_camera_yaw(player_bearing, delta)
