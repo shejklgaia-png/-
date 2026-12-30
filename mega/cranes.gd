@@ -27,12 +27,12 @@ func arms_() -> void:
     rig(false)
 ## 外の部品を、部屋の中の明かりで見える材質で持つ
 func mk(k: String) -> MeshInstance3D:
-    var n := MeshInstance3D.new(); n.mesh = b.parts[k].mesh; n.material_override = b.mats.in_arm0.duplicate(); (n.material_override as ShaderMaterial).set_shader_parameter("dim", 0.82); add_child(n); return n
+    var n := MeshInstance3D.new(); n.mesh = b.parts[k].mesh; n.material_override = preload("res://mega/mega_kit.gd").copy(b.mats.in_arm0); (n.material_override as ShaderMaterial).set_shader_parameter("dim", 0.82); add_child(n); return n
 ## 綱2本を、短い節に分けてたわませる。まとめて1回で描く
 const SEG := 9
 func ropes() -> MultiMeshInstance3D:
     var n := MultiMeshInstance3D.new(); var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = b.parts.u_cable.mesh; m.instance_count = SEG * 2; n.multimesh = m; n.custom_aabb = AABB(Vector3(-20, 0, -20), Vector3(40, 30, 40))
-    n.material_override = b.mats.in_arm0.duplicate(); (n.material_override as ShaderMaterial).set_shader_parameter("dim", 0.82); add_child(n); return n
+    n.material_override = preload("res://mega/mega_kit.gd").copy(b.mats.in_arm0); (n.material_override as ShaderMaterial).set_shader_parameter("dim", 0.82); add_child(n); return n
 func rig(v: bool) -> void: hook_.n.visible = v; hook_.rope.visible = v
 
 # ---- 穴

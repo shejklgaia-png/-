@@ -1,0 +1,73 @@
+extends RefCounted
+## カメラとセラの間に入った部品だけを、網目で抜ける塗りに替える見張り。
+## 点を捨てる命令(discard)のある塗りは、スマホでは裏に隠れた面まで全部塗る。ふだんは命令の無い版(FULL)で描き、mega.gdshader の fragment の始めと同じ範囲に入った部品だけ、元の版の写しに替える。
+## 範囲の形: 画面の高さ0.3mより上で、 カメラから3.4m / カメラとセラを結ぶ線(0.88まで)のまわり 1.5×(1+0.75t) / カメラと顔を結ぶ線(0.92まで)のまわり 1.3×(1.6+2.8u)。箱で見るので、広めに替わる
+const Kit = preload("res://mega/mega_kit.gd")
+const KEEP := ["mt_L1", "shutter"]      # 吹き付けの文字がある部品。文字の外を捨てるので、いつも元の版
+const SAME := ["haze_color", "haze_range", "haze_max", "burn", "heat", "flash", "wear", "power", "solid", "lamp", "dim", "beat", "alert", "baked", "dust", "neutral", "core"]
+const SLACK := 0.35      # 部品は3コマに分けて見て回るので、その間に動く分
+var list: Array = []; var twin := {}; var count := -1; var turn := 0; var next := 0; var on := {}
+## 見張る部品を集め直す。まとめ描き(MultiMesh)と同じ材質を使う物は、まとめ描きの方を、いつも抜ける写しにする
+func gather(roots: Array) -> void:
+    list.clear(); var many := []
+    for r in roots:
+        if r == null or not is_instance_valid(r): continue
+        for q in r.find_children("*", "GeometryInstance3D", true, false):
+            if String(q.name).begins_with("sd_") or not Kit.mine(q.material_override): continue
+            var m: ShaderMaterial = Kit.real(q.material_override)
+            if q is MultiMeshInstance3D: many.append(q); continue
+            if q is MeshInstance3D and q.mesh != null and not String(q.name) in KEEP and full(m): list.append(q)
+    for q in many:
+        var m: ShaderMaterial = Kit.real(q.material_override)
+        if list.any(func(e): return Kit.real(e.material_override) == m): q.material_override = other(m); on[q] = true
+## 抜かない版に替える。替えられない材質(核、作業ロボ、傷跡)は false
+static func full(m: ShaderMaterial) -> bool:
+    for k in ["OUT", "ROOM", "GUARD"]:
+        if m.shader == Kit.shade(k + Kit.FULL): return true
+        if m.shader == Kit.shade(k):
+            if float(m.get_shader_parameter("solid") if m.get_shader_parameter("solid") != null else 0.0) > 1.5: return false
+            m.shader = Kit.shade(k + Kit.FULL); return true
+    return false
+func other(m: ShaderMaterial) -> ShaderMaterial:
+    if not twin.has(m): var q := Kit.copy(m); q.set_meta("real", weakref(m)); twin[m] = q
+    return twin[m]
+func step(eye: Vector3, me: Vector3, face: Vector3, live: bool, roots: Array) -> void:
+    var tree: SceneTree = Engine.get_main_loop(); var n := tree.get_node_count()
+    if n != count and turn >= next: count = n; next = turn + 30; gather(roots)      # 火花などで数はいつも動くので、集め直すのは半秒に1回まで
+    turn += 1; var r := AABB(eye - Vector3.ONE * 3.9, Vector3.ONE * 7.8).merge(AABB(me - Vector3.ONE * 3.2, Vector3.ONE * 6.4)); if face != Vector3.INF: r = r.merge(AABB(eye.lerp(face, 0.92) - Vector3.ONE * 6.3, Vector3.ONE * 12.6))
+    for i in range(turn % 3, list.size(), 3):
+        if not is_instance_valid(list[i]): continue      # 壊れて消えた部品。集め直すのは半秒に1回なので、残っていることがある
+        var q: MeshInstance3D = list[i]
+        if not q.is_visible_in_tree(): continue
+        var m: ShaderMaterial = Kit.real(q.material_override); var hit := false
+        if live and (q.global_transform * q.mesh.get_aabb()).intersects(r): hit = inside(q, eye, me, face if float(m.get_shader_parameter("solid") if m.get_shader_parameter("solid") != null else 0.0) < 0.5 else Vector3.INF)
+        if hit: q.material_override = other(m); on[q] = true
+        elif on.has(q): q.material_override = m; on.erase(q)
+    var done := {}
+    for q in on.keys():
+        if not is_instance_valid(q): on.erase(q); continue
+        var m: ShaderMaterial = Kit.real(q.material_override)
+        if q.material_override == m: if q is MeshInstance3D: on.erase(q)
+        elif not done.has(m):
+            done[m] = 1; var t: ShaderMaterial = twin[m]
+            for k in SAME: var v: Variant = m.get_shader_parameter(k); if v != null and v != t.get_shader_parameter(k): t.set_shader_parameter(k, v)
+static func inside(q: MeshInstance3D, eye: Vector3, me: Vector3, face: Vector3) -> bool:
+    var iv := q.global_transform.affine_inverse(); var e := iv * eye; var s := iv.basis.get_scale().x; var ball := [[e, (3.4 + SLACK) * s, Vector3.ZERO, 1.0]]
+    for w in [[me, 0.88, 1.45, 1.0875], [face, 0.92, 2.05, 3.59]]:      # [行き先, どこまで, 太さの始め, 太さの増え方]
+        if w[0] == Vector3.INF: continue
+        var a: Vector3 = iv * (w[0] as Vector3) - e; var half: float = a.length() / s * float(w[1]) / 8.0 * 0.5; var last: float = float(w[1]) * a.length_squared() + SLACK * s * a.length()
+        for i in 9: var t: float = i / 8.0 * float(w[1]); var r: float = float(w[2]) + float(w[3]) * t; ball.append([e + a * t, (sqrt(r * r + half * half) + SLACK) * s, a, last])
+    # 足元(画面の高さ0.3m)より下は、塗りの側でも抜かない。傾いた部品でも、箱の中のいちばん高い所で見る
+    var gt := q.global_transform; var rx := gt.basis.x.y; var ry := gt.basis.y.y; var rz := gt.basis.z.y; var oy := 0.3 - gt.origin.y
+    var c: PackedFloat32Array = q.mesh.get_meta("cells") if q.mesh.has_meta("cells") else PackedFloat32Array()
+    if c.is_empty(): var b: AABB = q.mesh.get_aabb(); c = PackedFloat32Array([b.position.x, b.position.y, b.position.z, b.end.x, b.end.y, b.end.z])
+    var all := AABB(ball[0][0] - Vector3.ONE * ball[0][1], Vector3.ONE * 2.0 * ball[0][1]); for k in ball: all = all.merge(AABB(k[0] - Vector3.ONE * k[1], Vector3.ONE * 2.0 * k[1]))
+    var A := all.position; var B := all.end
+    for i in range(0, c.size(), 6):
+        if c[i] > B.x or c[i + 3] < A.x or c[i + 1] > B.y or c[i + 4] < A.y or c[i + 2] > B.z or c[i + 5] < A.z: continue
+        var side := maxf(rx * c[i], rx * c[i + 3]) + maxf(rz * c[i + 2], rz * c[i + 5]); if side + maxf(ry * c[i + 1], ry * c[i + 4]) < oy: continue
+        var lo := Vector3(c[i], c[i + 1], c[i + 2]); var hi := Vector3(c[i + 3], c[i + 4], c[i + 5]); if ry > 0.9 * s: lo.y = clampf((oy - side) / ry, lo.y, hi.y)
+        for k in ball:
+            var p: Vector3 = k[0]; var a: Vector3 = k[2]
+            if p.distance_to(p.clamp(lo, hi)) < k[1] and minf(a.x * (lo.x - e.x), a.x * (hi.x - e.x)) + minf(a.y * (lo.y - e.y), a.y * (hi.y - e.y)) + minf(a.z * (lo.z - e.z), a.z * (hi.z - e.z)) < k[3]: return true      # 線の終わりより奥の箱は、丸くはみ出した分に入っても数えない
+    return false

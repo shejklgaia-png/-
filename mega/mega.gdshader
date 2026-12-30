@@ -5,7 +5,7 @@ shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_opaque;
 // 赤=明暗 緑=塗膜のはげやすさ(値が 1-√A を超える広さが、ちょうど A になる) 青=雨だれ。8枚目=大きなむら 9枚目=注意書き
 uniform mediump sampler2DArray plates : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform mediump sampler2DArray bumps : filter_linear_mipmap_anisotropic, repeat_enable;      // 分割線の溝の傾き
+uniform mediump sampler2DArray bumps : filter_linear_mipmap, repeat_enable;      // 溝、溶接、へこみ、鋼の肌の傾き。斜めの面では早めに平らになるが、軽く、ちらつかない
 uniform mediump vec3 haze_color : source_color = vec3(0.65,0.55,0.47);
 uniform mediump vec2 haze_range = vec2(50.0, 260.0);
 uniform mediump float haze_max = 0.50;
@@ -106,6 +106,7 @@ mediump float net(highp vec2 at) {      // 網目の順番(4×4)
 }
 void fragment() {
     highp float away_ = length(VERTEX); mediump float away = away_;
+#ifndef FULL
     if (mega_me.w > 0.5 && solid < 1.5 && wp.y > 0.3) {      // solid=2: 自機の前でも抜かない(作業ロボ)
         highp float t = clamp(dot(VERTEX, mega_me.xyz) / dot(mega_me.xyz, mega_me.xyz), 0.0, 1.0); mediump float a = smoothstep(1.2, 3.4, away);
         if (t < 0.88) { mediump float r = 1.0 + 0.75 * t; a = min(a, smoothstep(r, r * 1.5, length(VERTEX - mega_me.xyz * t))); }
@@ -116,6 +117,7 @@ void fragment() {
         if (a < 1.0) { if (a < net(FRAGCOORD.xy)) discard; }
     }
     if (solid > 1.5 && away < 5.0) { if (smoothstep(2.4, 5.0, away) < net(FRAGCOORD.xy)) discard; }      // 作業ロボは、カメラのすぐ前に来た時だけ網目で透ける
+#endif
     mediump vec3 n = normalize(wn); mediump float px_ = away * 0.0016;      // 1画素の大きさ
     mediump vec3 eye = (wp - CAMERA_POSITION_WORLD) / away_; mediump float face_ = abs(dot(n, eye));      // 面がどれだけ正面を向いているか
     // 位置だけで決まる光を先に済ませる。結果は数個の数なので、後ろの塗りの計算が作業場所を広く使える(スマホで同時に進む点が増える)
@@ -144,15 +146,20 @@ void fragment() {
     mediump vec3 tint = COLOR.rgb;   // 読み込みの時に線形へ直っている
     mediump vec3 raw = texture(plates, vec3(UV, layer)).rgb; mediump float grain = raw.r * (raw.r * (raw.r * 0.305306011 + 0.682171111) + 0.012522878); mediump vec3 plate = vec3(grain); int lay = int(layer + 0.5);
     if (lay == 3) { plate = mix(vec3(0.020, 0.018, 0.016), vec3(0.86, 0.52, 0.045), raw.r); grain = 0.9; }
-    mediump vec3 dn = vec3(0.0);      // 溝の壁の傾きで、面の向きが変わる分
-#ifndef GUARD
-    if ((lay == 1 || lay == 2 || lay == 4) && emit < 0.5) {      // 分割線は色で引かず、溝の傾きで出す。絵の向きは画素の差から求めるので、左右を鏡に写した面でも、へこみのまま
+    mediump vec3 dn = vec3(0.0); mediump float dip = 0.0;      // dn: 溝、溶接、へこみ、鋳物の肌で、面の向きが変わる分 dip: くぼみの深さ(負が深い)
+    mediump float near_ = clamp(3.0 - away * 0.028, 0.0, 1.0);
+    if (near_ > 0.0 && emit < 0.5 && lay < 7) {      // 100mより先は、凹凸が1画素より小さいので計算しない。絵の向きは画素の差から求めるので、左右を鏡に写した面でも、へこみのまま。遠くでは絵の縮小で平らになり、ちらつかない
         highp vec3 bX = dFdx(wp); highp vec3 bY = dFdy(wp); highp vec2 bu = vec2(dFdx(UV.x), dFdy(UV.x)); highp vec2 bv = vec2(dFdx(UV.y), dFdy(UV.y)); highp float ba = dot(bX, bX); highp float bb = dot(bX, bY); highp float bc = dot(bY, bY);
         highp vec3 tU = bX * (bc * bu.x - bb * bu.y) + bY * (ba * bu.y - bb * bu.x); highp vec3 tV = bX * (bc * bv.x - bb * bv.y) + bY * (ba * bv.y - bb * bv.x);
-        mediump vec2 sl_ = (texture(bumps, vec3(UV, lay == 4 ? 2.0 : float(lay) - 1.0)).rg * 255.0 - 127.5) * 0.012; sl_ -= sign(sl_) * min(abs(sl_), vec2(0.006));
-        dn = normalize(n - vec3(tU * inversesqrt(max(dot(tU, tU), 1e-20))) * sl_.x - vec3(tV * inversesqrt(max(dot(tV, tV), 1e-20))) * sl_.y) - n;
-    }
+        mediump vec3 bp = texture(bumps, vec3(UV, lay == 1 ? 0.0 : lay == 2 ? 1.0 : lay == 4 ? 2.0 : lay == 5 ? 4.0 : lay == 6 ? 5.0 : 3.0)).rgb * 255.0; mediump vec2 sl_ = (bp.rg - 127.5) * 0.012; sl_ -= sign(sl_) * min(abs(sl_), vec2(0.006)); dip = (bp.b - 128.0) / 90.0;
+        mediump float calm_ = lay == 5 ? 1.0 - 0.9 * step(0.50, COLOR.b) : 1.0; calm_ *= near_;      // 磨いた軸(明るい鋼)は、なめらかなまま
+        highp vec2 dens_ = vec2(length(tU), length(tV)) / max(ba * bc - bb * bb, 1e-20); calm_ *= clamp(2.4 - 2.6 * max(dens_.x, dens_.y), 0.0, 1.0) * step(0.01, min(dens_.x, dens_.y));      // 1mに絵が何枚入るか。縮めて使う細い筒では絵が詰まり、絵の座標を持たない部品では向きが決まらないので、どちらも平らに戻す
+        if (calm_ > 0.001) { calm_ *= 1.0 - 0.45 * baked; sl_ *= calm_; dip *= calm_; } else dip = 0.0;
+#ifdef GUARD
+        sl_ *= 0.8; dip *= 0.6;      // 小さい相手なので、肌は細かく浅い
 #endif
+        if (calm_ > 0.001) dn = normalize(n - vec3(tU * inversesqrt(max(dot(tU, tU), 1e-20))) * sl_.x - vec3(tV * inversesqrt(max(dot(tV, tV), 1e-20))) * sl_.y) - n;
+    }
     mediump float edge_ = 0.0; mediump float lamp_ = 1.0; mediump float lo_ = min(ed.x, min(ed.y, ed.z));
     bool lens_ = emit > 0.5 && UV.y > 50.0; mediump vec2 gu = vec2(UV.x, UV.y < 70.0 ? UV.y - 60.0 : UV.y - 80.0); bool glass_ = lens_ && UV.y < 90.0; if (glass_) lamp_ = 1.0 - (UV.y < 70.0 ? length(gu) : max(abs(gu.x), abs(gu.y))); else if (lens_) lamp_ = smoothstep(0.08, 0.50, UV.x);      // 作り直した形の灯りは、縁からの近さを絵の座標に持つ
     if (ed.w > 0.0) {      // 塗装の縁・板の継ぎ目・角のボルト。輪郭からの距離で描くので、必ず部品の形に沿う
@@ -178,14 +185,15 @@ void fragment() {
 #ifndef GUARD
     if (wear > 0.0 && neutral < 0.5 && emit < 0.5 && lay != 7) {
         mediump vec2 mq = texture(plates, vec3(UV * 0.173 + vec2(0.31, 0.57) * (layer + 1.0), 8.0)).gb; soot = smoothstep(0.25, 0.75, mq.x) * 0.7 + 0.6 * raw.g; mediump float m2 = mq.x * mq.x;
+        mediump float dark = dot(tint, vec3(0.333)); mediump float rim_ = lay == 5 && tint.b < 0.60 && baked < 0.5 ? smoothstep(0.21, 0.31, dark) : 0.0;      // rim_: 面取りの縁(縁だけは明るい色の材質で作ってある)
         mediump float low = dust * clamp(1.0 - rp.y / 7.0, 0.0, 1.0); mediump float A;
         if (lay == 2) A = 0.002 + 0.016 * m2 * mq.x;                            // 床
         else if (lay == 4) A = 0.006 + 0.045 * m2;                                                       // 錆びた鋼
-        else if (lay == 5) A = 0.002 + 0.030 * m2 * mq.x + 0.03 * low;                                  // 面取りの縁・管
+        else if (lay == 5) A = 0.002 + 0.030 * m2 * mq.x + 0.03 * low + rim_ * (0.04 + 0.24 * m2);                                  // 面取りの縁・管
         else if (lay == 9) A = 0.03 + 0.16 * m2;                                                       // 吹き付けた文字
         else if (lay == 6) A = 0.003 + 0.020 * m2;                                                       // 履板
         else A = 0.0004 + 0.0035 * m2 * m2 * mq.x + 0.02 * low * mq.x;     // 塗装の面
-        mediump float seen = clamp(1.4 - px_ / 0.05, 0.0, 1.0); mediump float ring_ = 0.0; mediump float rub = 0.0; mediump float dark = dot(tint, vec3(0.333));
+        mediump float seen = clamp(1.4 - px_ / 0.05, 0.0, 1.0); mediump float ring_ = 0.0; mediump float rub = 0.0;
         mediump float d = raw.g - 1.0 + sqrt(clamp(A * wear, 0.0, 0.85));
         {
             highp vec2 gr = vec2(dFdx(raw.g), dFdy(raw.g)); highp float gl = length(gr); mediump float iw = 0.5 / max(gl * 0.7, 0.012);
@@ -197,16 +205,36 @@ void fragment() {
             rub = (1.0 - smoothstep(hw - ew, hw + ew, lo_)) * clamp(hw / (px_ * 0.7), 0.0, 1.0) * seen * (1.0 - bare);
         }
         mediump float rot = smoothstep(0.05, 0.16, d + (raw.b - 0.3) * 0.05) * (lay == 2 || lay == 6 ? 0.20 : lay == 5 ? 0.45 : 0.80);
-        mediump vec3 steel = lay == 1 || lay == 5 && dark < 0.30 ? vec3(0.30, 0.295, 0.30) : lay == 6 || lay == 2 ? vec3(0.42, 0.41, 0.42) : vec3(0.150, 0.138, 0.134);
+        mediump vec3 steel = lay == 1 || lay == 5 && dark < 0.30 ? vec3(0.30, 0.295, 0.30) : lay == 6 ? vec3(0.31, 0.305, 0.31) : lay == 2 ? vec3(0.42, 0.41, 0.42) : vec3(0.150, 0.138, 0.134);
+        steel = mix(steel, vec3(0.37, 0.365, 0.36), rim_); rot *= 1.0 - 0.85 * rim_;
         mediump vec3 metal = mix(steel, vec3(0.150, 0.070, 0.036), rot); shine = step(0.2, metal.b);
         run = raw.b * (0.30 + 0.90 * mq.x) * (1.0 - smoothstep(0.55, 0.80, abs(n.y))) * (lay == 5 ? 0.35 : 1.0) * wear; oil = smoothstep(0.70, 0.735, mq.y) * (lay == 2 ? 1.0 : 0.35) * wear;
-        if (lay == 9) { if (raw.r < 0.5 || bare > 0.5) discard; bare = 0.0; ring_ = 0.0; plate = vec3(0.92); grain = 0.92; }
+        if (lay == 9) {
+#ifndef FULL
+            if (raw.r < 0.5 || bare > 0.5) discard;
+#endif
+            bare = 0.0; ring_ = 0.0; plate = vec3(0.92); grain = 0.92; }
+        if (lay == 0) {      // 塗った厚板: 奥まった所と、雨の筋に汚れがたまる。面の中ほどは日と砂で少し白ける
+            mediump float open_ = smoothstep(0.35, 0.95, COLOR.a); mediump float mud = (1.0 - open_) * (0.35 + 0.65 * smoothstep(0.30, 0.65, mq.y + 0.35 * raw.g - 0.1)); mediump float streak = smoothstep(0.30, 0.75, raw.b + 0.25 * mq.x) * (1.0 - smoothstep(0.55, 0.80, abs(n.y)));
+            mediump float rain = smoothstep(0.30, 0.72, texture(plates, vec3(UV * vec2(0.105, 0.150) + vec2(0.37, 0.11), 0.0)).b) * (1.0 - smoothstep(0.45, 0.75, abs(n.y)));      // 離れても読める、幅10〜30cmの雨だれ
+            tint *= mix(vec3(1.0), vec3(0.40, 0.32, 0.27), 0.52 * rain);
+            tint *= mix(vec3(1.0), vec3(0.50, 0.42, 0.36), 0.75 * mud + 0.24 * streak * (0.4 + 0.6 * mq.x)); tint *= 0.90 + 0.16 * smoothstep(0.30, 0.65, mq.x) + 0.10 * (raw.g - 0.35);
+        }
+        if (dust > 0.0 && rp.y < 9.0 && lay != 2) {      // 足元の泥はね: 下ほど濃く、上の端は粒になって散る
+            mediump float h_ = 1.6 + 5.0 * mq.x * mq.x + 2.2 * raw.g; tint = mix(tint, vec3(0.150, 0.112, 0.082), dust * 0.62 * (1.0 - smoothstep(h_ - 1.3, h_ + 0.35, rp.y)));
+        }
+        if (lay == 6 || lay == 5 && dark < 0.14 || lay == 1) {
+            mediump float open_ = smoothstep(0.45, 0.95, COLOR.a); mediump float mud = (1.0 - open_) * (0.45 + 0.55 * smoothstep(0.30, 0.60, mq.y + 0.35 * raw.g - 0.1));
+            tint = mix(tint, vec3(0.034, 0.027, 0.022), 0.72 * mud);      // 奥まった所には、油と土がたまる
+            if (lay == 6) { mediump float worn = open_ * smoothstep(0.34, 0.62, mq.x * 0.75 + raw.g * 0.35); tint = mix(tint, vec3(0.36, 0.35, 0.345), 0.55 * worn); bare = max(bare, 0.45 * worn); shine = max(shine, worn); }      // 地面と擦れる鋼は、磨かれて光る
+        }
         tint = mix(tint, dark < 0.30 ? vec3(0.44, 0.435, 0.44) : mix(tint * 1.25, vec3(0.86, 0.82, 0.74), 0.45), rub * 0.62); plate = mix(plate, vec3(1.0), rub * 0.5);      // すれて地が光る角。黒い縁取りは付けない
         tint = mix(tint * (1.0 - ring_ * vec3(0.40, 0.448, 0.464)), metal, bare); plate = mix(plate, vec3(1.0), bare * 0.7); edge_ *= 1.0 - bare;
     }
 #endif
     mediump float mi = st.y * sun; mediump float hi = st.z * sun;
-    plate *= 1.0 + clamp(dot(dn, mix(vec3(0.42, 0.78, 0.46), sd, mi)) * mix(0.85, 1.25, mi), -0.45, 0.70);      // 溝の、光に向いた壁は明るく、背を向けた壁は暗い。日陰では空の光で
+    plate *= 1.0 + clamp(dot(dn, mix(vec3(0.42, 0.78, 0.46), sd, mi)) * mix(lay == 1 || lay == 2 || lay == 4 ? 0.90 : 0.60, 1.45, mi), -0.45, 0.70);      // 溝の、光に向いた壁は明るく、背を向けた壁は暗い。日陰では空の光で
+    plate *= 1.0 + (dip < 0.0 ? 0.42 : 0.16) * dip;      // くぼみには汚れがたまって暗く、出っ張りはすれて明るい
     mediump float band = 0.58 + st.x * (0.14 - 0.15 * (1.0 - sun)) + 0.24 * (mi + hi) + 0.04 * key;
     if (lamp.w <= 0.0) band += 0.13 * smoothstep(0.55, 0.95, n.y) * (1.0 - mi);      // 日陰の床は、空の光で少し持ち上がる(足元が読めるように)
     // 影は黒でなく色で落とす。灰色の鋼は青紫へ、黄や銅の塗装は緑に濁らないよう赤茶へ。日の当たる面は金色へ寄せる
@@ -225,6 +253,7 @@ void fragment() {
     c *= 1.0 - oil * vec3(0.10, 0.105, 0.10);                                                                      // 油じみ
     c += bare * hi * (0.10 + 0.16 * step(0.80, key)) * shine * vec3(1.0, 0.97, 0.92);                 // こすれた鋼の照り
 #endif
+    if (near_ > 0.0 && mi > 0.0 && lay < 7) { mediump float gs = max(dot(reflect(eye, normalize(n + dn * 1.3)), sd), 0.0); gs *= gs; gs *= gs; c += (tint * 0.30 + 0.05) * (1.0 + 1.8 * bare * shine) * (gs * gs * near_ * mi * (1.0 + 0.8 * dip) * occ * 0.55); }      // 鋼の鈍い照り。肌の凹凸で割れて、厚い鉄に見える
     mediump float spend = 1.0;      // 彩度の配分。色は光の当たる所と灯りのそばだけに使い、広い面は無彩に近づけて休ませる
 #ifndef OUT
     mediump float red_ = 0.0;
