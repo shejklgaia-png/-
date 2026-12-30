@@ -853,98 +853,98 @@
       "name": "ヘヴィ 頭部",
       "slot": "head",
       "rig_set": "R07",
-      "source_model": "models/modular/heavy_white_r23.glb",
-      "source_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159",
-      "capture": "R07 Fit R23 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "source_model": "models/modular/heavy_white_r24.glb",
+      "source_sha256": "d9812f059bcec520042c6ba82716678e3e379b0f0b912af67995b695ea8a9a85",
+      "capture": "R07 R24 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/H10.png",
           "size": 82,
-          "png_sha256": "69529c7557f15be8b6117ca53cfca15b3a0f17d57e11c9981485cd73f7bdf564"
+          "png_sha256": "3fbeca92d5f50f0804eff5a87c988680fa8d49e79de6eb807f6d0b7572a895cc"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/H10.png",
           "size": 96,
-          "png_sha256": "3cd5b630a613060d5de89422b815cee43a1f2179e14da89fc6e721b834abf78c"
+          "png_sha256": "b836f63091fe7358524ca4f6d1c3a80e685aa2ba092c11c33f2ca8b708fadd62"
         }
       },
-      "png_sha256": "45d89a9d724795af6969bf62459615d81a74a9971e3ee2fed6aabd6e2ccb6a74"
+      "png_sha256": "027df7a9108082a2fdf7fd6891f2248f37655395c255258277259ce01bbfe14a"
     },
     "T08": {
       "name": "ヘヴィ 胴部",
       "slot": "torso",
       "rig_set": "R07",
-      "source_model": "models/modular/heavy_white_r23.glb",
-      "source_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159",
-      "capture": "R07 Fit R23 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "source_model": "models/modular/heavy_white_r24.glb",
+      "source_sha256": "d9812f059bcec520042c6ba82716678e3e379b0f0b912af67995b695ea8a9a85",
+      "capture": "R07 R24 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/T08.png",
           "size": 82,
-          "png_sha256": "9ab615a8551b6607aea125a4d5f8d6ce7d801dd6c0dc20019dbe9a22ed1f0b9d"
+          "png_sha256": "794263b4f409c1eaef67a6eafbe745db680d38e01334b0c8883fb8183539b4aa"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/T08.png",
           "size": 96,
-          "png_sha256": "6471534a8c092012901fc75aa5ee5a88ae001c6dbf79fa5534012be5099bd80e"
+          "png_sha256": "114c2458a8334044e3529f972173ff3b72bbcaf4dab2670cd671f2a05e302613"
         }
       },
-      "png_sha256": "72507f49e6f8d842d51cfac4cdaf4200e91c58d3970b061f28f52f329e88b74e"
+      "png_sha256": "efbebc2d0abd381382e218a4750a25f421e38f30ce3d8e9b84d3ae22e27f91e2"
     },
     "A08": {
       "name": "ヘヴィ 腕部",
       "slot": "arms",
       "rig_set": "R07",
-      "source_model": "models/modular/heavy_white_r23.glb",
-      "source_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159",
-      "capture": "R07 Fit R23 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "source_model": "models/modular/heavy_white_r24.glb",
+      "source_sha256": "d9812f059bcec520042c6ba82716678e3e379b0f0b912af67995b695ea8a9a85",
+      "capture": "R07 R24 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/A08.png",
           "size": 82,
-          "png_sha256": "42a73f9588fc7c86c6d4abaf53cfb0083a446a50a4e068c73a740d4223ee43fd"
+          "png_sha256": "9da60eff79948074f37e3d407e5ef4fd0376868434ca8acabba687ac5c98c1d6"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/A08.png",
           "size": 96,
-          "png_sha256": "22cc18221ce5f832fb661fab2489a3cef9e376d9c77facd4c90031fd95b172b1"
+          "png_sha256": "c8c3446367755d6136ff2c7d9453118ac13714ae8789045b33ee1a300d3168a9"
         }
       },
-      "png_sha256": "3fa81a845e72f88affb5e6a24752300673afaeadffa0a4dfb1d6c4620e3c31c2"
+      "png_sha256": "789ded459d654db41fc6ef0b37bd77829115a1209fb767f1bac12f3a0f1f5a13"
     },
     "L09": {
       "name": "ヘヴィ 脚部",
       "slot": "legs",
       "rig_set": "R07",
-      "source_model": "models/modular/heavy_white_r23.glb",
-      "source_sha256": "e77142783f7eddf00650e1d25b0c23c94bbf51204fa94c558c5df8a381940159",
-      "capture": "R07 Fit R23 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "source_model": "models/modular/heavy_white_r24.glb",
+      "source_sha256": "d9812f059bcec520042c6ba82716678e3e379b0f0b912af67995b695ea8a9a85",
+      "capture": "R07 R24 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/L09.png",
           "size": 82,
-          "png_sha256": "6d49d454f2bd49f6a3c276b075d078588e13e2dbdff61733a17b2ecb98878c0e"
+          "png_sha256": "3c419b9324d4fee3d953381195b75a1e60d5e34296f781621e9f64c7abf1ea46"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/L09.png",
           "size": 96,
-          "png_sha256": "2b1fbf2130529b9c0b489ffacd481836d462b0acd2d918cd4d29fed32175d990"
+          "png_sha256": "3421c4db2b3c1dc15b2310eaf977fea19c37e58d9806eb8895d8e2ecff601dcb"
         }
       },
-      "png_sha256": "086aa5cabc1e4f47faf715e8f0cb237a798fe4b70b6c5c21031a2dab2945111c"
+      "png_sha256": "3c860775865a244fb90619dc508b883cf6199adac6fd3abac1b556ad367ddd3e"
     },
     "B06": {
       "name": "ヘヴィ ブースター",
       "slot": "booster",
       "rig_set": "R07",
-      "source_model": "models/modular/r07_fit_split.glb",
-      "source_sha256": "c49651b4dae1efd500b7c860c22522039961520425b736aae482efd85c227ff2",
-      "capture": "Godot GL Compatibility native size / H02 framing / real B06 or T08 split mesh",
+      "source_model": "models/modular/r07_pack_r01.glb",
+      "source_sha256": "68e8437a734e24c14337ad382ae6835b5a01ae080e3cf1b15ed32e4961c37da7",
+      "capture": "R07 pack R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/B06.png",
           "size": 82,
-          "png_sha256": "0275b036e8283d34cd9e417f4584e4bc4e723002cdd282a862a54cd2bc43d4cd",
+          "png_sha256": "57cb25e84d61faa1e2f60bc6b479bd984419b8e3b5b00b6c80d276c849c02c9c",
           "outline": {
             "inner": 1,
             "outer": 1.25,
@@ -955,7 +955,7 @@
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/B06.png",
           "size": 96,
-          "png_sha256": "6d4e592ae8b2ef8bb1f29d5ecc945af1e24cde397a678a0e31e292328977c8ec",
+          "png_sha256": "2d7c5cd7c4b267d6aaa410dee2601806ba2009c394e2033d48a46e968deb68b2",
           "outline": {
             "inner": 1,
             "outer": 1.5,
@@ -964,7 +964,7 @@
           }
         }
       },
-      "png_sha256": "6d27f6ba286f0311a1f834415f1de8c30a2fa051bb4ec1d9446b899f5c4c244e"
+      "png_sha256": "36c8aaad4ae2753488db4eb4345e6f2acf5bdbed570972d31a636eedd3098cd0"
     },
     "H08": {
       "name": "破損シタホワイト外装 頭部",

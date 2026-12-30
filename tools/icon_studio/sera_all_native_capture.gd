@@ -235,9 +235,10 @@ func _run() -> void:
             # The shader filters to sharp, camera-visible convex front/front
             # edges; ordinary seams and silhouettes remain mesh-ID based.
             # NEON's inner skeleton is thinner than the ink: no ribbons on it.
-            # GRN's recessed lamps are the same: ribbons would cover the light.
+            # GRN and R07 recessed lamps are the same: ribbons would cover the light.
             var no_ribbon: bool = source.has_meta(NeonArmor.BONE_TAG) or (
-                set_id == "GRN" and "__Glow" in String(source.name))
+                set_id in ["GRN", "R07"] and "__Glow" in String(source.name)) or (
+                set_id == "R07" and "__Window" in String(source.name))
             var convex_mesh: ArrayMesh = null if no_ribbon else (
                 ConvexGeometry._build_overlay(source.mesh))
             if convex_mesh != null:

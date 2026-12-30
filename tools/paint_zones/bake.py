@@ -98,18 +98,8 @@ def VSP(m, c, t, e):
     return np.where(warm(c, .5, .3), K, z)
 
 
-def R07(m, c, t, e):
-    if "Visor" in m:
-        return X
-    v = lum(t)
-    if m == "Ceramic_and_Frame":
-        v = lum(c)
-        z = np.where(v > .85, A, np.where(v > .68, AS, np.where(v > .4, FS, F)))
-    elif m == "heavy_armor":
-        z = np.where(v > .845, A, np.where(v > .4, AS, F))
-    else:
-        z = np.where(v > .36, FS, F)
-    return np.where(warm(c, .4, .4), K, z)
+def R07(m, c, t, e):  # 背部の1枚だけ。上から装甲、黒い機械、灯り
+    return np.where(warm(c, .4, .4), K, np.where(lum(c) > .4, A, F))
 
 
 def S13(m, c, t, e):
@@ -189,6 +179,8 @@ MATERIALS = {
     # グラナイト：少し濃い装甲の板（accent）は副装甲。差し色は無い
     "GRN": dict(grn_armor=A, grn_accent=AS, grn_frame=F, grn_framesub=FS, grn_core=J, grn_glow=X, grn_lens=X),
     "KRG": dict(armorMain=A, armorDark=AS, frame=F, bronze=K, connector=J, glow=X),
+    # ヘヴィ：胸、腕、すねの灯りがキーカラー、目と砲の箱の窓がアクセント
+    "R07": dict(heavy_armor=A, heavy_armorsub=AS, heavy_frame=F, heavy_framesub=FS, heavy_glow_amber=K, heavy_visor_lens=X, heavy_window_lens=X),
     "IVR": dict(ivr_armor=A, ivr_metal=AS, ivr_frame=F, ivr_framesub=FS, ivr_accent=K, ivr_core=J, ivr_glow=X, ivr_deeplamp=X),
     "SUI": dict(sui_teal=A, sui_teallight=A, sui_tealmid=A, sui_tealdeep=A, sui_pearl=AS, sui_navy=K, sui_navymid=K, sui_navydark=F, sui_dark=F, sui_void=F, sui_glass=F, sui_eyehalo=F, sui_gun=FS, sui_steel=FS, sui_bronze=FS, sui_lens=X, sui_glow=X, sui_glowdim=X, sui_eye=X),
     "MAR": dict(mar_armor=A, mar_armorsub=AS, mar_core=J, mar_eye=X, mar_frame=F, mar_framesub=FS, mar_glow=X, mar_glowdim=K, mar_steel=FS, mar_visor=F, mar_lens=X),

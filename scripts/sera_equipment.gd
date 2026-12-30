@@ -1472,7 +1472,7 @@ func _fit_r07(torso: String, arms: String) -> void:
 const R07_ARMS_ON := {"NEON": Vector3(-0.144, 0, 0), "": Vector3(0.0, 0.0, 0.0), "WHT": Vector3(-0.052, 0.0, 0.0), "D02": Vector3(-0.052, 0.0, 0.0), "VSP": Vector3(-0.031, 0.0, 0.0), "FIN": Vector3(-0.04, 0.0, 0.0), "S01": Vector3(-0.01, 0.0, 0.0), "S13": Vector3(-0.068, 0.0, 0.0), "KRG": Vector3(-0.025, 0.0, 0.0)}
 const R07_TORSO_WITH := {"": Vector3(0.0, 0.0, 0.0)}
 const R07_BACK := {"": Vector3(0.0, 0.15, 0.36), "WHT": Vector3(0.0, 0.15, 0.312), "D02": Vector3(0.0, 0.15, 0.312), "ARIA": Vector3(0.0, 0.15, 0.299), "VSP": Vector3(0.0, 0.15, 0.336), "S13": Vector3(0.0, 0.15, 0.228), "S01": Vector3(0.0, 0.15, 0.297), "PAK": Vector3(0.0, 0.15, 0.347), "FIN": Vector3(0.0, 0.15, 0.355)}
-const R07_PODS_ON := {"": Vector3(0.0, 0.0, 0.0)}
+const R07_PODS_ON := {"": Vector3(0.0, 0.0, -0.160)}
 const R07_LEGS_UNDER := {"": Vector3(0.0, 0.0, 0.0), "WHT": Vector3(0.0, -0.011, 0.0), "D02": Vector3(0.0, -0.011, 0.0), "NEON": Vector3(0.0, -0.041, 0.0), "S13": Vector3(0.0, -0.024, 0.0)}
 const R07_TORSO_OVER := Vector3(0.0, 0.0, 0.0)
 const R07_HEAD_ON := Vector3(0.0, 0.0, 0.0)

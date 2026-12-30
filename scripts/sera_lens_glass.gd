@@ -40,6 +40,16 @@ const SHAPES := {
         "light_color": Color(0.1, 0.62, 0.86), "hot_color": Color(0.72, 0.97, 1),
         "light_shape": [Vector2(-15.641, -8.526), Vector2(-9.573, -10.352), Vector2(9.76, 0.954), Vector2(17.034, 9.551), Vector2(9.355, 9.699), Vector2(-10.935, -1.327)],
         "glass_shape": [Vector2(-31.157, -5.477), Vector2(-10.935, 9.885), Vector2(11.742, 22.467), Vector2(30.41, 29.602), Vector2(26.447, 8.005), Vector2(9.58, -4.119), Vector2(-12.106, -13.668), Vector2(-28.725, -16.584)]},
+    # ヘヴィ（R07）の目。外へ細く切れ上がるV字の光。中央で左右の板がつながるので、両側を1つの形で書く
+    "heavy_visor_lens": {"uv_mm": 512.0, "light_depth": 7.0, "halo": 0.9, "reflection": 0.4, "hot_reach": 3.6,
+        "light_color": Color(1.0, 0.62, 0.05), "hot_color": Color(1.0, 0.84, 0.22),
+        "light_shape": [Vector2(-158.0, 6.4), Vector2(158.0, 6.4), Vector2(158.0, 4.1), Vector2(30.0, -6.4), Vector2(-30.0, -6.4), Vector2(-158.0, 4.1)],
+        "glass_shape": [Vector2(-204.0, 11.0), Vector2(0.0, 20.0), Vector2(204.0, 11.0), Vector2(204.0, -11.0), Vector2(0.0, -20.0), Vector2(-204.0, -11.0)]},
+    # ヘヴィの砲の箱の窓。奥に縦長の灯り
+    "heavy_window_lens": {"uv_mm": 512.0, "light_depth": 24.0, "halo": 0.9, "reflection": 0.3, "hot_reach": 5.0,
+        "light_color": Color(1.0, 0.62, 0.05), "hot_color": Color(1.0, 0.84, 0.22),
+        "light_shape": [Vector2(-58.0, 11.0), Vector2(58.0, 11.0), Vector2(58.0, -11.0), Vector2(-58.0, -11.0)],
+        "glass_shape": [Vector2(-90.0, 46.0), Vector2(90.0, 46.0), Vector2(90.0, -46.0), Vector2(-90.0, -46.0)]},
 }
 static var _made: Dictionary = {}
 

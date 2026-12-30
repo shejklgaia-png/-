@@ -89,7 +89,7 @@ const OWN_PROFILES := {
         "stance": {"rise": 0.5},
         "front_plate": {"near": Vector3(0.0, 0.023839, -0.28607), "share": [0.75]},
         "rear_plate": {"near": Vector3(-0.257341, 0.000748, -0.039547), "share": [1.0, 0.5]},
-        "pauldron": {"share": [0.55]},
+        "pauldron": {"share": [0.55], "raised_share": 1.0, "clear_turn": Vector3(0.088, 0.070, -0.161), "clear_move": Vector3(0.026, -0.018, 0.013)},
         "abdomen": {"pivots": [Vector3(0.0, 0.103303, 0.0), Vector3(0.0, 0.212009, 0.003973), Vector3(0.0, 0.320398, 0.007946)], "stages": [[0.5, 0.0], [0.5, 0.0], [0.0, 1.0]]},
     },
     # ブリキ機 R01。肘60px・膝65px間隔の二重関節、腹部は胸と別に二段。
@@ -1094,7 +1094,22 @@ func _follow_upper_arms(set_id: String, spec: Dictionary) -> void:
             continue
         var axis := Vector3.LEFT if side == "L" else Vector3.RIGHT
         var bend := split_twist(source(upper).basis.get_rotation_quaternion(), axis)[0]
-        plate.transform = Transform3D(Basis(Quaternion.IDENTITY.slerp(bend, float(spec["share"][0]))), upper.position)
+        var share := float(spec["share"][0])
+        if spec.has("raised_share"):
+            # 肩ごと持ち上げた時は、上腕の振りへ全部付いて行かせる。肩当てが背中の砲へ入る深さが減る。
+            var lifted := ((_nodes["Chest"] as Node3D).global_basis.orthonormalized().inverse() * shoulder.global_basis.orthonormalized() * axis).y
+            share = lerpf(share, float(spec["raised_share"]), smoothstep(0.33, 0.5, lifted))
+        var turn := Quaternion.IDENTITY.slerp(bend, share)
+        var at := upper.position
+        if spec.has("clear_turn"):
+            # 腕を前へ出すほど、肩当てを少し外へ倒して前へ送り、兜の横を空ける。値は右肩、左は鏡。
+            var ahead := smoothstep(0.35, 0.7, -(bend * axis).z)
+            var mirror := -1.0 if side == "L" else 1.0
+            var tilt := (spec["clear_turn"] as Vector3) * Vector3(1.0, mirror, mirror) * ahead
+            if tilt.length() > 0.0001:
+                turn = Quaternion(tilt.normalized(), tilt.length()) * turn
+            at += (spec["clear_move"] as Vector3) * Vector3(mirror, 1.0, 1.0) * ahead
+        plate.transform = Transform3D(Basis(turn), at)
 
 
 func _follow(link: Node3D, limb: Dictionary, side: String, spec: Dictionary) -> void:

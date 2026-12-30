@@ -44,8 +44,8 @@ const R07_SHOULDER_BIND := {
     "UpperArm_L": Vector3(-0.148995, -0.039732, 0.015893),
     "UpperArm_R": Vector3(0.148995, -0.039732, 0.015893),
 }
-# 背部 B06 だけは、これまでの R07 Fit の中央ユニットを使う。
-const R07_PACK := "res://models/modular/r07_fit_split.glb"
+# 背部 B06 は別のGLB（中央の盾形の箱と、光の窓）。
+const R07_PACK := "res://models/modular/r07_pack_r01.glb"
 const R07_GRIP := Vector3(0.1481, -0.0583, 0.013)
 const ORG := "ORG"
 const PAK := "PAK"
@@ -373,7 +373,7 @@ const SOURCES := {
     "VSP": "res://models/modular/vespa_r10.glb",
     S13: "res://models/modular/s13_heavy_r05.glb",
     FIN: "res://models/modular/fin_r14.glb",
-    R07: "res://models/modular/heavy_white_r23.glb",
+    R07: "res://models/modular/heavy_white_r24.glb",
     ORG: "res://models/modular/orange_r05.glb",
     PAK: "res://models/modular/pak_r02.glb",
     TIN: "res://models/modular/tin_r01.glb",
