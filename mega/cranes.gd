@@ -315,7 +315,7 @@ func seen(h: Dictionary) -> bool:
 func stop() -> void: job += 1
 ## 戦いをやり直す時は、壁を元へ戻す
 func mend() -> void:
-    job += 1
+    job += 1; visible = true      # 入場の映像で外から中へ戻る時、部屋の外の物と一緒に隠されている(boss_show.gd の inside)
     for h in holes: h.open = false; h.busy = false; h.m.set_shader_parameter("open", 0.0); h.disc.visible = false; petals(h, 0.0); shine(h, h.o, h.o + Vector3.DOWN, 1.0, 0.0)
     for q in rams: q.n.visible = false; q.busy = false
     rig(false); hook_.busy = false; was = ""; spot = -1
