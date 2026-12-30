@@ -10,6 +10,7 @@ const MODEL := "res://models/modular/%s_Arms.glb"
 const Energy = preload("res://scripts/sera_energy_fist.gd")
 const Pile = preload("res://scripts/sera_pile.gd")
 const PileSet = preload("res://scripts/sera_pile_set.gd")
+const CarrySeat = preload("res://scripts/sera_carry_seat.gd")
 const Scrap = preload("res://scripts/sera_scrap_fit.gd") # 左右で手の形が違う機体の握り
 # 刀の型式と、部品の置き場所・塗装の名前。先頭の K が、もとの刀
 const KATANA_MODELS := {"K": ["res://models/modular/WR03_K.glb", "WR03."], "KTA": ["res://models/modular/KTA.glb", "KTA."], "KTB": ["res://models/modular/KTB.glb", "KTB."]}
@@ -749,11 +750,11 @@ func mount(arms: String) -> void:
             var fit: Vector2 = CUFFS.get(arms, CUFFS.WHT)
             holder.transform = Transform3D(Basis.from_scale(Vector3.ONE * fit.x), Vector3(way * (FIST * fit.x + fit.y), 0.0, 0.0))
         elif kind == "PILE" and PileSet.KIT.has(worn):
-            holder.transform = Transform3D(Basis.IDENTITY, PileSet.rest_at(float(SEAT.get(arms, SEAT_DEFAULT)) * BodyShape.forearm(arms) + PileSet.lift(worn, arms)))
+            holder.transform = Transform3D(Basis.IDENTITY, PileSet.rest_at(float(SEAT.get(arms, SEAT_DEFAULT)) * BodyShape.forearm(arms) + PileSet.lift(worn, arms) - CarrySeat.pile(arms, worn)))
         elif kind == "PILE":
             # 前腕の甲へ当て板を載せ、握り棒は右手の指の中へ合わせる
             var hand: Vector3 = (joints["Hand_R"] as Node3D).position
-            var rest_at := float(SEAT.get(arms, SEAT_DEFAULT)) * BodyShape.forearm(arms) + Pile.RAIL + float(Pile.LIFT.get(arms, 0.0))
+            var rest_at := float(SEAT.get(arms, SEAT_DEFAULT)) * BodyShape.forearm(arms) + Pile.RAIL + float(Pile.LIFT.get(arms, 0.0)) - CarrySeat.pile(arms, worn)
             holder.transform = Transform3D(Basis.IDENTITY, Vector3(hand.x - Pile.WRIST, rest_at, 0.0))
             pile.fit(hand + grip - holder.position)
         else:

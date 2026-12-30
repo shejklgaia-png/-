@@ -788,6 +788,17 @@ func probe(look: Callable) -> Variant:
     return seen
 
 
+const ArmLimits = preload("res://scripts/sera_arm_limits.gd")
+var arm_limits: RefCounted = ArmLimits.new()
+func _limit_arms() -> void:
+    var weapon := String(equipment.call("current_for", "weapon_r"))
+    var held: Array = []
+    if HandRules.swings_greatsword(weapon):
+        var heavy := rig.get("greatsword") as RefCounted
+        if heavy != null and is_instance_valid(heavy.get("sword")):
+            held.append(heavy.get("sword"))
+    arm_limits.apply(rig, _nodes, _source, weapon, String(equipment.call("current_for", "arms")), held)
+
 func apply() -> void:
     if hold or not is_instance_valid(rig):
         return
@@ -802,6 +813,7 @@ func apply() -> void:
         _raise_hips()
     if PROFILES.has(lower) and PROFILES[lower].has("stance"):
         _rise(float(PROFILES[lower]["stance"]["rise"]))
+    _limit_arms()
     for kind: String in LIMBS:
         var limb: Dictionary = LIMBS[kind]
         var set_id := String(equipment.call("current_for", limb["slot"]))

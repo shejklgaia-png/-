@@ -1944,7 +1944,7 @@ func _apply_part_visibility() -> void:
     for shield_set: String in ModularArmor.MECH_SHIELDS:
         var mechanical: Dictionary = available.get(shield_set, {})
         for shield: MeshInstance3D in mechanical.get("weapon_l", []):
-            ModularArmor.seat_mechanical_shield(shield, current_for("arms"))
+            ModularArmor.seat_mechanical_shield(shield, current_for("arms"), current_for("weapon_r"))
     _hide_hands_for_claw()
     update_katana_visibility(str(rig.get("current_clip")), float(rig.get("clip_time")))
     var katana := current_for("weapon_r") if HandRules.is_katana(current_for("weapon_r")) else "K"

@@ -51,6 +51,7 @@ const ORG := "ORG"
 const PAK := "PAK"
 const TIN := "TIN"
 const Rabbit = preload("res://scripts/sera_rabbit_sets.gd")
+const CarrySeat = preload("res://scripts/sera_carry_seat.gd")
 const KRG := "KRG"
 # 廃材機5体。骨の位置と合わせは sera_scrap_fit.gd。
 const Scrap = preload("res://scripts/sera_scrap_fit.gd")
@@ -1048,7 +1049,7 @@ static func _install_hand_part(pivot: Node3D, slot: String, label: String, regis
     register.call(set_id, slot, part)
 
 
-static func seat_mechanical_shield(part: MeshInstance3D, arms: String) -> void:
+static func seat_mechanical_shield(part: MeshInstance3D, arms: String, weapon := "") -> void:
     # Apply this only to the shield mesh. The carrier and wrist keep their pose.
     var mount: Vector2 = SHIELD_MOUNTS.get(arms, Letters.SHIELD.get(arms, Vector2(0.0, SHIELD_CONTACT)))
     var tilt := Basis(Vector3.BACK, deg_to_rad(mount.x))
@@ -1074,6 +1075,7 @@ static func seat_mechanical_shield(part: MeshInstance3D, arms: String) -> void:
         depth += WHITE_SHIELD_SEAT
     if BodyShape.has(arms): # 前腕の厚みが変わった分
         depth += FOREARM_FACE * (BodyShape.forearm(arms) - 1.0)
+    depth -= CarrySeat.shield(arms, "LANCE" if weapon in LANCES else set_id) # 測った浮きの分
     part.position = Vector3(0.0, mount.y, 0.0) + tilt * Vector3(0.0, depth, 0.0)
     if Rabbit.SETS.has(arms):
         part.position.x -= float(Rabbit.SETS[arms].get("shield_out", 0.0))
