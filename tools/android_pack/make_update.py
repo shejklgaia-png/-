@@ -38,6 +38,14 @@ def tree(ref):
     return out
 
 
+def shipped(ref, files):
+    """土台のAPKに本当に入っていた物。土台の時に .gdignore や除外の一覧で外れていた物は、後で使い始めても中身が変わらないので、比べるだけでは気付けない。"""
+    off = tuple(p[:-9] for p in files if p.endswith("/.gdignore"))
+    rule = re.findall(r'(?m)^exclude_filter="([^"]*)"', git("show", f"{ref}:export_presets.cfg"))[0].split(",")
+    out = re.compile("|".join(re.escape(x).replace(r"\*", ".*").replace(r"\?", ".") for x in rule if x) or r"(?!)")
+    return {p: h for p, h in files.items() if not p.startswith(off) and not out.fullmatch(p.removesuffix(".import"))}
+
+
 def export(godot, ref, work):
     """そのコミットだけを取り出して、AndroidのAPKに入る中身を書き出す。"""
     src, pack = work / "main", work / "main.pck"; src.mkdir()
@@ -108,7 +116,7 @@ def main():
     note = f"reviewed-content/sera-{prev}-overlay.json"   # 土台ができた直後の、空の更新には無い
     last = json.loads(git("show", f"{signer}:{note}")).get("game_commit") if git("ls-tree", signer, note) else None
 
-    then, now = tree(BASE), tree(commit)
+    then, now = shipped(BASE, tree(BASE)), tree(commit)
     # 起動時に読み終わる設定は、更新では替わらない。変わっていたら、アプリの入れ直しが要る
     settings = lambda ref: re.sub(r'(?m)^config/name=.*$' + (r'|^SeraInAppUpdate=.*\n' if app == OLD else ""), "", git("show", f"{ref}:project.godot"))
     if settings(BASE) != settings(commit): sys.exit("project.godot の設定が土台と違う。アプリ内の更新では届かない。設定を使わない形に直す")
