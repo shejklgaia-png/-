@@ -22,10 +22,12 @@ func _run() -> void:
 	w.set("show_dev", false)
 	var view: RefCounted = load("res://tools/renso/bots/renso_view.gd").new(); view.setup(w)
 	var pilot := Pilot.new(); pilot.setup(w, view, a[0], "free", int(a[2]))
-	var after := 0.0; var t := 0.0
+	var after := 0.0; var t := 0.0; var was := ""
 	while is_instance_valid(w) and t < 330.0 and after < 5.5:
 		await physics_frame
 		t += 1.0 / 60.0
+		if is_instance_valid(w) and w._moves.clip != was:
+			was = w._moves.clip; print("MOVE ", snappedf(t, 0.01), " ", Engine.get_process_frames(), " ", was, " 間 ", snappedf(view.gap(), 0.1), " hp ", roundi(w.player_hp))
 		if w._finished: after += 1.0 / 60.0
 		else: pilot.tick(1.0 / 60.0)
 	print("END ", Engine.get_process_frames(), " t ", snappedf(t, 0.1), " hp ", w.player_hp if is_instance_valid(w) else -1.0, " boss ", w.target_hp if is_instance_valid(w) else -1)

@@ -816,14 +816,14 @@ func _stomp_with(k: String, t: float, _speed: float) -> void:
 		# 膝が届く所まで
 		var to := home + off.limit_length(2.7)
 		var local := ground().affine_inverse() * to
-		local.x = clampf(local.x * s, 1.0, 4.9) * s
-		local.z = clampf(local.z, -0.6, 4.0)
+		local.x = clampf(local.x * s, 1.5, 4.9) * s
+		local.z = clampf(local.z, -0.1, 4.0)
 		to = _within_leg(k, ground() * local, -0.35, -6.0, 4.5 * s)
 		_spot = _flat(to)
-		_step(k, to, Actor.home_yaw(k) + _root.rotation.y, 0.17, 0.0, 0.0, _stomped.bind(k), "in")
+		_swing(k, to, Actor.home_yaw(k) + _root.rotation.y, 0.17, 0.0, _stomped.bind(k), "in")
 		_to("roll", 4.5 * s, 0.17, "in")
 		_to("pitch", -6.0, 0.17, "in")
-		_to("y", -0.35, 0.17, "in"))
+		_to("y", -0.20, 0.17, "in"))
 	_will(t + 0.95, t + 1.09, "stomp", {"side": k})
 
 
@@ -1018,9 +1018,9 @@ func _m_strafe() -> void:
 	_face(50.0, 0.55)
 	_at(0.55, func() -> void:
 		_gait = false
-		_to("yaw", way * 40.0, 0.44, "back")      # 胴を大きくひねり、砲を高くどけて、胴の機銃だけを残す
+		_to("yaw", way * 35.0, 0.44, "back")      # 胴を大きくひねり、砲を高くどけて、胴の機銃だけを残す
 		_to("roll", -8.0 * way, 0.44)
-		_to("y", 0.22, 0.45)
+		_to("y", 0.10, 0.45)
 		_to("pitch", -9.0, 0.45)
 		for s: String in ["L", "R"]:
 			if not drones.away(s):
@@ -1028,7 +1028,7 @@ func _m_strafe() -> void:
 			_to(s + ".shield", 44.0, 0.42)
 		fire.sound("latch", 1.0))
 	_at(1.10, func() -> void:
-		_to("yaw", -way * 26.0, 1.25)
+		_to("yaw", -way * 24.0, 1.25)
 		_to("roll", 5.0 * way, 1.25)
 		_bullets = {"left": 1.25, "due": 0.0, "hits": 0, "cool": 0.0})
 	_will(1.66, 2.10, "strafe", {"way": -way})
@@ -1266,6 +1266,12 @@ func _m_ram() -> void:
 		_at(0.34 + 0.13 * i, func() -> void:
 			var base := ground() * Transform3D(Basis(Vector3.UP, deg_to_rad(30.0 * lead)), Vector3(0, 0, -1.15))
 			_step(k, _home(k, base), Actor.home_yaw(k) + _root.rotation.y + deg_to_rad(30.0 * lead), 0.20, 0.34, 0.0, _stepped.bind(k)))
+	for i in 2:
+		var k: String = ["r", "l"][i] if lead > 0.0 else ["l", "r"][i]
+		_at(0.40 + 0.12 * i, func() -> void:
+			var base := ground() * Transform3D(Basis(Vector3.UP, deg_to_rad(33.0 * lead)), Vector3(0, 0, -1.25))
+			var wide := base.basis * Vector3(0, 0, 1.2).rotated(Vector3.UP, Actor.home_yaw(k))      # 沈む分、鋤は外へ張って突っ張る
+			_step(k, _home(k, base) + wide, Actor.home_yaw(k) + _root.rotation.y + deg_to_rad(33.0 * lead), 0.22, 0.30, 0.0, _stepped.bind(k)))
 	_hold_at = 0.92
 	_at(1.00, func() -> void:
 		var g := ground()
@@ -1280,7 +1286,7 @@ func _m_ram() -> void:
 			if not Actor.is_spade(k):
 				_step(k, _home(k, there), Actor.home_yaw(k) + _root.rotation.y, dur * 0.85, 0.42, 0.0, _landed.bind(k), "out")
 			else:                         # 鋤脚は床に残して体を押し出し、伸び切ってから引き寄せる
-				_at_late(0.07, func() -> void: _step(k, _home(k, there), Actor.home_yaw(k) + _root.rotation.y, dur - 0.07 + 0.12, 0.42, 0.0, _landed.bind(k), "lin"))
+				_at_late(0.03, func() -> void: _step(k, _home(k, there), Actor.home_yaw(k) + _root.rotation.y, dur + 0.09, 0.42, 0.0, _landed.bind(k), "lin"))
 		_to("z", 0.75, RAM_FULL)
 		_to("y", -0.18, RAM_FULL)
 		_to("pitch", -11.0, RAM_FULL)
@@ -1692,7 +1698,16 @@ func interrupt(left: bool, right: bool) -> void:
 	_hold = 0.0
 	_hold_at = -1.0
 	_gait = false
+	_ram = {}
+	_delay = 0.0
 	_halt()
+	# 跳んでいる途中で崩れたら、残りの勢いを少しだけ使って、その下に足を着く
+	var under := ground()
+	if not _slide.is_empty() and not _slide.has("turn"):
+		var goal := (_slide.from as Vector3) + (_slide.by as Vector3)
+		var rest := (goal - under.origin) * Vector3(1, 0, 1) * 0.35
+		_slide = {"by": rest, "t": 0.0, "dur": 0.26, "from": under.origin}
+		under.origin += rest
 	id = 0
 	phase = "hurt"
 	clip = "鋤折れ" if gone != "" else "よろけ"
@@ -1724,13 +1739,15 @@ func interrupt(left: bool, right: bool) -> void:
 		_length = 1.25
 		_to("pitch", 7.0, 0.16, "out")
 		_to("y", -0.50, 0.24, "out")
+		_to("z", 0.0, 0.24, "out")
+		_to("yaw", 0.0, 0.26, "out")
 		_kick("roll", _rng.randf_range(-40.0, 40.0))
 		fire.sound("stomp", -5.0)
 		_pull_out(0.5)
 		_at(0.6, func() -> void: _relax(0.6))
 	for k: String in Actor.LEGS:
-		if k != gone and (float(_foot[k].dur) > 0.0 or (_foot[k].at as Vector3).y > 1.5 or k in ["L", "R"] and (_foot[k].at as Vector3).y > 0.4):
-			_step(k, _home(k, ground()), Actor.home_yaw(k) + _root.rotation.y, 0.28, 0.0, 0.0, _stepped.bind(k), "in")
+		if k != gone and (float(_foot[k].dur) > 0.0 or _flat(_foot[k].at).distance_to(_flat(_home(k, under))) > 0.9 or (_foot[k].at as Vector3).y > 1.5 or k in ["L", "R"] and (_foot[k].at as Vector3).y > 0.4):
+			_step(k, _home(k, under), Actor.home_yaw(k) + _root.rotation.y, 0.28, 0.0, 0.0, _stepped.bind(k), "in")
 
 
 ## 撃破。灯が消え、子機が落ち、前脚から崩れて胴が床に着く

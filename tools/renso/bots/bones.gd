@@ -52,6 +52,7 @@ func _run() -> void:
 				y = INF
 				for c: Vector3 in cloud[r].values(): y = minf(y, (t * c).y)
 			else: continue
+			if y < -0.09: print("X 深い ", part, " ", key, " t ", snappedf(m.clip_time, 0.01), " y ", snappedf(y, 0.01), " 足 ", a.feet["L"].at - w.target.global_position, " 胴 ", m._val.y, " roll ", m._val.roll)
 			if y < float(deep.get(part + " " + key, -0.05)): deep[part + " " + key] = snappedf(y, 0.01)
 		var now := {"胴": a.part("Turret"), "砲L": a.part("Slide_L"), "砲R": a.part("Slide_R")}
 		for q: String in now:

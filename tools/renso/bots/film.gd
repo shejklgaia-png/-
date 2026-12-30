@@ -57,12 +57,15 @@ func _run() -> void:
                     if m.phase == "idle": break
                 w.player.global_position = w.target.global_position * Vector3(1, 0, 1) + (w.target.global_basis.z * cos(bear) + w.target.global_basis.x * sin(bear)) * float(r.get("dist", 3.0))
             m._wait = 99.0; m.automatic = false
+            if bear != 0.0: m.phase = "stopped"          # 向き直らせずに待つ
             for i in 50: await process_frame          # カメラが落ち着くまで
+            if m.phase == "stopped": m.phase = "idle"
             if kind == "fall": w.target_hp = 1; w.locked_target_part_id = ""; w._apply_target_part_damage("melee", 50, 0.0, 0.0, 0.0)
             elif kind == "fury": m.furious = true; m._begin(12)
             elif kind == "idle": pass
             else:
                 m.furious = bool(r.get("furious", false)); m._begin(int(r.move), str(r.get("side", "")))
+                if r.has("cool"): m.drones.cool = float(r.cool)          # 子機を出させない
                 if r.has("plan"): m.drones.squads[m._side].plan = r.plan.duplicate()
         if kind == "fight":
             var view: RefCounted = load(job.view).new(); view.setup(w); pilot = Pilot.new(); pilot.setup(w, view, r.get("who", "expert"), r.get("habit", "free"), int(r.get("seed", 1)))
