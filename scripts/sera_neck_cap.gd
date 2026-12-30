@@ -4,7 +4,7 @@ extends RefCounted
 ## 手で書かず、tools/neck_cap で作り直す。機体を足した時と、頭や胴の形・首の高さを変えた時に行う。
 const DROP := {
     "ARIA": {"BAN": 24, "DOM": 16, "HWK": 18, "KAM": 26, "OBS": 2, "RIN": 22, "SND": 14, "VAL": 18, "WHL": 12},
-    "AST": {"BAN": 40, "BLD": 4, "DOM": 84, "HKG": 10, "HWK": 24, "IVR": 38, "KAM": 30, "LNX": 2, "OBS": 46, "PAK": 10, "RIN": 58, "RNG": 16, "SND": 24, "TIN": 6, "TWN": 9, "VAL": 28, "WHL": 34},
+    "AST": {"BAN": 40, "BLD": 4, "DOM": 84, "HKG": 10, "HWK": 24, "IVR": 38, "KAM": 30, "OBS": 46, "PAK": 10, "RIN": 58, "RNG": 16, "SND": 24, "TIN": 6, "TWN": 9, "VAL": 28, "WHL": 34},
     "BAN": {"HWK": 10, "OBS": 2, "RIN": 20, "SND": 12, "VAL": 18, "WHL": 12},
     "BEN": {"BAN": 16, "HWK": 8, "RIN": 18, "SND": 10, "VAL": 12, "WHL": 4},
     "BLD": {"BAN": 18, "DOM": 20, "HWK": 26, "KAM": 8, "OBS": 8, "RIN": 30, "SND": 22, "VAL": 22, "WHL": 16},

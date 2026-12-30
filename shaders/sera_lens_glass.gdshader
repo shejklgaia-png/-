@@ -12,6 +12,7 @@ uniform float light_depth = 6.0;         // ガラスの面から光までの奥
 uniform vec3 light_color : source_color = vec3(1.0, 0.62, 0.10);
 uniform vec3 hot_color : source_color = vec3(1.0, 0.93, 0.62);
 uniform vec3 tint : source_color = vec3(0.045, 0.050, 0.062);
+uniform float hot_reach = 3.0;             // 縁から芯の白さになるまでの幅 (mm)
 uniform float halo = 0.55;
 uniform float reflection = 0.55;
 #include "res://shaders/sera_far_side.gdshaderinc"
@@ -63,7 +64,7 @@ void fragment() {
     // 奥の壁に回り込む光と、枠の影
     vec3 color = tint * (0.55 + 0.45 * smoothstep(0.0, -4.0, rim));
     color += light_color * glow * (1.0 - body);
-    vec3 lamp = mix(light_color, hot_color, smoothstep(-0.3, -3.0, d) * 0.85);
+    vec3 lamp = mix(light_color, hot_color, smoothstep(-0.3, -hot_reach, d) * 0.85);
     lamp *= mix(0.80, 1.0, smoothstep(0.0, -2.2, rim));
     color = mix(color, lamp, body);
     // 表面の映り込み: ゆるく丸めた向きで、細い帯が角度で流れる

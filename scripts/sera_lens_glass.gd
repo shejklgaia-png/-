@@ -8,10 +8,10 @@ const SHAPES := {
         "light_color": Color(1, 0.6, 0.08), "hot_color": Color(1, 0.82, 0.36),
         "light_shape": [Vector2(-35.27, 6.08), Vector2(32.94, 6.08), Vector2(27.71, -5.38), Vector2(13.42, -5.07), Vector2(-10.40, -2.26), Vector2(-28.39, 0.55)],
         "glass_shape": [Vector2(-25.83, 3.94), Vector2(-17.22, 8.36), Vector2(25.83, 8.36), Vector2(32.47, 1.97), Vector2(30.50, -6.40), Vector2(7.38, -8.86), Vector2(-19.68, -5.41)]},
-    "lnx_lens": {"uv_mm": 200.0, "light_depth": 5.0, "halo": 0.8, "reflection": 0.5,
-        "light_color": Color(0.02, 0.3, 1.0), "hot_color": Color(0.8, 0.97, 1.0),
-        "light_shape": [Vector2(-52.94, 2.9), Vector2(-19.48, 9.98), Vector2(49.29, 2.9), Vector2(44.11, -4.6), Vector2(9.09, -5.8), Vector2(-30.08, -5.38)],
-        "glass_shape": [Vector2(-59.23, 5.83), Vector2(-22.61, 14.9), Vector2(52.1, 6.04), Vector2(43.95, -8.39), Vector2(6.03, -8.55), Vector2(-36.23, -7.43)]},
+    "lnx_lens": {"uv_mm": 200.0, "light_depth": 5.0, "halo": 1.1, "reflection": 0.4, "hot_reach": 4.2,
+        "light_color": Color(0.04, 0.42, 1.0), "hot_color": Color(0.86, 1.0, 1.0),
+        "light_shape": [Vector2(-41.38, 7.32), Vector2(-9.78, 12.03), Vector2(18.43, 7.32), Vector2(47.28, -0.34), Vector2(40.0, -10.29), Vector2(7.87, -8.93), Vector2(-24.19, -5.24), Vector2(-38.24, -1.86)],
+        "glass_shape": [Vector2(-45.9, 9.14), Vector2(-10.72, 15.99), Vector2(18.5, 11.01), Vector2(50.66, 1.3), Vector2(39.48, -12.83), Vector2(5.06, -11.85), Vector2(-27.16, -8.0), Vector2(-43.17, -3.6)]},
 }
 static var _made: Dictionary = {}
 
