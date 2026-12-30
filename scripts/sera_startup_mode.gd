@@ -125,7 +125,9 @@ func _build_menu() -> void:
     if ResourceLoader.exists(SAVE_TRANSFER):
         _save_transfer = load(SAVE_TRANSFER)
 
-    _row("main", 148.0, [_tile("通常モード", 42, _choose.bind(false), "NEXUSから始める", "main")])
+    # 今までのボタンは下から同じ位置のまま。ハイモデル版は、その上に間を空けて足す
+    _row("main", 124.0, [_tile("ハイモデル版", 34, _choose.bind(false, false, true), "作り直した機体だけで組む")])
+    _row("main", 148.0, [_tile("通常モード", 42, _choose.bind(false), "NEXUSから始める", "main")], 30.0)
     _row("main", 124.0, [
         _tile("トレーニング", 30, _choose.bind(false, true), "通常セーブの装備で直行"),
         _tile("検証モード", 30, _choose.bind(true), "専用のセーブで始める")])
@@ -397,11 +399,11 @@ func _open_screening() -> void:
         say("オープニングテストを開けませんでした")
         busy = false
 
-func _choose(validation: bool, training_direct: bool = false) -> void:
+func _choose(validation: bool, training_direct: bool = false, high_model: bool = false) -> void:
     if busy:
         return
     busy = true
-    if not SeraSave.select_startup_mode(validation):
+    if not SeraSave.select_startup_mode(validation, high_model):
         say("セーブ領域を開けませんでした")
         busy = false
         return

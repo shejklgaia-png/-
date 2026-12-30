@@ -665,6 +665,12 @@ var melee_finisher_audio: AudioStreamPlayer  # Combo stage 3, confirmed hit only
 var player_hit_audio: AudioStreamPlayer  # v93 metal sound retained for area attacks.
 var player_bullet_hit_audio: AudioStreamPlayer  # AIM/LEAD projectile hit only.
 var guard_bullet_hit_audio: AudioStreamPlayer  # Guarded AIM/LEAD projectile hit only.
+var _se := preload("res://works_gate/works_slim_sound.gd").new()
+var _player_prev: Dictionary = {}
+var _right_step: AudioStreamPlayer
+var _shield_block: AudioStreamPlayer
+var _kick_impact: AudioStreamPlayer
+var _bash_impact: AudioStreamPlayer
 var footstep_audio: AudioStreamPlayer  # Visual sole contacts; no timer-based walking beat.
 var player_collision_shape: CollisionShape3D
 var collision_height_extension: float = 0.0
@@ -844,6 +850,7 @@ func _watch_energy_out() -> void:
 
 ## ENが足りず、フリックの動き(回避、横蹴り、後ろ蹴り、派生)が出なかった時の合図。
 func _warn_flick_out_of_energy() -> void:
+    _player_se_empty()
     if clean_training_hud != null:
         clean_training_hud.call("flash_en_denied")
 
@@ -1272,6 +1279,7 @@ func _on_enemy_projectile_hit(_world_position: Vector3, incoming_direction: Vect
     var incoming_damage: float = (
         float(ENEMY_ATTACK_HP_DAMAGE[attack_index]) * power)
     if guard_break_remaining > 0.0:
+        _se.one("beam_hit" if is_bullet else "damage", -10.0)
         _take_test_damage(incoming_damage)
         if training_ko_remaining > 0.0 or non_staggering:
             # Beam damage should not knock SERA down or interrupt BOOST;
@@ -1292,13 +1300,14 @@ func _on_enemy_projectile_hit(_world_position: Vector3, incoming_direction: Vect
         shield_recovery_pause = BittaranTuning.guard_pause if _bittaran_tuned() else 0.45
         _record_sera_save("record_defensive_impact", [true])
         if shield <= 0.0:
+            _se.one("shatter", -6.0)
             _set_guard(false)
             if not non_staggering:
                 _begin_damage_reaction(incoming_direction, Blowback.KNOCK)
             guard_break_remaining = Blowback.seconds(Blowback.KNOCK)
             guard_break_hits = 0
             return
-        var guard_sound: AudioStreamPlayer = guard_bullet_hit_audio if is_bullet else player_hit_audio
+        var guard_sound: AudioStreamPlayer = guard_bullet_hit_audio if is_bullet else _shield_block
         if is_instance_valid(guard_sound) and guard_sound.stream != null:
             guard_sound.play()
         if rig != null and bool(rig.get("loading_ok")):
@@ -1389,6 +1398,7 @@ func _advance_damage_knockback(delta: float) -> void:
     var slam: float = Blowback.slam(damage_blow) * duration / Blowback.seconds(damage_blow) if not damage_blow.is_empty() else INF
     if old_progress * duration < slam and damage_knockback_elapsed >= slam:
         _player_slammed()
+        _se.one("slam", -7.0)
     if not damage_blow.is_empty():
         old_eased = Blowback.travelled(damage_blow, old_progress)
         new_eased = Blowback.travelled(damage_blow, new_progress)
@@ -1868,6 +1878,7 @@ func _refresh_lock_lines_button() -> void:
 
 func _toggle_lock_lines() -> void:
     lock_lines_visible = not lock_lines_visible
+    _se.one("lock", -16.0, 1.14 if lock_lines_visible else 0.76)
     if lock_line_root != null:
         lock_line_root.visible = lock_lines_visible
     _refresh_lock_lines_button()
@@ -1904,6 +1915,7 @@ func _toggle_auto_lock_mode() -> void:
     auto_lock_pending_part = ""
     auto_lock_pending_elapsed = 0.0
     auto_lock_enabled = not auto_lock_enabled
+    _se.one("lock", -15.0, 1.22 if auto_lock_enabled else 0.8)
     manual_part_lock_active = not auto_lock_enabled
     if auto_lock_enabled:
         # MANUAL can intentionally hold BODY; a fresh AUTO acquires immediately.
@@ -2193,10 +2205,101 @@ func _update_equipped_collision_height() -> void:
     capsule.height = PLAYER_COLLISION_HEIGHT + collision_height_extension
     player_collision_shape.position.y = capsule.height * 0.5
 
+## プレイヤー。成立した動作と実際の接触で鳴らす。
+func _player_se_changed(key: StringName, value: Variant, initial: Variant = false) -> bool:
+    if _player_prev.get(key, initial) == value:
+        return false
+    _player_prev[key] = value
+    return true
+
+
+func _player_se_begins(key: StringName, active: bool) -> bool:
+    return _player_se_changed(key, active) and active
+
+
+func _player_se_tick(delta: float) -> void:
+    if training_ko_remaining > 0.0:
+        _se.looping("run", false, -24.0, 1.0, delta)
+        if _player_se_changed(&"ko", true):
+            _se.one("ko", -5.0)
+        return
+    _player_prev[&"ko"] = false
+    var speed := Vector2(player.velocity.x, player.velocity.z).length()
+    var idle := combat_state == CombatState.IDLE and not (step_active or jump_active
+        or landing_active or damage_reaction_active or guard_active or back_somersault_active)
+    var moving := idle and speed > 0.05
+    var motor := moving or step_active or jump_active or back_somersault_active or combat_state != CombatState.IDLE
+    var pitch := clampf(0.82 + 0.1 * speed, 0.82, 1.32) if idle else (1.31 if step_active else 1.08)
+    _se.looping("run", motor and not damage_reaction_active, -24.0 if moving else -28.0, pitch, delta)
+    if _player_se_changed(&"move", moving):
+        if moving:
+            _se.one("engage", -16.0)
+        elif idle:
+            _se.one("brake", -16.0)
+    if _player_se_changed(&"step", step_active) and not step_active and not damage_reaction_active:
+        _se.one("brake", -14.0, 1.1)
+    if _player_se_begins(&"second_kick", side_kick_active and side_kick_travel_anchor_set):
+        _se.one("kick", -9.0, 1.14)
+    if _player_se_begins(&"exit", side_kick_linear_active):
+        _se.one("dash", -14.0, 1.12)
+    if _player_se_begins(&"back", back_somersault_active):
+        _se.one("kick", -9.0, 0.86)
+    if _player_se_begins(&"flip", back_somersault_launched):
+        _se.one("flip", -10.0)
+    if _player_se_begins(&"jump", jump_active):
+        _se.one("jump")
+    # 攻撃中の着地は着地専用モーションを経由しない。
+    var grounded := player.position.y <= 0.0001
+    var touched := _player_se_changed(&"ground", grounded, true) and grounded
+    if _player_se_begins(&"landing", landing_active) or (touched and not damage_reaction_active and not back_somersault_active):
+        _se.one("land", -9.0, 0.9 if landing_from_somersault else 1.0)
+    if _player_se_changed(&"guard", guard_active) and guard_break_remaining <= 0.0:
+        _se.one("guard_up" if guard_active else "guard_down", -12.0)
+    if _player_se_changed(&"hurt", damage_reaction_active):
+        _se.one("flinch" if damage_reaction_active else "rise", -14.0)
+    if _player_se_changed(&"empty", energy_out):
+        if energy_out:
+            _player_se_empty()
+        else:
+            _se.one("recover", -16.0)
+    if _player_se_changed(&"lock", locked_target_part_id, "") and target_hp > 0:
+        _se.one("lock", -19.0, 0.86 if locked_target_part_id.is_empty() else 1.0)
+    # 追尾なしで次の段へ移る時も、段番号で判別。3段目は剣の軌跡に合わせて遅らせる。
+    if _player_se_changed(&"state", combat_state, CombatState.IDLE):
+        match combat_state:
+            CombatState.MELEE_APPROACH, CombatState.STRIKE_TRACK:
+                _se.one("draw", -13.0)
+            CombatState.DASH, CombatState.BASH_TRACK, CombatState.BACK_KICK_TRACK:
+                _se.one("engage", -12.0, 1.16)
+            CombatState.BASH:
+                _se.one("bash", -9.0)
+    var stage := strike_index if combat_state == CombatState.STRIKE else -1
+    if _player_se_changed(&"strike", stage, -1):
+        _player_prev[&"swung"] = false
+    if stage >= 0 and not bool(_player_prev.get(&"swung", false)):
+        # 武装やベスパの連撃には4段目以降もある。
+        var cue := mini(stage, STRIKE_TRAIL_OFFSETS.size() - 1)
+        if float(rig.call("get_clip_time")) >= float(STRIKE_TRAIL_OFFSETS[cue]):
+            _se.one("swing%d" % (cue + 1), -9.0)
+            _player_prev[&"swung"] = true
+
+
+func _player_se_empty() -> void:
+    var now := Time.get_ticks_msec()
+    if now - int(_player_prev.get(&"warn_ms", -200)) >= 200:
+        _se.one("empty", -12.0)
+        _player_prev[&"warn_ms"] = now
+
+
 func _on_foot_contact(side: String) -> void:
     if footstep_audio == null or footstep_audio.stream == null:
         return
     if player == null or player.position.y > 0.05:
+        return
+    if not _se.active:
+        return
+    if side == "R":
+        _right_step.play()
         return
     # A small pitch alternation keeps repeated mechanical contacts readable.
     footstep_audio.pitch_scale = 0.96 if side == "L" else 1.03
@@ -2299,6 +2402,26 @@ func _build_hit_effects() -> void:
     player_hit_audio.volume_db = -5.0
     player_hit_audio.max_polyphony = 3
     add_child(player_hit_audio)
+    add_child(_se)
+    _se.active = not _se.include_boss
+    _se.bind_clip(footstep_audio, "step_a")
+    footstep_audio.volume_db = -14.0
+    _right_step = _se.channel("step_b", -14.0)
+    _right_step.max_polyphony = 2
+    _shield_block = _se.channel("block", -8.0)
+    _kick_impact = _se.channel("kick_hit", -7.0)
+    _kick_impact.max_polyphony = 2
+    _bash_impact = _se.channel("bash_hit", -7.0)
+    _se.bind_clip(hit_audio, "cut_hit")
+    _se.bind_clip(melee_finisher_audio, "finish_hit")
+    _se.bind_clip(player_hit_audio, "damage")
+    _se.bind_clip(player_bullet_hit_audio, "beam_hit")
+    _se.bind_clip(guard_bullet_hit_audio, "beam_block")
+    player_bullet_hit_audio.volume_db = -9.0
+    guard_bullet_hit_audio.volume_db = -9.0
+    _se.bind_clip(thruster_audio.get("sustained"), "jet")
+    _se.bind_clip(thruster_audio.get("acceleration"), "ignite")
+    thruster_audio.set("sound_ready", true)
 
     # No Sprite3D/black-alpha impact tiles: sparks are depth-tested triangles.
     # The separate sword crescent uses an alpha-masked additive mesh shader.
@@ -2566,8 +2689,8 @@ func _register_side_kick_hit() -> void:
         clampf(player.position.z, target.position.z - TARGET_BODY_HALF_DEPTH, target.position.z + TARGET_BODY_HALF_DEPTH))
     _show_target_damage_popup(int(result["applied_damage"]),
         _part_hit_surface(hit_part, closest))
-    if is_instance_valid(hit_audio) and hit_audio.stream != null:
-        hit_audio.play()
+    _kick_impact.pitch_scale = 0.93 if back_somersault_active else 1.0
+    _kick_impact.play()
     _spawn_sparks(impact_origin)
 
 
@@ -2745,6 +2868,8 @@ func _tick_target_respawn(delta: float) -> void:
 
 
 func _reset_target_after_respawn() -> void:
+    _stop_player_audio()
+    _se.active = not _se.include_boss
     # Shared by timer expiration and training KO recovery. Reset each
     # part, lock-selection cache, ranged enemy head state and boss HUD ONCE.
     target_hp = _target_health_cap()
@@ -3707,6 +3832,13 @@ func _step_fixed_distance_for_direction(_direction: Vector2) -> float:
 
 # Touch flicks only: direct legacy back/side helpers and combo kicks are unchanged.
 func _start_omni_step(flick: Vector2) -> bool:
+    var started := _try_omni_step(flick)
+    if started:
+        _se.one("kick" if side_kick_active else "dash", -10.0, 1.0 - step_flick_direction.y * 0.08)
+    return started
+
+
+func _try_omni_step(flick: Vector2) -> bool:
     if (guard_active or damage_reaction_active
             or rig == null or not bool(rig.get("loading_ok"))
             or flick.length_squared() < 0.000001):
@@ -4585,8 +4717,7 @@ func _register_bash_hit() -> void:
     _show_target_damage_popup(int(result["applied_damage"]),
         _part_hit_surface(hit_part, closest))
     rig.call("set_combat_paused", true)
-    if is_instance_valid(hit_audio) and hit_audio.stream != null:
-        hit_audio.play()
+    _bash_impact.play()
     if hit_burst != null:
         var shield_force: Vector3 = target.global_position - player.global_position
         shield_force.y = 0.0
@@ -5480,7 +5611,21 @@ func _finalize_target_pose(_delta: float) -> void:
     pass
 
 
+func _stop_player_audio() -> void:
+    _se.clear()
+    _player_prev.clear()
+    thruster_audio.call("stop_immediately")
+
+
 func _physics_process(delta: float) -> void:
+    _advance_combat_frame(delta)
+    if _returning_to_nexus:
+        _stop_player_audio()
+    elif _se.active:
+        _player_se_tick(delta)
+
+
+func _advance_combat_frame(delta: float) -> void:
     _update_equipped_collision_height()
     _tick_training_ko(delta)
     if training_ko_remaining > 0.0:

@@ -20,13 +20,16 @@ const PALETTE: Array[Array] = [
     [["銀", "c9ced3"], ["鋼", "8d969e"], ["黒鉄", "3c4147"], ["チタン", "9a938a"],
         ["金", "e0b03c"], ["真鍮", "b8923f"], ["銅", "c0703f"], ["青銅", "7d6236"]],
 ]
-## x=粗さ、y=金属感。マイナスは素材のまま。
+## x=粗さ、y=金属感。マイナスは素材のまま。finish は映り込みの種類（sera_paint_finish.gd）。
 const FINISHES: Array[Dictionary] = [
     {"name": "標準", "value": Vector2(-1.0, -1.0)},
-    {"name": "マット", "value": Vector2(0.95, 0.0)},
-    {"name": "光沢", "value": Vector2(0.12, 0.15)},
-    {"name": "メタル", "value": Vector2(0.3, 0.9)},
+    {"name": "マット", "value": Vector2(0.95, 0.0), "finish": "matte"},
+    {"name": "光沢", "value": Vector2(0.12, 0.15), "finish": "gloss"},
+    {"name": "メタル", "value": Vector2(0.3, 0.9), "finish": "metal"},
+    {"name": "強いメタル", "value": Vector2(0.12, 1.0), "finish": "steel"},
+    {"name": "偏光", "value": Vector2(0.2, 0.6), "finish": "flip"},
 ]
+const METAL := 3 # 金属の色を選んだ時に付ける質感
 
 static var _names: Dictionary = {}
 

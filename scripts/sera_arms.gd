@@ -10,6 +10,7 @@ const MODEL := "res://models/modular/%s_Arms.glb"
 const Energy = preload("res://scripts/sera_energy_fist.gd")
 const Pile = preload("res://scripts/sera_pile.gd")
 const PileSet = preload("res://scripts/sera_pile_set.gd")
+const CarrySeat = preload("res://scripts/sera_carry_seat.gd")
 const Scrap = preload("res://scripts/sera_scrap_fit.gd") # 左右で手の形が違う機体の握り
 # 刀の型式と、部品の置き場所・塗装の名前。先頭の K が、もとの刀
 const KATANA_MODELS := {"K": ["res://models/modular/WR03_K.glb", "WR03."], "KTA": ["res://models/modular/KTA.glb", "KTA."], "KTB": ["res://models/modular/KTB.glb", "KTB."]}
@@ -17,11 +18,11 @@ const KATANA_MODELS := {"K": ["res://models/modular/WR03_K.glb", "WR03."], "KTA"
 const GRIPS := {
     "WHT": Vector3(0.168, -0.058, 0.0), "ARIA": Vector3(0.170, -0.058, 0.0),
     "S04": Vector3(0.139, -0.002, -0.009), "NEON": Vector3(0.108, -0.045, 0.0), "S01": Vector3(0.112, -0.068, 0.0),
-    "S13": Vector3(0.1355, -0.0453, -0.030), "FIN": Vector3(0.088, -0.047, 0.0), "R07": Vector3(0.1481, -0.0583, 0.013),
+    "S13": Vector3(0.1155, -0.0480, -0.030), "FIN": Vector3(0.088, -0.047, 0.0), "R07": Vector3(0.1460, -0.0660, 0.0),
     "ORG": Vector3(0.112, -0.040, 0.0), "PAK": Vector3(0.121, -0.054, 0.0), "AST": Vector3(0.08085, -0.049, 0.0),
     "SUI": Vector3(0.098, -0.037, 0.0), "IVR": Vector3(0.098, -0.037, 0.0), "RBA": Vector3(0.098, -0.037, 0.0),
     "RBC": Vector3(0.098, -0.037, 0.0), "RBG": Vector3(0.098, -0.037, 0.0), "RBH": Vector3(0.098, -0.037, 0.0), "MAR": Vector3(0.098, -0.037, 0.0),
-    "HWK": Vector3(0.0882, -0.0381, 0.0), "DOM": Vector3(0.1147, -0.0376, 0.0), "RIN": Vector3(0.1386, 0.0012, 0.0), "VAL": Vector3(0.0904, -0.0711, 0.0), "OBS": Vector3(0.097, -0.0469, 0.0), "SND": Vector3(0.0989, -0.0407, 0.0), "SWF": Vector3(0.0975, -0.0558, 0.0),
+    "HWK": Vector3(0.0882, -0.0381, 0.0), "DOM": Vector3(0.1147, -0.0376, 0.0), "GRN": Vector3(0.1147, -0.0376, 0.0), "RIN": Vector3(0.1386, 0.0012, 0.0), "VAL": Vector3(0.0904, -0.0711, 0.0), "OBS": Vector3(0.097, -0.0469, 0.0), "SND": Vector3(0.0989, -0.0407, 0.0), "SWF": Vector3(0.0975, -0.0558, 0.0),
     "RNG": Vector3(0.094311, -0.035073, 0.0), "MNO": Vector3(0.090211, -0.036885, 0.0),
     "SPK": Vector3(0.102512, -0.035073, 0.0), "TAL": Vector3(0.087916, -0.035073, 0.0),
     "BLD": Vector3(0.098412, -0.033262, 0.0), "WHL": Vector3(0.08201, -0.035979, 0.0),
@@ -33,23 +34,24 @@ const CUFFS := {
     "WHT": Vector2(1.0, 0.0), "R07": Vector2(1.16, 0.030), "S04": Vector2(1.06, 0.0), "S13": Vector2(1.08, 0.020),
     "NEON": Vector2(0.90, 0.0), "KRG": Vector2(0.90, 0.0), "AST": Vector2(0.90, 0.0), "TIN": Vector2(0.94, 0.0),
     "RBA": Vector2(0.90, 0.0), "RBC": Vector2(0.90, 0.0), "RBH": Vector2(0.90, 0.0), "RBG": Vector2(1.06, 0.0), "SUI": Vector2(1.06, 0.0),
-    "BEN": Vector2(0.92, 0.0), "BAN": Vector2(0.92, 0.0), "MAR": Vector2(0.96, 0.0), "MAK": Vector2(1.06, 0.0), "HKG": Vector2(1.04, 0.0), "LPS": Vector2(1.0, 0.0), "SHR": Vector2(1.0, 0.0),
+    "BEN": Vector2(0.92, 0.0), "BAN": Vector2(0.92, 0.0), "MAR": Vector2(0.96, 0.0), "MAK": Vector2(1.06, 0.0), "HKG": Vector2(1.04, 0.0), "LPS": Vector2(1.0, 0.0), "LNX": Vector2(1.0, 0.0), "SHR": Vector2(1.0, 0.0), "CRW": Vector2(1.0, 0.0),
+    "FLR": Vector2(1.0, 0.0),
     "DME": Vector2(1.0, 0.0), "SOH": Vector2(1.0, 0.0),
     "RAI": Vector2(1.06, 0.0),
     "TAR": Vector2(1.06, 0.0),
     "FUJ": Vector2(1.06, 0.0),
-    "HWK": Vector2(0.96, 0.0), "DOM": Vector2(1.04, 0.0), "RIN": Vector2(1.06, 0.0), "VAL": Vector2(0.96, 0.0), "OBS": Vector2(0.96, 0.0), "SND": Vector2(1.02, 0.0), "SWF": Vector2(0.95, 0.0),
+    "HWK": Vector2(0.96, 0.0), "DOM": Vector2(1.04, 0.0), "GRN": Vector2(1.04, 0.0), "RIN": Vector2(1.06, 0.0), "VAL": Vector2(0.96, 0.0), "OBS": Vector2(0.96, 0.0), "SND": Vector2(1.02, 0.0), "SWF": Vector2(0.95, 0.0),
     "RNG": Vector2(0.90, 0.0), "MNO": Vector2(0.94, 0.0), "SPK": Vector2(0.90, 0.0), "TAL": Vector2(0.90, 0.0), "BLD": Vector2(0.90, 0.0), "WHL": Vector2(0.90, 0.0)}
 # ツインブレードを載せる、前腕の甲の高さ(m)
 const SEAT := {
-    "WHT": 0.129, "R07": 0.192, "S04": 0.103, "S13": 0.179, "NEON": 0.046, "KRG": 0.084, "AST": 0.113, "TIN": 0.066,
+    "WHT": 0.129, "R07": 0.192, "S04": 0.103, "S13": 0.148, "NEON": 0.046, "KRG": 0.084, "AST": 0.113, "TIN": 0.066,
     "FIN": 0.139, "ORG": 0.131, "PAK": 0.141, "S01": 0.111, "C": 0.100, "ARIA": 0.115,
     "SUI": 0.206, "IVR": 0.172, "RBA": 0.050, "RBC": 0.095, "RBG": 0.187, "RBH": 0.042, "MAR": 0.125,
-    "GAI": 0.142, "KAM": 0.127, "BEN": 0.088, "BAN": 0.066, "MAK": 0.183, "HKG": 0.168, "LPS": 0.095, "SHR": 0.085, "DME": 0.149, "SOH": 0.159,
+    "GAI": 0.142, "KAM": 0.127, "BEN": 0.088, "BAN": 0.066, "MAK": 0.183, "HKG": 0.168, "LPS": 0.095, "LNX": 0.095, "SHR": 0.085, "CRW": 0.085, "FLR": 0.085, "DME": 0.149, "SOH": 0.159,
     "RAI": 0.155,
     "TAR": 0.172,
     "FUJ": 0.225,
-    "HWK": 0.106, "DOM": 0.169, "RIN": 0.163, "VAL": 0.092, "OBS": 0.17, "SND": 0.105, "SWF": 0.086,
+    "HWK": 0.106, "DOM": 0.169, "GRN": 0.19, "RIN": 0.163, "VAL": 0.092, "OBS": 0.17, "SND": 0.105, "SWF": 0.086,
     "RNG": 0.089, "MNO": 0.114, "SPK": 0.084, "TAL": 0.097, "BLD": 0.096, "WHL": 0.082}
 const SEAT_LEFT := {"GAI": 0.118, "KAM": 0.117} # 左の前腕だけ形が違う機体
 const SEAT_DEFAULT := 0.120
@@ -748,11 +750,11 @@ func mount(arms: String) -> void:
             var fit: Vector2 = CUFFS.get(arms, CUFFS.WHT)
             holder.transform = Transform3D(Basis.from_scale(Vector3.ONE * fit.x), Vector3(way * (FIST * fit.x + fit.y), 0.0, 0.0))
         elif kind == "PILE" and PileSet.KIT.has(worn):
-            holder.transform = Transform3D(Basis.IDENTITY, PileSet.rest_at(float(SEAT.get(arms, SEAT_DEFAULT)) * BodyShape.forearm(arms) + PileSet.lift(worn, arms)))
+            holder.transform = Transform3D(Basis.IDENTITY, PileSet.rest_at(float(SEAT.get(arms, SEAT_DEFAULT)) * BodyShape.forearm(arms) + PileSet.lift(worn, arms) - CarrySeat.pile(arms, worn)))
         elif kind == "PILE":
             # 前腕の甲へ当て板を載せ、握り棒は右手の指の中へ合わせる
             var hand: Vector3 = (joints["Hand_R"] as Node3D).position
-            var rest_at := float(SEAT.get(arms, SEAT_DEFAULT)) * BodyShape.forearm(arms) + Pile.RAIL + float(Pile.LIFT.get(arms, 0.0))
+            var rest_at := float(SEAT.get(arms, SEAT_DEFAULT)) * BodyShape.forearm(arms) + Pile.RAIL + float(Pile.LIFT.get(arms, 0.0)) - CarrySeat.pile(arms, worn)
             holder.transform = Transform3D(Basis.IDENTITY, Vector3(hand.x - Pile.WRIST, rest_at, 0.0))
             pile.fit(hand + grip - holder.position)
         else:

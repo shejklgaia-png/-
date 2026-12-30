@@ -42,14 +42,39 @@ var hq_now := Quaternion.IDENTITY; var hq_was := Quaternion.IDENTITY; var hq_lim
 var wrecked := false; var sup_x := {}
 ## 先に壊した関節の側が欠ける(face)。あごは、いちばん新しく支えを失った側へ垂れる(droop=あごの傾きの符号。-x側へ垂れるなら+)。もとの形は -x 側が欠けた形で、+x の時は左右を返して使う
 var face := -1.0; var droop := 1.0
+## 離れた時の粗い面: [[粗さ, 並び]…]。形を作り直す時に落とすと、遠くの小さな姿まで、いちばん細かい面で描いてしまう
+static func coarse(m: Mesh) -> Array:
+    var o := []; var q: Dictionary = RenderingServer.mesh_get_surface(m.get_rid(), 0); var wide: bool = q.vertex_count > 65536
+    for l in q.get("lods", []):
+        var b: PackedByteArray = l.index_data; var x := PackedInt32Array()
+        if wide: x = b.to_int32_array()
+        else:
+            x.resize(b.size() / 2)
+            for i in x.size(): x[i] = b.decode_u16(i * 2)
+        o.append([l.edge_length, x])
+    return o
+static func same_kind(m: Mesh) -> int: return m.surface_get_format(0) & (7 << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 static func mirror(m: Mesh) -> ArrayMesh:
-    var a: Array = m.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-    for i in v.size(): v[i].x = -v[i].x; n[i].x = -n[i].x
-    a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n
+    var a: Array = m.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+    for i in v.size(): v[i].x = -v[i].x
+    a[Mesh.ARRAY_VERTEX] = v
+    if a[Mesh.ARRAY_NORMAL] != null:
+        var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+        for i in n.size(): n[i].x = -n[i].x
+        a[Mesh.ARRAY_NORMAL] = n
     if a[Mesh.ARRAY_TANGENT] != null: var t: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]; for i in range(0, t.size(), 4): t[i] = -t[i]; t[i + 3] = -t[i + 3]
-    var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
-    for i in range(0, ix.size(), 3): var k := ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = k
-    a[Mesh.ARRAY_INDEX] = ix; var o := ArrayMesh.new(); o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.surface_get_format(0) & (7 << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)); return o
+    var flip := func(ix: PackedInt32Array) -> PackedInt32Array:
+        for i in range(0, ix.size(), 3): var k := ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = k
+        return ix
+    a[Mesh.ARRAY_INDEX] = flip.call(a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))); var far := {}
+    for l in coarse(m): far[l[0]] = flip.call(l[1])
+    var o := ArrayMesh.new(); o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], far, same_kind(m))
+    if m.has_meta("cells"):
+        var c: PackedFloat32Array = m.get_meta("cells").duplicate()
+        for i in range(0, c.size(), 6): var x := c[i]; c[i] = -c[i + 3]; c[i + 3] = -x
+        o.set_meta("cells", c)
+    for k in ["hit", "shade"]: if m.has_meta(k) and (m.get_meta(k) as Mesh).get_surface_count() > 0: o.set_meta(k, mirror(m.get_meta(k)))
+    return o
 func turn_face(side: float) -> void:
     if side == face: return
     face = side
@@ -69,20 +94,35 @@ func wreck_head() -> void:
 ## あごの関節と骨格。関節のふたは頭の形から切り分けて持ち、壊れたら飛ばして、下の折れた軸を見せる。
 ## 両方の関節が壊れると、あごの外板が裂けて骨格(bone.bin)が出る。形は model2/face.py の bone・bone_side・sock
 var jaw_n := 0; var jb := {-1.0: false, 1.0: false}; var jx := 1.0      # 何段階まで壊れたか、壊れた関節、残っている骨格の梁
-static func cut(m: Mesh, cond: Callable) -> Array:      # 条件に合う三角だけを別の形へ分ける
-    var a: Array = m.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size())); var o := [PackedInt32Array(), PackedInt32Array()]
-    for i in range(0, ix.size(), 3): var k := 1 if cond.call(v[ix[i]]) and cond.call(v[ix[i + 1]]) and cond.call(v[ix[i + 2]]) else 0; o[k].append_array(ix.slice(i, i + 3))
-    return o.map(func(q: PackedInt32Array):
-        var b := []; b.resize(Mesh.ARRAY_MAX); var at_ := {}; var n := PackedInt32Array(); var from := PackedInt32Array()
-        for i in q: if not at_.has(i): at_[i] = from.size(); from.append(i)
-        for i in q: n.append(at_[i])
+static func cut(m: Mesh, cond: Callable) -> Array:      # 条件に合う三角だけを別の形へ分ける。粗い面と、影だけに使う形も同じ所で分ける
+    var a: Array = m.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+    var in_ := PackedByteArray(); in_.resize(v.size())
+    for i in v.size(): in_[i] = 1 if cond.call(v[i]) else 0
+    var part := func(x: PackedInt32Array, k: int) -> PackedInt32Array:
+        var r := PackedInt32Array()
+        for i in range(0, x.size(), 3): if (in_[x[i]] & in_[x[i + 1]] & in_[x[i + 2]]) == k: r.append(x[i]); r.append(x[i + 1]); r.append(x[i + 2])
+        return r
+    var far := coarse(m); var o := []
+    for side in 2:
+        var set_ := [part.call(ix, side)]; for l in far: set_.append(part.call(l[1], side))
+        var b := []; b.resize(Mesh.ARRAY_MAX); var at_ := PackedInt32Array(); at_.resize(v.size()); at_.fill(-1); var from := PackedInt32Array()
+        for q: PackedInt32Array in set_: for i in q: if at_[i] < 0: at_[i] = from.size(); from.append(i)
+        for z in set_.size():
+            var q: PackedInt32Array = set_[z]
+            for i in q.size(): q[i] = at_[q[i]]
+            set_[z] = q
         for k in Mesh.ARRAY_MAX:
             if a[k] == null or k == Mesh.ARRAY_INDEX: continue
-            var w: int = a[k].size() / v.size(); var c = a[k].duplicate(); c.resize(from.size() * w)
-            for j in from.size(): for e in w: c[j * w + e] = a[k][from[j] * w + e]
+            var w: int = a[k].size() / v.size(); var c = a[k].duplicate(); c.resize(from.size() * w); var src = a[k]
+            for j in from.size(): for e in w: c[j * w + e] = src[from[j] * w + e]
             b[k] = c
-        b[Mesh.ARRAY_INDEX] = n; var am := ArrayMesh.new(); if n.size() > 0: am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b, [], {}, m.surface_get_format(0) & (7 << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT))
-        return am)
+        b[Mesh.ARRAY_INDEX] = set_[0]; var lod := {}; var am := ArrayMesh.new()
+        for z in far.size(): if set_[z + 1].size() > 0: lod[far[z][0]] = set_[z + 1]
+        if set_[0].size() > 0: am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b, [], lod, same_kind(m))
+        o.append(am)
+    if m.has_meta("cells"): for q in o: q.set_meta("cells", m.get_meta("cells"))
+    for k in ["hit", "shade"]: if m.has_meta(k) and (m.get_meta(k) as Mesh).get_surface_count() > 0: var c := cut(m.get_meta(k), cond); for i in 2: if c[i].get_surface_count() > 0: o[i].set_meta(k, c[i])
+    return o
 func _bones() -> void:
     var m := Kit.load_model("res://mega/bone.glb"); var lid := func(sx: float): return func(p: Vector3): return p.x * sx > 3.465 and Vector2(p.y + 1.6, p.z - 2.6).length() < 0.915
     for q in [["R", -1.0], ["L", 1.0]]:
@@ -120,9 +160,41 @@ func break_jaw(n: int, now := false, side := 0.0) -> void:
             mats.jaw.set_shader_parameter("power", 0.12); burn("jaw", 0.5); tw("jawroll", 24.0 * droop, 0.5, "bounce"); tw("jawdrop", 0.9, 0.5, "bounce")
 ## 背中の床が突き破られて、内部への道が開く。割れて沈む床・ちぎれて垂れる板・下へ落ちる板が、少しずつずれて動く
 var torn := []; var torn_t := 0.0
+## 割れる床は24枚とその細部に分かれている。割れるまでは動かないので、1枚の形にまとめて描く(描く回数が約45から2になる)。当たりの計算は元の部品のまま
+var whole: MeshInstance3D = null
+func glue() -> void:
+    var a := []; var b := []; var home: Transform3D = xf(String(parts.slab_0.get_parent().name)).affine_inverse()      # 落ちる板だけ、付いている親が違う
+    for h in conv.hole:
+        var n: MeshInstance3D = parts[h.k]; var at_: Transform3D = home * xf(h.k); a.append([n, at_])
+        for e in n.get_children(): if e is MeshInstance3D and String(e.name).begins_with("xf_"): b.append([e, at_ * e.transform])
+    whole = _one(a); whole.name = "floor_whole"; whole.set_meta("no_sun", true); whole.material_override = parts.slab_0.material_override; parts.slab_0.get_parent().add_child(whole)
+    var f := _one(b); f.name = "xf_floor_whole"; f.material_override = shared; f.visible = false; whole.add_child(f); trim.append(f)
+    for q in a + b: q[0].visibility_range_end = 0.01      # 見えている印(visible)は当たりの計算が使うので触らず、描く距離だけを0にする
+static func _one(l: Array) -> MeshInstance3D:
+    var o := []; o.resize(Mesh.ARRAY_MAX); var n0 := 0
+    for q in l:
+        var a: Array = q[0].mesh.surface_get_arrays(0); var t: Transform3D = q[1]; var v: PackedVector3Array = t * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array); var m: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+        for i in m.size(): m[i] = (t.basis * m[i]).normalized()
+        var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size())); for i in ix.size(): ix[i] += n0
+        n0 += v.size(); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = m; a[Mesh.ARRAY_INDEX] = ix; a[Mesh.ARRAY_TANGENT] = null
+        for k in Mesh.ARRAY_MAX:
+            if a[k] == null: continue
+            if o[k] == null: o[k] = a[k]
+            else: o[k].append_array(a[k])
+    var w := ArrayMesh.new(); w.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o, [], {}, same_kind(l[0][0].mesh)); var n := MeshInstance3D.new(); n.mesh = w; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; return n
+func unglue() -> void:
+    if whole == null: return
+    for h in conv.hole:
+        for e in [parts[h.k]] + parts[h.k].get_children(): if e is GeometryInstance3D: e.visibility_range_end = 0.0
+    trim.erase(whole.get_node("xf_floor_whole")); whole.queue_free(); whole = null
+    if sun != null: sun.loosen()
+var sun: Node = null
+## まとめた床を、元の部品と同じ時に出し入れする
+func _whole_seen() -> void:
+    if whole != null: var on: bool = conv.hole.any(func(h): return parts[h.k].layers != 0); whole.layers = 1 if on else 0
 func open_hole(done := false) -> void:
     if not torn.is_empty(): return
-    mats["hole"] = Kit.material(); burn("hole", 0.16); parts.in_shaft.visible = true; parts.hole_rim.visible = done; torn_t = 0.0; var i := 0
+    unglue(); mats["hole"] = Kit.material(); burn("hole", 0.16); parts.in_shaft.visible = true; parts.hole_rim.visible = done; torn_t = 0.0; var i := 0
     for h in conv.hole:
         var n: Node3D = parts[h.k]; i += 1
         if h.kind == "gone": n.visible = false; continue
@@ -224,12 +296,12 @@ func setup() -> void:
     for k in ["head", "jaw", "horn", "crown", "mill", "jcap_L", "jcap_R", "jsock_L", "jsock_R", "jaw_xl", "jaw_xr"]: mats[k].set_shader_parameter("wear", 0.5)      # 顔は表情が読めるよう、傷みを控えめに
     for k in parts: if k.begins_with("bw_"): own(k)
     # 履帯を回す大歯車。隣どうしがかみ合う
-    for i in 6: var g := MeshInstance3D.new(); g.mesh = parts.in_gear.mesh; g.material_override = mats.in_gear; g.visible = false; parts.in_gear.get_parent().add_child(g); gears.append(g)
+    for i in 6: var g := MeshInstance3D.new(); g.mesh = parts.in_gear.mesh; g.material_override = mats.in_gear; g.visible = false; g.set_meta("no_sun", true); parts.in_gear.get_parent().add_child(g); gears.append(g)
     # 核の部屋で動く臓器: 息をする肺、脈打つ筋肉、回る羽根
     for k in conv.organ:
         organs[k] = []
         for p in conv.organ[k]:
-            var g := MeshInstance3D.new(); g.mesh = parts[k].mesh; g.material_override = mats[k]; g.visible = false; parts.in_core.get_parent().add_child(g); g.position = Vector3(p[0], p[1], p[2]); organs[k].append(g)
+            var g := MeshInstance3D.new(); g.mesh = parts[k].mesh; g.material_override = mats[k]; g.visible = false; g.set_meta("no_sun", true); parts.in_core.get_parent().add_child(g); g.position = Vector3(p[0], p[1], p[2]); organs[k].append(g)
     for k in ["in_shaft", "in_keel", "in_core", "in_heart", "in_gear"]: mats[k].set_shader_parameter("baked", 1.0)
     for k in ["in_shaft", "in_keel", "in_core", "in_heart"]: mats[k].render_priority = 1      # 壁と床は画面いっぱいで塗りも重い。必ずいちばん後に描いて、手前の相手とセラに隠れる所を塗らずに済ませる
     for k in LIT + CRANE:
@@ -256,7 +328,7 @@ func setup() -> void:
     for k in ["shelf", "crane_tray"]: pass
     for q in [["head", 40], ["jaw", 72], ["horn", 8], ["arm", 20]]: sup[q[0]] = _support(parts[q[0]].mesh, q[1])
     for k in ["head", "horn"]: sup_x[k] = _support(parts[k + "_x"].mesh, 24)
-    arms = Arms.new(); arms.setup(self); apply(0.0)
+    arms = Arms.new(); arms.setup(self); apply(0.0); glue()
 
 func own(k: String) -> void:
     if mats.has(k): return
@@ -459,7 +531,11 @@ func apply(_dt: float) -> void:
     var cl := S.distance_to(E)
     for i in 16: cleats.set_instance_transform(i, Transform3D(cb, S + cd * fmod(i * cl / 16.0 + T * CONV_V, cl)))
     for q in links:
-        var pa: Vector3 = q[1].call(); var pb: Vector3 = q[2].call(); var z := pb - pa; var l := z.length() * float(q[4]); z = z.normalized()
+        var pa: Vector3 = q[1].call(); var pb: Vector3 = q[2].call(); var z := pb - pa; var l := z.length() * float(q[4])
+        if q[4] < 1.0:      # 筒の長さは変わらない。伸び縮みするのは棒だけ(棒が筒より長く出る所まで開いた時だけ、筒の段が繰り出す)
+            if q.size() < 6: q.append(l)
+            l = clampf(q[5], z.length() * 0.5, z.length() * 0.88)
+        z = z.normalized()
         var x := z.cross(Vector3.UP if absf(z.y) < 0.98 else Vector3.RIGHT).normalized()
         q[0].transform = Transform3D(Basis(x * q[3], z.cross(x) * q[3], z * l), pa)
 
@@ -483,7 +559,7 @@ func _press_bed(dt: float) -> void:
 
 ## 首の頭とあごが、荷台の床・壁を突き抜けないように、当たる分だけ首の値を直す。s.bite は、わざと食い込ませてよい深さ
 func _support(m: Mesh, n: int) -> PackedVector3Array:
-    var v: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var o := PackedVector3Array()
+    m = Kit.hit(m); var v: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var o := PackedVector3Array()
     for i in n:
         var y := 1.0 - 2.0 * (i + 0.5) / n; var r := sqrt(1.0 - y * y); var d := Vector3(r * cos(i * 2.39996), y, r * sin(i * 2.39996)); var best := -INF; var p := Vector3.ZERO
         for q in v: var e := q.dot(d); if e > best: best = e; p = q
@@ -664,18 +740,20 @@ func unseen(at_: String) -> void:      # at_ は立っている面。映像の�
     gone_at = at_
     for q in gone: if is_instance_valid(q[0]): q[0].layers = q[1]
     gone.clear()
+    _whole_seen()
     if not UNSEEN.has(at_) or near_v > 0 or within: return
     for w in (UNSEEN[at_] as String).split(" ", false):
         var n: Node = parts.get(w.get_slice("/", 0))
         if n != null and w.contains("/"): var l := n.get_children().filter(func(e): return e is MultiMeshInstance3D and not String(e.name).begins_with("sd_")); n = l[int(w.get_slice("/", 1))] if l.size() > int(w.get_slice("/", 1)) else null
         if n is VisualInstance3D and n.layers != 0: gone.append([n, n.layers]); n.layers = 0
+    _whole_seen()
 func near(v: int) -> void:
     if v == near_v: return
     unseen("")
     near_v = v
-    for n in trim: n.visible = v > 0; n.material_override = n.get_parent().material_override      # 焼けや傾きの見え方は、付いている部品と同じにする
+    for n in trim: n.visible = v > 0; n.material_override = Kit.real(n.get_parent().material_override)      # 焼けや傾きの見え方は、付いている部品と同じにする
     for q in veil: if is_instance_valid(q[0]): q[0].layers = q[1]
-    veil.clear()
+    veil.clear(); _whole_seen()
     if v == 0: return
     for k in parts:
         if k == "gun_b" or not OFF.any(func(p): return k.begins_with(p)) or v == 2 and WIDE.any(func(p): return k.begins_with(p)): continue

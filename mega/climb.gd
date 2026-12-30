@@ -14,7 +14,7 @@ var DT := STEP; var pace := 1.0:      # pace: 時間の流れる速さ。1コマ
 var opt := {"out": "", "from": "0", "to": "999", "step": "2", "start": "S0", "until": ""}
 var world := Node3D.new(); var lean := Node3D.new(); var player: CharacterBody3D; var rig: Node3D
 const Kit_ := preload("res://mega/mega_kit.gd")
-var sun_map: Node; var key := Vector3(-0.45, 0.65, 0.70); var boss: Node3D; var fx: Node3D; var cam := Camera3D.new(); var stage: Node3D; var shade: MeshInstance3D; var mark: MeshInstance3D
+var thru: RefCounted = preload("res://mega/thru.gd").new(); var sun_map: Node; var key := Vector3(-0.45, 0.65, 0.70); var boss: Node3D; var fx: Node3D; var cam := Camera3D.new(); var stage: Node3D; var shade: MeshInstance3D; var mark: MeshInstance3D
 var trail: Node3D; var burst: Node3D
 var T := 0.0; var tick_n := 0
 # セラ
@@ -62,7 +62,7 @@ func _ready() -> void:
     shade = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(76, 116); shade.mesh = pm; var sm := ShaderMaterial.new(); sm.shader = load("res://mega/ground_shade.gdshader"); shade.material_override = sm; shade.set_meta("sera_no_view_edges", true); world.add_child(shade)
     fx = Fx.new(); boss = Boss.new(); boss.fx = fx; world.add_child(boss); world.add_child(fx); boss.setup()
     if opt.get("seen", "0") == "1": boss.arms.solids(); Kit_.only_seen(boss.parts, "res://mega/mega_seen.glb")
-    sun_map = load("res://mega/sun.gd").new(int(opt.get("sunres", "1536"))); sun_map.on = opt.get("sun", "1") == "1"; add_child(sun_map); sun_map.cast(boss)
+    sun_map = load("res://mega/sun.gd").new(int(opt.get("sunres", "1024"))); sun_map.on = opt.get("sun", "1") == "1"; add_child(sun_map); boss.sun = sun_map; sun_map.cast(boss)
     fx.ground = func(p: Vector3) -> float: var iv: Transform3D = boss.transform.affine_inverse(); var a: Vector3 = iv * p; var h: Dictionary = boss.arms.ray(a, a + Vector3.DOWN * 34.0, ["head", "jaw", "horn", "eye", "arm", "boom"]); return boss.W(h.p).y if not h.is_empty() else (boss.W(Vector3(a.x, 5.0, a.z)).y if warden != null else maxf(p.y - 34.0, 0.0))
     player = CharacterBody3D.new(); player.name = "Player"; player.set_meta("sera_player_outline", true); lean.add_child(player)
     rig = SERA.new(); rig.set_meta("wr05_fps", 60.0); rig.name = "SeraRig"; rig.set_meta("sera_combat_neck_fit", true); rig.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -226,6 +226,7 @@ func _camera(dt: float) -> void:
     var see := cam.global_transform.affine_inverse() * (player.position + Vector3.UP * 1.15)
     RenderingServer.global_shader_parameter_set("mega_me", Vector4(see.x, see.y, see.z, 1.0 if shot_w < 0.5 else 0.0))
     var fp := show_face(); see = cam.global_transform.affine_inverse() * (fp + Vector3.UP * world.position.y); RenderingServer.global_shader_parameter_set("mega_face", Vector4(see.x, see.y, see.z, 1.0 if fp != Vector3.ZERO and shot_w < 0.5 else 0.0))
+    thru.step(cam.global_position, player.position + Vector3.UP * 1.15, fp + Vector3.UP * world.position.y if fp != Vector3.ZERO else Vector3.INF, shot_w < 0.5, [boss, warden])
 ## 壁の中へ入らないカメラ(恒久の決まり: カメラの場所を、壁に当たったコマだけ直接書き換えない。1コマおきに出たり入ったりして画面が震える)。
 ## セラからカメラまでを1本の腕と見て、少し先に行く所まで先に調べ、上へ逃げる分と縮める分を決める。どちらも、ばねで滑らかに追う
 var arm := Vector2(1.0, 0.0); var arm_v := Vector2.ZERO; var arm_to := Vector2(1.0, 0.0); var arm_t := 0.0; var arm_way := Vector3.ZERO; var arm_was := Vector3.ZERO      # arm_way=セラの動く速さ(機体の座標)

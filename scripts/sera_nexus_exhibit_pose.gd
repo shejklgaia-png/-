@@ -157,6 +157,10 @@ const LEGS := {
         "stand_offset_y": 0.0998,
         "rotations": WHT_R07_LEG_ROTATIONS,
     },
+    "GRN": {
+        "stand_offset_y": 0.0998,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
     "RIN": {
         "stand_offset_y": 0.0998,
         "rotations": WHT_R07_LEG_ROTATIONS,
@@ -237,11 +241,33 @@ const LEGS := {
         "stand_offset_y": 0.0935,
         "rotations": WHT_R07_LEG_ROTATIONS,
     },
+    "CRW": {
+        "stand_offset_y": 0.0935,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
     "SHR": {
         "stand_offset_y": 0.0935,
         "rotations": WHT_R07_LEG_ROTATIONS,
     },
+    "FLR": {
+        "stand_offset_y": 0.0935,
+        "rotations": {
+            "Chest": Quaternion(0.013089596, 0.000000000, 0.000000000, 0.999914328),
+            "Foot_L": Quaternion(-0.013080805, -0.000479651, 0.036640569, 0.999242779),
+            "Foot_R": Quaternion(-0.013080805, 0.000479651, -0.036640569, 0.999242779),
+            "LowerLeg_L": Quaternion(0.039154383, 0.002875318, 0.000000000, 0.999229036),
+            "LowerLeg_R": Quaternion(0.039154383, -0.002875318, -0.000000000, 0.999229036),
+            "Thigh_L": Quaternion(-0.028952774, 0.077423271, -0.034465790, 0.995981668),
+            "Thigh_R": Quaternion(-0.028952774, -0.077423271, 0.034465790, 0.995981668),
+            "Torso": Quaternion(-0.008726535, 0.000000000, 0.000000000, 0.999961923),
+            "Waist": Quaternion(0.000000000, 0.000000000, 0.000000000, 1.000000000),
+        },
+    },
     "LPS": {
+        "stand_offset_y": 0.0935,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
+    "LNX": {
         "stand_offset_y": 0.0935,
         "rotations": WHT_R07_LEG_ROTATIONS,
     },

@@ -23,7 +23,7 @@ func solids() -> void:          # 機体の形。1度だけ作る
     sp = PhysicsServer3D.space_create(); PhysicsServer3D.space_set_active(sp, true)
     for k in b.parts:
         if k in SOFT or k.begins_with("belt_") or not (b.parts[k] is MeshInstance3D) or b.parts[k].mesh == null: continue
-        var sh: Shape3D = b.parts[k].mesh.create_trimesh_shape(); sh.backface_collision = true; shapes.append(sh)
+        var sh: Shape3D = preload("res://mega/mega_kit.gd").hit(b.parts[k].mesh).create_trimesh_shape(); sh.backface_collision = true; shapes.append(sh)
         var r := PhysicsServer3D.body_create(); PhysicsServer3D.body_set_mode(r, PhysicsServer3D.BODY_MODE_KINEMATIC); PhysicsServer3D.body_add_shape(r, sh.get_rid()); PhysicsServer3D.body_set_state(r, PhysicsServer3D.BODY_STATE_TRANSFORM, b.xf(k)); PhysicsServer3D.body_set_space(r, sp)
         body[k] = r; who[r] = k; at_[k] = b.xf(k); live[k] = true
     ds = PhysicsServer3D.space_get_direct_state(sp)

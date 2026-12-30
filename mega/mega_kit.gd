@@ -17,13 +17,26 @@ static var held := []
 ## 塗りは初めて描く時に組み立てられ、スマホではその間1コマ止まる。読み込みの間に、見えないほど小さい三角を全部の塗りで描いて済ませておく
 ## 同じ塗りでも、まとめ描き(MultiMesh)は別に組み立てられるので、両方を描く。real=床の一撃など、使う材質そのもの [材質, まとめ描きか]。頂点の作りや色の有無が違うまとめ描きは、[材質, true, その形] で実物の形を渡す。dark=影の絵のカメラ
 static func warm(cam: Camera3D, more: Array, real := [], dark: Camera3D = null) -> void:
-    for k in ["OUT", "ROOM", "CORE", "GUARD"]: shade(k)
+    for k in ["OUT", "ROOM", "CORE", "GUARD", "OUT" + FULL, "ROOM" + FULL, "GUARD" + FULL]: shade(k)
     for c in more: paint(c)
     var m := ArrayMesh.new(); var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3(0, 1e-5, 0), Vector3(1e-5, 0, 0)]); a[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK]); a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
     if held.is_empty(): held = ["beam", "heart", "headlight", "halo", "eye", "breach"].map(func(k): return load("res://mega/%s.gdshader" % k))
     var hold := Node3D.new(); cam.add_child(hold); hold.position = Vector3(0, 0, -3.0)
     for s in shaders.values() + codes.values() + held:
         var q := ShaderMaterial.new(); q.shader = s; var n := MeshInstance3D.new(); n.mesh = m; n.material_override = q; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.set_meta("sera_no_view_edges", true); hold.add_child(n)
+    # 機体の塗りは、実物と同じ頂点の作り(縮めた頂点 / クレーターなどの、縮めずに CUSTOM0 を持つ頂点 / 破れた壁などの、縮めない頂点)でも描く。機種によっては、頂点の作りごとに塗りが組み立て直される
+    var big: Array = [ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new()]; var up := PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK]); var tg := PackedFloat32Array([1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1])
+    for i in 3:
+        var f := []; f.resize(Mesh.ARRAY_MAX); f[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3(0, 1e-3, 0), Vector3(1e-3, 0, 0)]); f[Mesh.ARRAY_NORMAL] = up; f[Mesh.ARRAY_TANGENT] = tg; f[Mesh.ARRAY_COLOR] = PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE]); f[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]); f[Mesh.ARRAY_TEX_UV2] = f[Mesh.ARRAY_TEX_UV]; f[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2])
+        if i == 1: f[Mesh.ARRAY_CUSTOM0] = PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        (big[i] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, f, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES if i == 0 else (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT if i == 1 else 0))
+    for s in shaders.values():
+        var q := material(); q.shader = s; if dark != null: q.set_shader_parameter("mega_sun_tex", dark.get_viewport().get_texture())      # 絵も実物と同じ物を渡す
+        for i in 5:
+            var n: GeometryInstance3D
+            if i < 3: n = MeshInstance3D.new(); n.mesh = big[i]
+            else: var u := MultiMesh.new(); u.transform_format = MultiMesh.TRANSFORM_3D; u.use_colors = i == 4; u.mesh = big[0]; u.instance_count = 1; u.set_instance_transform(0, Transform3D.IDENTITY); n = MultiMeshInstance3D.new(); n.multimesh = u
+            n.scale = Vector3.ONE * 0.01; n.material_override = q; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.set_meta("sera_no_view_edges", true); hold.add_child(n)
     var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = m; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D.IDENTITY)
     for s in shaders.values() + codes.values(): var q := ShaderMaterial.new(); q.shader = s; real.append([q, true])
     for r in real:
@@ -37,6 +50,36 @@ static func warm(cam: Camera3D, more: Array, real := [], dark: Camera3D = null) 
     for i in 4: await RenderingServer.frame_post_draw
     if is_instance_valid(hold): hold.queue_free()
     if is_instance_valid(low): low.queue_free()
+## まだ画面に出ていない実物を、見えないほど小さくして1度だけ描いておく。塗りの組み立てだけでなく、形をGPUへ送る処理も、出る瞬間でなく今済む。l=[形か、まとめ描きの部品]。dark=影の絵のカメラ
+static func peek(cam: Camera3D, l: Array, dark: Camera3D = null) -> void:
+    var hold := Node3D.new(); hold.position = Vector3(0, 0, -3.0); cam.add_child(hold); var low := Node3D.new(); low.position = Vector3(0, 0, -3.0); if dark != null: dark.add_child(low)
+    var kin := {}
+    for q in l:
+        if not is_instance_valid(q) or not (q is MeshInstance3D or q is MultiMeshInstance3D): continue
+        var m: Mesh = q.mesh if q is MeshInstance3D else (q.multimesh.mesh if q.multimesh != null else null)
+        if m == null or m.get_surface_count() == 0: continue
+        var shadow: bool = String(q.name).begins_with("sd_"); if shadow and dark == null: continue
+        var k: float = 2e-4 / maxf(m.get_aabb().size.length(), 0.01); var t := Transform3D(Basis.from_scale(Vector3.ONE * k), -m.get_aabb().get_center() * k); var n: GeometryInstance3D
+        if q is MultiMeshInstance3D: var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = q.multimesh.use_colors; mm.use_custom_data = q.multimesh.use_custom_data; mm.mesh = m; mm.instance_count = 1; mm.set_instance_transform(0, t); n = MultiMeshInstance3D.new(); n.multimesh = mm
+        else: n = MeshInstance3D.new(); n.mesh = m; n.transform = t
+        n.material_override = q.material_override; n.layers = dark.cull_mask if shadow else 1; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.set_meta("sera_no_view_edges", true); (low if shadow else hold).add_child(n)
+        # 機体の塗りは、カメラに近い部品だけ、奥を透かす版に替わる(thru.gd)。替わった瞬間に止まらないよう、頂点の作りごとに両方の版で描いておく
+        if shadow or not mine(q.material_override) or not m is ArrayMesh: continue
+        var id := "%s|%d|%d" % [q.get_class(), q.material_override.shader.get_instance_id(), m.surface_get_format(0)]; if kin.has(id): continue
+        kin[id] = true; var k0 := ""; for x: String in shaders: if shaders[x] == q.material_override.shader: k0 = x
+        var alt: String = k0.trim_suffix(FULL) if k0.ends_with(FULL) else k0 + FULL; if not shaders.has(alt): continue
+        var o: ShaderMaterial = q.material_override.duplicate(); o.shader = shaders[alt]; var n2: GeometryInstance3D = n.duplicate(); n2.material_override = o; hold.add_child(n2)
+    for i in 5: await (Engine.get_main_loop() as SceneTree).process_frame
+    for h in [hold, low]: if is_instance_valid(h): h.queue_free()
+## 網目で抜かない版。スマホの描画は、点を捨てる命令が1つでもある塗りでは、裏に隠れた面まで全部塗る。抜く必要のある部品だけを、元の版に替える(thru.gd)
+const FULL := "\n#define FULL"
+## 替えの材質から、元の材質へ戻す
+static func real(m: Material) -> Material: return m.get_meta("real").get_ref() if m != null and m.has_meta("real") else m
+## 材質の写し。写した物は thru.gd の見張りに入らないので、必ず網目で抜ける版にする
+static func copy(m: ShaderMaterial) -> ShaderMaterial:
+    var q: ShaderMaterial = real(m).duplicate(); if q.has_meta("real"): q.remove_meta("real")
+    for k: String in shaders: if shaders[k] == q.shader and k.ends_with(FULL): q.shader = shade(k.trim_suffix(FULL)); break
+    return q
 static func mine(m: Variant) -> bool: return m is ShaderMaterial and m.shader in shaders.values()
 static var haze := Color("#a89b90")
 ## 巨大重機の舞台の色。形は廃材平原のまま、地平は暖かい砂色、空の上は青灰色にして、黄色い機体と色を分ける
@@ -48,23 +91,17 @@ const FACE := ""
 
 ## 書き出した版でも読めるように、形と絵は .bin で持つ。縮めた物も同じ読み方で元に戻る
 static func raw(path: String) -> PackedByteArray: return GlbFile.bytes(path.get_basename() + ".bin")
+## 肌の絵。縮めたまま GPU へ渡す(1画素1バイト。作り方は SERA_knowledge の mega_machine_rebuild_20261230/tools/skin_tex.py と to_eac.gd)。縮めた絵を読めない機械では、Godot が開いて渡す
 static func tex() -> Texture2DArray:
-    if plates == null:
-        var im := Image.new(); im.load_png_from_buffer(raw("res://mega/mega_tex.png"))
-        im.convert(Image.FORMAT_RGB8)
-        var list: Array[Image] = []
-        for i in im.get_height() / im.get_width():
-            var one := im.get_region(Rect2i(0, im.get_width() * i, im.get_width(), im.get_width()))
-            one.generate_mipmaps()
-            list.append(one)
-        plates = Texture2DArray.new()
-        plates.create_from_images(list)
-    return plates
+    if plates != null: return plates
+    var b := raw("res://mega/mega_skin.png"); var w := b.decode_u32(4); var n := b.decode_u32(8); var one := (b.size() - 16) / n; var list: Array[Image] = []
+    for i in n: list.append(Image.create_from_data(w, w, true, b.decode_u32(12) as Image.Format, b.slice(16 + one * i, 16 + one * (i + 1))))
+    plates = Texture2DArray.new(); plates.create_from_images(list); return plates
 
 static func material(kind := "OUT") -> ShaderMaterial:
     var m := ShaderMaterial.new()
     m.shader = shade(kind)
-    m.set_shader_parameter("plates", tex())
+    m.set_shader_parameter("skin", tex())
     m.set_shader_parameter("haze_color", haze)
     return m
 
@@ -87,7 +124,7 @@ static func load_model(path := "res://mega/mega.glb") -> Dictionary:
         return {}
     var root := doc.generate_scene(st) as Node3D
     var parts := {}
-    var shared := material()
+    var shared := material(); if path == "res://mega/mob.glb": shared.set_shader_parameter("relief", 0.45); shared.set_shader_parameter("wear", 0.22)
     if path == "res://mega/mega.glb" and (FileAccess.file_exists("res://mega/mega_in.glb") or FileAccess.file_exists("res://mega/mega_in.bin")):      # 機体の中は別のファイル。中に入るまで描かない
         var d2 := GLTFDocument.new(); var s2 := GLTFState.new()
         if d2.append_from_buffer(raw("res://mega/mega_in.glb"), "", s2) == OK:
@@ -100,8 +137,39 @@ static func load_model(path := "res://mega/mega.glb") -> Dictionary:
         if n is MeshInstance3D:
             n.material_override = shared
             n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    swap(parts, path)
+    if path == "res://mega/mega.glb": swap(parts, "res://mega/mega_in.glb")
     if FACE != "" and path == "res://mega/mega.glb": only_seen(parts, "res://mega/%s.glb" % FACE)
     return {"root": root, "parts": parts, "shared": shared}
+
+## 作り直した形(名前_hi.bin)があれば、見た目だけを替える。当たりや支えの計算は、前の形(hit)のまま
+static func swap(parts: Dictionary, path: String) -> void:
+    var p := path.get_basename() + "_hi.bin"
+    if not FileAccess.file_exists(p): return
+    var made := meshes(GlbFile.bytes(p))
+    var late_ := path.get_basename() + "_fix.bin"      # 後から直した部品だけの小さい入れ物。大きい方を配り直さずに、その部品だけを替える
+    if FileAccess.file_exists(late_): made.merge(meshes(GlbFile.bytes(late_)), true)
+    for k: String in made:
+        var m_: ArrayMesh = made[k]
+        if parts.get(k) is MeshInstance3D: m_.set_meta("hit", parts[k].mesh); parts[k].mesh = m_
+        elif k.contains("__p") and parts.get(k.get_slice("__p", 0)) is MeshInstance3D:      # 広い部屋の、分けた1切れ。見え方と材質は親に付いていく
+            var b: MeshInstance3D = parts[k.get_slice("__p", 0)]; var i := k.get_slice("__p", 1)
+            if i == "0": m_.set_meta("hit", b.mesh); b.mesh = m_
+            else:
+                var c := MeshInstance3D.new(); c.name = "xf_" + k; c.mesh = m_; c.set_meta("cell", true); c.material_override = b.material_override; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; b.add_child(c)
+        else: print("INFO 前に無い部品 ", k)
+## 形の入れ物(SGM1): 部品の名前 → [ゲームがそのまま渡せる縮めた頂点と、離れた時の粗い面, 影だけに使う形]。組み立て直しが無いので、読み込みが速い
+static func meshes(b: PackedByteArray) -> Dictionary:
+    var o := {}
+    if b.size() < 9 or b.decode_u32(0) != 0x314D4753: return o
+    var d: Dictionary = bytes_to_var(b.slice(8))
+    for k: String in d:
+        var m := ArrayMesh.new(); m.set("_surfaces", d[k][0]); var h := ArrayMesh.new()
+        if not d[k][1].is_empty(): h.set("_surfaces", d[k][1])
+        m.set_meta("shade", h); if d[k].size() > 2: m.set_meta("cells", d[k][2])
+        o[k] = m
+    return o
+static func hit(m: Mesh) -> Mesh: return m.get_meta("hit") if m != null and m.has_meta("hit") else m
 
 ## 一度も画面に映らない面を抜いた形へ差し替える(vis/seen_tris.py → vis/trim.py)。当たりの形は、先に元の形で作っておく
 static func only_seen(parts: Dictionary, path: String) -> void:

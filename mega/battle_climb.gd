@@ -11,10 +11,10 @@ func _ready() -> void: pass
 func _physics_process(_d: float) -> void: pass
 func _input(_e: InputEvent) -> void: pass
 func setup(main: Node3D, args: Dictionary) -> void:
-    m = main; opt.merge({"mobs": "2", "sun": "1", "sunres": "1536"}, true); opt.merge(args, true); player = m.player; rig = m.rig; cam = m.camera; stage = m.battle_stage; burst = m.hit_burst; trail = m.sword_trail; air = m.air
+    m = main; opt.merge({"mobs": "2", "sun": "1", "sunres": "1024"}, true); opt.merge(args, true); player = m.player; rig = m.rig; cam = m.camera; stage = m.battle_stage; burst = m.hit_burst; trail = m.sword_trail; air = m.air
     shade = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(76, 116); shade.mesh = pm; var sm := ShaderMaterial.new(); sm.shader = load("res://mega/ground_shade.gdshader"); shade.material_override = sm; shade.set_meta("sera_no_view_edges", true); world.add_child(shade)
     fx = Fx.new(); boss = Boss.new(); boss.fx = fx; boss.set_meta("sera_no_view_edges", true); fx.set_meta("sera_no_view_edges", true); world.add_child(boss); world.add_child(fx); boss.setup(); boss.arms.solids()
-    sun_map = load("res://mega/sun.gd").new(int(opt.sunres)); sun_map.on = opt.sun == "1"; add_child(sun_map); sun_map.cast(boss)
+    sun_map = load("res://mega/sun.gd").new(int(opt.sunres)); sun_map.on = opt.sun == "1"; add_child(sun_map); boss.sun = sun_map; sun_map.cast(boss)
     fx.ground = func(p: Vector3) -> float: var iv: Transform3D = boss.transform.affine_inverse(); var a: Vector3 = iv * p; var h: Dictionary = boss.arms.ray(a, a + Vector3.DOWN * 34.0, ["head", "jaw", "horn", "eye", "arm", "boom"]); return boss.W(h.p).y if not h.is_empty() else maxf(p.y - 34.0, 0.0)
     mark = MeshInstance3D.new(); var mp := PlaneMesh.new(); mp.size = Vector2(2.4, 2.4); mark.mesh = mp; var mm := ShaderMaterial.new(); mm.shader = load("res://mega/ground_shade.gdshader")
     mm.set_shader_parameter("half_size", Vector2(6.2, 6.2)); mm.set_shader_parameter("pad", Vector2(0.4, 0.4)); mm.set_shader_parameter("strength", 0.5); mark.material_override = mm; mark.set_meta("sera_no_view_edges", true); lean.add_child(mark)
@@ -26,8 +26,16 @@ func setup(main: Node3D, args: Dictionary) -> void:
     lock = func(): return Vector3(18, 5, 44)
     reset(); running = true; boss.advance(DT); place(); aims(); _camera(DT); view = cam.global_transform; wear_view()
     var kit := preload("res://mega/mega_kit.gd"); kit.fetch("res://mega/guardian.glb"); preload("res://mega/heartstone.gd").map(); for i in 6: preload("res://mega/guardian.gd").study(i, kit.early["res://mega/guardian.glb"].parts["shield%d" % i].mesh)
-    kit.warm(cam, [preload("res://mega/crater.gd").PITSH, preload("res://mega/sweep.gd").SH, preload("res://mega/quake.gd").SHADE, preload("res://mega/quake.gd").CREST, Fx.DARK], fx.floor_paints() + [[boss.mats.in_arm0, true, boss.parts.u_cable.mesh]], sun_map.cam)
-func _exit_tree() -> void: preload("res://mega/mega_kit.gd").drop()
+    var jet: Array = ["back_thruster", "back_thruster_trail"].map(func(k): var q := ShaderMaterial.new(); q.shader = load("res://shaders/%s.gdshader" % k); return [q, false])      # 初めて跳んだ瞬間に、噴射の塗りの組み立てで止まらないように
+    kit.warm(cam, [preload("res://mega/crater.gd").PITSH, preload("res://mega/sweep.gd").SH, preload("res://mega/quake.gd").SHADE, preload("res://mega/quake.gd").CREST, Fx.DARK], fx.floor_paints() + jet + [[boss.mats.in_arm0, true, boss.parts.u_cable.mesh]], sun_map.cam)
+    # 後で出てくる部品(内部、壊れた顔、骨格など)を、戦いが始まる前に1度描いておく
+    var later := boss.find_children("*", "GeometryInstance3D", true, false).filter(func(q): return not q.is_visible_in_tree()); var ghost := []
+    for k in kit.early: var gm := kit.material("GUARD"); for q in kit.early[k].parts.values(): if q is MeshInstance3D: var e := MeshInstance3D.new(); e.mesh = q.mesh; e.material_override = gm; ghost.append(e)      # ガーディアンは、まだ場面に入っていないので写しで
+    kit.peek(cam, later + ghost, sun_map.cam); for e in ghost: e.free()
+    # 1コマが長引いた時に、遅れを取り戻そうと計算を8回まで重ねると、その計算でさらに遅れる。3回までにする(毎秒20コマまでは、戦いの速さは変わらない)
+    steps_ = Engine.max_physics_steps_per_frame; Engine.max_physics_steps_per_frame = mini(steps_, 3)
+var steps_ := 8
+func _exit_tree() -> void: preload("res://mega/mega_kit.gd").drop(); Engine.max_physics_steps_per_frame = steps_; Engine.remove_meta("sera_place")
 func say() -> void: super.say(); hint_t = 7.0
 func reset() -> void:
     if sound != null: sound.reset_actions()

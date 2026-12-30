@@ -98,35 +98,15 @@ def VSP(m, c, t, e):
     return np.where(warm(c, .5, .3), K, z)
 
 
-def R07(m, c, t, e):
-    if "Visor" in m:
-        return X
-    v = lum(t)
-    if m == "Ceramic_and_Frame":
-        v = lum(c)
-        z = np.where(v > .85, A, np.where(v > .68, AS, np.where(v > .4, FS, F)))
-    elif m == "heavy_armor":
-        z = np.where(v > .845, A, np.where(v > .4, AS, F))
-    else:
-        z = np.where(v > .36, FS, F)
-    return np.where(warm(c, .4, .4), K, z)
-
-
-def S04(m, c, t, e):
-    v = lum(c)
-    cream = (c[..., 0] > c[..., 2] * 1.05) & (v > .45)
-    base = np.where(lum(t) > .82, A, AS)
-    if e["joint"] == "Chest" and e["z"] < -.1 and e["x"] > .15:  # 胸の左右の丸い筒
-        base = AS
-    z = np.where(cream, base, np.where(v > .30, FS, F))
-    return np.where(cool(c, .55, .35), X, np.where(warm(c, .45, .45), K, z))
+def R07(m, c, t, e):  # 背部の1枚だけ。上から装甲、黒い機械、灯り
+    return np.where(warm(c, .4, .4), K, np.where(lum(c) > .4, A, F))
 
 
 def S13(m, c, t, e):
     if "core" in m:
         return J
     if "armor" not in m:
-        return np.where(lum(t) > .62, F, FS)
+        return np.where(lum(t) > .29, F, FS)
     # 元は白一色なので、面の切れ目で分ける。
     j, x, y, z = e["joint"], e["x"], e["y"], e["z"]
     zone = A
@@ -142,13 +122,6 @@ def S13(m, c, t, e):
     return np.where(red(c) | warm(c, .45, .45), X, zone)
 
 
-def FIN(m, c, t, e):
-    v = lum(t)
-    if "armor" in m:
-        return np.where(v > .2, A, F)
-    return np.where(v > .40, FS, np.where(v > .30, AS if e["area"] > .02 else FS, F))
-
-
 def TIN(m, c, t, e):
     h, s, v = hsv(t)
     if "armor" in m:
@@ -156,26 +129,10 @@ def TIN(m, c, t, e):
     return np.where((s > .46) & (v > .6), X, np.where(v > .4, F, FS))
 
 
-def PAK(m, c, t, e):
-    if m != "pak_armor":
-        return {"pak_core": J, "pak_frame": F, "pak_metal": FS, "pak_armorsub": K, "pak_cable": X}[m]
-    j, x, y = e["joint"], e["x"], e["y"]
-    lower = (j.startswith("Forearm") and y < 1.5) or (j.startswith("LowerLeg") and y < .45) or (
-        j.startswith("UpperArm") and x > .3) or (j == "Head" and (y < 1.72 or x > .08)) or (
-        j == "Waist") or j.startswith("Foot")
-    return AS if lower else A
-
-
 def ORG(m, c, t, e):
     z = {"org_core": J, "org_frame": F, "org_framesub": FS, "org_metal": FS, "org_armorsub": AS, "org_armor": A,
          "org_accent": K}[m]
     return np.where(warm(c, .5, .5), K, z)
-
-
-def KRG(m, c, t, e):
-    if m == "frame":
-        return np.where(lum(t) > .52, FS, F)
-    return {"armorMain": A, "armorDark": AS, "bronze": K, "connector": J}[m]
 
 
 def AST(m, c, t, e):
@@ -190,108 +147,44 @@ def D(m, c, t, e):  # H02の16×16の絵
     return near(c, [((184, 190, 196), A), ((93, 95, 96), FS), ((53, 54, 55), F), ((43, 141, 173), X)])
 
 
-# 碍子機・釜胴機・紅甲機・板バネ機・巻上機。錆の色むらに引きずられないよう、画素ではなく部品ごとに決める。
-def GAI(m, c, t, e):  # 差し色は白い碍子
-    h, s, v = hsv(t)
-    j = e["joint"]
-    if m == "gai_metal":
-        return X if j == "Chest" else FS  # 胸の中の銅のコイル
-    if m == "gai_frame":
-        return np.where(v > .26, FS, F)
-    base = A if j in ("Chest", "Head") or "Foot" in j or "ShoulderArmor" in j else AS
-    return np.where((v > .6) & (s < .32), K, base)
-
-
-def KAM(m, c, t, e):  # 差し色は焚き口の扉と、肩・前腕の黄色い輪
-    h, s, v = hsv(t)
-    j = e["joint"]
-    if m == "kam_metal":
-        return FS
-    if m == "kam_frame":
-        return np.where(v > .3, FS, F)
-    if j == "Chest" and e["z"] < -.42 and e["y"] < 1.4:
-        return K
-    base = A if j in ("Chest", "Head") or "ShoulderArmor" in j or "Hand" in j else AS
-    if j == "Head" and e["area"] < .06:
-        return np.where(s > .57, X, AS)
-    return np.where((v > .55) & (j != "Head"), K, base)
-
-
-def BEN(m, c, t, e):  # 差し色は太い排気管
-    v = lum(t)
-    j = e["joint"]
-    if m == "ben_metal":
-        return K if j.startswith("BOOSTER") or (j == "Chest" and e["y"] < 1.3) else FS
-    if m == "ben_frame":
-        return np.where(v > .25, FS, F)
-    red_plate = "ShoulderArmor" in j or "LowerLeg" in j or "Forearm" in j or "Thigh" in j or j == "Head"
-    return A if red_plate and e["z"] < .11 else AS
-
-
-def BAN(m, c, t, e):  # 差し色は真ちゅうの筒
-    v = lum(t)
-    j = e["joint"]
-    if m == "ban_metal":
-        return AS if "Shoulder" in j else FS  # 肩の板バネ
-    if m == "ban_frame":
-        return np.where(v > .25, FS, F)
-    if re.search("Thigh|LowerLeg|Forearm|UpperArm", j):
-        return np.where(v > .38, K, FS)
-    return A if j in ("Chest", "Head") and e["y"] > 1.2 and e["z"] < .06 or "Foot" in j else AS
-
-
-def MAK(m, c, t, e):  # 差し色は胸の縄とフック
-    v = lum(t)
-    j = e["joint"]
-    if m == "mak_metal":
-        return K
-    if m == "mak_frame":
-        return A if j == "Head" else np.where(v > .26, FS, F)
-    return A if j in ("Chest", "Head") or "ShoulderArmor" in j or "Forearm" in j or "Hand" in j else AS
-
-
-def HKG(m, c, t, e):  # 白牙機。差し色は胸の両脇の柱と腹の金具
-    v = lum(t)
+def HKG(m, c, t, e):  # ファング。差し色は胸の両脇の柱と腹の金具。前腕と腰の白は副装甲
     j = e["joint"]
     if m == "hkg_metal":
         return K if j == "Chest" or "Abdomen" in j else FS
     if m == "hkg_frame":
-        return K if j == "Chest" and e["x"] > .23 else np.where(v > .3, FS, F)
-    return AS if "Forearm" in j or j == "Waist" or e["area"] < .004 else np.where(v > .55, A, AS)
-
-
-# 環翼機・単眼機・棘冠機・尾刃機・長刃機・車輪機。土台は材質で決め、絵の中の金の輪は差し色、灯りはアクセントに分ける。
-def SIX(m, c, t, e):
-    base = dict(Armor=A, ArmorSub=AS, Frame=F, Metal=FS, Steel=FS, Core=J, Gold=K)[m]
-    h, s, v = hsv(c)
-    gold = (h > 24) & (h < 58) & (s > (.34 if base in (A, AS) else .42)) & (v > .34)
-    lamp = ((h < 24) | (h > 340)) & (s > .62) & (v > .55)
-    return np.where(lamp, X, np.where(gold, K, base))
-
-
-RNG = SPK = TAL = BLD = WHL = SIX
-
-
-def MNO(m, c, t, e):  # 単眼機に金の輪は無い。装甲の赤い線を差し色にする
-    r = SIX(m, c, t, e)
-    return np.where(r == X, K, r)
+        return K if j == "Chest" and e["x"] > .23 else np.where(lum(t) > .26, FS, F)
+    return AS if "Forearm" in j or j == "Waist" else A
 
 
 # 1つの材質が1つの区分になる機体と、区分図の絵とは別の絵を使う材質。
 # 光る材質（目・噴射口・灯り）は、ここに無ければアクセントになる。
 MATERIALS = {
-    "IVR": dict(ivr_armor=A, ivr_metal=AS, ivr_frame=F, ivr_framesub=FS, ivr_accent=K, ivr_core=J),
-    "SUI": dict(sui_teal=A, sui_teallight=A, sui_tealmid=A, sui_tealdeep=A, sui_pearl=AS, sui_navy=K, sui_navymid=K, sui_navydark=F, sui_dark=F, sui_void=F, sui_glass=F, sui_eyehalo=F, sui_gun=FS, sui_steel=FS, sui_bronze=FS, sui_lens=X, sui_glow=X, sui_glowdim=X, sui_eye=X),
-    "MAR": dict(mar_armor=A, mar_armorsub=AS, mar_core=J, mar_eye=X, mar_frame=F, mar_framesub=FS, mar_glow=X, mar_glowdim=K, mar_steel=FS, mar_visor=F),
-    "TWN": dict(twn_armor=A, twn_armorsub=AS, twn_blade=FS, twn_core=J, twn_edge=AS, twn_eye=X, twn_frame=F, twn_framesub=FS, twn_glow=X, twn_glowdim=K, twn_steel=FS, twn_visor=F),
-    "DME": dict(Armor=A, ArmorSub=AS, Frame=F, FrameSub=FS, FrameLink=J, KeyColor=K, Glow=X, Visor=X),
-    "SOH": dict(Armor=A, ArmorSub=AS, Frame=F, FrameSub=FS, KeyColor=K, Glow=X),
+    "RBH": dict(rbh_accent=X, rbh_accentsub=AS, rbh_armor=A, rbh_armorsub=AS, rbh_face=F, rbh_frame=F, rbh_framesub=FS, rbh_glow=X, rbh_lens=X, rbh_link=J, rbh_metal=K),
+    "RBG": dict(rbg_accent=X, rbg_accentsub=AS, rbg_armor=A, rbg_frame=F, rbg_framesub=FS, rbg_glow=X, rbg_lens=X, rbg_link=J, rbg_metal=K),
+    "RBD": dict(rbd_accent=X, rbd_armor=A, rbd_core=AS, rbd_frame=F, rbd_framesub=FS, rbd_glow=X, rbd_lens=X, rbd_link=J, rbd_metal=K, rbd_shell=AS),
+    "RBC": dict(rbc_accent=X, rbc_accentsub=AS, rbc_armor=A, rbc_core=AS, rbc_frame=F, rbc_framesub=FS, rbc_glow=X, rbc_lens=X, rbc_link=J, rbc_metal=K),
+    "RBA": dict(rba_accent=X, rba_accentsub=X, rba_armor=A, rba_armorsub=AS, rba_face=F, rba_frame=F, rba_framesub=FS, rba_lens=X, rba_link=J, rba_metal=K),
+    # グラナイト：少し濃い装甲の板（accent）は副装甲。差し色は無い
+    "GRN": dict(grn_armor=A, grn_accent=AS, grn_frame=F, grn_framesub=FS, grn_core=J, grn_glow=X, grn_lens=X),
+    "KRG": dict(armorMain=A, armorDark=AS, frame=F, bronze=K, connector=J, glow=X),
+    # ヘヴィ：胸、腕、すねの灯りがキーカラー、目がアクセント
+    "R07": dict(heavy_armor=A, heavy_armorsub=AS, heavy_frame=F, heavy_framesub=FS, heavy_glow_amber=K, heavy_visor_lens=X),
+    "IVR": dict(ivr_armor=A, ivr_metal=AS, ivr_frame=F, ivr_framesub=FS, ivr_accent=K, ivr_core=J, ivr_glow=X, ivr_deeplamp=X),
+    "SUI": dict(sui_teal=A, sui_teallight=A, sui_tealmid=A, sui_tealdeep=A, sui_pearl=AS, sui_navy=K, sui_navymid=K, sui_navydark=F, sui_dark=F, sui_void=F, sui_glass=F, sui_eyehalo=F, sui_gun=FS, sui_steel=FS, sui_bronze=FS, sui_lens=X, sui_glow=X, sui_glowdim=X, sui_eye=X, sui_visor_lens=X),
+    "MAR": dict(mar_armor=A, mar_armorsub=AS, mar_core=J, mar_eye=X, mar_frame=F, mar_framesub=FS, mar_glow=X, mar_glowdim=K, mar_steel=FS, mar_visor=F, mar_lens=X),
+    "TWN": dict(twn_armor=A, twn_armorsub=AS, twn_blade=FS, twn_core=J, twn_edge=AS, twn_eye=X, twn_frame=F, twn_framesub=FS, twn_glow=X, twn_glowdim=K, twn_steel=FS, twn_visor=F, twn_lens=X),
+    "DME": dict(Armor=A, ArmorSub=AS, Frame=F, FrameSub=FS, FrameLink=J, KeyColor=K, Glow=X, Visor=X, dme_lens=X),
+    "SOH": dict(Armor=A, ArmorSub=AS, Frame=F, FrameSub=FS, KeyColor=K, Glow=X, soh_lens=X),
     # サクラ・タルト・フジ：黒い装甲（core）は副装甲。桃色の光がキーカラー、目の光がアクセント
-    "RAI": dict(rai_armor=A, rai_core=AS, rai_face=F, rai_frame=F, rai_framesub=FS, rai_glow=K, rai_lens=X),
-    "TAR": dict(tar_armor=A, tar_core=AS, tar_face=F, tar_frame=F, tar_framesub=FS, tar_accent=FS, tar_glow=K, tar_lens=X),
-    "FUJ": dict(fuj_armor=A, fuj_armorsub=AS, fuj_core=F, fuj_face=F, fuj_frame=F, fuj_framesub=FS, fuj_accent=X, fuj_lens=K),
-    "LPS": dict(lps_armor=A, lps_window=AS, lps_metal=J, lps_frame=F, lps_dome=F, lps_void=F, lps_framesub=FS, lps_crystal=K, lps_crystallight=K, lps_crystaldeep=K, lps_glow=X),
-    "SHR": dict(shr_armor=A, shr_armorsub=AS, shr_frame=F, shr_framesub=FS, shr_metal=FS, shr_accent=K, shr_accentsub=X, shr_glow=X, shr_glowsub=X, shr_core=J),
+    "RAI": dict(rai_armor=A, rai_core=AS, rai_face=F, rai_frame=F, rai_framesub=FS, rai_glow=K, rai_lens=X, rai_glass=X),
+    "TAR": dict(tar_armor=A, tar_core=AS, tar_face=F, tar_frame=F, tar_framesub=FS, tar_accent=FS, tar_glow=K, tar_lens=X, tar_glass=X),
+    "FUJ": dict(fuj_armor=A, fuj_armorsub=AS, fuj_core=F, fuj_face=F, fuj_frame=F, fuj_framesub=FS, fuj_accent=X, fuj_lens=K, fuj_glass=X),
+    "LPS": dict(lps_armor=A, lps_window=AS, lps_metal=J, lps_frame=F, lps_dome=F, lps_void=F, lps_framesub=FS, lps_crystal=K, lps_crystallight=K, lps_crystaldeep=K, lps_deepgem=K, lps_deepdome=F, lps_glow=X, lps_deeplamp=X),
+    "TIN": dict(tin_eye_lens=X, tin_lamp_lens=X),  # 目と胸の灯りのガラス。絵の付いた面は上の TIN()
+    "AST": dict(ast_visor_lens=X),  # 目のガラス。絵の付いた面は上の AST()
+    "SHR": dict(shr_glow=X, shr_glowsub=X, shr_lens=X),
+    "FLR": dict(armor=A, armorsub=AS, frame=F, framesub=FS, key=K, glow=X, accent=J),  # 金の輪は小さいので「ジョイント」
+    "CRW": dict(crw_window=K, crw_lens=X),  # 絵の付いた面は ready.json。胸と脚の光る窓が差し色、目がアクセント
     "S01": dict(white=A, ivory=A, ice=AS, gray=AS, frame=F, steel=FS, blue=K, navy=K, azure=K, copper=X, amber=X,
                 glint=X, glass=X, black=J),
     # 透ける外装（Rose・Cyan）が装甲、中に見える骨格（Bone〜）が副フレーム。
@@ -303,7 +196,6 @@ MATERIALS = {
     "SPK": dict(GlowLine=K),  # 体の光る線が、この機体の差し色
     "WHT": dict(Amber_Core=K),  # 正面の橙の灯りが、この機体の差し色
     "D02": {"D02 exposed fracture layers": AS, "Amber_Core": K},
-    "FIN": {"fin_glow_yellow": K},
 }
 # H05は材質名を持たず、部位の名前だけがある。先に当たった行を使う。
 PARTS = {"E": [("AuxLightFrame|OpticBezel", K), ("MonoLens|AuxLight", X), ("Neck|Bearing|Axle", J),
@@ -313,7 +205,7 @@ CELLS = {}
 # さびや塗装のはがれが面をおおう材質。白い地が少しでも残る三角形は、代表色をその白にする。
 WORN = {("D02", "Ceramic_and_Frame")}
 # 平塗りの絵は、これより細い線を区分に数えない（画素）。差し色の線は残す。
-SPECK = {"S04": 5, "VSP": 7, "WHT": 0, "D": 0}
+SPECK = {"VSP": 7, "WHT": 0, "D": 0}
 
 
 # 区分図を機体の制作の時に作り、assets/paint_zones/ に入れてある機体。計算し直さず、ready.json の値をそのまま表へ書く。

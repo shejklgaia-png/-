@@ -19,6 +19,9 @@ func step() -> void:
     if made <= 8: var i := made - 1; var h := hole(1.0 if i % 2 == 0 else -1.0, SPOT[i / 2], i); holes.append(h); h["all"] = still(h)
     elif made == 9: arms_()
     for i in range(n0, get_child_count()): c.sun_map.cast(get_child(i))
+    # 初めて壁を破る瞬間に止まらないよう、作った物をその場で1度描いておく(見えない大きさ)
+    var l := []; for i in range(n0, get_child_count()): l.append(get_child(i)); l.append_array(get_child(i).find_children("*", "GeometryInstance3D", true, false))
+    preload("res://mega/mega_kit.gd").peek(c.cam, l, c.sun_map.cam)
 func arms_() -> void:
     for q in [["hc_jib", JIB], ["crane_jib", LATTICE]]: rams.append({"n": mk(q[0]), "l": q[1], "busy": false, "x": Vector3.ZERO, "v": Vector3.ZERO})
     hook_ = {"n": mk("hc_hook"), "busy": false, "rope": ropes()}
@@ -27,12 +30,12 @@ func arms_() -> void:
     rig(false)
 ## 外の部品を、部屋の中の明かりで見える材質で持つ
 func mk(k: String) -> MeshInstance3D:
-    var n := MeshInstance3D.new(); n.mesh = b.parts[k].mesh; n.material_override = b.mats.in_arm0.duplicate(); (n.material_override as ShaderMaterial).set_shader_parameter("dim", 0.82); add_child(n); return n
+    var n := MeshInstance3D.new(); n.mesh = b.parts[k].mesh; n.material_override = preload("res://mega/mega_kit.gd").copy(b.mats.in_arm0); (n.material_override as ShaderMaterial).set_shader_parameter("dim", 0.82); add_child(n); return n
 ## 綱2本を、短い節に分けてたわませる。まとめて1回で描く
 const SEG := 9
 func ropes() -> MultiMeshInstance3D:
     var n := MultiMeshInstance3D.new(); var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = b.parts.u_cable.mesh; m.instance_count = SEG * 2; n.multimesh = m; n.custom_aabb = AABB(Vector3(-20, 0, -20), Vector3(40, 30, 40))
-    n.material_override = b.mats.in_arm0.duplicate(); (n.material_override as ShaderMaterial).set_shader_parameter("dim", 0.82); add_child(n); return n
+    n.material_override = preload("res://mega/mega_kit.gd").copy(b.mats.in_arm0); (n.material_override as ShaderMaterial).set_shader_parameter("dim", 0.82); add_child(n); return n
 func rig(v: bool) -> void: hook_.n.visible = v; hook_.rope.visible = v
 
 # ---- 穴

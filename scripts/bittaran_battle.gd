@@ -3559,6 +3559,7 @@ func _show_validation_result() -> void:
     layer.name = "ValidationResultLayer"
     layer.layer = 90
     add_child(layer)
+    _stop_player_audio()
     _validation_result = ValidationResult.new()
     layer.add_child(_validation_result)
     _validation_result.connect("action_requested",_on_validation_result_action)

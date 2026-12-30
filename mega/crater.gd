@@ -80,7 +80,7 @@ func at_(a: float, k := 1.0, y := 0.0) -> Vector3: var r := rad(a) * k; return V
 func dig(seed_: int, shared: ShaderMaterial, edge := 999.0, yaw := 0.0, wide := 1.0, sx := 1.0, bed := false) -> void:
     pull = 0.0
     if bed: skin = Color(0.46, 0.45, 0.465); skin_l = 4.0
-    rg.seed = seed_ * 7919 + 71; wide_ = wide; ex = Vector4(cos(yaw) * sx, sin(yaw) * sx, 0, edge); mat = shared.duplicate(); mat.set_shader_parameter("solid", 1.0); mat.set_shader_parameter("wear", 0.4)
+    rg.seed = seed_ * 7919 + 71; wide_ = wide; ex = Vector4(cos(yaw) * sx, sin(yaw) * sx, 0, edge); mat = preload("res://mega/mega_kit.gd").copy(shared); mat.set_shader_parameter("solid", 1.0); mat.set_shader_parameter("wear", 0.4)
     for i in 32:      # 横に長い、角のそろわない穴
         var a := TAU * i / 32.0; var hx := 3.95 * wide; var hz := 2.75 if sin(a) > 0.0 else 2.9; var q := 1.0 / pow(pow(absf(cos(a)) / hx, 3.2) + pow(absf(sin(a)) / hz, 3.2), 1.0 / 3.2); rim.append(q * (rg.randf_range(0.97, 1.09) if i % 2 == 0 else rg.randf_range(0.80, 0.93)))
     # 穴の中: 切れた床板の厚み、折れた梁、暗い底
