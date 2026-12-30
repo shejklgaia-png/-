@@ -16,10 +16,6 @@ const SHAPES := {
         "light_color": Color(1, 0.5, 0.05), "hot_color": Color(1, 0.8, 0.33), "tint": Color(0.24, 0.105, 0.03),
         "light_shape": [Vector2(-35.24, -17.1), Vector2(-18.2, -19.18), Vector2(-6.87, -16.99), Vector2(17.57, -5.38), Vector2(28.45, 3.61), Vector2(32.73, 17.29), Vector2(-0.2, 9.59), Vector2(-28.6, -5.17)],
         "glass_shape": [Vector2(-46.98, -17.35), Vector2(-26.13, -24.66), Vector2(0.62, -21.23), Vector2(26.04, -9.03), Vector2(47.34, 6), Vector2(79.43, 33.91), Vector2(-3.11, 18.75), Vector2(-26.12, 8.12)]},
-    "shr_lens": {"uv_mm": 80.0, "light_depth": 3.8,
-        "light_color": Color(1, 0.6, 0.08), "hot_color": Color(1, 0.82, 0.36),
-        "light_shape": [Vector2(-38.1, 1.49), Vector2(-12.55, 3.38), Vector2(9.16, 2.22), Vector2(35.03, 2.49), Vector2(17.91, -6.87), Vector2(-11.44, -7)],
-        "glass_shape": [Vector2(-46.5, 2.87), Vector2(-27.97, 8.77), Vector2(8.07, 11.85), Vector2(56.05, 2.04), Vector2(34.19, -10.1), Vector2(10.44, -17.63), Vector2(-25.58, -14.94)]},
     "ast_visor_lens": {"uv_mm": 100.0, "light_depth": 5.0, "halo": 0.55,
         "light_color": Color(0.26, 0.62, 1.0), "hot_color": Color(0.9, 0.98, 1.0),
         "light_shape": [Vector2(-23.03, -1.47), Vector2(-15.68, 6.86), Vector2(-2.45, 15.19), Vector2(12.74, 21.07), Vector2(12.25, 13.72), Vector2(0.0, 4.9), Vector2(-13.72, -2.45)],
@@ -50,6 +46,10 @@ const SHAPES := {
         "light_color": Color(1.0, 0.62, 0.05), "hot_color": Color(1.0, 0.84, 0.22),
         "light_shape": [Vector2(-58.0, 11.0), Vector2(58.0, 11.0), Vector2(58.0, -11.0), Vector2(-58.0, -11.0)],
         "glass_shape": [Vector2(-90.0, 46.0), Vector2(90.0, 46.0), Vector2(90.0, -46.0), Vector2(-90.0, -46.0)]},
+    "shr_lens": {"uv_mm": 80.0, "light_depth": 2.4,
+        "light_color": Color(1, 0.6, 0.08), "hot_color": Color(1, 0.82, 0.36),
+        "light_shape": [Vector2(-36.09, 3.65), Vector2(-12.23, 5.67), Vector2(12.13, 5.72), Vector2(32.69, 3.65), Vector2(19.26, -7.31), Vector2(2.47, -8.19), Vector2(-18.22, -3.19)],
+        "glass_shape": [Vector2(-39.91, 7.86), Vector2(-12.15, 9.54), Vector2(15.06, 7.59), Vector2(36.34, 3.68), Vector2(14.63, -2.44), Vector2(-1.86, -3.52), Vector2(-21.16, 0.02)]},
 }
 static var _made: Dictionary = {}
 
