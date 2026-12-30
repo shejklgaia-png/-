@@ -160,9 +160,41 @@ func break_jaw(n: int, now := false, side := 0.0) -> void:
             mats.jaw.set_shader_parameter("power", 0.12); burn("jaw", 0.5); tw("jawroll", 24.0 * droop, 0.5, "bounce"); tw("jawdrop", 0.9, 0.5, "bounce")
 ## 背中の床が突き破られて、内部への道が開く。割れて沈む床・ちぎれて垂れる板・下へ落ちる板が、少しずつずれて動く
 var torn := []; var torn_t := 0.0
+## 割れる床は24枚とその細部に分かれている。割れるまでは動かないので、1枚の形にまとめて描く(描く回数が約45から2になる)。当たりの計算は元の部品のまま
+var whole: MeshInstance3D = null
+func glue() -> void:
+    var a := []; var b := []; var home: Transform3D = xf(String(parts.slab_0.get_parent().name)).affine_inverse()      # 落ちる板だけ、付いている親が違う
+    for h in conv.hole:
+        var n: MeshInstance3D = parts[h.k]; var at_: Transform3D = home * xf(h.k); a.append([n, at_])
+        for e in n.get_children(): if e is MeshInstance3D and String(e.name).begins_with("xf_"): b.append([e, at_ * e.transform])
+    whole = _one(a); whole.name = "floor_whole"; whole.set_meta("no_sun", true); whole.material_override = parts.slab_0.material_override; parts.slab_0.get_parent().add_child(whole)
+    var f := _one(b); f.name = "xf_floor_whole"; f.material_override = shared; f.visible = false; whole.add_child(f); trim.append(f)
+    for q in a + b: q[0].visibility_range_end = 0.01      # 見えている印(visible)は当たりの計算が使うので触らず、描く距離だけを0にする
+static func _one(l: Array) -> MeshInstance3D:
+    var o := []; o.resize(Mesh.ARRAY_MAX); var n0 := 0
+    for q in l:
+        var a: Array = q[0].mesh.surface_get_arrays(0); var t: Transform3D = q[1]; var v: PackedVector3Array = t * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array); var m: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+        for i in m.size(): m[i] = (t.basis * m[i]).normalized()
+        var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size())); for i in ix.size(): ix[i] += n0
+        n0 += v.size(); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = m; a[Mesh.ARRAY_INDEX] = ix; a[Mesh.ARRAY_TANGENT] = null
+        for k in Mesh.ARRAY_MAX:
+            if a[k] == null: continue
+            if o[k] == null: o[k] = a[k]
+            else: o[k].append_array(a[k])
+    var w := ArrayMesh.new(); w.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o, [], {}, same_kind(l[0][0].mesh)); var n := MeshInstance3D.new(); n.mesh = w; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; return n
+func unglue() -> void:
+    if whole == null: return
+    for h in conv.hole:
+        for e in [parts[h.k]] + parts[h.k].get_children(): if e is GeometryInstance3D: e.visibility_range_end = 0.0
+    trim.erase(whole.get_node("xf_floor_whole")); whole.queue_free(); whole = null
+    if sun != null: sun.loosen()
+var sun: Node = null
+## まとめた床を、元の部品と同じ時に出し入れする
+func _whole_seen() -> void:
+    if whole != null: var on: bool = conv.hole.any(func(h): return parts[h.k].layers != 0); whole.layers = 1 if on else 0
 func open_hole(done := false) -> void:
     if not torn.is_empty(): return
-    mats["hole"] = Kit.material(); burn("hole", 0.16); parts.in_shaft.visible = true; parts.hole_rim.visible = done; torn_t = 0.0; var i := 0
+    unglue(); mats["hole"] = Kit.material(); burn("hole", 0.16); parts.in_shaft.visible = true; parts.hole_rim.visible = done; torn_t = 0.0; var i := 0
     for h in conv.hole:
         var n: Node3D = parts[h.k]; i += 1
         if h.kind == "gone": n.visible = false; continue
@@ -264,12 +296,12 @@ func setup() -> void:
     for k in ["head", "jaw", "horn", "crown", "mill", "jcap_L", "jcap_R", "jsock_L", "jsock_R", "jaw_xl", "jaw_xr"]: mats[k].set_shader_parameter("wear", 0.5)      # 顔は表情が読めるよう、傷みを控えめに
     for k in parts: if k.begins_with("bw_"): own(k)
     # 履帯を回す大歯車。隣どうしがかみ合う
-    for i in 6: var g := MeshInstance3D.new(); g.mesh = parts.in_gear.mesh; g.material_override = mats.in_gear; g.visible = false; parts.in_gear.get_parent().add_child(g); gears.append(g)
+    for i in 6: var g := MeshInstance3D.new(); g.mesh = parts.in_gear.mesh; g.material_override = mats.in_gear; g.visible = false; g.set_meta("no_sun", true); parts.in_gear.get_parent().add_child(g); gears.append(g)
     # 核の部屋で動く臓器: 息をする肺、脈打つ筋肉、回る羽根
     for k in conv.organ:
         organs[k] = []
         for p in conv.organ[k]:
-            var g := MeshInstance3D.new(); g.mesh = parts[k].mesh; g.material_override = mats[k]; g.visible = false; parts.in_core.get_parent().add_child(g); g.position = Vector3(p[0], p[1], p[2]); organs[k].append(g)
+            var g := MeshInstance3D.new(); g.mesh = parts[k].mesh; g.material_override = mats[k]; g.visible = false; g.set_meta("no_sun", true); parts.in_core.get_parent().add_child(g); g.position = Vector3(p[0], p[1], p[2]); organs[k].append(g)
     for k in ["in_shaft", "in_keel", "in_core", "in_heart", "in_gear"]: mats[k].set_shader_parameter("baked", 1.0)
     for k in ["in_shaft", "in_keel", "in_core", "in_heart"]: mats[k].render_priority = 1      # 壁と床は画面いっぱいで塗りも重い。必ずいちばん後に描いて、手前の相手とセラに隠れる所を塗らずに済ませる
     for k in LIT + CRANE:
@@ -296,7 +328,7 @@ func setup() -> void:
     for k in ["shelf", "crane_tray"]: pass
     for q in [["head", 40], ["jaw", 72], ["horn", 8], ["arm", 20]]: sup[q[0]] = _support(parts[q[0]].mesh, q[1])
     for k in ["head", "horn"]: sup_x[k] = _support(parts[k + "_x"].mesh, 24)
-    arms = Arms.new(); arms.setup(self); apply(0.0)
+    arms = Arms.new(); arms.setup(self); apply(0.0); glue()
 
 func own(k: String) -> void:
     if mats.has(k): return
@@ -708,18 +740,20 @@ func unseen(at_: String) -> void:      # at_ は立っている面。映像の�
     gone_at = at_
     for q in gone: if is_instance_valid(q[0]): q[0].layers = q[1]
     gone.clear()
+    _whole_seen()
     if not UNSEEN.has(at_) or near_v > 0 or within: return
     for w in (UNSEEN[at_] as String).split(" ", false):
         var n: Node = parts.get(w.get_slice("/", 0))
         if n != null and w.contains("/"): var l := n.get_children().filter(func(e): return e is MultiMeshInstance3D and not String(e.name).begins_with("sd_")); n = l[int(w.get_slice("/", 1))] if l.size() > int(w.get_slice("/", 1)) else null
         if n is VisualInstance3D and n.layers != 0: gone.append([n, n.layers]); n.layers = 0
+    _whole_seen()
 func near(v: int) -> void:
     if v == near_v: return
     unseen("")
     near_v = v
     for n in trim: n.visible = v > 0; n.material_override = Kit.real(n.get_parent().material_override)      # 焼けや傾きの見え方は、付いている部品と同じにする
     for q in veil: if is_instance_valid(q[0]): q[0].layers = q[1]
-    veil.clear()
+    veil.clear(); _whole_seen()
     if v == 0: return
     for k in parts:
         if k == "gun_b" or not OFF.any(func(p): return k.begins_with(p)) or v == 2 and WIDE.any(func(p): return k.begins_with(p)): continue
