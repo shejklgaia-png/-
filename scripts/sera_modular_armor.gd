@@ -388,7 +388,7 @@ const SOURCES := {
     "RBD": "res://models/modular/rbd_r01.glb",
     "RBG": "res://models/modular/rbg_r01.glb",
     "RBH": "res://models/modular/rbh_r01.glb",
-    "LPS": "res://models/modular/lps_r01.glb",
+    "LPS": "res://models/modular/lps_r02.glb",
     "LNX": "res://models/modular/lnx_r01.glb",
     "SHR": "res://models/modular/shr_r04.glb",
     "FLR": "res://models/modular/flr_r01.glb",
@@ -396,7 +396,7 @@ const SOURCES := {
     "TAR": "res://models/modular/tar_r04.glb",
     "FUJ": "res://models/modular/fuj_r04.glb",
     "HKG": "res://models/modular/hkg_r02.glb",
-    IVR: "res://models/modular/ivr_r01.glb",
+    IVR: "res://models/modular/ivr_r02.glb",
     DME: "res://models/modular/dme_r01.glb",
     SOH: "res://models/modular/soh_r01.glb",
     "RNG": "res://models/modular/rng_r01.glb",
@@ -791,6 +791,10 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
                 # The luminous optics still hide outlines of objects behind them.
                 piece.set_meta("sera_outline_occluder_only", true)
                 piece.set_meta("sera_outline_emissive_protect", true)
+            if set_id == IVR and part["label"] in ["torso__Chest__Armor", "arms__ShoulderArmor_L__Armor", "arms__ShoulderArmor_R__Armor"]:
+                piece.set_meta("sera_outline_group", "%d_ivr_chest" % rig.get_instance_id())
+            elif set_id == IVR and str(part["label"]).get_slice("__", 2) in ["Armor", "Accent"] and str(part["label"]).get_slice("__", 0) in ["arms", "legs"]:
+                piece.set_meta("sera_outline_group", "%d_ivr_%s" % [rig.get_instance_id(), str(part["label"]).get_slice("__", 1)])
             piece.set_meta("sera_equipment_slot", part["slot"])
             piece.set_meta("sera_equipment_set", set_id)
             piece.set_meta("sera_graphics_outline_category", "part")

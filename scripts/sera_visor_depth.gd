@@ -8,6 +8,7 @@ const EYES := {
 }
 ## 奥で光る小さな窓。部品の名前(スロット__関節__材質)ごとに、左側の窓の中心、外向き、大きさを書く。
 const FlatGlass := preload("res://scripts/sera_lens_glass.gd")
+const InnerGlass := preload("res://scripts/sera_inner_glass.gd")
 const LENS_SHADER := preload("res://shaders/sera_lens_depth.gdshader")
 const LENSES := {
     "ORG": {"torso__Chest__GlowOrange": {"lens_center": Vector3(-0.0981, 0.0807, -0.1834), "lens_normal": Vector3(-0.8032, -0.0804, -0.5902), "lens_half": Vector2(0.036, 0.026)}},
@@ -28,7 +29,7 @@ static func dress(set_id: String, source: Material, label: String = "") -> Mater
     if plain != null and FlatGlass.SHAPES.has(plain.resource_name):
         return FlatGlass.dress(plain)
     if plain == null or not plain.resource_name.ends_with("_visor_glass") or not EYES.has(set_id):
-        return source
+        return InnerGlass.dress(source)
     if not _made.has(plain):
         var glass := ShaderMaterial.new()
         glass.shader = SHADER
@@ -43,4 +44,10 @@ static func dress(set_id: String, source: Material, label: String = "") -> Mater
 ## 塗装画面では、ガラスと窓を1つの区分「アクセント」として塗る。
 static func is_glass(mat: Material) -> bool:
     var made := mat as ShaderMaterial
-    return made != null and (made.shader == SHADER or made.shader == LENS_SHADER or made.shader == FlatGlass.SHADER)
+    return made != null and (made.shader == SHADER or made.shader == LENS_SHADER or made.shader == FlatGlass.SHADER
+        or InnerGlass.is_glass(made.shader))
+
+
+## ガラスを塗る区分の名前。
+static func zone(mat: Material) -> String:
+    return InnerGlass.zone((mat as ShaderMaterial).shader)

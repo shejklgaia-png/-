@@ -27,7 +27,7 @@ static func describe(slot: String, set_id: String, mesh: MeshInstance3D, base: M
     if not cells.is_empty() and bool(mesh.get_meta("sera_textured_emission_housing", false)):
         return {"kind": "cells", "zones": cells}
     if Glass.is_glass(base):
-        return {"kind": "single", "bright": 1.0, "zones": [index_of("accent")]}
+        return {"kind": "single", "bright": 1.0, "zones": [index_of(Glass.zone(base))]}
     var joint := is_joint(str(mesh.get_parent().name) if mesh.get_parent() != null else "")
     var material := material_name(mesh)
     var native := base as StandardMaterial3D

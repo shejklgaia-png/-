@@ -15,7 +15,7 @@ RETIRED = """
 assets/nexus/r6/atlas.jpg assets/nexus/r6/bulkhead.jpg assets/nexus/r6/interior.scn
 models/bosses/bittaran_r5.glb models/bosses/bittaran_r5_runtime.scn models/bosses/bittaran_r5_telescope.scn models/bosses/bittaran_r6.glb assets/crate/crate_v17_2* assets/crate/yard_shell.res opening/cinema/assets/crate_r2_* assets/opening/reclaimer_r01.bin
 models/modular/krg_r01* models/modular/krg_r02* models/modular/neon_r13* models/modular/neon_r15* models/modular/r07_fit.glb models/modular/r07_fit_variants*
-models/modular/aria_r8* models/modular/s01_fit26.glb models/modular/s13_heavy_r04* models/modular/s13_r4*
+models/modular/ivr_r01* models/modular/lps_r01* models/modular/aria_r8* models/modular/s01_fit26.glb models/modular/s13_heavy_r04* models/modular/s13_r4*
 BGM/Neural?Flow.mp3 BGM/steel_riot/*.ogg BGM/break_circuit/*.ogg BGM/sera_twin_lights_loop.ogg
 assets/fonts/NotoSansJP-VF.woff2 assets/fonts/MPLUS2-VF.woff2 assets/fonts/MPLUS1Code-VF.woff2
 assets/fonts/IBMPlexSansJP-Medium.woff2 assets/fonts/IBMPlexSansJP-Bold.woff2
