@@ -49,7 +49,7 @@ var _root: Node3D
 var _actor: Actor
 var _world: Node3D
 var _rng := RandomNumberGenerator.new()
-var _val := {"high": Actor.STAND, "x": 0.0, "z": 0.0, "yaw": 0.0, "pitch": 0.0, "roll": 0.0, "tyaw": 0.0, "el": 4.0, "kick": 0.0, "sight": 0.0, "pod": 0.0, "arm": 0.0, "drum": 0.0, "ram": 0.0, "shell": 0.0}
+var _val := {"high": Actor.STAND, "x": 0.0, "z": 0.0, "yaw": 0.0, "pitch": 0.0, "roll": 0.0, "tyaw": 0.0, "el": 2.0, "kick": 0.0, "sight": 0.0, "pod": 0.0, "arm": 0.0, "drum": 0.0, "ram": 0.0, "shell": 0.0}
 var _tween := {}
 var _spring := {"y": [0.0, 0.0, 3.2, 0.42], "z": [0.0, 0.0, 2.8, 0.5], "pitch": [0.0, 0.0, 2.6, 0.38], "roll": [0.0, 0.0, 2.4, 0.38], "sway": [0.0, 0.0, 3.1, 0.22]}
 var _foot := {}
@@ -348,7 +348,7 @@ func _tuck_at(t: float) -> float:
 		_spin.L = 0.0
 		_spin.R = 0.0
 		_tween.erase("high")
-		_hop = {"t": 0.0, "dur": TUCK, "from": _val.high, "to": Actor.WHEEL, "peak": 0.80}
+		_hop = {"t": 0.0, "dur": TUCK, "from": minf(_val.high, float(_actor.hull.high)), "to": Actor.WHEEL, "peak": 0.80}
 		_to("pitch", 5.0, TUCK * 0.45)
 		_at_late(TUCK * 0.5, func() -> void: _to("pitch", 0.0, TUCK * 0.5))
 		for n: String in Actor.LEGS:
@@ -365,7 +365,8 @@ func _spread_at(t: float, stop := 12.0) -> float:
 		_shift = {"t": 0.0, "dur": SPREAD, "closing": false}
 		_fold = {"u": 1.0, "closing": false}
 		_tween.erase("high")
-		_hop = {"t": 0.0, "dur": SPREAD, "from": _val.high, "to": 2.97, "peak": 1.10}
+		_val.roll = _actor.hull.roll
+		_hop = {"t": 0.0, "dur": SPREAD, "from": float(_actor.hull.high), "to": 2.97, "peak": 1.10}
 		_wind_down = {}
 		for s: String in ["L", "R"]:
 			var rate := (speed + (-1.0 if s == "L" else 1.0) * _yaw_rate * Actor.WX) / Actor.WHEEL * 57.2958 + float(_burn[s])
@@ -394,6 +395,10 @@ func _advance_shift(dt: float) -> void:
 		_hop.t = minf(float(_hop.t) + dt, _hop.dur)
 		var u := float(_hop.t) / float(_hop.dur)
 		_val.high = lerpf(_hop.from, _hop.to, u) + 4.0 * float(_hop.peak) * u * (1.0 - u)
+		if mode == "tuck":                          # 脚の先が床をこすらない高さを、体が稼ぐ
+			_val.high += 1.05 * sin(PI * pow(clampf(u / 0.82, 0.0, 1.0), 0.72))
+		elif mode == "spread":
+			_val.high += 0.64 * sin(PI * clampf((u - 0.22) / 0.78, 0.0, 1.0))
 		if u >= 1.0:
 			var end := _hop
 			_hop = {}
@@ -495,7 +500,12 @@ func _advance_drive(dt: float) -> void:
 		for s: String in ["L", "R"]:
 			var side := 1.0 if s == "L" else -1.0
 			var size := Actor.WHEEL if _whole[s] else Actor.BARE
+			var was: float = _spin[s]
 			_spin[s] = float(_spin[s]) + ((speed - bent * Actor.WX * side) / size * 57.2958 * (1.0 if mode == "wheel" else 0.0) + float(_burn[s])) * dt
+			if not _whole[s] and mode == "wheel" and floorf((was + 90.0) / 180.0) != floorf((float(_spin[s]) + 90.0) / 180.0):
+				fire.sound("step", 2.0, 0.8)
+				fire.dust.dust(ground() * Vector3(side * Actor.WX, 0, 0), 0.7, Vector3.ZERO)
+				_kick("sway", 26.0)
 	_trail(dt)
 
 
@@ -512,7 +522,7 @@ func _trail(dt: float) -> void:
 				var side := 1.0 if s == "L" else -1.0
 				var slide := (speed - _yaw_rate * Actor.WX * side) / RUSH + float(_burn[s]) / 700.0
 				if absf(slide) > 0.12:
-					fire.dust.rooster(g * Vector3(side * Actor.WX, 0, -0.9 * signf(slide)), -g.basis.z * signf(slide), minf(1.0, absf(slide)))
+					fire.dust.rooster(g * Vector3(side * (Actor.WX + 0.25), 0, -1.1 * signf(slide)), (-g.basis.z * signf(slide) + g.basis.x * side * 0.35).normalized(), minf(1.35, absf(slide)))
 		if busy > 0.12 and _hum_due <= 0.0:
 			_hum_due = 0.30
 			fire.sound("roll", lerpf(-9.0, 2.0, minf(1.0, busy)), lerpf(0.75, 1.25, minf(1.0, busy)))
@@ -659,7 +669,7 @@ func _relax(dur: float) -> void:
 	for key: String in ["x", "z", "pitch", "yaw", "tyaw", "kick"]:
 		_to(key, 0.0, dur)
 	_to("roll", 0.0 if mode != "wheel" else _lame(), dur)
-	_to("el", 5.0, dur)
+	_to("el", 1.5, dur)
 	_to("arm", 0.0, dur)
 	_to("pod", 0.0, dur)
 	if _hop.is_empty():
@@ -717,18 +727,21 @@ func _run_over(t: float, aim: float, burn: float, stop: bool) -> float:
 	_at(t, func() -> void:
 		_speed(0.0, 26.0)
 		_face(270.0, go - 0.20, {"lane": lane, "slow": t + aim, "lead": 0.12})
-		_to("pitch", 5.0, 0.20, "out")
+		_to("pitch", 8.0, 0.24, "out")
+		_to("z", 0.35, 0.24, "out")
 		_to("high", _axle(), 0.2)
 		fire.sound("squeal", -4.0))
 	_at(t + aim, func() -> void:             # 前へ伏せ、狙う側の車輪へ重さを乗せ、空転する
 		_burn_out(880.0, 880.0)
-		_to("pitch", -8.0, 0.26, "back")
-		_to("z", -0.62, 0.40, "back")
-		_to("roll", -6.5 * lane + _lame(), 0.30, "back")
+		_to("pitch", -11.0, 0.30, "back")
+		_to("z", -0.75, 0.40, "back")
+		_to("roll", -8.0 * lane + _lame(), 0.34, "back")
 		_to("el", 0.0, 0.3)
 		_lights_to = 2.4
 		fire.sound("rev", 1.0, 0.9 if burn > 0.6 else 1.1))
-	_at(t + aim + burn * 0.5, func() -> void: _to("z", -0.80, burn * 0.5))
+	_at(t + aim + burn * 0.5, func() -> void:
+		_to("z", -1.0, burn * 0.5)
+		_to("pitch", -13.0, burn * 0.5))
 	_hold_at = go - 0.12 if stop else -1.0
 	_at(go, func() -> void:
 		_burn_out(160.0, 160.0)
@@ -743,7 +756,7 @@ func _run_over(t: float, aim: float, burn: float, stop: bool) -> float:
 		jolts.append([_flat(_root.global_position), 0.35])
 		var far := clampf((_player - _root.global_position).dot(_ahead()), 2.0, 17.0)
 		# 相手の横を抜けたら、すぐ強く制動する
-		var pass_at := (far + 0.8) / RUSH + 0.10
+		var pass_at := (far + 1.8) / RUSH + 0.10
 		_at_late(pass_at, func() -> void: _burn_out(0.0, 0.0))
 		if stop:
 			_at_late(pass_at, func() -> void:
@@ -945,14 +958,14 @@ func _m_strafe() -> void:
 		fire.sound("latch", 1.0))
 	_at(t + 0.80, func() -> void:
 		_track.erase("face")
-		_turn_to(-way * deg_to_rad(66.0), 6.0)
+		_turn_to(way * deg_to_rad(66.0), 6.0)
 		_bullets = {"left": 1.30, "due": 0.0, "hits": 0, "cool": 0.0})
 	_at(t + 2.10, func() -> void:
 		_turn_to(0.0, 9.0)
 		_to("roll", -6.0 * way + _lame(), 0.3)
 		fire.sound("latch"))
 	_at(t + 2.45, func() -> void:
-		_turn_to(way * deg_to_rad(74.0), 7.0)
+		_turn_to(-way * deg_to_rad(74.0), 7.0)
 		_bullets = {"left": 1.10, "due": 0.0, "hits": 0, "cool": 0.0})
 	_at(t + 3.55, func() -> void:
 		_turn_to(0.0, 7.0)
@@ -960,8 +973,8 @@ func _m_strafe() -> void:
 		_to("pitch", 3.0, 0.4)
 		_to("roll", _lame(), 0.4)
 		_open(0.8, 1.1))
-	_will(t + 1.42, t + 1.85, "strafe", {"way": way})
-	_will(t + 2.98, t + 3.4, "strafe", {"way": -way})
+	_will(t + 1.50, t + 1.85, "strafe", {"way": -way})
+	_will(t + 2.92, t + 3.3, "strafe", {"way": way})
 	_length = t + 4.2
 
 
@@ -1122,13 +1135,15 @@ func _m_stomp() -> void:
 		_at(t + 1.42, func() -> void:
 			_to("pile" + n, 0.0, 0.16)
 			_to("toe" + n, 0.0, 0.2)
+			fire.sound("pull")
+			_step(n, _home(n, ground()), 0.28, 0.45, _stepped.bind(n))    # 踏んだ脚を戻してから、反対の脚を上げる
 			var m := _near_leg(n)
-			_stamp(m, clip_time + 0.06)
+			_stamp(m, clip_time + 0.26)
 			_track["second"] = m
 			_sort())
-		_will(t + 1.42 + 0.06 + 0.90, t + 1.42 + 0.06 + 1.04, "stomp")
-		_will(t + 1.42 + 0.06 + 1.26, t + 1.42 + 0.06 + 1.40, "pile")
-		end = t + 1.48 + 1.30
+		_will(t + 1.68 + 0.92, t + 1.68 + 1.06, "stomp")
+		_will(t + 1.68 + 1.26, t + 1.68 + 1.40, "pile")
+		end = t + 1.68 + 1.30
 	_at(end + 0.05, func() -> void: _open(1.25, 1.1))
 	# 深く刺さって抜けない。2度揺する
 	for i in 2:
@@ -1176,12 +1191,17 @@ func _stamp(n: String, t: float) -> void:
 		_to("high", Actor.STAND + 0.10, 0.45)
 		_lights_to = 1.8
 		fire.sound("servo", 2.0))
-	_at(t + 0.74, func() -> void:
+	_at(t + 0.51, func() -> void:
+		_step(n, (_foot[n].at as Vector3) + Vector3.UP * 0.28, 0.24, 0.0, Callable(), "lin")
+		_to("roll", 8.5 * s, 0.24)
+		_to("pitch", 7.5 * f, 0.24)
+		_to("high", Actor.STAND + 0.18, 0.24))
+	_at(t + 0.76, func() -> void:
 		var home := _home(n, ground())
 		var goal := _flat(home) + (_flat(_player + _run * 0.16) - _flat(home)).limit_length(2.6)
 		var local := ground().affine_inverse() * goal
 		local.x = clampf(local.x * s, 1.9, 5.2) * s
-		local.z = clampf(local.z * f, 0.6, 4.8) * f
+		local.z = clampf(local.z * f, 1.5 + maxf(0.0, absf(local.x) - 2.6) * 0.75, 4.8) * f
 		goal = ground() * local
 		_spot = _within(n, goal)
 		_step(n, _spot + Vector3.UP * Actor.ANKLE, 0.16, 0.0, _stamped.bind(n), "in")
@@ -1202,7 +1222,7 @@ func _stamp(n: String, t: float) -> void:
 		_kick("sway", 60.0)
 		_lights_to = 1.25 if furious else 1.0)
 	if t < 0.9:
-		_will(t + 0.90, t + 1.04, "stomp")
+		_will(t + 0.92, t + 1.06, "stomp")
 		_will(t + 1.26, t + 1.40, "pile")
 
 
@@ -1217,7 +1237,7 @@ func _stamped(n: String) -> void:
 func _within(n: String, goal: Vector3) -> Vector3:
 	var hip := ground() * Vector3(Actor.SIDE[n] * Actor.WX + 0.22 * Actor.SIDE[n], 3.02, Actor.FORE[n] * (Actor.HIP + 0.22))
 	var down := hip.y - Actor.ANKLE
-	return _flat(hip) + (_flat(goal) - _flat(hip)).limit_length(sqrt(3.72 * 3.72 - down * down))
+	return _flat(hip) + (_flat(goal) - _flat(hip)).limit_length(sqrt(3.60 * 3.60 - down * down))
 
 
 # 9 六連ロケット ------------------------------------------------------------------
@@ -1230,9 +1250,11 @@ func _m_rockets() -> void:
 		_turn_to(0.0, 8.0)
 	_to("arm", 1.0, 0.36, "back")
 	_to("pod", 62.0, 0.50, "back")
-	_to("pitch", 4.0, 0.45)
+	_to("pitch", 12.0, 0.55, "back")
+	_to("el", 14.0, 0.5)
 	if mode == "stand":
-		_to("high", Actor.STAND - 0.35, 0.45)
+		_to("high", Actor.STAND - 0.60, 0.55, "back")
+		_to("z", -0.30, 0.5)
 	fire.sound("servo", 3.0)
 	for i in 6:
 		_at(0.72 + 0.115 * i, func() -> void:
@@ -1247,9 +1269,10 @@ func _m_rockets() -> void:
 			fire.lob(from, way, goal, late, 20.0, clip)
 			fire.muzzle(from, way, 0.45)
 			fire.sound("rocket")
-			_kick("pitch", 7.0)
-			_kick("y", -0.6)
-			_kick("sway", -26.0))
+			_kick("pitch", -13.0)
+			_kick("y", -1.0)
+			_kick("roll", 9.0 * (1.0 - (i % 3)))
+			_kick("sway", -40.0))
 	_at(1.55, func() -> void:
 		_open(0.5, 1.0)
 		_to("pod", 0.0, 0.5)
@@ -1264,8 +1287,13 @@ func _m_leap() -> void:
 	var t := _on_feet()
 	_at(t, func() -> void:
 		_gait = false
-		_to("high", 2.20, 0.62, "back")
-		_to("pitch", 5.0, 0.6)
+		_to("high", 2.75, 0.30, "out")
+		_to("pitch", 9.0, 0.30, "out")
+		_to("z", -0.35, 0.3, "out")
+		_at_late(0.31, func() -> void:
+			_to("high", 2.02, 0.42, "back")
+			_to("pitch", -5.0, 0.42)
+			_to("z", 0.10, 0.42))
 		for n: String in Actor.LEGS:
 			_to("toe" + n, 1.0, 0.4)
 			_to("pile" + n, -0.25, 0.5)
@@ -1378,7 +1406,9 @@ func _advance_crush(dt: float, player: Vector3) -> void:
 	_crush.hit = true
 	# 機体から見て外側へ。走っている時は、進む向きも足す
 	var out := _flat(player - _root.global_position).normalized()
-	var way := out + (_ahead() * signf(speed) * 0.8 if not _crush.has("round") else Vector3.ZERO)
+	var way := out
+	if not _crush.has("round"):                 # 走る車輪は、横の外側へ跳ね飛ばす。前へ飛ばすと、また下に入る
+		way = ground().basis.x * (signf(p.x) if absf(p.x) > 0.02 else 1.0) + _ahead() * signf(speed) * 0.35
 	fire.hit(_crush.damage, way, true, clip)
 	fire.dust.dust(_flat(player), 1.2, way.normalized())
 	fire.sound("stomp", 3.0, 0.8)
@@ -1618,15 +1648,25 @@ func interrupt(left: bool, right: bool) -> void:
 		_length = t + 2.1
 	else:
 		_at(t, func() -> void:
-			_to("pitch", 6.0, 0.16, "out")
-			_to("high", 2.95, 0.22, "out")
-			_to("z", -0.25, 0.2, "out")
+			var way := 1.0 if _bearing(_player) >= 0.0 else -1.0     # 斬られた側と反対へ、膝が抜けて大きく傾く
+			_to("pitch", 8.0, 0.16, "out")
+			_to("roll", 9.0 * way, 0.20, "out")
+			_to("yaw", -7.0 * way, 0.20, "out")
+			_to("tyaw", -16.0 * way, 0.26, "out")
+			_to("high", 2.72, 0.24, "out")
+			_to("z", -0.40, 0.2, "out")
+			_to("x", -0.45 * way, 0.2, "out")
+			_at_late(0.26, func() -> void:
+				_to("pitch", -5.0, 0.22)
+				_to("roll", -4.0 * way, 0.24)
+				_to("high", 2.95, 0.24))
+			fire.dust.thud(ground() * Vector3(-3.2 * way, 0, 0), 1.0)
 			for n: String in Actor.LEGS:
 				_to("pile" + n, 0.0, 0.2)
 				_to("toe" + n, 0.0, 0.3)
 				if (_foot[n].at as Vector3).y > Actor.ANKLE + 0.05 or _flat(_foot[n].at).distance_to(_flat(_home(n, ground()))) > 0.5:
 					_step(n, _home(n, ground()), 0.26, 0.10, _stepped.bind(n), "in"))
-		_at(t + 0.55, func() -> void: _relax(0.6))
+		_at(t + 0.62, func() -> void: _relax(0.55))
 		_length = t + 1.2
 	_left = maxi(_left, 1)
 	_sort()
@@ -1650,7 +1690,9 @@ func fall() -> void:
 	fire.clear()
 	fire.sound("crash")
 	if mode == "stand":
-		_to("pitch", 8.0, 0.24, "out")
+		_to("pitch", 9.0, 0.20, "out")
+		_to("roll", 7.0, 0.20, "out")
+		_to("tyaw", 14.0, 0.3, "out")
 	_fall_from = t
 	_at(t + 0.40, func() -> void:
 		_gait = false
@@ -1670,7 +1712,7 @@ func fall() -> void:
 	_at(t + 1.55, func() -> void:            # 右の脚も開いて、車体ごと落ちる
 		_step("FR", _home("FR", ground(), 1.0) + ground().basis * Vector3(-0.45, 0.0, 0.2), 0.40, 0.0, Callable(), "in")
 		_step("RR", _home("RR", ground(), 1.0) + ground().basis * Vector3(-0.35, 0.0, -0.1), 0.40, 0.0, Callable(), "in")
-		_to("high", 1.42, 0.40, "in")
+		_to("high", 1.90, 0.40, "in")
 		_to("roll", -5.0, 0.40, "in")
 		_to("pitch", -5.0, 0.40, "in"))
 	_at(t + 1.95, func() -> void:
@@ -1685,7 +1727,7 @@ func fall() -> void:
 	for i in 24:
 		_at(t + 1.10 + 0.17 * i, func() -> void:
 			var body := ground() * _actor.body_frame()
-			fire.soot.plume(body * Vector3(0.38, 0.4, -2.3), Vector3(0.1, 1.0, -0.15).normalized(), 1.4))
+			fire.soot.plume(body * Vector3(0.38, 1.3, -1.6), Vector3(0.12, 1.0, 0.05).normalized(), 1.5))
 	_sort()
 
 
@@ -1858,7 +1900,7 @@ func _aim(dt: float) -> void:
 		var c := ground() * _actor.coax()
 		var goal := -rad_to_deg(atan2(c.origin.y - 0.3, maxf(3.0, _flat(_player - c.origin).length())))
 		_tween.erase("pitch")
-		_val.pitch = lerpf(_val.pitch, clampf(goal, -26.0, 0.0), 1.0 - exp(-dt * 6.0))
+		_val.pitch = lerpf(_val.pitch, clampf(goal, -19.0, 0.0), 1.0 - exp(-dt * 6.0))
 
 
 ## 砲を相手へ合わせる。砲は胴より下を向けないので、車体ごと前へ傾ける
@@ -1914,6 +1956,13 @@ func _pose() -> void:
 	_actor.hull.yaw = _val.yaw
 	_actor.hull.pitch = float(_val.pitch) + float(_spring.pitch[0]) + 0.3 * breathe
 	_actor.hull.roll = float(_val.roll) + float(_spring.roll[0])
+	if mode == "wheel":                          # 傾けば片輪が浮く。低い方の輪が、ちょうど床に着く高さにする
+		var left := _radius("L")
+		var right := _radius("R")
+		_actor.hull.roll = rad_to_deg(asin((left - right) / (2.0 * Actor.WX))) + (float(_actor.hull.roll) - _lame()) * 0.6
+		var lean := deg_to_rad(_actor.hull.roll)
+		var edge := 0.62 * absf(sin(lean)) if absf(left - right) < 0.01 else 0.0
+		_actor.hull.high = maxf(left * cos(lean) - Actor.WX * sin(lean), right * cos(lean) + Actor.WX * sin(lean)) + edge + shake
 	_actor.gun.yaw = _val.tyaw
 	_actor.gun.el = clampf(float(_val.el) + 0.8 * sin(_clock * 1.1), Actor.LOWEST, Actor.HIGHEST)
 	_actor.gun.kick = _val.kick
@@ -1932,8 +1981,37 @@ func _pose() -> void:
 		_actor.feet[n].at = _foot[n].at
 		_actor.feet[n].toe = _val["toe" + n]
 		_actor.feet[n].pile = _val["pile" + n]
+	if mode == "stand" and not _track.has("fly"):
+		_reach_down()
 	_actor.pose(ground())
 	dirty = true
+
+
+## 床に着く輪の半径。履帯が切れた輪は小さく、前後2か所の膝の金具だけが出ているので、半回転ごとにがたんと持ち上がる
+func _radius(side: String) -> float:
+	if _whole[side]:
+		return Actor.WHEEL
+	var off := fposmod(float(_spin[side]) + 90.0, 180.0)
+	return maxf(Actor.BARE, 2.42 * cos(deg_to_rad(minf(off, 180.0 - off))))
+
+
+## 着いた足に脚が届くところまで、胴を下げる。足を滑らせるより、体が沈む方が自然
+func _reach_down() -> void:
+	var g := ground()
+	for again in 2:
+		var over := 0.0
+		for n: String in _foot:
+			var at: Vector3 = _foot[n].at
+			var hip := _actor.hip(n, g)
+			var wide := Vector2(hip.x - at.x, hip.z - at.z).length()
+			over = maxf(over, hip.y - at.y - sqrt(maxf(0.04, 3.86 * 3.86 - wide * wide)))
+		if over <= 0.0:
+			break
+		_actor.hull.high -= over
+	# 前へ傾けた時に、鼻先が床へ入らない高さは残す
+	var nose := deg_to_rad(absf(float(_actor.hull.pitch)))
+	var side := deg_to_rad(absf(float(_actor.hull.roll)))
+	_actor.hull.high = maxf(_actor.hull.high, Actor.KEEL * cos(nose) + 2.45 * sin(nose) + 1.2 * sin(side) + 0.06)
 
 
 ## 照準器は相手を追い、灯りは落ち着いた明るさへ戻る

@@ -190,7 +190,7 @@ func _leg(n: String, whole: Transform3D) -> void:
 	if standing(1) > 0.0 or standing(2) > 0.0:
 		var t := hub.affine_inverse() * (feet[n].at as Vector3)
 		var yaw := rad_to_deg(atan2(s * t.x, d * t.z))
-		var out := Vector2(t.x, t.z).length() * (1.0 if d * t.z > 0.0 else -1.0)
+		var out := Vector2(t.x, t.z).length()
 		var far := Vector2(out, t.y).length()
 		_miss = maxf(_miss, far - (KNEE + SHIN_LONG - 0.0135))
 		far = clampf(far, SHIN_LONG - KNEE + 0.02, KNEE + SHIN_LONG - 0.0135)
