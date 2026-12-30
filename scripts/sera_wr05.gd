@@ -655,7 +655,7 @@ func mount(arms: String) -> void:
         "S04": grip = Vector3(0.139, -0.002, -0.009)
         "NEON": grip = Vector3(0.108, -0.045, 0.0)
         "S01": grip = Vector3(0.112, -0.068, 0.0)
-        "S13": grip = Vector3(0.1355, -0.0453, -0.030)
+        "S13": grip = Vector3(0.1155, -0.0480, -0.030)
         "FIN": grip = Vector3(0.088, -0.047, 0.0)
         "R07": grip = Vector3(0.1460, -0.0660, 0.0)
         "ORG": grip = Vector3(0.112, -0.040, 0.0)

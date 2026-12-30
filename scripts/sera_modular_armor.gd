@@ -286,8 +286,8 @@ const KRG_SHOULDER_BIND := {
 # Neck・Head は他機の頭を載せる位置。
 # 柄の中心を握りの中に置く位置。AMB は WR04 と同じ柄の武器で共通。
 const S13_GRIPS := {
-    "A": Vector3(0.1355, -0.0453, -0.030), "B": Vector3(0.1355, -0.0453, -0.030),
-    "AMB": Vector3(0.1355, -0.0453, -0.030), "K": Vector3(0.1355, -0.0453, -0.030),
+    "A": Vector3(0.1155, -0.0480, -0.030), "B": Vector3(0.1155, -0.0480, -0.030),
+    "AMB": Vector3(0.1155, -0.0480, -0.030), "K": Vector3(0.1155, -0.0480, -0.030),
 }
 const S13_TORSO_BIND := {
     "Torso": Vector3(0.0, 0.14720738, -0.0189945),
@@ -370,12 +370,12 @@ const SOURCES := {
     "WHT": "res://models/modular/white_r9.glb",
     "D02": "res://models/modular/white_d02.glb",
     "VSP": "res://models/modular/vespa_r10.glb",
-    S13: "res://models/modular/s13_heavy_r05.glb",
+    S13: "res://models/modular/s13_heavy_r06.glb",
     FIN: "res://models/modular/fin_r14.glb",
     R07: "res://models/modular/heavy_white_r24.glb",
     ORG: "res://models/modular/orange_r05.glb",
     PAK: "res://models/modular/pak_r02.glb",
-    TIN: "res://models/modular/tin_r01.glb",
+    TIN: "res://models/modular/tin_r02.glb",
     KRG: "res://models/modular/krg_r04.glb",
     GAI: "res://models/modular/gai_r01.glb",
     KAM: "res://models/modular/kam_r01.glb",
@@ -405,18 +405,18 @@ const SOURCES := {
     "TAL": "res://models/modular/tal_r01.glb",
     "BLD": "res://models/modular/bld_r01.glb",
     "WHL": "res://models/modular/whl_r01.glb",
-    SUI: "res://models/modular/sui_r01.glb",
+    SUI: "res://models/modular/sui_r02.glb",
     MAR: "res://models/modular/mar_r01.glb",
     TWN: "res://models/modular/twn_r01.glb",
-    AST: "res://models/modular/ast_r02.glb",
-    "HWK": "res://models/modular/hwk_r01.glb",
+    AST: "res://models/modular/ast_r03.glb",
+    "HWK": "res://models/modular/hwk_r02.glb",
     "DOM": "res://models/modular/dom_r02.glb",
     "GRN": "res://models/modular/grn_r01.glb",
-    "RIN": "res://models/modular/rin_r01.glb",
-    "VAL": "res://models/modular/val_r01.glb",
-    "OBS": "res://models/modular/obs_r01.glb",
-    "SND": "res://models/modular/snd_r01.glb",
-    "SWF": "res://models/modular/swf_r01.glb",
+    "RIN": "res://models/modular/rin_r02.glb",
+    "VAL": "res://models/modular/val_r02.glb",
+    "OBS": "res://models/modular/obs_r02.glb",
+    "SND": "res://models/modular/snd_r02.glb",
+    "SWF": "res://models/modular/swf_r02.glb",
 }
 const REQUIRED := {
     S13: ["head", "torso", "arms", "legs", "booster"],

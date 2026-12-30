@@ -137,8 +137,10 @@ func before(dt: float) -> void:
         var z := Vector3(sin(show.g.rotation.y), 0, cos(show.g.rotation.y)); var d := (me() - hip()).dot(z); back_ = d < (0.35 if back_ else -0.35)      # 後ろへ回ったら、狙いは背骨の継ぎ目へ
         linger = linger + dt if blind() and act != "hurt" else maxf(0.0, linger - dt * 2.0)
         if wild and not busy and cranes != null: butt_in(dt)
+## 開発用の数字に出す、今いる所の名前
+const PLACE := {"ground": "重機の足元", "deck1_f": "第1甲板 前", "deck1_m": "第1甲板 中", "deck1_r": "第1甲板 後", "roof": "屋根", "deck2": "第2甲板", "deck3": "第3甲板", "bed": "顔との戦い", "sh0": "縦穴", "keel": "船底の通路", "core": "ガーディアン"}
 func after(dt: float) -> void:
-    super.after(dt)
+    super.after(dt); Engine.set_meta("sera_place", str(PLACE.get(surf, surf)) + (" クレーン" if surf == "core" and cranes != null and cranes.made >= 9 and cranes.busy() > 0 else ""))
     if surf == "core" and act == "strike" and warden != null and foes.warden.hp > 0.0: clang()
     if surf == "core" and foes.warden.hp <= 0.0 and live:
         if show.dimmed: show.ember()

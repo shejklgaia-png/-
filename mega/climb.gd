@@ -62,7 +62,7 @@ func _ready() -> void:
     shade = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(76, 116); shade.mesh = pm; var sm := ShaderMaterial.new(); sm.shader = load("res://mega/ground_shade.gdshader"); shade.material_override = sm; shade.set_meta("sera_no_view_edges", true); world.add_child(shade)
     fx = Fx.new(); boss = Boss.new(); boss.fx = fx; world.add_child(boss); world.add_child(fx); boss.setup()
     if opt.get("seen", "0") == "1": boss.arms.solids(); Kit_.only_seen(boss.parts, "res://mega/mega_seen.glb")
-    sun_map = load("res://mega/sun.gd").new(int(opt.get("sunres", "1024"))); sun_map.on = opt.get("sun", "1") == "1"; add_child(sun_map); sun_map.cast(boss)
+    sun_map = load("res://mega/sun.gd").new(int(opt.get("sunres", "1024"))); sun_map.on = opt.get("sun", "1") == "1"; add_child(sun_map); boss.sun = sun_map; sun_map.cast(boss)
     fx.ground = func(p: Vector3) -> float: var iv: Transform3D = boss.transform.affine_inverse(); var a: Vector3 = iv * p; var h: Dictionary = boss.arms.ray(a, a + Vector3.DOWN * 34.0, ["head", "jaw", "horn", "eye", "arm", "boom"]); return boss.W(h.p).y if not h.is_empty() else (boss.W(Vector3(a.x, 5.0, a.z)).y if warden != null else maxf(p.y - 34.0, 0.0))
     player = CharacterBody3D.new(); player.name = "Player"; player.set_meta("sera_player_outline", true); lean.add_child(player)
     rig = SERA.new(); rig.set_meta("wr05_fps", 60.0); rig.name = "SeraRig"; rig.set_meta("sera_combat_neck_fit", true); rig.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

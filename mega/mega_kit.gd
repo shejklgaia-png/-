@@ -24,6 +24,19 @@ static func warm(cam: Camera3D, more: Array, real := [], dark: Camera3D = null) 
     var hold := Node3D.new(); cam.add_child(hold); hold.position = Vector3(0, 0, -3.0)
     for s in shaders.values() + codes.values() + held:
         var q := ShaderMaterial.new(); q.shader = s; var n := MeshInstance3D.new(); n.mesh = m; n.material_override = q; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.set_meta("sera_no_view_edges", true); hold.add_child(n)
+    # 機体の塗りは、実物と同じ頂点の作り(縮めた頂点 / クレーターなどの、縮めずに CUSTOM0 を持つ頂点 / 破れた壁などの、縮めない頂点)でも描く。機種によっては、頂点の作りごとに塗りが組み立て直される
+    var big: Array = [ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new()]; var up := PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK]); var tg := PackedFloat32Array([1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1])
+    for i in 3:
+        var f := []; f.resize(Mesh.ARRAY_MAX); f[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3(0, 1e-3, 0), Vector3(1e-3, 0, 0)]); f[Mesh.ARRAY_NORMAL] = up; f[Mesh.ARRAY_TANGENT] = tg; f[Mesh.ARRAY_COLOR] = PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE]); f[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]); f[Mesh.ARRAY_TEX_UV2] = f[Mesh.ARRAY_TEX_UV]; f[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2])
+        if i == 1: f[Mesh.ARRAY_CUSTOM0] = PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        (big[i] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, f, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES if i == 0 else (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT if i == 1 else 0))
+    for s in shaders.values():
+        var q := material(); q.shader = s; if dark != null: q.set_shader_parameter("mega_sun_tex", dark.get_viewport().get_texture())      # 絵も実物と同じ物を渡す
+        for i in 5:
+            var n: GeometryInstance3D
+            if i < 3: n = MeshInstance3D.new(); n.mesh = big[i]
+            else: var u := MultiMesh.new(); u.transform_format = MultiMesh.TRANSFORM_3D; u.use_colors = i == 4; u.mesh = big[0]; u.instance_count = 1; u.set_instance_transform(0, Transform3D.IDENTITY); n = MultiMeshInstance3D.new(); n.multimesh = u
+            n.scale = Vector3.ONE * 0.01; n.material_override = q; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.set_meta("sera_no_view_edges", true); hold.add_child(n)
     var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = m; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D.IDENTITY)
     for s in shaders.values() + codes.values(): var q := ShaderMaterial.new(); q.shader = s; real.append([q, true])
     for r in real:
@@ -37,6 +50,27 @@ static func warm(cam: Camera3D, more: Array, real := [], dark: Camera3D = null) 
     for i in 4: await RenderingServer.frame_post_draw
     if is_instance_valid(hold): hold.queue_free()
     if is_instance_valid(low): low.queue_free()
+## まだ画面に出ていない実物を、見えないほど小さくして1度だけ描いておく。塗りの組み立てだけでなく、形をGPUへ送る処理も、出る瞬間でなく今済む。l=[形か、まとめ描きの部品]。dark=影の絵のカメラ
+static func peek(cam: Camera3D, l: Array, dark: Camera3D = null) -> void:
+    var hold := Node3D.new(); hold.position = Vector3(0, 0, -3.0); cam.add_child(hold); var low := Node3D.new(); low.position = Vector3(0, 0, -3.0); if dark != null: dark.add_child(low)
+    var kin := {}
+    for q in l:
+        if not is_instance_valid(q) or not (q is MeshInstance3D or q is MultiMeshInstance3D): continue
+        var m: Mesh = q.mesh if q is MeshInstance3D else (q.multimesh.mesh if q.multimesh != null else null)
+        if m == null or m.get_surface_count() == 0: continue
+        var shadow: bool = String(q.name).begins_with("sd_"); if shadow and dark == null: continue
+        var k: float = 2e-4 / maxf(m.get_aabb().size.length(), 0.01); var t := Transform3D(Basis.from_scale(Vector3.ONE * k), -m.get_aabb().get_center() * k); var n: GeometryInstance3D
+        if q is MultiMeshInstance3D: var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = q.multimesh.use_colors; mm.use_custom_data = q.multimesh.use_custom_data; mm.mesh = m; mm.instance_count = 1; mm.set_instance_transform(0, t); n = MultiMeshInstance3D.new(); n.multimesh = mm
+        else: n = MeshInstance3D.new(); n.mesh = m; n.transform = t
+        n.material_override = q.material_override; n.layers = dark.cull_mask if shadow else 1; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.set_meta("sera_no_view_edges", true); (low if shadow else hold).add_child(n)
+        # 機体の塗りは、カメラに近い部品だけ、奥を透かす版に替わる(thru.gd)。替わった瞬間に止まらないよう、頂点の作りごとに両方の版で描いておく
+        if shadow or not mine(q.material_override) or not m is ArrayMesh: continue
+        var id := "%s|%d|%d" % [q.get_class(), q.material_override.shader.get_instance_id(), m.surface_get_format(0)]; if kin.has(id): continue
+        kin[id] = true; var k0 := ""; for x: String in shaders: if shaders[x] == q.material_override.shader: k0 = x
+        var alt: String = k0.trim_suffix(FULL) if k0.ends_with(FULL) else k0 + FULL; if not shaders.has(alt): continue
+        var o: ShaderMaterial = q.material_override.duplicate(); o.shader = shaders[alt]; var n2: GeometryInstance3D = n.duplicate(); n2.material_override = o; hold.add_child(n2)
+    for i in 5: await (Engine.get_main_loop() as SceneTree).process_frame
+    for h in [hold, low]: if is_instance_valid(h): h.queue_free()
 ## 網目で抜かない版。スマホの描画は、点を捨てる命令が1つでもある塗りでは、裏に隠れた面まで全部塗る。抜く必要のある部品だけを、元の版に替える(thru.gd)
 const FULL := "\n#define FULL"
 ## 替えの材質から、元の材質へ戻す

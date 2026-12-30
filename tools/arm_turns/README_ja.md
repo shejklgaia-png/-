@@ -14,3 +14,9 @@ mkdir 空のフォルダ
 godot --headless --path . -s res://tools/arm_turns/measure.gd -- 空のフォルダ/LPS.json LPS GS   # 1機11秒ほど
 python3 tools/arm_turns/build.py 空のフォルダ LPS       # numpy。名前を書いた機体だけ作り直す
 ```
+
+肘が胸へ深く入る機体は、その後に `chest.py` で行を選び直す（手首と肘の釣り合いを、胸の形を見て決める）。エメラルド（SUI）とクラシック（TIN）はこの行。`build.py` だけで作り直すと元へ戻るので、続けて実行する。
+
+```
+python3 tools/arm_turns/chest.py 空のフォルダ SUI:1:0.5 TIN:1       # numpy, scipy。右の重さ:左の重さ
+```
