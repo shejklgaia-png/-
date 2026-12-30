@@ -592,7 +592,7 @@ func _m_lob() -> void:
 		_at(0.95 + 0.38 * i, func() -> void:
 			var m := _muzzle(s)
 			var scatter := Vector3(_rng.randf_range(-0.5, 0.5), 0, _rng.randf_range(-0.5, 0.5))
-			fire.lob(m.origin, m.basis.z, _player + _run * [0.0, 0.7, 1.25, 0.3][i] + scatter, 2.05 + 0.24 * i, 22.0, "曲射")
+			fire.lob(m.origin, m.basis.z, _player + _run * [0.0, 0.7, 1.25, 0.3][i] + scatter, 2.05 + 0.24 * i, 27.0, "曲射")
 			fire.muzzle(m.origin, m.basis.z, 0.9)
 			fire.sound("mortar")
 			_to(s + ".rec", 0.42, 0.05, "out")
@@ -750,7 +750,7 @@ func _within_leg(k: String, to: Vector3, y: float, pitch: float, roll: float) ->
 
 
 func _stomped(k: String) -> void:
-	fire.wave(_foot[k].at, "shell", 24.0, false, clip, 1.0)
+	fire.wave(_foot[k].at, "shell", 20.5, false, clip, 1.0)
 	fire.sound("stomp")
 	_kick("y", -1.5)
 	_kick("pitch", -14.0)
@@ -808,7 +808,7 @@ func _reach(k: String, p: Vector3) -> Vector3:
 
 func _dropped(k: String) -> void:
 	_stuck = k
-	fire.wave(_flat(_foot[k].at), "shell", 30.0, false, clip, 0.9)
+	fire.wave(_flat(_foot[k].at), "shell", 44.0, false, clip, 0.9)
 	fire.sound("spade", 2.0, 0.85)
 	fire.sound("stomp", -5.0)
 	_kick("y", -1.0)
@@ -948,7 +948,7 @@ func _advance_bullets(dt: float, player: Vector3) -> void:
 	if g.cool <= 0.0 and Fire.touches(from, from + way * 24.0, player, 0.16):
 		g.cool = 0.16
 		g.hits = int(g.hits) + 1
-		fire.hit(7.0, way, false, clip, int(g.hits) > 1)
+		fire.hit(9.0, way, false, clip, int(g.hits) > 1)
 	if g.left <= 0.0:
 		_bullets = {}
 
@@ -981,7 +981,7 @@ func _m_recoil() -> void:
 		var m := _muzzle(s)
 		var spot := _flat(m.origin) + _flat(m.basis.z) * 0.7
 		fire.muzzle(m.origin, m.basis.z, 1.35)
-		fire.wave(spot, "big", 28.0, true, clip, 1.0)
+		fire.wave(spot, "big", 24.0, true, clip, 1.0)
 		fire.sound("cannon")
 		_recoil(s, 1.0)
 		_actor.look.lamp("Collar_" + s, 1.0)
@@ -1117,7 +1117,7 @@ func _m_hop() -> void:
 
 func _hopped(k: String, strikes: bool) -> void:
 	if strikes:
-		fire.wave(_foot[k].at, "shell", 22.0, false, clip, 1.0)
+		fire.wave(_foot[k].at, "shell", 27.0, false, clip, 1.0)
 		fire.sound("stomp")
 	else:
 		fire.dust.thud(_foot[k].at, 1.0)
@@ -1150,7 +1150,7 @@ func _m_heat() -> void:
 		_bullets = {}
 		if _gap(_player) <= 1.75 and _player.y < 2.0:
 			var off := _flat(_player) - _flat(ground() * Vector3(0, 0, MIDDLE))
-			fire.hit(20.0, off, true, clip))
+			fire.hit(14.0, off, true, clip))
 	_will(0.98, 1.06, "heat")
 	_at(1.25, func() -> void:
 		_lights_to = 1.25 if furious else 1.0

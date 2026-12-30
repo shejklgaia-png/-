@@ -55,7 +55,7 @@ func end_sweep() -> void:
 func jet(at: Vector3, way: Vector3, power: float) -> void:
 	for i in 2:
 		_puff(at + way * _dice.randf_range(0.0, 0.3), way * _dice.randf_range(2.0, 7.5) * power + Vector3.DOWN * 0.6, -0.1,
-			_dice.randf_range(0.22, 0.44) * (0.6 + 0.4 * power), _dice.randf_range(0.30, 0.65), _dice.randf_range(0.0, 0.06))
+			_dice.randf_range(0.36, 0.72) * (0.6 + 0.4 * power), _dice.randf_range(0.34, 0.72), _dice.randf_range(0.0, 0.06))
 
 
 ## 上へ立ちのぼる煙や蒸気。だんだん遅く、広がりながら消える
