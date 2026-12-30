@@ -1,7 +1,7 @@
-name: Package SERA 705 UCHIDAYA update 282
+name: Package SERA 705 UCHIDAYA update 307
 on:
   push:
-    branches: [build/uchidaya-705-282]
+    branches: [build/uchidaya-705-307]
 permissions:
   contents: read
 jobs:
@@ -11,34 +11,59 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 18560938e1d2847bf500914d5e968f21f7002b8a
+          ref: 9b0439f106792ce4dd42483dcd0cf9d467ec7838
       - name: Export main and prepare the release bundle
         shell: bash
         run: |
           set -euo pipefail
           git fetch --depth=1 origin +refs/heads/sera-android-updates:refs/remotes/origin/sera-android-updates +refs/heads/sera-android-signer:refs/remotes/origin/sera-android-signer
-          git fetch --depth=1 --filter=blob:none origin b1e707e353fb1c8fad8afcba08a0d4f444b11d3f 08354af672f57f32d4d24879e6ef4fff0bde6451
-          test "$(git rev-parse origin/sera-android-updates)" = 3247ed6b594c12892043b261f6ffb43ca80ae314
-          test "$(git rev-parse origin/sera-android-signer)" = 13b057caa25ae8cf5381443e91d833be65770e21
-          test "$(git rev-parse HEAD)" = 18560938e1d2847bf500914d5e968f21f7002b8a
+          git fetch --depth=1 --filter=blob:none origin 3c6d5c7127e7a05c47259aedeaf1bd8a2276226f 08354af672f57f32d4d24879e6ef4fff0bde6451
+          test "$(git rev-parse origin/sera-android-updates)" = 8b73c66fd2e466612e35350a82d8d8d508d29e78
+          test "$(git rev-parse origin/sera-android-signer)" = 514545de3dea9bd8b70a98d22acda7e6d607116c
+          test "$(git rev-parse HEAD)" = 9b0439f106792ce4dd42483dcd0cf9d467ec7838
           test "$(git hash-object assets/boot/uchida_logo.png)" = 8012956af481e6245776569ea07acd77576c58ab
-          test "$(git hash-object assets/boot/uchidaya_female_a_slow2.ogg)" = a0e9591defd3ab006e04e22869279933e64f447c
-          test "$(git hash-object scripts/sera_boot_logo.gd)" = da3a43e7d6a346eda4848fcdca5faf7b7914c017
+          test ! -e assets/boot/uchidaya_female_a_slow2.ogg
+          test "$(git hash-object scripts/sera_boot_logo.gd)" = eddfbea65c6ad5d63d6890a58dc5b27f2d2813d8
           python3 -m pip install zstandard pillow pyoxipng
           curl --retry 3 -fsSL https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o /tmp/g.zip
           echo '9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  /tmp/g.zip' | sha512sum --check --strict
           unzip /tmp/g.zip -d /tmp
           python3 tools/android_pack/export_filter.py
-          python3 tools/android_pack/make_update.py --godot /tmp/Godot_v4.7.2-stable_linux.x86_64 --out /tmp/ready --message 'SERA v790 UCHIDAYA U female A slow2 startup voice and 3.5 second logo'
-          git show origin/sera-android-updates:base-705/sera-281.pck > /tmp/previous.pck
-          python3 tools/android_pack/signer_rebuild.py /tmp/previous.pck /tmp/ready/signer/reviewed-content/u282 /tmp/ready/signer/reviewed-content/sera-282-overlay.json /tmp/rebuilt.pck /tmp/ready/signer/reviewed-content/sera-282-allowlist.json
-          cmp /tmp/rebuilt.pck /tmp/ready/sera-282.pck
+          python3 tools/android_pack/make_update.py --app 705 --godot /tmp/Godot_v4.7.2-stable_linux.x86_64 --out /tmp/ready --message 'SERA v824 remove the UCHIDAYA startup voice and keep the logo'
+          git show origin/sera-android-updates:base-705/sera-306.pck > /tmp/previous.pck
+          python3 tools/android_pack/signer_rebuild.py /tmp/previous.pck /tmp/ready/signer/reviewed-content/u307 /tmp/ready/signer/reviewed-content/sera-307-overlay.json /tmp/rebuilt.pck /tmp/ready/signer/reviewed-content/sera-307-allowlist.json
+          cmp /tmp/rebuilt.pck /tmp/ready/sera-307.pck
+          test "$(git rev-parse origin/sera-android-updates)" = 8b73c66fd2e466612e35350a82d8d8d508d29e78
+          test "$(git rev-parse origin/sera-android-signer)" = 514545de3dea9bd8b70a98d22acda7e6d607116c
           cd /tmp/ready
-          sha256sum sera-282.pck
+          python3 - <<'PY'
+          import hashlib, json, subprocess
+          from pathlib import Path
+          content = Path('signer/reviewed-content')
+          plan = json.loads((content/'sera-307-overlay.json').read_text())
+          allow = json.loads((content/'sera-307-allowlist.json').read_text())
+          assert plan['base'] == allow['base'] == 705
+          assert plan['version'] == allow['version'] == 307
+          assert plan['game_commit'] == '9b0439f106792ce4dd42483dcd0cf9d467ec7838'
+          assert plan['base_pck_sha256'] == '952241c58023fd7f432e5cf28726e3fa90b29c0ee6b523834d35082e514d6f69'
+          assert [x['path'] for x in plan['changed']] == ['scripts/sera_boot_logo.gdc'], plan
+          assert sorted(x['path'] for x in plan['removed']) == ['.godot/imported/uchidaya_female_a_slow2.ogg-d32f59be9bdfb4235878ff06e0cdcdbf.oggvorbisstr','assets/boot/uchidaya_female_a_slow2.ogg.import'], plan
+          assert (content/'u307/scripts/sera_boot_logo.gdc').read_bytes().startswith(b'GDSC')
+          assert not any('uchidaya_' in p for p in allow['paths'])
+          assert allow['paths']['.godot/imported/uchida_logo.png-c312862032cdbfc07487d9200c1e550a.ctex'] == '3319b06f8cb3d1a90b102cbd8744276a2c6d6f60d2127ddaa21aed478dc5d7ea'
+          assert allow['paths']['scripts/sera_boot_logo.gd.remap'] == '3a77055af2c9e6fbf5a35ed8a91cbbfe74fb315c4903960b9f7082e183abd078'
+          print(json.dumps(plan))
+          print("PCK",allow["bytes"],allow["sha256"])
+          for path in sorted(Path('signer').rglob('*')):
+              if path.is_file():
+                  print('RELEASE_BLOB', subprocess.check_output(['git','hash-object','--no-filters',str(path)]).decode().strip(), path.relative_to('signer'))
+          PY
+          sha256sum sera-307.pck
           zip -qr /tmp/plan.zip signer
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: sera-705-282-uchidaya-plan
+          name: sera-705-307-uchidaya-plan
           path: /tmp/plan.zip
           if-no-files-found: error
           retention-days: 1
+
