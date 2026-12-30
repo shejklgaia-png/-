@@ -403,6 +403,7 @@ const BOSS_ENTRIES = [
     {"name": "ビットタラン・ホバー  /  BITTARAN HOVER", "scene": "res://taran_gate/hover_battle.tscn"},
     {"name": "クアッド  /  QUAD", "scene": "res://quad_gate/quad_battle.tscn"},
     {"name": "クアッド type_2  /  QUAD TYPE 2", "scene": "res://quad_gate/quad_type2_battle.tscn"},
+    {"name": "ドレッドノート  /  DREADNOUGHT", "scene": "res://renso_gate/renso_battle.tscn"},
     {"name": "カイト  /  KITE", "scene": "res://kite_gate/kite_battle.tscn"},
     {"name": "バイシクルスター  /  BICYCLE STAR", "scene": "res://bikeman_gate/bikeman_battle.tscn"},
     {"name": "キラービー  /  KILLER BEE", "scene": "res://gheli_gate/gheli_battle.tscn"},

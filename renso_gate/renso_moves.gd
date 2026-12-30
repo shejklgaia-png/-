@@ -439,7 +439,7 @@ func _land_shot(s: String, up: float, land: float) -> void:
 		_to(s + ".shield", 30.0, 0.3)
 		_track = {"gun": [s], "low": 0.55, "lead": 0.30, "twist": 24.0, "quick": 22.0, "until": land - 0.12, "steady": land})
 	_at(land + 0.01, func() -> void:
-		_cannon(s, 20.0, true)                 # 何度も出る一発なので、伏せ撃ちより軽い
+		_cannon(s, 15.0, true)                 # 何度も出る一発なので、伏せ撃ちより軽い
 		_skid(1.1, 0.42))
 	_will(land, land + 0.30, "shell", {"side": s})
 
