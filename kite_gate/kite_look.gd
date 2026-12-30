@@ -6,6 +6,7 @@ const ARMOR := preload("res://kite_gate/kite_armor_join.gdshader")
 const FINE := preload("res://kite_gate/kite_armor_fine.gdshader")      # ハイ版の装甲
 const HI := "res://kite_gate/kite_hi.res"
 const LAMP := preload("res://kite_gate/kite_lamp_join.gdshader")
+const LAMP_FINE := preload("res://kite_gate/kite_lamp_fine.gdshader")      # ハイ版の灯り。バイザーの奥で目が光る
 const FLASH := preload("res://kite_gate/kite_flash_join.gdshader")
 const RenderOrder := preload("res://scripts/render_order_policy.gd")
 const FORMAT := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
@@ -117,6 +118,11 @@ func _wear(under: Node3D, book: Resource, parts: Array, armor: Shader) -> void:
         paint.shader = LAMP if book.group_names[g] == "lamp" else armor
         if book.group_names[g] == "lamp":
             _lamp_paint = paint
+            if armor == FINE:
+                paint.shader = LAMP_FINE
+                for i in int(book.group_sizes[g]):
+                    if String(parts[end - int(book.group_sizes[g]) + i].name) == "Head":
+                        paint.set_shader_parameter("visor", i)
         var whole := MeshInstance3D.new()
         whole.name = "ViewJoined_" + str(book.group_names[g])
         whole.mesh = book.groups[g]
