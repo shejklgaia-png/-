@@ -4,7 +4,7 @@ extends RefCounted
 ## 範囲の形: 画面の高さ0.3mより上で、 カメラから3.4m / カメラとセラを結ぶ線(0.88まで)のまわり 1.5×(1+0.75t) / カメラと顔を結ぶ線(0.92まで)のまわり 1.3×(1.6+2.8u)。箱で見るので、広めに替わる
 const Kit = preload("res://mega/mega_kit.gd")
 const KEEP := ["mt_L1", "shutter"]      # 吹き付けの文字がある部品。文字の外を捨てるので、いつも元の版
-const SAME := ["haze_color", "haze_range", "haze_max", "burn", "heat", "flash", "wear", "power", "solid", "lamp", "dim", "beat", "alert", "baked", "dust", "neutral", "core"]
+const SAME := ["haze_color", "haze_range", "haze_max", "burn", "heat", "flash", "wear", "power", "solid", "lamp", "dim", "beat", "alert", "baked", "dust", "neutral", "core", "relief"]
 const SLACK := 0.35      # 部品は3コマに分けて見て回るので、その間に動く分
 var list: Array = []; var twin := {}; var count := -1; var turn := 0; var next := 0; var on := {}
 ## 見張る部品を集め直す。まとめ描き(MultiMesh)と同じ材質を使う物は、まとめ描きの方を、いつも抜ける写しにする

@@ -11,7 +11,7 @@ func _ready() -> void: pass
 func _physics_process(_d: float) -> void: pass
 func _input(_e: InputEvent) -> void: pass
 func setup(main: Node3D, args: Dictionary) -> void:
-    m = main; opt.merge({"mobs": "2", "sun": "1", "sunres": "1536"}, true); opt.merge(args, true); player = m.player; rig = m.rig; cam = m.camera; stage = m.battle_stage; burst = m.hit_burst; trail = m.sword_trail; air = m.air
+    m = main; opt.merge({"mobs": "2", "sun": "1", "sunres": "1024"}, true); opt.merge(args, true); player = m.player; rig = m.rig; cam = m.camera; stage = m.battle_stage; burst = m.hit_burst; trail = m.sword_trail; air = m.air
     shade = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(76, 116); shade.mesh = pm; var sm := ShaderMaterial.new(); sm.shader = load("res://mega/ground_shade.gdshader"); shade.material_override = sm; shade.set_meta("sera_no_view_edges", true); world.add_child(shade)
     fx = Fx.new(); boss = Boss.new(); boss.fx = fx; boss.set_meta("sera_no_view_edges", true); fx.set_meta("sera_no_view_edges", true); world.add_child(boss); world.add_child(fx); boss.setup(); boss.arms.solids()
     sun_map = load("res://mega/sun.gd").new(int(opt.sunres)); sun_map.on = opt.sun == "1"; add_child(sun_map); sun_map.cast(boss)

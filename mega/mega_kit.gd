@@ -57,23 +57,17 @@ const FACE := ""
 
 ## 書き出した版でも読めるように、形と絵は .bin で持つ。縮めた物も同じ読み方で元に戻る
 static func raw(path: String) -> PackedByteArray: return GlbFile.bytes(path.get_basename() + ".bin")
-static var bumps: Texture2DArray      # 溝、溶接、へこみ、鋳物の肌の傾き(赤緑)と、くぼみの深さ(青)。船体の鋼板、歩ける床、波板、黄色の厚板、鋳物の鋼、鍛造の鋼の6層(作り方は SERA_knowledge の mega_machine_rebuild_20261230/tools/relief_tex.py)
+## 肌の絵。縮めたまま GPU へ渡す(1画素1バイト。作り方は SERA_knowledge の mega_machine_rebuild_20261230/tools/skin_tex.py と to_eac.gd)。縮めた絵を読めない機械では、Godot が開いて渡す
 static func tex() -> Texture2DArray:
-    if plates == null: plates = stack("res://mega/mega_tex.png", Image.FORMAT_RGB8)
-    return plates
-static func bump() -> Texture2DArray:
-    if bumps == null: bumps = stack("res://mega/mega_bump.png", Image.FORMAT_RGB8)
-    return bumps
-static func stack(path: String, format: Image.Format) -> Texture2DArray:
-    var im := Image.new(); im.load_png_from_buffer(raw(path)); im.convert(format); var list: Array[Image] = []; var w := im.get_width()
-    for i in im.get_height() / w:
-        var one := im.get_region(Rect2i(0, w * i, w, w)); one.generate_mipmaps(); list.append(one)
-    var o := Texture2DArray.new(); o.create_from_images(list); return o
+    if plates != null: return plates
+    var b := raw("res://mega/mega_skin.png"); var w := b.decode_u32(4); var n := b.decode_u32(8); var one := (b.size() - 16) / n; var list: Array[Image] = []
+    for i in n: list.append(Image.create_from_data(w, w, true, b.decode_u32(12) as Image.Format, b.slice(16 + one * i, 16 + one * (i + 1))))
+    plates = Texture2DArray.new(); plates.create_from_images(list); return plates
 
 static func material(kind := "OUT") -> ShaderMaterial:
     var m := ShaderMaterial.new()
     m.shader = shade(kind)
-    m.set_shader_parameter("plates", tex()); m.set_shader_parameter("bumps", bump())
+    m.set_shader_parameter("skin", tex())
     m.set_shader_parameter("haze_color", haze)
     return m
 
@@ -96,7 +90,7 @@ static func load_model(path := "res://mega/mega.glb") -> Dictionary:
         return {}
     var root := doc.generate_scene(st) as Node3D
     var parts := {}
-    var shared := material()
+    var shared := material(); if path == "res://mega/mob.glb": shared.set_shader_parameter("relief", 0.45); shared.set_shader_parameter("wear", 0.22)
     if path == "res://mega/mega.glb" and (FileAccess.file_exists("res://mega/mega_in.glb") or FileAccess.file_exists("res://mega/mega_in.bin")):      # 機体の中は別のファイル。中に入るまで描かない
         var d2 := GLTFDocument.new(); var s2 := GLTFState.new()
         if d2.append_from_buffer(raw("res://mega/mega_in.glb"), "", s2) == OK:
@@ -119,6 +113,8 @@ static func swap(parts: Dictionary, path: String) -> void:
     var p := path.get_basename() + "_hi.bin"
     if not FileAccess.file_exists(p): return
     var made := meshes(GlbFile.bytes(p))
+    var late_ := path.get_basename() + "_fix.bin"      # 後から直した部品だけの小さい入れ物。大きい方を配り直さずに、その部品だけを替える
+    if FileAccess.file_exists(late_): made.merge(meshes(GlbFile.bytes(late_)), true)
     for k: String in made:
         var m_: ArrayMesh = made[k]
         if parts.get(k) is MeshInstance3D: m_.set_meta("hit", parts[k].mesh); parts[k].mesh = m_

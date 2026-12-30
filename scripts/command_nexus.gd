@@ -5385,6 +5385,7 @@ func _create_fps_option_controls() -> void:
         {"scope": "adaptive_3d_resolution", "title": "動的3D解像度", "group": 2},
         {"scope": "freeze_base_background", "title": "BASE背景静止", "group": 2},
         {"scope": "compact_ui_atlas", "title": "装備アイコン統合", "group": 2},
+        {"scope": "dev_stats", "title": "開発用の数字", "group": 2},
         {"scope": "bgm", "title": "BGM 音量", "group": SOUND_TAB},
         {"scope": "se", "title": "効果音（SE）", "group": SOUND_TAB},
         {"scope": "audition", "title": "重機戦の試聴", "group": SOUND_TAB},
@@ -5714,6 +5715,8 @@ func _tap_fps_option_control(point: Vector2) -> void:
                 # which refresh_graphics_preferences above already updates.
                 if scope == "adaptive_3d_resolution":
                     SeraRuntimePerf.set_adaptive_enabled(next_enabled)
+                elif scope == "dev_stats":
+                    SeraRuntimePerf.set_dev_stats(next_enabled)
                 _refresh_fps_option_controls()
             else:
                 system_fps_note.text = "グラフィック設定の保存に失敗しました。"
