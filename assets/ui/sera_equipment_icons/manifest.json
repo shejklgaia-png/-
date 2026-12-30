@@ -7054,7 +7054,7 @@
       "slot": "head",
       "rig_set": "LPS",
       "source_model": "models/modular/lps_r02.glb",
-      "source_sha256": "670e9d477e28501dc7ee69fd5e46211bf1bd83e92c8ed76aff14e8a9af7126d1",
+      "source_sha256": "137cb63ec8477dd6b989a475de803c8077a3a3614d847e3b5563b232958b0ebd",
       "capture": "LPS R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
@@ -7075,7 +7075,7 @@
       "slot": "torso",
       "rig_set": "LPS",
       "source_model": "models/modular/lps_r02.glb",
-      "source_sha256": "670e9d477e28501dc7ee69fd5e46211bf1bd83e92c8ed76aff14e8a9af7126d1",
+      "source_sha256": "137cb63ec8477dd6b989a475de803c8077a3a3614d847e3b5563b232958b0ebd",
       "capture": "LPS R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
@@ -7096,7 +7096,7 @@
       "slot": "arms",
       "rig_set": "LPS",
       "source_model": "models/modular/lps_r02.glb",
-      "source_sha256": "670e9d477e28501dc7ee69fd5e46211bf1bd83e92c8ed76aff14e8a9af7126d1",
+      "source_sha256": "137cb63ec8477dd6b989a475de803c8077a3a3614d847e3b5563b232958b0ebd",
       "capture": "LPS R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
@@ -7117,28 +7117,28 @@
       "slot": "legs",
       "rig_set": "LPS",
       "source_model": "models/modular/lps_r02.glb",
-      "source_sha256": "670e9d477e28501dc7ee69fd5e46211bf1bd83e92c8ed76aff14e8a9af7126d1",
+      "source_sha256": "137cb63ec8477dd6b989a475de803c8077a3a3614d847e3b5563b232958b0ebd",
       "capture": "LPS R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/L53.png",
           "size": 82,
-          "png_sha256": "068e192c61b0ffbe9b0760a6830c843adbd33c4dd47fda09d523efd94f85a766"
+          "png_sha256": "d4a33b387987ba17d4dcd7d557b4da26cc6597fe759e4f6468b0fa0e5c1e10b3"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/L53.png",
           "size": 96,
-          "png_sha256": "4e2a0e33b2b4862271b263728b505a2bfc1deaa9ef90e43d9a0c58d7ef5bb184"
+          "png_sha256": "67a8be3a6fa82bb650d759e438d9cd5673fcd8d7070acae290f87539a63160d3"
         }
       },
-      "png_sha256": "e21806e90970c04e2043c40c0f688477b608a4f55e8578474c81a8464681193e"
+      "png_sha256": "a196081aa188f6b9d424d667ea06ee9ad78f5f3a380b75ecf2da8cd5ee869c9b"
     },
     "B32": {
       "name": "ラピス ブースター",
       "slot": "booster",
       "rig_set": "LPS",
       "source_model": "models/modular/lps_r02.glb",
-      "source_sha256": "670e9d477e28501dc7ee69fd5e46211bf1bd83e92c8ed76aff14e8a9af7126d1",
+      "source_sha256": "137cb63ec8477dd6b989a475de803c8077a3a3614d847e3b5563b232958b0ebd",
       "capture": "LPS R02 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
