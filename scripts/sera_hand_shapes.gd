@@ -21,11 +21,17 @@ var _hands: Dictionary = {} # 腕 → {側: [{node, base}]}
 var _state: Dictionary = {}
 var _clock := 0
 
+## ハイモデル版だけ形の違う腕は、表の行も別
+static func look(arms: String) -> String:
+    return arms+"_HI" if ModularArmor.is_high(arms) else arms
+
 ## 片手剣の柄を、手のひらへ触れて指が回る所へ寄せる量（右手の座標、m）
 static func seat(arms: String) -> Vector3:
+    arms = look(arms)
     return (Data.HANDS.get(arms, {}) as Dictionary).get("seat", Vector3(0, OLD_SEATS.get(arms, 0.0), 0))
 
 func update(rig: Node3D, arms: String, pieces: Array, weapon_r: String, weapon_l: String, drawn: bool, empty_hands: bool) -> void:
+    arms = look(arms)
     if not Data.HANDS.has(arms) or bool(rig.get_meta("sera_screening_only", false)):
         return
     if not _hands.has(arms):

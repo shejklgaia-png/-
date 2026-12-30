@@ -84,11 +84,19 @@ const WAIST := {
     "WHT": {"LPS": 10},
 } # {胴: {脚: 胴から上を下げる量}}
 
-static func arms(torso: String, set_id: String) -> float:
+## ハイモデル版だけ形の違う機体(セラホワイト、破損セラホワイト)がかかわる組の量。上の表の代わりに読む
+const HIGH_ARMS := {"RBD": {"WHT": 3}, "RBG": {"D02": 7}}
+const HIGH_PACK := {"D02": {"KAM": [0, 0, -8]}, "WHT": {"KAM": [0, 0, -8]}}
+
+static func arms(torso: String, set_id: String, high := false) -> float:
+    if high and HIGH_ARMS.get(torso, {}).has(set_id):
+        return HIGH_ARMS[torso][set_id] * 0.001
     return ARMS.get(torso, {}).get(set_id, 0) * 0.001
 
-static func pack(torso: String, set_id: String) -> Vector3:
+static func pack(torso: String, set_id: String, high := false) -> Vector3:
     var move: Array = PACK.get(torso, {}).get(set_id, [0, 0, 0])
+    if high:
+        move = HIGH_PACK.get(torso, {}).get(set_id, move)
     return Vector3(move[0], move[1], move[2]) * 0.001
 
 static func head(torso: String, set_id: String) -> float:

@@ -19,6 +19,8 @@ func _initialize() -> void:
     camera.near = 0.01
     stage.add_child(camera)
     camera.make_current()
+    var arms := args[1].trim_suffix("_HI") # _HI はハイモデル版の形
+    load("res://scripts/sera_prototype_catalog.gd").high_models_only = arms != args[1]
     var sheet := Image.create(CELL*4, CELL*4, false, Image.FORMAT_RGB8)
     var rows := [["AMB", "R", true], ["AMB", "R", false], ["GS", "R", false], ["AMB", "L", false]]
     for k in 4:
@@ -31,7 +33,7 @@ func _initialize() -> void:
         await process_frame
         rig.set_process(false)
         var gear: RefCounted = rig.equipment_handler
-        var ids := [args[1], args[1], args[1], args[1], "NONE", rows[k][0], "AMB"]
+        var ids := [arms, arms, arms, arms, "NONE", rows[k][0], "AMB"]
         for i in 7:
             gear.select_part(SLOTS[i], ids[i], false)
         for i in 60:

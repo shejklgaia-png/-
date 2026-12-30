@@ -828,6 +828,7 @@ func apply() -> void:
     var legs := String(equipment.call("current_for", "legs"))
     if PROFILES.has(legs) and PROFILES[legs].has("shin_gap"):
         _part_shins(PROFILES[legs]["shin_gap"])
+    _swing_high_skirts(legs)
     if PROFILES.has(legs) and PROFILES[legs].has("hip_armor"):
         _lift_hip_armor(legs, PROFILES[legs]["hip_armor"])
     var arms := String(equipment.call("current_for", "arms"))
@@ -913,6 +914,30 @@ func _lift_hip_armor(set_id: String, spec: Dictionary) -> void:
             apron.position = (spec["front"] as Vector3) + Vector3.FORWARD * highest * float(spec.get("front_push", 0.0))
             if spec.has("front_late"): # 腿を高く上げた時だけ、腿の前へ逃がす。始まりと終わりの角度と、距離。
                 apron.position += Vector3.FORWARD * float(spec["front_late"][2]) * smoothstep(float(spec["front_late"][0]), float(spec["front_late"][1]), highest)
+
+
+## ハイモデル版のセラホワイト2体の腰板。腿が前(後ろ)へ上がった分だけ、上端の軸で跳ねる。[軸, 向き]
+const HIGH_SKIRTS := {
+    "Skirt_front_R": [Vector3(0.1245, 0.1257, -0.055), 1.0], "Skirt_front_L": [Vector3(-0.1245, 0.1257, -0.055), 1.0],
+    "Skirt_rear_R": [Vector3(0.116, 0.1294, 0.045), -1.0], "Skirt_rear_L": [Vector3(-0.116, 0.1294, 0.045), -1.0],
+}
+const HIGH_SKIRT_FROM := deg_to_rad(16.0)
+const HIGH_SKIRT_SHARE := 0.8
+const HIGH_SKIRT_LIMIT := deg_to_rad(72.0)
+func _swing_high_skirts(set_id: String) -> void:
+    if set_id not in ["WHT", "D02"]:
+        return
+    var waist: Node3D = _nodes["Waist"]
+    for title: String in HIGH_SKIRTS:
+        var plate := waist.get_node_or_null("%s_legs__Waist__%s" % [set_id, title]) as Node3D
+        if plate == null:
+            return
+        var pivot: Vector3 = HIGH_SKIRTS[title][0]
+        var way: float = HIGH_SKIRTS[title][1]
+        var down := (_nodes["Thigh_" + title.right(1)] as Node3D).quaternion * Vector3.DOWN
+        var lift := atan2(-down.z, -down.y) * way
+        var turn := Basis(Vector3.RIGHT, clampf((lift - HIGH_SKIRT_FROM) * HIGH_SKIRT_SHARE, 0.0, HIGH_SKIRT_LIMIT) * way)
+        plate.transform = Transform3D(turn, pivot - turn * pivot)
 
 
 ## 着けている盾を円盤とみなす。中心・外向き・半径と、外向きに測った前後の厚み（m）。盾がなければ空。

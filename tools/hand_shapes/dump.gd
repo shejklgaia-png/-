@@ -9,7 +9,9 @@ func _initialize() -> void:
     await process_frame
     var args := OS.get_cmdline_user_args()
     var out := {}
-    for arms in args[1].split(","):
+    for look in args[1].split(","):
+        var arms: String = look.trim_suffix("_HI") # _HI はハイモデル版の形
+        load("res://scripts/sera_prototype_catalog.gd").high_models_only = look != arms
         var one := {}
         for weapon in ["AMB", "GS", "HMA"]:
             var player := CharacterBody3D.new()
@@ -44,7 +46,7 @@ func _initialize() -> void:
                                     list.append_array([snappedf(p.x*(1.0 if side == "R" else -1.0), 1e-5), snappedf(p.y, 1e-5), snappedf(p.z, 1e-5)])
                     one[weapon if side == "R" else weapon+"_L"] = list
             player.free()
-        out[arms] = one
+        out[look] = one
     FileAccess.open(args[0], FileAccess.WRITE).store_string(JSON.stringify(out))
     print("柄を書き出した ", out.keys())
     quit()

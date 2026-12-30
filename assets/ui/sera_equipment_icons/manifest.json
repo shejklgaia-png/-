@@ -967,7 +967,7 @@
       "png_sha256": "b4043c0b4a5d51066d2c0647477b7a7b1711703f0aa6d541fa88ab5eb61d16ad"
     },
     "H08": {
-      "name": "破損シタホワイト外装 頭部",
+      "name": "破損セラホワイト 頭部",
       "slot": "head",
       "rig_set": "D02",
       "source_model": "models/modular/white_d02.glb",
@@ -1055,7 +1055,7 @@
       }
     },
     "T06": {
-      "name": "破損シタホワイト外装 胴部",
+      "name": "破損セラホワイト 胴部",
       "slot": "torso",
       "rig_set": "D02",
       "source_model": "models/modular/white_d02.glb",
@@ -1143,7 +1143,7 @@
       }
     },
     "A06": {
-      "name": "破損シタホワイト外装 腕部",
+      "name": "破損セラホワイト 腕部",
       "slot": "arms",
       "rig_set": "D02",
       "source_model": "models/modular/white_d02.glb",
@@ -1187,7 +1187,7 @@
       }
     },
     "L07": {
-      "name": "破損シタホワイト外装 脚部",
+      "name": "破損セラホワイト 脚部",
       "slot": "legs",
       "rig_set": "D02",
       "source_model": "models/modular/white_d02.glb",
@@ -1231,7 +1231,7 @@
       }
     },
     "B07": {
-      "name": "破損シタホワイト外装 ブースター",
+      "name": "破損セラホワイト ブースター",
       "slot": "booster",
       "rig_set": "D02",
       "source_model": "models/modular/b07_d02.glb",

@@ -24,6 +24,8 @@ static func index_of(zone: String) -> int:
 ## このメッシュの塗り方。
 ## {"kind": "map"（区分図で塗り分け）/"cells"（升目の絵）/"single"（全体で1区分）, "zones": 番号の表}
 static func describe(slot: String, set_id: String, mesh: MeshInstance3D, base: Material) -> Dictionary:
+    if mesh.has_meta("sera_high_model"): # ハイモデル版だけ形の違う機体は、表の行も別
+        set_id += "_HI"
     var cells: Array = Data.CELLS.get(set_id + "/" + slot, [])
     if not cells.is_empty() and bool(mesh.get_meta("sera_textured_emission_housing", false)):
         return {"kind": "cells", "zones": cells}
@@ -145,7 +147,8 @@ static func write_map(shaded: ShaderMaterial, plan: Dictionary, zoned: Dictionar
 ## その部位にある区分と元の色 {区分番号: 色}。
 static func native_colors(rig: Node3D, slot: String, set_id: String) -> Dictionary:
     var out: Dictionary = {}
-    var known: Dictionary = Data.NATIVE.get(set_id, {}).get(slot, {})
+    var look := set_id + "_HI" if load("res://scripts/sera_modular_armor.gd").is_high(set_id, rig) else set_id
+    var known: Dictionary = Data.NATIVE.get(look, {}).get(slot, {})
     if not known.is_empty():
         for zone: int in known:
             out[zone] = Color.html(known[zone])

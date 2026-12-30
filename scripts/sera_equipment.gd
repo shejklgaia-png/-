@@ -1219,11 +1219,11 @@ func _fit_joint_gaps(torso: String, arms: String) -> void:
     var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
     if chest == null:
         return
-    var inward := JointFit.arms(torso, arms)
+    var inward := JointFit.arms(torso, arms, ModularArmor.is_high(arms, rig))
     if inward != 0.0:
         _s04_shoulder_shift(chest, -inward, 0.0, 0.0)
     var pack := current_for("booster")
-    var back := JointFit.pack(torso, pack)
+    var back := JointFit.pack(torso, pack, ModularArmor.is_high(torso, rig))
     var rear := chest.get_node_or_null("BOOSTER_" + pack) as Node3D
     if rear != null and not back.is_zero_approx():
         attachment_runtime.translate_local(rear, back)
@@ -1547,7 +1547,8 @@ func _seat_org_pack() -> void:
 # 体つきを変えた胴は、背中の面が動いた分だけ背部もずらす。
 func _fit_body_back(torso: String) -> void:
     var rear := rig.get_node_or_null("Waist/Torso/Chest/BOOSTER_" + current_for("booster")) as Node3D
-    if rear != null and ModularArmor.BodyShape.has(torso):
+    if rear != null and ModularArmor.BodyShape.has(torso) and not (
+            ModularArmor.is_high(torso, rig) and ModularArmor.is_high(current_for("booster"), rig)): # 高精細どうしは同じ胸の座標で作ってある
         attachment_runtime.translate_local(rear, ModularArmor.BodyShape.on_chest(torso, ModularArmor.BACK_SOCKET))
 
 

@@ -12,6 +12,7 @@ const ROOM := Vector2(560.0, 930.0) # 全身がこの大きさに入る
 var nexus: Node
 var view: SubViewport
 var env: Environment
+var look := ""
 
 
 func _initialize() -> void:
@@ -53,6 +54,8 @@ func _bounds() -> Rect2:
 func _run() -> void:
     var args := OS.get_cmdline_user_args() # 出力フォルダ 担当 担当の数 [型式,型式]
     var out := args[0]
+    look = "_HI" if args.size() > 4 and args[4] == "high" else "" # ハイモデル版だけ形の違う機体は「型式_HI」で撮る
+    preload("res://scripts/sera_prototype_catalog.gd").high_models_only = look != ""
     var scene: Node = load("res://scenes/command_nexus.tscn").instantiate()
     root.add_child(scene)
     current_scene = scene
@@ -130,8 +133,8 @@ func _shoot(rig: Node3D, cam: Camera3D, machine: Dictionary, out: String) -> voi
         aim += cam.global_basis.x * off.x * unit - cam.global_basis.y * off.y * unit
         away *= maxf(seen.size.x / ROOM.x, seen.size.y / ROOM.y)
     cam.look_at_from_position(aim + from * away, aim)
-    await _save(Color.BLACK, "%s/%s_dark.png" % [out, id])
-    await _save(Color.WHITE, "%s/%s_light.png" % [out, id])
+    await _save(Color.BLACK, "%s/%s_dark.png" % [out, id + look])
+    await _save(Color.WHITE, "%s/%s_light.png" % [out, id + look])
     # 部位だけの絵。build.py が全身の絵と比べて、どこを押すとどの部位かの地図を作る
     for slot in BODY:
         if (shown[slot] as Array).is_empty():
@@ -139,7 +142,7 @@ func _shoot(rig: Node3D, cam: Camera3D, machine: Dictionary, out: String) -> voi
         for other in shown:
             for mesh: MeshInstance3D in shown[other]:
                 mesh.visible = other == slot or (slot == "arms" and other == "weapon_r")
-        await _save(Color.BLACK, "%s/%s_%s.png" % [out, id, slot])
+        await _save(Color.BLACK, "%s/%s_%s.png" % [out, id + look, slot])
     for other in shown:
         for mesh: MeshInstance3D in shown[other]:
             mesh.show()
@@ -150,8 +153,8 @@ func _shoot(rig: Node3D, cam: Camera3D, machine: Dictionary, out: String) -> voi
     var spot := Vector2(cam.unproject_position(trunk.get_center()).x, (whole.position.y - 12.0 + part * 0.5) * ratio)
     cam.look_at(cam.project_position(spot, away))
     cam.fov = rad_to_deg(2.0 * atan(lens * part / CARD.size.y))
-    await _save(Color.BLACK, "%s/%s_card_dark.png" % [out, id])
-    await _save(Color.WHITE, "%s/%s_card_light.png" % [out, id])
+    await _save(Color.BLACK, "%s/%s_card_dark.png" % [out, id + look])
+    await _save(Color.WHITE, "%s/%s_card_light.png" % [out, id + look])
     for mesh in hidden:
         if is_instance_valid(mesh):
             mesh.show()

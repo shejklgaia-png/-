@@ -138,7 +138,7 @@ func begin(rig: Node3D, set_id: String, pieces: Array, adapter: RefCounted) -> v
     active_set=set_id;_rig=rig;_native=adapter
     if set_id in ["C","NEON"]:return
     for node: MeshInstance3D in pieces:
-        if node.mesh==null:continue
+        if node.mesh==null or node.has_meta(&"sera_high_model"):continue
         var side := String(node.get_parent().name).right(1)
         if not String(node.get_parent().name) in ["Hand_R","Hand_L"]:continue
         var key := String(node.name)
