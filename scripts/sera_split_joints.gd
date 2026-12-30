@@ -368,6 +368,15 @@ const OWN_PROFILES := {
             "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
     },
     # 百舌機。肘と膝は二重関節。膝の当て板と肩の球は追従する。腹部は二段（支点3つ）。
+    "CRW": {
+        "elbow": {"near": Vector3(0.0005, 0.0, 0.0), "far": Vector3(-0.0005, 0.0, 0.0), "share": HALF},
+        "knee": {"near": Vector3(0.0, 0.0005, 0.0), "far": Vector3(0.0, -0.0005, 0.0), "share": HALF},
+        "knee_armor": {"near": Vector3(0.0, 0.0005, 0.0), "share": [0.5], "tuck": Vector3(0.0, 0.0, 0.0)},
+        "shoulder_armor": {"share": [0.5], "follow": 0.9, "clear": {"out": 0.05, "along": 0.03, "roll": 20.0}},
+        "hip_armor": {"near": Vector3(-0.13000, 0.13000, -0.02000), "front": Vector3(0.00000, 0.13000, -0.12000), "share": [0.72], "aside": 0.75, "flare": 0.10},
+        "abdomen": {"pivots": [Vector3(0.00000, 0.15000, -0.01500), Vector3(0.00000, 0.23000, -0.01500), Vector3(0.00000, 0.30500, -0.01000)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
     "SHR": {
         "elbow": {"near": Vector3(0.02592, 0.0, 0.0), "far": Vector3(-0.02592, 0.0, 0.0), "share": HALF},
         "knee": {"near": Vector3(0.0, 0.04105, -0.00216), "far": Vector3(0.0, -0.04105, 0.00216), "share": HALF},

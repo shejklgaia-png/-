@@ -694,7 +694,7 @@ func mount(arms: String) -> void:
         "FUJ": grip = Vector3(0.098, -0.037, 0.0)
         "HKG": grip = Vector3(0.112, -0.056, 0.0)
         "GAI", "KAM", "BEN", "BAN", "MAK": grip = ScrapFit.GRIP[arms]
-        "KRG": grip = Vector3(0.0392, -0.0494, 0.0)
+        "KRG", "CRW": grip = Vector3(0.0392, -0.0494, 0.0)
         "TIN": grip = Vector3(0.08706790, -0.05597222, 0.00000000)
         "C": grip = Vector3(0.125, -0.041, -0.015)
         "A", "B": grip = Vector3(0.12969, 0.0, -0.065)

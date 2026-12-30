@@ -241,6 +241,10 @@ const LEGS := {
         "stand_offset_y": 0.0935,
         "rotations": WHT_R07_LEG_ROTATIONS,
     },
+    "CRW": {
+        "stand_offset_y": 0.0935,
+        "rotations": WHT_R07_LEG_ROTATIONS,
+    },
     "SHR": {
         "stand_offset_y": 0.0935,
         "rotations": WHT_R07_LEG_ROTATIONS,

@@ -8,7 +8,7 @@ const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 # combinations (2026-12-14). Keep a single source for both render paths.
 const IRIS_SEAT_Y := {
     "A": -0.023, "B": -0.023, "C": -0.011,
-    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "AST": -0.070, "IVR": -0.070, "RBA": -0.07, "RBC": -0.07, "RBD": -0.07, "RBG": -0.07, "RBH": -0.07, "LPS": -0.07, "LNX": -0.07, "SHR": -0.07, "FLR": -0.07, "RAI": -0.07, "TAR": -0.07, "FUJ": -0.07, "HKG": -0.07, "SUI": -0.07, "GAI": -0.07, "KAM": -0.07, "BEN": -0.07, "BAN": -0.07, "MAK": -0.07, "MAR": -0.07, "TWN": -0.07, "DME": -0.07, "SOH": -0.07, "S13": -0.065, "RNG": -0.07, "MNO": -0.07, "SPK": -0.07, "TAL": -0.07, "BLD": -0.07, "WHL": -0.07, "HWK": -0.070, "DOM": -0.070, "GRN": -0.070, "RIN": -0.070, "VAL": -0.070, "OBS": -0.070, "SND": -0.070, "SWF": -0.070,
+    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "AST": -0.070, "IVR": -0.070, "RBA": -0.07, "RBC": -0.07, "RBD": -0.07, "RBG": -0.07, "RBH": -0.07, "LPS": -0.07, "LNX": -0.07, "SHR": -0.07, "CRW": -0.07, "FLR": -0.07, "RAI": -0.07, "TAR": -0.07, "FUJ": -0.07, "HKG": -0.07, "SUI": -0.07, "GAI": -0.07, "KAM": -0.07, "BEN": -0.07, "BAN": -0.07, "MAK": -0.07, "MAR": -0.07, "TWN": -0.07, "DME": -0.07, "SOH": -0.07, "S13": -0.065, "RNG": -0.07, "MNO": -0.07, "SPK": -0.07, "TAL": -0.07, "BLD": -0.07, "WHL": -0.07, "HWK": -0.070, "DOM": -0.070, "GRN": -0.070, "RIN": -0.070, "VAL": -0.070, "OBS": -0.070, "SND": -0.070, "SWF": -0.070,
 }
 # IRIS has no separate Neck mesh. The centre of its flat bottom face is
 # authoring-space (0,-0.2,3.4), transformed by the existing 0.66 fit.
@@ -53,6 +53,8 @@ const S13Stabilizer = preload("res://scripts/sera_s13_stabilizer.gd")
 var s13_stabilizer := S13Stabilizer.new()
 const KrgPack = preload("res://scripts/sera_krg_pack.gd")
 var krg_pack := KrgPack.new()
+const CrwCape = preload("res://scripts/sera_crw_cape.gd")
+var crw_cape := CrwCape.new()
 const AstPack = preload("res://scripts/sera_ast_pack.gd")
 var ast_pack := AstPack.new()
 var ast_reach := preload("res://scripts/sera_ast_reach.gd").new()
@@ -554,6 +556,7 @@ func refresh_r24_motion(empty_hands: bool = false) -> void:
     # Within a gameplay frame this waits for the remaining pose writers.
     split_joints.apply()
     krg_pack.present()
+    crw_cape.present()
     ast_pack.present()
     present_s13_pack()
 
@@ -810,7 +813,7 @@ const PACK_ON_AST := {
     "C": Vector3(0, 0, -0.008), "VSP": Vector3(0, 0, -0.046), "PAK": Vector3(0, 0, -0.020), "R07": Vector3(0, 0, -0.008),
 }
 const AST_HEAD_ON := {}
-const HEAD_ON_AST := {"SHR": -0.0125, "FLR": -0.031, "WHT": -0.012, "D02": -0.012, "VSP": -0.043, "S04": -0.010, "TIN": -0.008, "PAK": -0.030, "ORG": -0.037, "NEON": -0.040, "KRG": -0.018}
+const HEAD_ON_AST := {"SHR": -0.0125, "CRW": -0.037, "FLR": -0.031, "WHT": -0.012, "D02": -0.012, "VSP": -0.043, "S04": -0.010, "TIN": -0.008, "PAK": -0.030, "ORG": -0.037, "NEON": -0.040, "KRG": -0.018}
 
 func _fit_ast(torso: String, arms: String) -> void:
     var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
@@ -1362,7 +1365,7 @@ const S13_LID_ON := {
     "RBH": Vector3(0.0, -0.203694, 0.0456),
     "LPS": Vector3(0.0, -0.248, 0.0),
     "LNX": Vector3(0.0, -0.248, 0.0),
-    "SHR": Vector3(0.0, -0.04, 0.04),
+    "SHR": Vector3(0.0, -0.04, 0.04), "CRW": Vector3(0.0, -0.077, 0.04),
     "FLR": Vector3(0.0, -0.163, 0.037),
     "RAI": Vector3(0.0, -0.243114, 0.06826),
     "TAR": Vector3(0.0, -0.279094, 0.0632),
@@ -1850,7 +1853,7 @@ func _fit_stock_booster_size(modular_torso: bool) -> void:
 
 
 func _uses_modular_shoulder_mount() -> bool:
-    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR", "FLR"] or current_for("arms") in ModularArmor.Letters.IDS or HandRules.is_weapon_arm(selected) or (
+    return current_for("arms") in [ModularArmor.S04, NeonArmor.SET, ModularArmor.TIN, ModularArmor.KRG, ModularArmor.AST, ModularArmor.IVR, ModularArmor.SUI, ModularArmor.GAI, ModularArmor.KAM, ModularArmor.BEN, ModularArmor.BAN, ModularArmor.MAK, ModularArmor.MAR, ModularArmor.TWN, ModularArmor.DME, ModularArmor.SOH, "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", ModularArmor.S13, ModularArmor.R07, "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR", "CRW", "FLR"] or current_for("arms") in ModularArmor.Letters.IDS or HandRules.is_weapon_arm(selected) or (
         ModularArmor.is_modular(current_for("torso")) and ModularArmor.is_modular(current_for("arms")))
 
 
@@ -2740,6 +2743,8 @@ func _finish_modular_family(set_id: String) -> void:
             _install_modular_exhaust(ModularArmor.SOH, Vector3(0.279, 0.104, 0.023))
         ModularArmor.PAK:
             _install_modular_exhaust(ModularArmor.PAK, Vector3(0.137, -0.045, 0.15))
+        "CRW":
+            crw_cape.setup(rig, self, available.get("CRW", {}).get("booster", []))
         ModularArmor.KRG:
             if krg_pack.setup(rig, self, available.get(ModularArmor.KRG, {}).get("booster", [])):
                 var krg_fx: Array = []
@@ -2810,6 +2815,7 @@ func _install_modular_armor() -> void:
     _finish_modular_family(ModularArmor.SUI)
     _finish_modular_family(ModularArmor.SOH)
     _finish_modular_family(ModularArmor.KRG)
+    _finish_modular_family("CRW")
     _finish_modular_family(ModularArmor.AST)
     _finish_modular_family(ModularArmor.GAI)
     _finish_modular_family(ModularArmor.KAM)

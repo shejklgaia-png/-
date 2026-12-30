@@ -9,6 +9,7 @@ const DROP := {
     "BEN": {"BAN": 16, "HWK": 8, "IVR": 2, "RIN": 18, "SND": 10, "VAL": 12, "WHL": 4},
     "BLD": {"BAN": 18, "DOM": 20, "HWK": 26, "IVR": 24, "KAM": 8, "OBS": 8, "RIN": 30, "SND": 22, "VAL": 22, "WHL": 16},
     "C": {"ARIA": 8, "BAN": 12, "DOM": 66, "HKG": 36, "HWK": 52, "OBS": 46, "RBG": 12, "RIN": 58, "S04": 22, "SND": 58, "SWF": 22, "TIN": 6, "VAL": 48},
+    "CRW": {"BAN": 8, "DOM": 18, "HWK": 10, "KAM": 22, "RIN": 12, "SND": 2, "VAL": 4},
     "D02": {"BAN": 14, "RIN": 8, "VAL": 6},
     "DME": {"BAN": 16, "RIN": 10, "SND": 2, "VAL": 8, "WHL": 2},
     "DOM": {"BAN": 14, "RIN": 8, "VAL": 6},

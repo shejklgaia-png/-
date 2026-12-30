@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 338,
+  "count": 343,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -7510,6 +7510,111 @@
         }
       },
       "png_sha256": "6cd219680fd3b8d004c213710b840d4b83fca0e78aa44eba9d53c4cad995b808"
+    },
+    "H59": {
+      "name": "ヤタ 頭部",
+      "slot": "head",
+      "rig_set": "CRW",
+      "source_model": "models/modular/crw_r01.glb",
+      "source_sha256": "7912b346161b9392c6396aa79c1e98a09923a0320716fc600bed252882210032",
+      "capture": "CRW R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H59.png",
+          "size": 82,
+          "png_sha256": "5565b4973baf2509427df98462c955407b493de2a2cfaa55e0dc522209a807e5"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H59.png",
+          "size": 96,
+          "png_sha256": "ec97c06804f298edd292e24d6ac0d5d4cccab719ca6837f93a0ae3592b41f59a"
+        }
+      },
+      "png_sha256": "79c02956353e58bc8d1f58297b68117d7533842fbac9fc6abb08000bb50d75ba"
+    },
+    "T57": {
+      "name": "ヤタ 胴部",
+      "slot": "torso",
+      "rig_set": "CRW",
+      "source_model": "models/modular/crw_r01.glb",
+      "source_sha256": "7912b346161b9392c6396aa79c1e98a09923a0320716fc600bed252882210032",
+      "capture": "CRW R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T57.png",
+          "size": 82,
+          "png_sha256": "6a4cd0ade576813c1519fc2bffb1bb5b470dbd3cd4f2160267fb5492fa330ef2"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T57.png",
+          "size": 96,
+          "png_sha256": "293adb9837cfeb3c303bfa087953d02126e2a477cc0402a9760018b057c804d9"
+        }
+      },
+      "png_sha256": "346d5cddb1951861ddb27b071d192d887ae40898104d63fba83aa3ade55f5e0f"
+    },
+    "A57": {
+      "name": "ヤタ 腕部",
+      "slot": "arms",
+      "rig_set": "CRW",
+      "source_model": "models/modular/crw_r01.glb",
+      "source_sha256": "7912b346161b9392c6396aa79c1e98a09923a0320716fc600bed252882210032",
+      "capture": "CRW R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A57.png",
+          "size": 82,
+          "png_sha256": "5d84825e8885450052bd59d5327413f9fefb33392bb367776379922b29163f32"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A57.png",
+          "size": 96,
+          "png_sha256": "5fc471b3973e0b0ae808b028d7e9b692d38dee60afd3cb7d1481a976b716774b"
+        }
+      },
+      "png_sha256": "1426a32265649088779cbb7c5f0bf495b6e6ddf50de7e970e50577006320acb7"
+    },
+    "L58": {
+      "name": "ヤタ 脚部",
+      "slot": "legs",
+      "rig_set": "CRW",
+      "source_model": "models/modular/crw_r01.glb",
+      "source_sha256": "7912b346161b9392c6396aa79c1e98a09923a0320716fc600bed252882210032",
+      "capture": "CRW R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L58.png",
+          "size": 82,
+          "png_sha256": "a9423f002aed4132bb1a0e38c06a349863f86f25095a0579cf86b4a7c2164717"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L58.png",
+          "size": 96,
+          "png_sha256": "d62581a5d42b471491c321d491b206a4d9e9e216b6976929ec4cf83d8f46a1cd"
+        }
+      },
+      "png_sha256": "c99422f4a1d4d3603fc1b0be7c581a7c102f7e289823f7fb3d3444d24a38d520"
+    },
+    "B34": {
+      "name": "ヤタ ブースター",
+      "slot": "booster",
+      "rig_set": "CRW",
+      "source_model": "models/modular/crw_r01.glb",
+      "source_sha256": "7912b346161b9392c6396aa79c1e98a09923a0320716fc600bed252882210032",
+      "capture": "CRW R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/B34.png",
+          "size": 82,
+          "png_sha256": "a24061ba5c2eae8679fd5595cd2a051b39db6fd52ad000afd987bb9b9fd577fe"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/B34.png",
+          "size": 96,
+          "png_sha256": "b8d31bf26a56ffcd5cf509462f4f58b06c0a51d024a243b6b521ba6581c21e04"
+        }
+      },
+      "png_sha256": "f737acedbd19ed889e74da6db88c9acc12f7822f2ac915407e66150a06be3c0f"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

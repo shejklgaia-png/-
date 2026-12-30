@@ -262,6 +262,7 @@ MATERIALS = {
     "LPS": dict(lps_armor=A, lps_window=AS, lps_metal=J, lps_frame=F, lps_dome=F, lps_void=F, lps_framesub=FS, lps_crystal=K, lps_crystallight=K, lps_crystaldeep=K, lps_deepgem=K, lps_deepdome=F, lps_glow=X, lps_deeplamp=X),
     "SHR": dict(shr_armor=A, shr_armorsub=AS, shr_frame=F, shr_framesub=FS, shr_metal=FS, shr_accent=K, shr_accentsub=X, shr_glow=X, shr_glowsub=X, shr_core=J),
     "FLR": dict(armor=A, armorsub=AS, frame=F, framesub=FS, key=K, glow=X, accent=J),  # 金の輪は小さいので「ジョイント」
+    "CRW": dict(crw_window=K, crw_lens=X),  # 絵の付いた面は ready.json。胸と脚の光る窓が差し色、目がアクセント
     "S01": dict(white=A, ivory=A, ice=AS, gray=AS, frame=F, steel=FS, blue=K, navy=K, azure=K, copper=X, amber=X,
                 glint=X, glass=X, black=J),
     # 透ける外装（Rose・Cyan）が装甲、中に見える骨格（Bone〜）が副フレーム。
