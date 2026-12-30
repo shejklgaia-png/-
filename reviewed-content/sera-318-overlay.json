@@ -1,0 +1,81 @@
+{
+  "base": 706,
+  "base_pck_sha256": "53ba9e295d530b02ee5a9c08877218521cd098a418a5b0ca3513701c374ad5ec",
+  "base_entries": 1708,
+  "merged_entries": 1717,
+  "version": 318,
+  "game_commit": "172366d01723e2d79c55fabf8426753bf0fdd9f1",
+  "changed": [
+    {
+      "path": "mega/battle_climb.gdc",
+      "before": "c68fb7d87934b20b707614d6f308bbb6b025af3dd712dd3799ac9ca0b3851b8e",
+      "sha256": "1bab999fdf4001118d1bced127bd5004a815b966ec86b1d1ee6a9afb079b8fc4"
+    },
+    {
+      "path": "mega/battle_guard.gdc",
+      "before": "7ceeecac3c2ebf29038790c140e88bd2b6a3a4f31b1395402236b1949547057b",
+      "sha256": "ced12b776d41fac8cdccf1c8ba2e0396e483c81e1cc61ab13bdd1774abbc67ee"
+    },
+    {
+      "path": "mega/boss_show.gdc",
+      "before": "21cc245f378f696c8bccbccc42174c3c0ba0e67077638dd8cb278fabf4bc4662",
+      "sha256": "6fe21df170c7fb0874e1b8732374c80b30b4ed04badbd7505c506d9bb5f36336"
+    },
+    {
+      "path": "mega/guardian.gd.remap",
+      "before": null,
+      "sha256": "ee2816c77aadd5ff490a91fc6ff6798e5953f689ad3eed65c53e44361bda0e1e"
+    },
+    {
+      "path": "mega/guardian.gdc",
+      "before": null,
+      "sha256": "dc6bfa1ec4551b9cd487d5629e7db989e75d23b6c3a25a9313432a89f066d584"
+    },
+    {
+      "path": "mega/mega_in_fix.bin",
+      "before": null,
+      "sha256": "6b4107495c27213e4515d25403719bd98ade6eb2b5997b50dcb0ef0bfcd81a15"
+    },
+    {
+      "path": "mega/mega_kit.gdc",
+      "before": "d79aba43c85f3096646e6ef37ff9ad9d721610c6570984f5f49ee26c466e9370",
+      "sha256": "aadbc166ec4c29629a5009297c89714c10c033dfd789e57981db4f413c7f3d20"
+    },
+    {
+      "path": "mega/script_climb.gd.remap",
+      "before": null,
+      "sha256": "5bbe5243403dc3cf06d162e8afb8a8d65892fbca73997350bd0a6da1ce296e5a"
+    },
+    {
+      "path": "mega/script_climb.gdc",
+      "before": null,
+      "sha256": "bd79092b2c6b116af7c34a5214108e8949b2d52f179f666d23e6c89139fb394d"
+    },
+    {
+      "path": "mega/sun.gdc",
+      "before": "664ad75de0b0c8dae9cc674e2790a1aded458b66f5f3c6ad3f3cd074cca0808e",
+      "sha256": "4c7e41f62218529027c98478ca88f87e2fe807da9e7450618618dbc0f888400c"
+    },
+    {
+      "path": "scripts/sera_update_fetch.gd.remap",
+      "before": null,
+      "sha256": "b8766cc04fc5a3003c3ddd4eb742994c45d4ff7055b8762d19722ce5a5892690"
+    },
+    {
+      "path": "scripts/sera_update_fetch.gdc",
+      "before": null,
+      "sha256": "95217b05a22612ea675c8aa3e49a103a24b7d5277f98cfee8f650d533d6cd57e"
+    },
+    {
+      "path": "scripts/sera_update_title.gd.remap",
+      "before": null,
+      "sha256": "6d5c51b04255c136410cbf54cab2d5093004e4676f397096c0dc8c8e5d0b890f"
+    },
+    {
+      "path": "scripts/sera_update_title.gdc",
+      "before": null,
+      "sha256": "2730e930b81b6deda0b669e0a6e2b854542450512c16680efb38e3f5cd7f7787"
+    }
+  ],
+  "removed": []
+}
