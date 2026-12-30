@@ -5,4 +5,5 @@ set -e
 cd "$(dirname "$0")"; w=$(mktemp -d)
 git show 4f3abfa:assets/wr05/poses.gd > "$w/base.gd"; git show 4f3abfa:assets/arms/poses.gd > "$w/arms.gd"
 python3 lean.py "$w/base.gd" "$w/lean.gd" > /dev/null
-python3 ret.py "$w/lean.gd" "$w/arms.gd" "$1" "$w/base.gd"
+python3 ret.py "$w/lean.gd" "$w/arms.gd" "$w/ret.gd" "$w/base.gd"
+python3 hold.py "$w/ret.gd" "$1"   # 3段目の溜めの間も動かし続ける(2026-12-31)

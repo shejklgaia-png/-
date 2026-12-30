@@ -474,6 +474,7 @@ var _wr05_bridge_source := Transform3D.IDENTITY
 var _wr05_bridge_root_y := 0.0
 var _wr05_bridge_source_sole := 0.0
 var _wr05_bridge_joints := {}
+var _wr05_bridge_turns := {} # 関節ごとの、前のコマの目標の向き。回る側を途中で入れ替えないために使う
 var _wr05_bridge_source_t := -1.0
 var _wr05_bridge_anchor := Transform3D.IDENTITY
 const WR05_JOIN_DURATION := 0.165
@@ -4603,6 +4604,7 @@ func start_strike(clip_name: String = STRIKE_CLIP) -> void:
                     _wr05_bridge_source_sole = minf(float(soles.get("L",0.0)),float(soles.get("R",0.0))) + global_position.y
                     _wr05_bridge_source_t = -1.0
                     _wr05_bridge_joints.clear()
+                    _wr05_bridge_turns.clear()
                     for pivot: Node3D in bones.values():
                         _wr05_bridge_joints[pivot] = pivot.transform
                     # The swing faces the foe at once. Turn the body there with the
@@ -4663,7 +4665,17 @@ func _wr05_present_input_bridge(delta: float) -> void:
     var to_sole := minf(float(s0.get("L",0.0)),float(s0.get("R",0.0))) + global_position.y
     for pivot: Node3D in _wr05_bridge_joints:
         var old: Transform3D = _wr05_bridge_joints[pivot]
+        # 目標は振りかぶりで回り続ける。毎コマ近い方へ回すと、差が180度を越えた所で回る側が入れ替わり、体が1コマで裏返る。
+        # 最初に近い方を選び、その後は前のコマの続きの側を回る
+        var from := old.basis.get_rotation_quaternion()
+        var to := pivot.transform.basis.get_rotation_quaternion()
+        if to.dot(_wr05_bridge_turns.get(pivot, from)) < 0.0:
+            to = -to
+        _wr05_bridge_turns[pivot] = to
+        var long_way := from.dot(to) < 0.0
         pivot.transform = old.interpolate_with(pivot.transform, f)
+        if long_way:
+            pivot.basis = Basis(from.slerpni(to, f).normalized()).scaled_local(pivot.basis.get_scale())
     if _v107_leg_bridge():
         _enforce_leg_hinge_constraints()
     position.y = lerpf(_wr05_bridge_root_y,position.y,f)
