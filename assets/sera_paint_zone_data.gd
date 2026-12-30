@@ -37,6 +37,7 @@ const MAPS := {
 }
 ## 1つの材質が1つの区分になるもの {セット: {材質名: 区分}}
 const MATERIALS := {
+    "GRN": {"grn_accent": 2, "grn_armor": 1, "grn_core": 7, "grn_frame": 3, "grn_framesub": 4, "grn_glow": 6, "grn_lens": 6},
     "C": {"R02_frame": 7, "R02_steel": 4, "core": 3, "emitter": 6, "inner_shingle": 2, "joint": 7, "oblique_dark": 3, "oblique_trim": 5, "plate": 1, "rear_lap": 2, "secondary": 2, "steel": 4, "underlap": 4},
     "D02": {"Amber_Core": 5, "D02 exposed fracture layers": 2},
     "FIN": {"fin_glow_yellow": 5},

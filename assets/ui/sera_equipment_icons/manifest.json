@@ -1,6 +1,6 @@
 {
   "format": "SERA_NATIVE_EQUIPMENT_ICONS_V1",
-  "count": 330,
+  "count": 334,
   "width": 512,
   "height": 512,
   "transparent": true,
@@ -7342,6 +7342,90 @@
         }
       },
       "png_sha256": "478dce031fecb6589f3cf90496c543d7928e42d46b0e14175b7f87882ab87c0b"
+    },
+    "H57": {
+      "name": "グラナイト 頭部",
+      "slot": "head",
+      "rig_set": "GRN",
+      "source_model": "models/modular/grn_r01.glb",
+      "source_sha256": "ef35ba546b3438859484fd0f05591b72f95e9db18a52f02ea722e86efcfd4b62",
+      "capture": "GRN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/H57.png",
+          "size": 82,
+          "png_sha256": "ad6b0711ef9fe1f823b162e3fad2cb7fa1c67a1f7cb1317f67a96ed255c095ee"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/H57.png",
+          "size": 96,
+          "png_sha256": "fb7e294b96dd858f2f7f451b5143f685e5330c9400b612d487c2e5a06b707555"
+        }
+      },
+      "png_sha256": "883a03c9df8d2629159d182963f1a4c9a3e932215999bfaacc5f2461e5c1f31d"
+    },
+    "T55": {
+      "name": "グラナイト 胴部",
+      "slot": "torso",
+      "rig_set": "GRN",
+      "source_model": "models/modular/grn_r01.glb",
+      "source_sha256": "ef35ba546b3438859484fd0f05591b72f95e9db18a52f02ea722e86efcfd4b62",
+      "capture": "GRN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/T55.png",
+          "size": 82,
+          "png_sha256": "8f301529ea2fdca20be567a8eac9244d3487f87f973178df872d9a0d0d170d68"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/T55.png",
+          "size": 96,
+          "png_sha256": "8a396d007a8029ff9c00266162c9a90b7ac07daf0beafe094804caf9b5e5771a"
+        }
+      },
+      "png_sha256": "7fc22085b4f5d3d6ef0b551e7b3ae99afa1ec7fdeabe3e1b17905c7f10b294d0"
+    },
+    "A55": {
+      "name": "グラナイト 腕部",
+      "slot": "arms",
+      "rig_set": "GRN",
+      "source_model": "models/modular/grn_r01.glb",
+      "source_sha256": "ef35ba546b3438859484fd0f05591b72f95e9db18a52f02ea722e86efcfd4b62",
+      "capture": "GRN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/A55.png",
+          "size": 82,
+          "png_sha256": "848f244ce977587a57d7c6666522dfbf57065cdf3c7d6d03a027bf0983ebf2cb"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/A55.png",
+          "size": 96,
+          "png_sha256": "eddee18a6b9dc98f4afebda0f5fa669ed3daa7b564b59744591b39a079976ccd"
+        }
+      },
+      "png_sha256": "34d75266ce41fac3bc03aa3266614ef2f5ed7d994704a5bdd76386a6a2809050"
+    },
+    "L56": {
+      "name": "グラナイト 脚部",
+      "slot": "legs",
+      "rig_set": "GRN",
+      "source_model": "models/modular/grn_r01.glb",
+      "source_sha256": "ef35ba546b3438859484fd0f05591b72f95e9db18a52f02ea722e86efcfd4b62",
+      "capture": "GRN R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
+      "variants": {
+        "warehouse": {
+          "path": "assets/ui/sera_equipment_icons/warehouse/L56.png",
+          "size": 82,
+          "png_sha256": "dd86822917c76d757ec4f1b76a10d77b1be9dbe09c81affbd6f953be46722642"
+        },
+        "craft": {
+          "path": "assets/ui/sera_equipment_icons/craft/L56.png",
+          "size": 96,
+          "png_sha256": "db1e47b01d9a29d744047d425b315777b0c257ebb874de9a88cee4bb52031eae"
+        }
+      },
+      "png_sha256": "6cd219680fd3b8d004c213710b840d4b83fca0e78aa44eba9d53c4cad995b808"
     }
   },
   "capture_preset": "assets/ui/sera_icon_presets/H02.json",

@@ -410,6 +410,7 @@ const SOURCES := {
     AST: "res://models/modular/ast_r01.glb",
     "HWK": "res://models/modular/hwk_r01.glb",
     "DOM": "res://models/modular/dom_r01.glb",
+    "GRN": "res://models/modular/grn_r01.glb",
     "RIN": "res://models/modular/rin_r01.glb",
     "VAL": "res://models/modular/val_r01.glb",
     "OBS": "res://models/modular/obs_r01.glb",
@@ -457,6 +458,7 @@ const REQUIRED := {
     AST: ["head", "torso", "arms", "legs", "booster"],
     "HWK": ["head", "torso", "arms", "legs"],
     "DOM": ["head", "torso", "arms", "legs"],
+    "GRN": ["head", "torso", "arms", "legs"],
     "RIN": ["head", "torso", "arms", "legs", "booster"],
     "VAL": ["head", "torso", "arms", "legs"],
     "OBS": ["head", "torso", "arms", "legs"],
@@ -704,6 +706,7 @@ const HEAD_FIT := {
     "PAK": [1.053, 0.0105], # スカベンジャー 6.6 → 6.3頭身
     # 7.5頭身
     "DOM": [0.886, 0.0381], # Lゴーレム 6.8 → 7.5頭身
+    "GRN": [1.0, 0.0364],
     "RNG": [0.925, -0.0754], # オービット 7.0 → 7.5頭身
     "VSP": [0.929, -0.0017], # ベスパ 7.0 → 7.5頭身
     "RBC": [0.936, -0.0956], # ローラーバニー 7.1 → 7.5頭身

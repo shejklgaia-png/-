@@ -4,6 +4,10 @@ extends RefCounted
 
 const SHADER := preload("res://shaders/sera_lens_glass.gdshader")
 const SHAPES := {
+    "grn_lens": {"uv_mm": 80.0, "light_depth": 3.2,
+        "light_color": Color(1, 0.6, 0.08), "hot_color": Color(1, 0.82, 0.36),
+        "light_shape": [Vector2(-35.27, 6.08), Vector2(32.94, 6.08), Vector2(27.71, -5.38), Vector2(13.42, -5.07), Vector2(-10.40, -2.26), Vector2(-28.39, 0.55)],
+        "glass_shape": [Vector2(-25.83, 3.94), Vector2(-17.22, 8.36), Vector2(25.83, 8.36), Vector2(32.47, 1.97), Vector2(30.50, -6.40), Vector2(7.38, -8.86), Vector2(-19.68, -5.41)]},
     "lnx_lens": {"uv_mm": 200.0, "light_depth": 5.0, "halo": 0.8, "reflection": 0.5,
         "light_color": Color(0.02, 0.3, 1.0), "hot_color": Color(0.8, 0.97, 1.0),
         "light_shape": [Vector2(-52.94, 2.9), Vector2(-19.48, 9.98), Vector2(49.29, 2.9), Vector2(44.11, -4.6), Vector2(9.09, -5.8), Vector2(-30.08, -5.38)],

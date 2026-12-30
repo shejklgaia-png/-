@@ -21,7 +21,7 @@ const GRIPS := {
     "ORG": Vector3(0.112, -0.040, 0.0), "PAK": Vector3(0.121, -0.054, 0.0), "AST": Vector3(0.08085, -0.049, 0.0),
     "SUI": Vector3(0.098, -0.037, 0.0), "IVR": Vector3(0.098, -0.037, 0.0), "RBA": Vector3(0.098, -0.037, 0.0),
     "RBC": Vector3(0.098, -0.037, 0.0), "RBG": Vector3(0.098, -0.037, 0.0), "RBH": Vector3(0.098, -0.037, 0.0), "MAR": Vector3(0.098, -0.037, 0.0),
-    "HWK": Vector3(0.0882, -0.0381, 0.0), "DOM": Vector3(0.1147, -0.0376, 0.0), "RIN": Vector3(0.1386, 0.0012, 0.0), "VAL": Vector3(0.0904, -0.0711, 0.0), "OBS": Vector3(0.097, -0.0469, 0.0), "SND": Vector3(0.0989, -0.0407, 0.0), "SWF": Vector3(0.0975, -0.0558, 0.0),
+    "HWK": Vector3(0.0882, -0.0381, 0.0), "DOM": Vector3(0.1147, -0.0376, 0.0), "GRN": Vector3(0.1147, -0.0376, 0.0), "RIN": Vector3(0.1386, 0.0012, 0.0), "VAL": Vector3(0.0904, -0.0711, 0.0), "OBS": Vector3(0.097, -0.0469, 0.0), "SND": Vector3(0.0989, -0.0407, 0.0), "SWF": Vector3(0.0975, -0.0558, 0.0),
     "RNG": Vector3(0.094311, -0.035073, 0.0), "MNO": Vector3(0.090211, -0.036885, 0.0),
     "SPK": Vector3(0.102512, -0.035073, 0.0), "TAL": Vector3(0.087916, -0.035073, 0.0),
     "BLD": Vector3(0.098412, -0.033262, 0.0), "WHL": Vector3(0.08201, -0.035979, 0.0),
@@ -38,7 +38,7 @@ const CUFFS := {
     "RAI": Vector2(1.06, 0.0),
     "TAR": Vector2(1.06, 0.0),
     "FUJ": Vector2(1.06, 0.0),
-    "HWK": Vector2(0.96, 0.0), "DOM": Vector2(1.04, 0.0), "RIN": Vector2(1.06, 0.0), "VAL": Vector2(0.96, 0.0), "OBS": Vector2(0.96, 0.0), "SND": Vector2(1.02, 0.0), "SWF": Vector2(0.95, 0.0),
+    "HWK": Vector2(0.96, 0.0), "DOM": Vector2(1.04, 0.0), "GRN": Vector2(1.04, 0.0), "RIN": Vector2(1.06, 0.0), "VAL": Vector2(0.96, 0.0), "OBS": Vector2(0.96, 0.0), "SND": Vector2(1.02, 0.0), "SWF": Vector2(0.95, 0.0),
     "RNG": Vector2(0.90, 0.0), "MNO": Vector2(0.94, 0.0), "SPK": Vector2(0.90, 0.0), "TAL": Vector2(0.90, 0.0), "BLD": Vector2(0.90, 0.0), "WHL": Vector2(0.90, 0.0)}
 # ツインブレードを載せる、前腕の甲の高さ(m)
 const SEAT := {
@@ -49,7 +49,7 @@ const SEAT := {
     "RAI": 0.155,
     "TAR": 0.172,
     "FUJ": 0.225,
-    "HWK": 0.106, "DOM": 0.169, "RIN": 0.163, "VAL": 0.092, "OBS": 0.17, "SND": 0.105, "SWF": 0.086,
+    "HWK": 0.106, "DOM": 0.169, "GRN": 0.19, "RIN": 0.163, "VAL": 0.092, "OBS": 0.17, "SND": 0.105, "SWF": 0.086,
     "RNG": 0.089, "MNO": 0.114, "SPK": 0.084, "TAL": 0.097, "BLD": 0.096, "WHL": 0.082}
 const SEAT_LEFT := {"GAI": 0.118, "KAM": 0.117} # 左の前腕だけ形が違う機体
 const SEAT_DEFAULT := 0.120

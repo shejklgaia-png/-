@@ -8,7 +8,7 @@ const NeonArmor = preload("res://scripts/sera_neon_armor.gd")
 # combinations (2026-12-14). Keep a single source for both render paths.
 const IRIS_SEAT_Y := {
     "A": -0.023, "B": -0.023, "C": -0.011,
-    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "AST": -0.070, "IVR": -0.070, "RBA": -0.07, "RBC": -0.07, "RBD": -0.07, "RBG": -0.07, "RBH": -0.07, "LPS": -0.07, "LNX": -0.07, "SHR": -0.07, "RAI": -0.07, "TAR": -0.07, "FUJ": -0.07, "HKG": -0.07, "SUI": -0.07, "GAI": -0.07, "KAM": -0.07, "BEN": -0.07, "BAN": -0.07, "MAK": -0.07, "MAR": -0.07, "TWN": -0.07, "DME": -0.07, "SOH": -0.07, "S13": -0.065, "RNG": -0.07, "MNO": -0.07, "SPK": -0.07, "TAL": -0.07, "BLD": -0.07, "WHL": -0.07, "HWK": -0.070, "DOM": -0.070, "RIN": -0.070, "VAL": -0.070, "OBS": -0.070, "SND": -0.070, "SWF": -0.070,
+    "WHT": -0.087, "D02": -0.087, "ARIA": -0.095, "VSP": -0.112, "TIN": -0.062, "PAK": -0.070, "KRG": -0.070, "AST": -0.070, "IVR": -0.070, "RBA": -0.07, "RBC": -0.07, "RBD": -0.07, "RBG": -0.07, "RBH": -0.07, "LPS": -0.07, "LNX": -0.07, "SHR": -0.07, "RAI": -0.07, "TAR": -0.07, "FUJ": -0.07, "HKG": -0.07, "SUI": -0.07, "GAI": -0.07, "KAM": -0.07, "BEN": -0.07, "BAN": -0.07, "MAK": -0.07, "MAR": -0.07, "TWN": -0.07, "DME": -0.07, "SOH": -0.07, "S13": -0.065, "RNG": -0.07, "MNO": -0.07, "SPK": -0.07, "TAL": -0.07, "BLD": -0.07, "WHL": -0.07, "HWK": -0.070, "DOM": -0.070, "GRN": -0.070, "RIN": -0.070, "VAL": -0.070, "OBS": -0.070, "SND": -0.070, "SWF": -0.070,
 }
 # IRIS has no separate Neck mesh. The centre of its flat bottom face is
 # authoring-space (0,-0.2,3.4), transformed by the existing 0.66 fit.
@@ -1092,7 +1092,7 @@ func _settle_slim_f1_grasp() -> void:
     preview_arm_adapter.call("align_weapon_mounts")
 
 # A03の腕(rig_set C)を前からある胴に付けた時に、肩を内へ寄せる量(m)。肩の高さと前後、腕の長さは変えない。
-const F1_INSET := {"LPS": 0.032, "LNX": 0.032, "RBD": 0.138, "DOM": 0.158, "S13": 0.13, "RBC": 0.12, "RIN": 0.098, "RBG": 0.088, "HWK": 0.086, "OBS": 0.086, "VAL": 0.1, "MAR": 0.068, "SND": 0.08, "KRG": 0.078, "FIN": 0.066, "RBA": 0.074, "RBH": 0.074, "TWN": 0.05, "AST": 0.05, "DME": 0.048, "TIN": 0.04, "SWF": 0.05, "PAK": 0.046, "SUI": 0.068, "KAM": 0.038, "WHT": 0.03, "D02": 0.03, "BAN": 0.058, "VSP": 0.03, "GAI": 0.018, "IVR": 0.05, "MAK": 0.01, "ARIA": 0.029}
+const F1_INSET := {"LPS": 0.032, "LNX": 0.032, "RBD": 0.138, "DOM": 0.158, "GRN": 0.158, "S13": 0.13, "RBC": 0.12, "RIN": 0.098, "RBG": 0.088, "HWK": 0.086, "OBS": 0.086, "VAL": 0.1, "MAR": 0.068, "SND": 0.08, "KRG": 0.078, "FIN": 0.066, "RBA": 0.074, "RBH": 0.074, "TWN": 0.05, "AST": 0.05, "DME": 0.048, "TIN": 0.04, "SWF": 0.05, "PAK": 0.046, "SUI": 0.068, "KAM": 0.038, "WHT": 0.03, "D02": 0.03, "BAN": 0.058, "VSP": 0.03, "GAI": 0.018, "IVR": 0.05, "MAK": 0.01, "ARIA": 0.029}
 # A03の腕は、振ると肩の円盤が弧を描いて動く。肩の小さい胴では攻撃の途中で外れるので、円盤を元の位置へ戻す割合(1で動かない)。
 const F1_HOLD := {"KRG": 1.0, "RBC": 1.0, "SUI": 0.9, "S01": 1.0, "RBH": 0.8, "OBS": 0.7, "AST": 0.6, "NEON": 0.6, "PAK": 0.6, "RBA": 0.5, "BEN": 0.5, "MAK": 0.4, "VSP": 0.4, "IVR": 0.3, "S04": 0.3, "SND": 0.3, "ARIA": 0.3}
 const F1_SWING := 0.092 # 回る中心から円盤までの距離(m)
@@ -1243,14 +1243,14 @@ func _fit_mech_six(torso: String, arms: String) -> void:
 #   head_on: この頭を別の胴へ / on_head: 別の頭をこの胴へ (首の上下 m)
 const OWN_SEATS := {
     "DME": {"seat": Vector3(-0.00934, 0.017627, 0.012022),
-        "arms_on": {"NEON": Vector3(-0.045, 0.0, 0.0), "DOM": Vector3(-0.022, 0.0, 0.0), "SPK": Vector3(-0.055, 0.0, 0.0), "WHL": Vector3(-0.045, 0.0, 0.0)},
+        "arms_on": {"NEON": Vector3(-0.045, 0.0, 0.0), "DOM": Vector3(-0.022, 0.0, 0.0), "GRN": Vector3(-0.022, 0.0, 0.0), "SPK": Vector3(-0.055, 0.0, 0.0), "WHL": Vector3(-0.045, 0.0, 0.0)},
         "on_arms": {"S04": Vector3(-0.026, 0.0, 0.0), "NEON": Vector3(-0.022, 0.0, 0.0)},
         "back": {"RIN": Vector3(0.0, 0.0, -0.004)},
         "pack_on": {},
         "head_on": {"S01": -0.04, "VSP": -0.016, "KRG": -0.03, "AST": -0.046},
         "on_head": {}},
     "SOH": {"seat": Vector3(-0.03234, 0.030627, 0.006422),
-        "arms_on": {"NEON": Vector3(-0.045, 0.0, 0.0), "DOM": Vector3(-0.022, 0.0, 0.0), "SPK": Vector3(-0.055, 0.0, 0.0), "WHL": Vector3(-0.045, 0.0, 0.0)},
+        "arms_on": {"NEON": Vector3(-0.045, 0.0, 0.0), "DOM": Vector3(-0.022, 0.0, 0.0), "GRN": Vector3(-0.022, 0.0, 0.0), "SPK": Vector3(-0.055, 0.0, 0.0), "WHL": Vector3(-0.045, 0.0, 0.0)},
         "on_arms": {},
         "back": {},
         "pack_on": {"R07": Vector3(0.0, 0.0, -0.03), "SUI": Vector3(0.0, 0.0, -0.03)},
@@ -1341,6 +1341,7 @@ const S13_LID_ON := {
     "WHL": Vector3(0.0, -0.104436, 0.027972),
     "HWK": Vector3(0.0, -0.1463, 0.0),
     "DOM": Vector3(0.0, -0.127, 0.0),
+    "GRN": Vector3(0.0, -0.127, 0.0),
     "RIN": Vector3(0.0, -0.127, 0.0),
     "VAL": Vector3(0.0, -0.1507, 0.0),
     "OBS": Vector3(0.0, -0.1698, 0.0),

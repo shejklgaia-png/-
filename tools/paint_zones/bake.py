@@ -253,6 +253,8 @@ def MNO(m, c, t, e):  # 単眼機に金の輪は無い。装甲の赤い線を�
 # 1つの材質が1つの区分になる機体と、区分図の絵とは別の絵を使う材質。
 # 光る材質（目・噴射口・灯り）は、ここに無ければアクセントになる。
 MATERIALS = {
+    # グラナイト：少し濃い装甲の板（accent）は副装甲。差し色は無い
+    "GRN": dict(grn_armor=A, grn_accent=AS, grn_frame=F, grn_framesub=FS, grn_core=J, grn_glow=X, grn_lens=X),
     "KRG": dict(armorMain=A, armorDark=AS, frame=F, bronze=K, connector=J, glow=X),
     "IVR": dict(ivr_armor=A, ivr_metal=AS, ivr_frame=F, ivr_framesub=FS, ivr_accent=K, ivr_core=J),
     "SUI": dict(sui_teal=A, sui_teallight=A, sui_tealmid=A, sui_tealdeep=A, sui_pearl=AS, sui_navy=K, sui_navymid=K, sui_navydark=F, sui_dark=F, sui_void=F, sui_glass=F, sui_eyehalo=F, sui_gun=FS, sui_steel=FS, sui_bronze=FS, sui_lens=X, sui_glow=X, sui_glowdim=X, sui_eye=X),

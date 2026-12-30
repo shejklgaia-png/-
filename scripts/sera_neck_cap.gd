@@ -15,6 +15,7 @@ const DROP := {
     "FIN": {"BAN": 20, "HWK": 8, "RIN": 18, "SND": 10, "VAL": 16, "WHL": 10},
     "FUJ": {"BAN": 14, "RIN": 8, "VAL": 6},
     "GAI": {"BAN": 22, "BLD": 4, "DOM": 32, "HKG": 8, "HWK": 42, "KAM": 18, "OBS": 34, "RBG": 6, "RIN": 40, "SND": 44, "VAL": 32, "WHL": 24},
+    "GRN": {"BAN": 48, "D02": 24, "DOM": 50, "FIN": 22, "HKG": 4, "HWK": 36, "IVR": 26, "KAM": 32, "LNX": 6, "OBS": 28, "PAK": 8, "RBG": 2, "RIN": 38, "RNG": 6, "SHR": 24, "SND": 38, "TIN": 2, "TWN": 2, "VAL": 34, "VSP": 2, "WHL": 38, "WHT": 24},
     "HKG": {"BAN": 4},
     "HWK": {"BAN": 4},
     "IVR": {"BAN": 18, "BLD": 14, "DOM": 84, "HKG": 50, "HWK": 48, "KAM": 40, "OBS": 34, "RBG": 12, "RIN": 58, "S04": 12, "SND": 54, "TIN": 6, "VAL": 38, "WHL": 32},

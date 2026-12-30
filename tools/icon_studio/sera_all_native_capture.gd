@@ -34,7 +34,7 @@ const CAMERA_PRESET_PATH: String = "res://assets/ui/sera_icon_presets/H02.json"
 const POSE_NAMES = ["NEXUS_pose", "NEXUSpose"]
 const SIDE_PADDING: int = 34
 # These legs/arms have their own joint positions; pose them on that bind.
-const REAL_BIND_SETS := [NeonArmor.SET, "S04", "TIN", "KRG", "AST", "IVR", "SUI", "GAI", "KAM", "BEN", "BAN", "MAK", "DME", "SOH", "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", "S13", "R07", "RBA", "RBC", "RBD", "RBG", "RBH", "RAI", "TAR", "FUJ", "MAR", "TWN", "HKG", "LPS", "LNX", "SHR", "HWK", "DOM", "RIN", "VAL", "OBS", "SND", "SWF"]
+const REAL_BIND_SETS := [NeonArmor.SET, "S04", "TIN", "KRG", "AST", "IVR", "SUI", "GAI", "KAM", "BEN", "BAN", "MAK", "DME", "SOH", "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", "S13", "R07", "RBA", "RBC", "RBD", "RBG", "RBH", "RAI", "TAR", "FUJ", "MAR", "TWN", "HKG", "LPS", "LNX", "SHR", "HWK", "DOM", "GRN", "RIN", "VAL", "OBS", "SND", "SWF"]
 
 func _initialize() -> void:
     call_deferred("_run")
@@ -235,7 +235,10 @@ func _run() -> void:
             # The shader filters to sharp, camera-visible convex front/front
             # edges; ordinary seams and silhouettes remain mesh-ID based.
             # NEON's inner skeleton is thinner than the ink: no ribbons on it.
-            var convex_mesh: ArrayMesh = null if source.has_meta(NeonArmor.BONE_TAG) else (
+            # GRN's recessed lamps are the same: ribbons would cover the light.
+            var no_ribbon: bool = source.has_meta(NeonArmor.BONE_TAG) or (
+                set_id == "GRN" and "__Glow" in String(source.name))
+            var convex_mesh: ArrayMesh = null if no_ribbon else (
                 ConvexGeometry._build_overlay(source.mesh))
             if convex_mesh != null:
                 var convex := MeshInstance3D.new()
