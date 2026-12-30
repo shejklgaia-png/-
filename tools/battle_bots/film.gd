@@ -69,6 +69,7 @@ func _run() -> void:
         while k < times.size() and is_instance_valid(w):
             if t >= float(times[k]) - 0.0001:
                 await _shot("%s_%s_%05d.jpg" % [job.out, r.get("tag", kind), k] if times.size() > 60 else "%s_%s_%05.2f.jpg" % [job.out, r.get("tag", kind), times[k]])
+                if r.has("aside"): await _aside("%s_%s_%05d_side.jpg" % [job.out, r.get("tag", kind), k], r)
                 k += 1; n += 1
             await process_frame                       # 撮ったコマでも時間を1コマ進める(進めないと動画が遅くなる)
             t += 1.0 / 60.0
@@ -76,7 +77,27 @@ func _run() -> void:
                 if absf(t - h) < 0.0084 and w.has_method("_start_attack"): w._start_attack()
             if pilot != null and not w._finished: pilot.tick(1.0 / 60.0)
             elif go.has(r.get("player", "stand")): w.gesture_active = true; w.gesture_max_travel = 300.0; w.direction_input = go[r.player]; w.pointer_origin = Vector2(200, 900); w.pointer_location = w.pointer_origin + go[r.player] * 90.0
+            elif r.has("steps"):              # [[秒, "L"|"R"|"B"|"F"], ...] 決めた時に決めた向きへ避ける
+                for s: Array in r.steps:
+                    if absf(t - float(s[0])) < 0.0084: w._start_omni_step({"L": Vector2(-1, 0), "R": Vector2(1, 0), "B": Vector2(0, 1), "F": Vector2(0, -1)}[s[1]])
             elif str(r.get("player", "")).begins_with("step") and (t >= float(r.get("when", 0.5)) and not r.has("done") or r.has("twice") and absf(t - float(r.twice)) < 0.0084): r["done"] = true; w._start_omni_step({"L": Vector2(-1, 0), "R": Vector2(1, 0), "B": Vector2(0, 1), "F": Vector2(0, -1)}[str(r.then if r.has("then") and r.has("twice") and t >= float(r.twice) - 0.0084 else r.player).right(1)])
         print("RUN ", kind, " t ", snappedf(t, 0.01), " hp ", w.player_hp if is_instance_valid(w) else -1, " boss ", w.target_hp if is_instance_valid(w) else -1)
         RenderingServer.render_loop_enabled = true
     print("SHOTS ", n); quit()
+
+## 横からの絵。aside は [左右, 高さ, 前後]。二人の真ん中を、なめらかに追う
+var _eye: Camera3D
+var _mid := Vector3.INF
+func _aside(path: String, r: Dictionary) -> void:
+    var was: Camera3D = w.get_viewport().get_camera_3d()
+    if _eye == null or not is_instance_valid(_eye):
+        _eye = Camera3D.new(); _eye.projection = Camera3D.PROJECTION_ORTHOGONAL; _eye.near = 0.1; _eye.far = 60.0; _eye.size = float(r.get("wide", 9.0)); w.add_child(_eye); _mid = Vector3.INF
+    var boss: Vector3 = w.target.global_position
+    var goal: Vector3 = (w.player.global_position + boss) * 0.5 * Vector3(1, 0, 1) + Vector3.UP * 1.5
+    _mid = goal if _mid == Vector3.INF else _mid.lerp(goal, 0.35)
+    _eye.size = lerpf(_eye.size, maxf(float(r.get("wide", 9.0)), absf(boss.z - w.player.global_position.z) * 2.4 + 6.0), 0.3); _eye.global_position = _mid + Vector3(r.aside[0], r.aside[1], r.aside[2]); _eye.look_at(_mid)
+    var ui: Variant = w.get("touch_ui"); var shown: bool = ui != null and ui.visible
+    if ui != null: ui.visible = false
+    var pace := Engine.time_scale; Engine.time_scale = 0.0          # もう1枚描く間、戦闘の時間を止める
+    await process_frame; _eye.current = true; await _shot(path); was.current = true; Engine.time_scale = pace
+    if ui != null: ui.visible = shown

@@ -5,7 +5,6 @@ const KiteActor = preload("res://kite_gate/kite_actor.gd")
 const KiteTrails = preload("res://kite_gate/kite_motion_trails.gd")
 const KiteParts = preload("res://kite_gate/kite_parts.gd")
 const KiteMoves = preload("res://kite_gate/kite_moves.gd")
-const KiteGlint = preload("res://kite_gate/kite_glint.gd")
 const MUSIC := "res://assets/neural_flow_loop.ogg"
 const SOLID_HALF := 0.67
 const Tuning = preload("res://kite_gate/kite_tuning.gd")
@@ -83,7 +82,6 @@ var _carry_before := Basis.IDENTITY
 ## 錐揉みに押されている間か、当たった回数
 var _bored := false
 var _bore_hits := 0
-var _glint: KiteGlint
 ## 空へ連れて行かれる時、カメラが見上げる高さ(m)
 var _rise_view := 0.0
 var _roll := 0.0
@@ -214,8 +212,6 @@ func _build_target() -> void:
     _trails.name = "KiteMotionTrails"
     add_child(_trails)
     _trails.bind_parts(_actor.joints, _actor.tips)
-    _glint = KiteGlint.new()
-    add_child(_glint)
     _sample_kite()
     # 画面の収まりは立ち姿で決め、機体は空の上で待たせる
     _moves.lie_in_wait()
@@ -348,7 +344,7 @@ func _finalize_target_pose(_delta: float) -> void:
 
 func _place_shade() -> void:
     if target_floor_mark != null:
-        var under := target.position + _moves.offset()
+        var under := target.position + _moves.shade_offset(player.global_position)
         target_floor_mark.position = Vector3(under.x, -0.026, under.z)
         var cue: Vector2 = _moves.shade()
         target_floor_mark.scale = Vector3(cue.x, 1.0, cue.x)
@@ -790,28 +786,8 @@ func _process(delta: float) -> void:
     _last_sparks()
     _lean_rig()
     _shake(delta)
-    _show_glints(delta)
-
-## 遠くから来る技の合図。目や鼻先が光るか、錐揉みが来る側の画面の端が光る
-func _show_glints(delta: float) -> void:
-    if _glint == null or camera == null:
-        return
-    var right := camera.global_basis.x
-    right.y = 0.0
-    _moves.screen_right = right.normalized()
-    for g: Array in _moves.glints:
-        if g[0] is String:
-            var part := _actor.joints[g[0]] as Node3D
-            _glint.flash(part.global_position, g[1], part)
-        else:
-            # 自機の胸の高さの、画面の端
-            var area := get_viewport().get_visible_rect().size
-            var chest := player.global_position + Vector3.UP * 1.3
-            var side := signf((g[0] as Vector3).dot(camera.global_basis.x))
-            _glint.flash(camera.project_position(Vector2(area.x * (0.5 + 0.40 * side), camera.unproject_position(chest).y),
-                camera.global_position.distance_to(chest)), g[1])
-    _moves.glints.clear()
-    _glint.advance(delta, camera)
+    if camera != null:
+        _moves.screen_right = Vector3(camera.global_basis.x.x, 0.0, camera.global_basis.x.z).normalized()
 
 ## 撃破で崩れる間、体のあちこちから火花が出る
 func _last_sparks() -> void:

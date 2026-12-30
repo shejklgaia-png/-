@@ -35,6 +35,18 @@ def _keys(A, given, base, end):
 def reach(A, joint, target, length, a=.92, m=.992):
     """A limb never snaps straight: the last few percent are approached softly."""
     H = A.W(joint)[0]; v = target-H; D = np.linalg.norm(v, axis=1); r = D/length; q = np.where(r > a, a+(m-a)*(1-np.exp(-(np.maximum(r, a)-a)/(m-a))), r); return H+v*(q/np.maximum(r, 1e-9))[:, None], float((D-q*length).max())
+def under(A, s, H, e, BQ):
+    """The arm hangs under its shoulder armour: hand and elbow never rise above the shoulder line (seen from the chest). Bend the body instead."""
+    top = getattr(A, 'armtop', 0.); S0 = A.W('UpperArm_'+s)[0]; v = qrot(qinv(BQ), H-S0); r = np.linalg.norm(v, axis=1); flat = np.linalg.norm(v[:, [0, 2]], axis=1); el = np.degrees(np.arctan2(v[:, 1], flat)); lim = np.where(el > top-8, top-8*np.exp(-(el-(top-8))/8), el)
+    m = 1 if s == 'L' else -1; w = np.radians(lim); u = v[:, [0, 2]]/np.maximum(flat, 1e-6)[:, None]; over = np.clip((el-55)/30, 0, 1)[:, None]; u = unit(np.concatenate([u*(1-over)+np.array([[m, 0.]])*over, 0*u[:, :1]], 1))[:, :2]
+    v2 = np.stack([u[:, 0]*np.cos(w), np.sin(w), u[:, 1]*np.cos(w)], 1)*r[:, None]; e = np.array(e); e[:, 1] = np.minimum(e[:, 1], -.05); return S0+qrot(BQ, v2), e
+def lash(A, V, s, keys, on):
+    """腕をムチとして振る。keys: (秒, (上腕の上下, 上腕の前後, 前腕の上下, 前腕の前後)) 胸から見た度。0,0 = 真横へ水平、前後は + が前。on: 効かせる重み。
+    ひじの曲がりは2つの向きの差。引く時は上腕だけが後ろ、前腕は前。振る時は上腕が先、前腕が後ろへ残り、当たる瞬間に同じ向き。"""
+    k0 = getattr(A, 'k0', A.k); k = np.radians(k0(keys)); d = lambda e, z: np.stack([np.cos(e)*np.cos(z), np.sin(e), np.cos(e)*np.sin(z)], 1); u, f = d(k[:, 0], k[:, 1]), d(k[:, 2], k[:, 3]); w = np.clip(k0(on), 0, 1)
+    H = np.array([.741, 3.077, -.143])+.392*u+.667*f; e = u-f; n = np.linalg.norm(e, axis=1); good = np.where(n > .16)[0]; e = unit(e+1e-9)          # まっすぐな間は、前後のひじの向きをつなぐ
+    e = np.stack([np.interp(np.arange(A.F), good, e[good, i]) for i in range(3)], 1)
+    V['hand'+s] = V['hand'+s]*(1-w)+H*w; V['elb'+s] = unit(np.asarray(V['elb'+s], float))*(1-w)+unit(e)*w; A.flex = getattr(A, 'flex', {}); A.flex[s] = np.degrees(np.arccos(np.clip((u*f).sum(1), -1, 1)))
 def pose(A, start=HOVER, end=None, **c):
     global FOLD
     A.floor = getattr(A, 'floor', 0.)
@@ -42,6 +54,7 @@ def pose(A, start=HOVER, end=None, **c):
     if FOLD is None: FOLD = _Fold(r)
     bad = set(c)-set(HOVER); assert not bad, bad
     V = {n: _keys(A, c.get(n), start[n], end[n]) for n in HOVER}; A.V = V; E = lambda n: qyxz(V[n][:, 0], V[n][:, 1], V[n][:, 2])
+    for s, (keys, on) in getattr(A, 'whip', {}).items(): lash(A, V, s, keys, on)
     # torso: the chest is the parent, so place it where the hips come out right
     SP_ = qaxis([0, 1, 0], V['spin'][:, 0]); C = qmul(E('chest'), qaxis([0, 1, 0], V['spin'][:, 0]+V['tw'][:, 0])); PL = qmul(E('pel'), SP_); D = qmul(qinv(C), PL); D = np.where(D[:, 3:4] < 0, -D, D)
     A.put('Body', np.zeros((F, 3))); A.w('Body', C)
@@ -52,19 +65,19 @@ def pose(A, start=HOVER, end=None, **c):
         c = np.clip(V['car'+s], 0, 1); T = V['foot'+s]*(1-c)+(HP+qrot(HQ, V['leg'+s]-HIP0))*c; a = V['ank'+s]; flat = E('sol'+s); cl = V['claw'+s][:, 0]
         A.d('ToeC_'+s, qaxis([1, 0, 0], cl)); A.d('ToeIn_'+s, qaxis([0, 0, 1], -m*cl*.5)); A.d('ToeOut_'+s, qaxis([0, 0, 1], m*cl*.5)); A.d('Heel_'+s, qaxis([1, 0, 0], -cl*.9)); lift = np.zeros(F); n0 = len(A.notes)
         for k in range(4):                                 # the sole is solved, looked at, and raised out of the floor where the ankle asks for too much
-            del A.notes[n0:]; T2, short = reach(A, th, T+np.stack([0*lift, lift, 0*lift], 1), 2.2155)
+            del A.notes[n0:]; T2, short = reach(A, th, T+np.stack([0*lift, lift, 0*lift], 1), 2.2155, .985 if hasattr(A, 'legmax') else .92, getattr(A, 'legmax', .992))
             if short > .16: A.notes.append(f'脚{s}: 届かない {short:.2f}m @{A.t[int(np.argmax(np.linalg.norm(T-A.W(th)[0], axis=1)))]:.2f}')
             A.limb(th, sh, ft, T2, qrot(PL, V['knee'+s]), (0, 0, 1), name='脚'+s); air = qmul(A.getw(sh), qyxz(m*a[:, 1], a[:, 0], m*a[:, 2])); A.w(ft, slerp(air, flat, g[:, 0])); dig = np.maximum(-sole(A, s)-.012, 0)
             if A.floor is None or dig.max() < .004: break
             lift = lift+dig
         u0 = unit(r.P0[r.i(sh)]-r.P0[r.i(th)]); sw = qrot(A.getd(th), np.broadcast_to(u0, (F, 3))); an = np.degrees(np.arccos(np.clip(sw@u0, -1, 1))); v = ease(A, unit(np.cross(u0, sw)+np.array([1e-6, 0, 0]))*(40*np.tanh(.5*an/40))[:, None], 2.2); A.d('Skirt_'+s, qaxis(unit(v+np.array([1e-9, 0, 0])), np.linalg.norm(v, axis=1)))
         # arms: the hand is carried by the chest, unless arm = 1 gives it a place of its own
-        BP, BQ = A.W('Body')[0], A.getw('Body'); h = V['hand'+s]*np.array([m, 1, 1.]); H = BP+qrot(BQ, h-BODY0); w = np.clip(V['arm'+s], 0, 1); H = H*(1-w)+V['tip'+s]*w; e = V['elb'+s]*np.array([m, 1, 1.]); H, short = reach(A, 'UpperArm_'+s, H, 1.0665, .95, .995)
+        BP, BQ = A.W('Body')[0], A.getw('Body'); h = V['hand'+s]*np.array([m, 1, 1.]); H = BP+qrot(BQ, h-BODY0); w = np.clip(V['arm'+s], 0, 1); H = H*(1-w)+V['tip'+s]*w; e = V['elb'+s]*np.array([m, 1, 1.]); H, e = under(A, s, H, e, BQ); H, short = reach(A, 'UpperArm_'+s, H, 1.0665, getattr(A, 'armsoft', .95), getattr(A, 'armmax', .995))
         A.limb('UpperArm_'+s, 'Forearm_'+s, 'Hand_'+s, H, qrot(BQ, e), (0, 0, -1), name='腕'+s); p = V['palm'+s]; A.d('Hand_'+s, qyxz(m*p[:, 0], p[:, 1], m*p[:, 2])); grip(A, s, V['grip'+s][:, 0])
         w = V['wing'+s]; A.d('Wing_'+s, qmul(qaxis([0, 0, 1], m*w[:, 0]), qmul(qaxis([0, 1, 0], -m*w[:, 1]), qaxis([1, 0, 0], w[:, 2]))))
         A.d('Flap_'+s, qaxis(unit([.145, -m*.18, m*.973]), V['flap'+s][:, 0]))
     # the head keeps the target; the visor sits deep under the hood, so it turns little
-    P, Q = A.W('Head'); B = A.getw('Shell'); v = qrot(qinv(B), unit(V['look']-P)); y = np.degrees(np.arctan2(v[:, 0], np.maximum(v[:, 2], .15))); p = -np.degrees(np.arcsin(np.clip(v[:, 1], -1, 1))); g = V['gaze'][:, 0]; A.d('Head', qyxz(30*np.tanh(y/30)*g, 20*np.tanh(p/20)*g, 0*g))
+    P, Q = A.W('Head'); B = A.getw('Shell'); v = qrot(qinv(B), unit(V['look']-P)); y = np.degrees(np.arctan2(v[:, 0], np.maximum(v[:, 2], .15))); p = -np.degrees(np.arcsin(np.clip(v[:, 1], -1, 1))); g = V['gaze'][:, 0]; hm = getattr(A, 'headmax', 30.); A.d('Head', qyxz(hm*np.tanh(y/hm)*g, 20*np.tanh(p/20)*g, 0*g))
     A.legpts = None
 def ease(A, v, sig):
     """A hanging plate has weight: gaussian over sig frames."""
@@ -107,7 +120,7 @@ def finish(A, trail=True):
             if np.ptp(FOLD.p[i], axis=0).max() > 1e-4: A.pos[i] = np.asarray(FOLD.at(FOLD.p, i, part), float)
         g = V['glide'][:, 0]; w = np.where(g < 0, np.clip((tau-.35)/.9, 0, 1), g); w = w*w*(3-2*w); f = V['fly']; i = r.i('Body'); P, Q = A.W('Body'); P2 = f[:, :3]; Q2 = qmul(qyxz(f[:, 3], f[:, 4], f[:, 5]), r.Q0[i]); A.put('Body', P*(1-w)[:, None]+P2*w[:, None]); A.w('Body', qmul(slerp(Q, Q2, w), qinv(r.Q0[i])))
     return A
-def write_every(src, out, clips, rtol=.05, ptol=.0005):
+def write_every(src, out, clips, rtol=.05, ptol=.0005, keep=False):
     """Every joint gets a rotation in every clip, and every joint that slides in the fold gets a place too:
     a player that finds a track in one clip and not in the next would otherwise show the wrong pose."""
     g = Glb(src); new = []; slide = {i for i, p in FOLD.p.items() if np.ptp(p, axis=0).max() > 1e-4}
@@ -129,7 +142,7 @@ def write_every(src, out, clips, rtol=.05, ptol=.0005):
             if i in slide or i in A.pos: add(i, np.broadcast_to(A.pos.get(i, r.t0[i]), (A.F, 3)).astype(float)-(np.stack([0*A.up, A.up, 0*A.up], 1) if r.name[i] == 'Body' else 0), False)
         if ex: an['extras'] = ex
         new.append(an)
-    g.j['animations'] = new; g.save(out)
+    g.j['animations'] = ([a for a in g.j['animations'] if a['name'] not in clips] if keep else [])+new; g.save(out)
 def rows(A):
     """[s, left, up, ahead, left turn deg], thinned."""
     v = np.stack([A.root[:, 0], A.up, A.root[:, 1], A.root[:, 2]/57.3], 1); q = np.concatenate([v[:, :3], v[:, 3:]], 1); keep = reduce_keys(A.t, q[:, :3], .004, False) | reduce_keys(A.t, np.stack([q[:, 3]]*3, 1), .004, False)

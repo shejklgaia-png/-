@@ -88,7 +88,7 @@ func _place(centre: Vector3) -> void:
     var shake := 0.0
     if _t >= _rattle_from and _t < _rattle_from + _rattle_for:
         var u := (_t - _rattle_from) / _rattle_for
-        shake = smoothstep(0.0, 0.55, u) * (1.0 - smoothstep(0.94, 1.0, u))
+        shake = smoothstep(0.0, 0.35, u) * (1.0 - smoothstep(0.94, 1.0, u))
     var push := 0.0
     var blown := 0.0
     if _t >= _gust_from:
@@ -100,9 +100,9 @@ func _place(centre: Vector3) -> void:
         var tip := 0.0
         if shake > 0.0:
             # 1枚ずつ違う速さで、縁を打って鳴る
-            var beat := _t * (52.0 + 21.0 * fmod(i * 0.618, 1.0)) + i
-            up = 0.10 * shake * absf(sin(beat))
-            tip = 0.24 * shake * sin(beat)
+            var beat := _t * (38.0 + 17.0 * fmod(i * 0.618, 1.0)) + i
+            up = (0.16 + 0.16 * fmod(i * 0.381, 1.0)) * shake * absf(sin(beat))
+            tip = 0.60 * shake * sin(beat)
         if push > 0.0:
             p += _way * (0.5 * push * push if blown <= 0.0 else _slide(i, blown))
             if blown <= 0.0:
