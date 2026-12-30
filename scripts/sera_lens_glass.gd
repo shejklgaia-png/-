@@ -24,6 +24,22 @@ const SHAPES := {
         "light_color": Color(0.26, 0.62, 1.0), "hot_color": Color(0.9, 0.98, 1.0),
         "light_shape": [Vector2(-23.03, -1.47), Vector2(-15.68, 6.86), Vector2(-2.45, 15.19), Vector2(12.74, 21.07), Vector2(12.25, 13.72), Vector2(0.0, 4.9), Vector2(-13.72, -2.45)],
         "glass_shape": [Vector2(-51.45, 24.5), Vector2(-4.9, 36.75), Vector2(36.75, 51.45), Vector2(46.55, 24.5), Vector2(7.35, -9.8), Vector2(-24.5, -36.75), Vector2(-51.45, -58.8)]},
+    "mar_lens": {"uv_mm": 210.0, "light_depth": 2.0, "halo": 0.9, "reflection": 0.13,
+        "light_color": Color(0.34, 0.17, 0.03), "hot_color": Color(0.16, 0.075, 0.02), "tint": Color(0.032, 0.026, 0.024),
+        "light_shape": [Vector2(11.4561, 4.7453), Vector2(4.7453, 11.4561), Vector2(-4.7453, 11.4561), Vector2(-11.4561, 4.7453), Vector2(-11.4561, -4.7453), Vector2(-4.7453, -11.4561), Vector2(4.7453, -11.4561), Vector2(11.4561, -4.7453)],
+        "glass_shape": [Vector2(-80, 24), Vector2(-30, 20), Vector2(30, 20), Vector2(80, 24), Vector2(70, -14), Vector2(30, -31), Vector2(-30, -31), Vector2(-70, -14)]},
+    "twn_lens": {"uv_mm": 80.0, "light_depth": 3.2, "halo": 0.8, "reflection": 0.45,
+        "light_color": Color(1, 0.52, 0.05), "hot_color": Color(1, 0.8, 0.34),
+        "light_shape": [Vector2(-22.77, -5.94), Vector2(22.77, -5.94), Vector2(22.77, 7.1775), Vector2(-22.77, 7.1775)],
+        "glass_shape": [Vector2(-25.74, -12.87), Vector2(25.74, -12.87), Vector2(25.74, 12.87), Vector2(-25.74, 12.87)]},
+    "dme_lens": {"uv_mm": 68.5714, "light_depth": 3.0, "halo": 0.35, "reflection": 0.085,
+        "light_color": Color(0.14, 0.143, 0.16), "hot_color": Color(0.4, 0.408, 0.445), "tint": Color(0.125, 0.128, 0.146),
+        "light_shape": [Vector2(-18, 16), Vector2(18, 16), Vector2(14.6, 5.6), Vector2(7, 1.6), Vector2(-7, 1.6), Vector2(-14.6, 5.6)],
+        "glass_shape": [Vector2(-34, 22), Vector2(-12, 19), Vector2(12, 19), Vector2(34, 22), Vector2(34, -14), Vector2(14, -32), Vector2(-14, -32), Vector2(-34, -14)]},
+    "soh_lens": {"uv_mm": 90.0, "light_depth": 2.6, "halo": 0.45,
+        "light_color": Color(0.1, 0.62, 0.86), "hot_color": Color(0.72, 0.97, 1),
+        "light_shape": [Vector2(-15.641, -8.526), Vector2(-9.573, -10.352), Vector2(9.76, 0.954), Vector2(17.034, 9.551), Vector2(9.355, 9.699), Vector2(-10.935, -1.327)],
+        "glass_shape": [Vector2(-31.157, -5.477), Vector2(-10.935, 9.885), Vector2(11.742, 22.467), Vector2(30.41, 29.602), Vector2(26.447, 8.005), Vector2(9.58, -4.119), Vector2(-12.106, -13.668), Vector2(-28.725, -16.584)]},
 }
 static var _made: Dictionary = {}
 

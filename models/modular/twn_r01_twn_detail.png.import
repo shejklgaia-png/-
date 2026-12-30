@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cmiufcw5vr12l"
-path="res://.godot/imported/dme_r01_surface.png-5109fb8be79bd7c2d8e9d7dd94cd8ad9.ctex"
+uid="uid://ccmfxkwwusrm6"
+path="res://.godot/imported/twn_r01_twn_detail.png-5de31c0a307c2ab99d911c6f4df8464d.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "bb028b76c5eee13d190897f6d294f117"
+"md5": "b2ea9f7fcea831a4a63b213f41a8855b"
 }
 
 [deps]
 
-source_file="res://models/modular/dme_r01_surface.png"
-dest_files=["res://.godot/imported/dme_r01_surface.png-5109fb8be79bd7c2d8e9d7dd94cd8ad9.ctex"]
+source_file="res://models/modular/twn_r01_twn_detail.png"
+dest_files=["res://.godot/imported/twn_r01_twn_detail.png-5de31c0a307c2ab99d911c6f4df8464d.ctex"]
 
 [params]
 
