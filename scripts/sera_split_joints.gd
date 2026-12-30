@@ -357,6 +357,14 @@ const OWN_PROFILES := {
         "abdomen": {"pivots": [Vector3(0.0, 0.0638, 0.0116), Vector3(0.0, 0.1392, 0.0174), Vector3(0.0, 0.2146, 0.0232)],
             "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
     },
+    "LNX": {
+        "elbow": {"near": Vector3(0.015, 0.0, 0.0), "far": Vector3(-0.015, 0.0, 0.0), "share": HALF},
+        "knee": {"near": Vector3(0.0, 0.022, 0.0), "far": Vector3(0.0, -0.022, 0.0), "share": HALF},
+        "shoulder_armor": {"share": [0.5], "hang": 72.0, "stray": 0.6},
+        "hip_armor": {"near": Vector3(-0.16827, 0.05751, 0.01065), "share": [0.72], "aside": 0.75, "flare": 0.14},
+        "abdomen": {"pivots": [Vector3(0.00000, 0.07029, 0.00000), Vector3(0.00000, 0.16614, 0.00426), Vector3(0.00000, 0.21726, 0.01917)],
+            "stages": [[0.3, 0.3], [0.3, 0.3], [0.4, 0.4]]},
+    },
     # 百舌機。肘と膝は二重関節。膝の当て板と肩の球は追従する。腹部は二段（支点3つ）。
     "SHR": {
         "elbow": {"near": Vector3(0.02592, 0.0, 0.0), "far": Vector3(-0.02592, 0.0, 0.0), "share": HALF},

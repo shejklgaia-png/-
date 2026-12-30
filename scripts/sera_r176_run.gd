@@ -23,11 +23,11 @@ const SOURCE_ANGLES := [SOURCE_EDGE, 50.0, 82.0, 99.0, 110.0, 129.0, 158.0, REAR
 # R07 shares the straight-leg modular link lengths and WHT sole contact
 # plane. The live solver still samples the equipped R07 sole geometry.
 const Letters = preload("res://scripts/sera_letter_machines.gd")
-const SETS := {"A": 0, "WHT": 1, "ARIA": 2, "D02": 1, "VSP": 1, "S04": 1, "NEON": 1, "S13": 1, "S01": 1, "FIN": 1, "TIN": 1, "PAK": 1, "ORG": 1, "KRG": 1, "AST": 1, "IVR": 1, "HWK": 1, "DOM": 1, "RIN": 1, "VAL": 1, "OBS": 1, "SND": 1, "SWF": 1, "RBA": 1, "RBC": 1, "RBD": 1, "RBG": 1, "RBH": 1, "LPS": 1, "SHR": 1, "RAI": 1, "TAR": 1, "FUJ": 1, "HKG": 1, "SUI": 1, "RNG": 1, "MNO": 1, "SPK": 1, "TAL": 1, "BLD": 1, "WHL": 1, "GAI": 1, "KAM": 1, "BEN": 1, "BAN": 1, "MAK": 1, "MAR": 1, "TWN": 1, "DME": 1, "SOH": 1, "R07": 1}
+const SETS := {"A": 0, "WHT": 1, "ARIA": 2, "D02": 1, "VSP": 1, "S04": 1, "NEON": 1, "S13": 1, "S01": 1, "FIN": 1, "TIN": 1, "PAK": 1, "ORG": 1, "KRG": 1, "AST": 1, "IVR": 1, "HWK": 1, "DOM": 1, "RIN": 1, "VAL": 1, "OBS": 1, "SND": 1, "SWF": 1, "RBA": 1, "RBC": 1, "RBD": 1, "RBG": 1, "RBH": 1, "LPS": 1, "LNX": 1, "SHR": 1, "RAI": 1, "TAR": 1, "FUJ": 1, "HKG": 1, "SUI": 1, "RNG": 1, "MNO": 1, "SPK": 1, "TAL": 1, "BLD": 1, "WHL": 1, "GAI": 1, "KAM": 1, "BEN": 1, "BAN": 1, "MAK": 1, "MAR": 1, "TWN": 1, "DME": 1, "SOH": 1, "R07": 1}
 static var data := PackedByteArray()
 const HEAVY_SINK := 0.03
 # 腰を自分の脚の高さに保って走る機体と、走る時の沈み込み（負は持ち上げ）。足先の道筋は標準の脚から取る（SeraRig._heavy_stride_goal）。
-const OWN_SINK := {"RBA": 0.03, "RBC": 0.03, "RBD": 0.03, "RBG": 0.03, "RBH": 0.03, "LPS": 0.03, "SHR": 0.03, "RAI": 0.03, "TAR": 0.03, "FUJ": 0.03, "HKG": 0.03, "R07": HEAVY_SINK, "SUI": -0.03, "GAI": -0.05, "KAM": -0.05, "BEN": -0.05, "BAN": -0.05, "MAK": -0.05, "MAR": 0.0, "TWN": 0.0, "DME": 0.0, "SOH": 0.0, "RNG": 0.0, "MNO": 0.0, "SPK": 0.0, "TAL": 0.0, "BLD": 0.0, "WHL": 0.0}
+const OWN_SINK := {"RBA": 0.03, "RBC": 0.03, "RBD": 0.03, "RBG": 0.03, "RBH": 0.03, "LPS": 0.03, "LNX": 0.03, "SHR": 0.03, "RAI": 0.03, "TAR": 0.03, "FUJ": 0.03, "HKG": 0.03, "R07": HEAVY_SINK, "SUI": -0.03, "GAI": -0.05, "KAM": -0.05, "BEN": -0.05, "BAN": -0.05, "MAK": -0.05, "MAR": 0.0, "TWN": 0.0, "DME": 0.0, "SOH": 0.0, "RNG": 0.0, "MNO": 0.0, "SPK": 0.0, "TAL": 0.0, "BLD": 0.0, "WHL": 0.0}
 static var OWN_HEIGHT: Dictionary = OWN_SINK.merged(Letters.SINK)
 var active := false
 var leg_offset := -1
@@ -206,6 +206,9 @@ func support(side: int, point: Vector3, gap: float, root: Vector3,
         var rate := (local-previous_local[side])/delta+velocity
         var travel := Vector2(rate.x,rate.z).length()
         var lift := 0.038*smoothstep(2.2,5.8,travel)*(1.0-smoothstep(0.015,0.08,gap))
+        if active_leg_set == "LNX":
+            # 細く長い足。止まる前の足が床すれすれを流れるので、遅い動きでも床から離しておく。
+            lift = 0.045*smoothstep(1.2,3.4,travel)*(1.0-smoothstep(0.015,0.08,gap))
         point.y += lift
         gap += lift
     previous_local[side] = local

@@ -4,7 +4,7 @@ extends RefCounted
 ## 手で書かず、tools/neck_cap で作り直す。機体を足した時と、頭や胴の形・首の高さを変えた時に行う。
 const DROP := {
     "ARIA": {"BAN": 24, "DOM": 16, "HWK": 18, "KAM": 26, "OBS": 2, "RIN": 22, "SND": 14, "VAL": 18, "WHL": 12},
-    "AST": {"BAN": 40, "BLD": 4, "DOM": 84, "HKG": 10, "HWK": 24, "IVR": 38, "KAM": 30, "OBS": 46, "PAK": 10, "RIN": 58, "RNG": 16, "SND": 24, "TIN": 6, "TWN": 9, "VAL": 28, "WHL": 34},
+    "AST": {"BAN": 40, "BLD": 4, "DOM": 84, "HKG": 10, "HWK": 24, "IVR": 38, "KAM": 30, "LNX": 2, "OBS": 46, "PAK": 10, "RIN": 58, "RNG": 16, "SND": 24, "TIN": 6, "TWN": 9, "VAL": 28, "WHL": 34},
     "BAN": {"HWK": 10, "OBS": 2, "RIN": 20, "SND": 12, "VAL": 18, "WHL": 12},
     "BEN": {"BAN": 16, "HWK": 8, "RIN": 18, "SND": 10, "VAL": 12, "WHL": 4},
     "BLD": {"BAN": 18, "DOM": 20, "HWK": 26, "KAM": 8, "OBS": 8, "RIN": 30, "SND": 22, "VAL": 22, "WHL": 16},
@@ -19,6 +19,7 @@ const DROP := {
     "HWK": {"BAN": 4},
     "IVR": {"BAN": 18, "BLD": 14, "DOM": 84, "HKG": 50, "HWK": 48, "KAM": 40, "OBS": 34, "RBG": 12, "RIN": 58, "S04": 12, "SND": 54, "TIN": 6, "VAL": 38, "WHL": 32},
     "KRG": {"ARIA": 6, "BAN": 46, "BLD": 20, "D02": 10, "DOM": 74, "FIN": 6, "HKG": 30, "HWK": 42, "IVR": 38, "KAM": 40, "OBS": 32, "RBG": 10, "RBH": 6, "RIN": 44, "RNG": 16, "S04": 8, "SND": 46, "SWF": 12, "TIN": 6, "TWN": 10, "VAL": 40, "VSP": 16, "WHL": 64, "WHT": 10},
+    "LNX": {"BAN": 28, "BLD": 24, "DOM": 68, "HKG": 34, "HWK": 48, "IVR": 2, "KAM": 48, "OBS": 46, "RBG": 12, "RIN": 58, "SHR": 22, "SND": 56, "SWF": 6, "TIN": 6, "VAL": 36, "WHL": 44},
     "MAK": {"BAN": 12, "DOM": 2, "WHL": 14},
     "MAR": {"BAN": 22, "DOM": 8, "HWK": 12, "KAM": 4, "RIN": 16, "SND": 8, "VAL": 14, "WHL": 8},
     "MNO": {"ARIA": 27, "BAN": 18, "BLD": 30, "DOM": 84, "HKG": 50, "HWK": 52, "KAM": 78, "OBS": 46, "RBG": 12, "RIN": 58, "S04": 28, "SND": 58, "SWF": 22, "TIN": 6, "VAL": 48, "WHL": 68},
