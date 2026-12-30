@@ -67,6 +67,9 @@ var _bullets := {}
 var _slide := {}
 var _wait := 0.0
 var _far_count := 0
+const LEAP_REST := 9.0           # 一度跳び退いたら、この秒数は跳び退かない(逃げ続けない)
+var _sprung := 0.0
+var leaps := 0
 var _leapt := false              # 跳び退いた直後。次は砲を使う
 var _hug := 0.0
 var _astern := 0.0               # 横や後ろに居られた秒
@@ -666,9 +669,10 @@ func _m_drones() -> void:
 	_at(1.15, func() -> void:
 		_kick("pitch", -14.0)
 		_kick("y", -0.8)
-		if _gap(_player) < 3.5:
-			_shove_off())
-	_at(1.55, func() -> void: _open(0.75, 1.1))
+		if _gap(_player) < 3.5 and _sprung <= 0.0:
+			_shove_off()
+			_length = 3.1)
+	_at(1.55, func() -> void: _open(_length - 1.6, 1.1))      # 跳んだ時は、着いてから1秒あまり止まる。追いつけば斬れる
 	_at(1.75, func() -> void: _relax(0.6))
 	_length = 2.3
 
@@ -1011,6 +1015,8 @@ func _m_recoil() -> void:
 
 ## 4本とも床を離れ、体ごと移る。着いた足はそのまま床に止まる
 func _leap(by: Vector3, dur: float, high: float) -> void:
+	_sprung = LEAP_REST
+	leaps += 1
 	var g := ground()
 	_slide = {"by": by, "t": 0.0, "dur": dur, "from": g.origin}
 	var there := Transform3D(g.basis, g.origin + by)
@@ -1254,7 +1260,7 @@ func _choices() -> Array:
 	if both and off < 40.0 and gap >= 3.4:
 		out.append([8, 1.2, ""])
 	_favour_guns(out, off, gap, gun_free, near_gun, any)
-	return out
+	return out if _sprung <= 0.0 else out.filter(func(c: Array) -> bool: return c[0] != 9)
 
 
 ## 砲で戦うボスにする。足は、砲を向ける間を作るための物で、続けては踏まない
@@ -1557,6 +1563,7 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 	drones.furious = furious
 	var pace := Tuning.tempo * (Tuning.fury_tempo if furious else 1.0) if phase == "attack" else 1.0
 	slack = maxf(0.0, slack - dt)
+	_sprung = maxf(0.0, _sprung - dt)
 	match phase:
 		"idle":
 			_think(dt, stunned)

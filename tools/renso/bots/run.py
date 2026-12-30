@@ -23,6 +23,7 @@ def table(R):
         L.append('   受けたダメージ: '+' '.join(f'{n} {100*v/tot:.0f}%' for n, v in hurt.most_common(12)))
         cs = collections.Counter(); [cs.update(r.get('causes', {})) for r in G]; L.append(f"   当たった訳(1戦あたり) EN不足で避けられず {st.mean(r['starved'] for r in G):.1f}回 避けた {st.mean(r['steps'] for r in G):.0f}回: "+' '.join(f'{n} {v/len(G):.1f}' for n, v in cs.most_common(9)))
         rm = {k: sum(r['room'][k] for r in G) for k in ('near', 'mid', 'far')}; L.append('   間合いの時間: '+' '.join(f"{n} {100*rm[k]/max(1, sum(rm.values())):.0f}%" for k, n in (('near', '2m未満'), ('mid', '2〜5m'), ('far', '5m以上'))))
+        ls = {k: st.mean(r['lost'][k] for r in G) for k in ('boss', 'me', 'gun')}; L.append(f"   画面の外(1戦の秒) 胴 {ls['boss']:.2f} 自機 {ls['me']:.2f} 砲の先 {ls['gun']:.1f} / 最も離れた {max(r['lost']['far'] for r in G):.0f}m / 跳び退き {st.mean(r['leaps'] for r in G):.1f}回、間は最短 {min(r['leap_min'] for r in G):.1f}秒")
         L.append('   出した回数: '+' '.join(f'{n} {v/len(G):.1f}' for n, v in use.most_common(16)))
     return '\n'.join(L)
 if __name__ == '__main__':
