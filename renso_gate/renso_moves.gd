@@ -1700,11 +1700,12 @@ func _m_tail() -> void:
 	var k := _side.to_lower()
 	var s := Actor.foot_side(k)
 	var o := "r" if k == "l" else "l"
+	var cross := _bearing(_player) * s < 0.0     # 相手が反対の側に居る。胴も一緒に回して、そこまで届かせる
 	_gait = false
 	_halt()
 	_at(0.0, func() -> void:
 		_swing(k, _arc(k, 98.0, 3.0, 2.3), deg_to_rad(98.0) * s + _root.rotation.y, 0.56, 30.0, Callable(), "out")
-		_to("yaw", 14.0 * s, 0.60)
+		_to("yaw", (-14.0 if cross else 14.0) * s, 0.60)
 		_to("y", -0.42, 0.55)
 		_to("roll", 6.0 * s, 0.60)                  # 払う側を下げて、反対の3本へ乗る
 		_to("pitch", -4.0, 0.60)
@@ -1716,7 +1717,7 @@ func _m_tail() -> void:
 		_step(q, _home(q, there), Actor.home_yaw(q) + _root.rotation.y, 0.30, 0.45, 0.0, _stepped.bind(q))
 	# 刃が相手へ届く時に、肩から相手までが腕の伸び切る長さになるだけ、前へ出る
 	var off := ground().basis.inverse() * (_flat(_player) - _flat(ground() * (Actor.TURRET + Vector3(Actor.SHOULDER.x * s, 0, Actor.SHOULDER.z))))
-	var ahead := clampf(sqrt(maxf(1.0, 23.0 - off.x * off.x)) + off.z - 0.85, 0.7, 2.6)
+	var ahead := clampf(sqrt(maxf(1.0, 23.0 - off.x * off.x)) + off.z - 0.85, 0.7, 3.1)
 	var goal := ground().origin + _ahead() * ahead
 	_at(0.10, func() -> void:
 		_slide = {"by": _ahead() * ahead, "t": 0.0, "dur": 0.66, "from": ground().origin}
@@ -1725,8 +1726,8 @@ func _m_tail() -> void:
 	_at(0.48, func() -> void: step.call("L" if s > 0.0 else "R", (goal - ground().origin).length()))
 	_at(0.60, func() -> void: _step(k, _arc(k, 84.0, 2.8, 1.55), deg_to_rad(84.0) * s + _root.rotation.y, 0.36, 0.0, 34.0, Callable()))      # ひじを曲げて引き切り、止まる
 	_at(1.02, func() -> void:
-		_sweep = {"k": k, "from": 84.0, "to": 216.0, "t": 0.0, "dur": 0.56, "far": clampf(_flat(_player).distance_to(_flat(_shoulder(k)) + _ahead() * 0.8) + 0.2, 4.95, 5.2), "last": [], "out": 0.50, "from_u": 0.42}
-		_to("yaw", -6.0 * s, 0.50, "in")
+		_sweep = {"k": k, "from": 84.0, "to": 236.0 if cross else 216.0, "t": 0.0, "dur": 0.56, "far": clampf(_flat(_player).distance_to(_flat(_shoulder(k)) + _ahead() * 0.8) + 0.45, 4.75, 5.2), "last": [], "out": 0.50, "from_u": 0.42}
+		_to("yaw", (22.0 if cross else -6.0) * s, 0.50, "in")
 		_to("roll", -7.0 * s, 0.26)               # 払う側の肩を上げ、腕を遠くまで出す
 		_to("z", 0.85, 0.34)                      # 払いながら、胴をさらに前へ送る
 		_at_late(0.46, func() -> void: _to("roll", 2.0 * s, 0.40))
@@ -1907,6 +1908,8 @@ func _rear_choices(turn: float, k: String, both: bool, any: bool) -> Array:
 		out.append([17, 1.2, side])
 	if absf(turn) > 128.0 and _spade[k]:
 		out.append([18, 2.4, side])
+	elif absf(turn) > 155.0 and _spade["r" if k == "l" else "l"]:
+		out.append([18, 2.4, "R" if side == "L" else "L"])      # その側の鋤が折れていれば、反対の足で尻の後ろを横切る
 	return out
 
 
