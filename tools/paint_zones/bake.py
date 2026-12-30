@@ -200,6 +200,7 @@ MATERIALS = {
     "TAR": dict(tar_armor=A, tar_core=AS, tar_face=F, tar_frame=F, tar_framesub=FS, tar_accent=FS, tar_glow=K, tar_lens=X, tar_glass=X),
     "FUJ": dict(fuj_armor=A, fuj_armorsub=AS, fuj_core=F, fuj_face=F, fuj_frame=F, fuj_framesub=FS, fuj_accent=X, fuj_lens=K, fuj_glass=X),
     "LPS": dict(lps_armor=A, lps_window=AS, lps_metal=J, lps_frame=F, lps_dome=F, lps_void=F, lps_framesub=FS, lps_crystal=K, lps_crystallight=K, lps_crystaldeep=K, lps_deepgem=K, lps_deepdome=F, lps_glow=X, lps_deeplamp=X),
+    "AST": dict(ast_visor_lens=X),  # 目のガラス。絵の付いた面は上の AST()
     "SHR": dict(shr_glow=X, shr_glowsub=X, shr_lens=X),
     "FLR": dict(armor=A, armorsub=AS, frame=F, framesub=FS, key=K, glow=X, accent=J),  # 金の輪は小さいので「ジョイント」
     "CRW": dict(crw_window=K, crw_lens=X),  # 絵の付いた面は ready.json。胸と脚の光る窓が差し色、目がアクセント

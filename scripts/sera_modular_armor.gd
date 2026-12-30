@@ -409,7 +409,7 @@ const SOURCES := {
     SUI: "res://models/modular/sui_r01.glb",
     MAR: "res://models/modular/mar_r01.glb",
     TWN: "res://models/modular/twn_r01.glb",
-    AST: "res://models/modular/ast_r01.glb",
+    AST: "res://models/modular/ast_r02.glb",
     "HWK": "res://models/modular/hwk_r01.glb",
     "DOM": "res://models/modular/dom_r02.glb",
     "GRN": "res://models/modular/grn_r01.glb",

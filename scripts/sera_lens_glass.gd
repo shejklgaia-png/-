@@ -20,6 +20,10 @@ const SHAPES := {
         "light_color": Color(1, 0.6, 0.08), "hot_color": Color(1, 0.82, 0.36),
         "light_shape": [Vector2(-38.1, 1.49), Vector2(-12.55, 3.38), Vector2(9.16, 2.22), Vector2(35.03, 2.49), Vector2(17.91, -6.87), Vector2(-11.44, -7)],
         "glass_shape": [Vector2(-46.5, 2.87), Vector2(-27.97, 8.77), Vector2(8.07, 11.85), Vector2(56.05, 2.04), Vector2(34.19, -10.1), Vector2(10.44, -17.63), Vector2(-25.58, -14.94)]},
+    "ast_visor_lens": {"uv_mm": 100.0, "light_depth": 5.0, "halo": 0.55,
+        "light_color": Color(0.26, 0.62, 1.0), "hot_color": Color(0.9, 0.98, 1.0),
+        "light_shape": [Vector2(-23.03, -1.47), Vector2(-15.68, 6.86), Vector2(-2.45, 15.19), Vector2(12.74, 21.07), Vector2(12.25, 13.72), Vector2(0.0, 4.9), Vector2(-13.72, -2.45)],
+        "glass_shape": [Vector2(-51.45, 24.5), Vector2(-4.9, 36.75), Vector2(36.75, 51.45), Vector2(46.55, 24.5), Vector2(7.35, -9.8), Vector2(-24.5, -36.75), Vector2(-51.45, -58.8)]},
 }
 static var _made: Dictionary = {}
 

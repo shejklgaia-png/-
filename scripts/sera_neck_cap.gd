@@ -4,7 +4,7 @@ extends RefCounted
 ## 手で書かず、tools/neck_cap で作り直す。機体を足した時と、頭や胴の形・首の高さを変えた時に行う。
 const DROP := {
     "ARIA": {"BAN": 24, "DOM": 16, "HWK": 18, "KAM": 26, "OBS": 2, "RIN": 22, "SND": 14, "VAL": 18, "WHL": 12},
-    "AST": {"BAN": 22, "BLD": 4, "D02": 32, "DOM": 42, "FIN": 40, "HKG": 10, "HWK": 24, "IVR": 50, "OBS": 46, "PAK": 10, "RIN": 58, "RNG": 16, "SHR": 38, "SND": 24, "TIN": 6, "TWN": 10, "VAL": 28, "WHL": 34, "WHT": 32},
+    "AST": {"BAN": 30, "D02": 14, "DOM": 50, "FIN": 24, "HWK": 34, "IVR": 54, "OBS": 30, "RBG": 4, "RIN": 58, "SHR": 20, "SND": 6, "VAL": 10, "WHL": 16, "WHT": 14},
     "BAN": {"DOM": 16, "FIN": 2, "HWK": 16, "IVR": 20, "OBS": 8, "RIN": 26, "SHR": 10, "SND": 18, "VAL": 20, "WHL": 18},
     "BEN": {"RIN": 10, "SND": 2, "VAL": 8, "WHL": 2},
     "BLD": {"BAN": 22, "DOM": 16, "HWK": 26, "IVR": 24, "OBS": 8, "RIN": 30, "SHR": 20, "SND": 22, "VAL": 22, "WHL": 16},
