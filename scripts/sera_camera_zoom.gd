@@ -8,6 +8,8 @@ extends RefCounted
 ##   calm  これより遠く(m)へ引かないと収まらない時は、引く代わりに見上げて、下に空いている所まで使う。0 は使わない
 ##   lift  0〜1。見上げてよい割合
 ##   side  相手の端と、画面の左右の端の間に空ける幅(画面の幅に対する割合)
+##   hurry 新しい収め方へ移る速さの倍率。急に離れて、引きすぎる前に移りたい時だけ 1 より大きくする
+##   toward 左右の映す中心を、相手(0)と自機(1)のどちらへ寄せるか。書かなければ TOWARD
 ##   top   相手の頭の上に空ける高さ(画面の高さに対する割合。体力の表示の分)
 const PLAIN := {"near": 4.0, "far": 9.0, "most": 1.5, "room": 1.0, "calm": 24.0, "lift": 1.0, "side": 0.045, "top": 0.195}
 const OFF := {"most": 1.0}  # 寄せない戦闘
@@ -25,6 +27,7 @@ static var allowed := true  # 確認用。false にすると、全部の戦闘�
 var weight := 0.0  # 0 はこれまでの収め方、1 は新しい収め方。間合いが急に変わっても、絵は急に変えない
 var _shift := 0.0
 var fits := false  # 今のコマは、新しい収め方で画面を決めている
+var toward := TOWARD  # 今の、映す中心の寄せ方。値が変わっても急に動かさない
 var amount := 1.0
 var lift := 0.0  # 見る点を上げる高さ(m)。寄せた分だけ、下に空いている所まで絵を下げて使う
 var _wish := 0.0  # 形をきれいに収めるのに要る距離(m。1つ前のコマ)
@@ -70,8 +73,9 @@ func advance(camera: Camera3D, values: Dictionary, separation: float, feet: Arra
     if not on(values) and amount <= 1.0 and lift <= 0.0 and _shift <= 0.0:
         return
     var to := blend(values, separation)
-    _shift = move_toward(_shift, to, (SHIFT_IN if to > _shift else SHIFT_OUT) * maxf(delta, 0.0))
+    _shift = move_toward(_shift, to, (SHIFT_IN * float(values.get("hurry", 1.0)) if to > _shift else SHIFT_OUT) * maxf(delta, 0.0))
     weight = smoothstep(0.0, 1.0, _shift)
+    toward = lerpf(toward, float(values.get("toward", TOWARD)), 1.0 - exp(-8.0 * maxf(delta, 0.0)))
     _soft = _wish if _soft >= _wish else lerpf(_soft, _wish, 1.0 - exp(-lerpf(11.0, 4.0, smoothstep(2.5, 6.0, separation)) * maxf(delta, 0.0)))
     if _base <= 0.0 or not is_equal_approx(camera.fov, _set):
         _base = camera.fov   # 画面の大きさや設定が変わって、ほかの所が画角を入れ直した

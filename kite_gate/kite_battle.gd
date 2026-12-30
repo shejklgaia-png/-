@@ -922,12 +922,44 @@ func _soaring() -> bool:
 func _full_frame_safe() -> bool:
     return true if _soaring() else super._full_frame_safe()
 
+## 速く飛んでいる間は、少し先(LOOK_AHEAD 秒後)の形も画面に入れる。翼の先が、1、2コマ遅れて外へ出るのを防ぐ
+const LOOK_AHEAD := 0.05
+var _seen_frame := -1
+var _seen_at := Vector3.ZERO
+var _seen_way := Vector3.ZERO
+func _zoom_points() -> PackedVector3Array:
+    var points := super._zoom_points()
+    var frame := Engine.get_process_frames()
+    if frame != _seen_frame:
+        var way := (camera_target_render_position - _seen_at) / maxf(get_process_delta_time(), 0.001)
+        _seen_way = way.limit_length(40.0) if frame == _seen_frame + 1 else Vector3.ZERO
+        _seen_frame = frame
+        _seen_at = camera_target_render_position
+    if _seen_way.length_squared() > 36.0 and _camera_turned():
+        for i in points.size():
+            points.append(points[i] + _seen_way * LOOK_AHEAD)
+    return points
+
+## 通り過ぎたり飛ばされたりして、カメラの向きが2機を結ぶ線から大きく外れている(2機が左右に開いて映る)
+func _camera_turned() -> bool:
+    var apart := camera_player_render_position - camera_target_render_position
+    return camera != null and absf(wrapf(atan2(apart.x, apart.z) - camera_yaw, -PI, PI)) > 0.6
+
+## 2機が画面の左右へ同じだけ離れて映る所。手前の機体ほど大きく横へずれて映るので、カメラからの奥行きで分ける
+func _even_share() -> float:
+    var out := -camera.global_basis.z
+    var mine := maxf(1.0, (camera_player_render_position - camera.global_position).dot(out))
+    var its := maxf(1.0, (camera_target_render_position - camera.global_position).dot(out))
+    return its / (its + mine)
+
 ## 離れるほど寄せて、次の技の予備動作を大きく見せる。飛んで来る直前と、空へ消えている間は寄せない
 func _camera_zoom() -> Dictionary:
     if _soaring():
         return CAMERA_ZOOM.OFF
     var busy := _held or _rise_view > 0.0 or _finished or _moves.phase == "entry" or _moves.rushing(0.12)
+    var hurled := damage_reaction_active or down_remaining > 0.0 or _camera_turned()
     return {"near": 3.0, "far": 7.5, "most": 1.5, "room": 0.0 if busy else 1.0, "calm": 20.0, "side": 0.056, "top": 0.205,
+        "hurry": 5.0 if hurled else 1.0, "toward": _even_share() if hurled else CAMERA_ZOOM.TOWARD,   # 飛ばされて離れた間は、左右いっぱいを使って引かずに済ませる
         "lift": 0.0 if _held or _moves.phase == "away" or _moves.id >= KiteMoves.RISE else 1.0}
 
 

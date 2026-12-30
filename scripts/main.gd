@@ -6683,7 +6683,7 @@ func _far_focus(plain: Vector2) -> Vector2:
         return plain
     var side := Vector2(cos(camera_yaw), -sin(camera_yaw))
     var middle := Vector2(camera_target_render_position.x, camera_target_render_position.z).lerp(
-        Vector2(camera_player_render_position.x, camera_player_render_position.z), CAMERA_ZOOM.TOWARD)
+        Vector2(camera_player_render_position.x, camera_player_render_position.z), camera_zoom.toward)
     return plain + side * (middle - plain).dot(side) * weight
 
 
