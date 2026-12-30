@@ -309,7 +309,7 @@ func _dig(dur := 0.46) -> void:
 		var to := _home(k, g)
 		if _spade[k]:
 			to.y = Actor.HINGE - DIG
-			_step(k, to, Actor.home_yaw(k) + _root.rotation.y, dur, 1.25, 0.0, _dug.bind(k), "in")
+			_step(k, to, Actor.home_yaw(k) + _root.rotation.y, dur, 1.55, 0.0, _dug.bind(k), "in")
 		else:
 			_step(k, to, Actor.home_yaw(k) + _root.rotation.y, dur, 0.4, 0.0, _stepped.bind(k))
 	fire.sound("servo")
@@ -531,9 +531,9 @@ func _recoil(s: String, power: float) -> void:
 	_to(s + ".vent", 55.0 * power, 0.12, "out")
 	_at_late(0.09, func() -> void: _to(s + ".rec", 0.0, 0.62))
 	_at_late(0.75, func() -> void: _to(s + ".vent", 0.0, 0.5))
-	_kick("z", -5.6 * power)
-	_kick("y", -1.7 * power)
-	_kick("pitch", 62.0 * power)
+	_kick("z", -8.0 * power)
+	_kick("y", -2.4 * power)
+	_kick("pitch", 78.0 * power)
 	_kick("roll", (16.0 if s == "L" else -16.0) * power)
 	for k: String in ["l", "r"]:
 		fire.dust.dust(_flat(_foot[k].at), 0.9 * power, -_ahead())
@@ -835,18 +835,18 @@ func _m_sweep() -> void:
 		_actor.look.lamp("Fore_" + _side, 2.0)
 		fire.sound("servo", 2.0))
 	_at(0.62, func() -> void: _step(k, _arc(k, from - 6.0, far - 0.3, 1.0), deg_to_rad(from) * s + _root.rotation.y, 0.16, 0.0, 34.0, Callable()))
-	_at(0.86, func() -> void:
-		_sweep = {"k": k, "from": from - 6.0, "to": to, "t": 0.0, "dur": 0.40, "far": far, "last": []}
+	_at(0.98, func() -> void:
+		_sweep = {"k": k, "from": from - 6.0, "to": to, "t": 0.0, "dur": 0.42, "far": far, "last": []}
 		_to("yaw", -11.0 * s, 0.42)
 		_to("roll", 3.0 * s, 0.42)
 		fire.sound("sweep"))
-	_will(0.92, 1.24, "sweep", {"side": _side, "way": s})
-	_at(1.30, func() -> void: _open(1.0, 1.25))
-	_at(1.62, func() -> void:
+	_will(1.05, 1.38, "sweep", {"side": _side, "way": s})
+	_at(1.44, func() -> void: _open(1.0, 1.25))
+	_at(1.74, func() -> void:
 		_step(k, _home(k, ground()), Actor.home_yaw(k) + _root.rotation.y, 0.45, 0.35, 0.0, _stepped.bind(k))
 		_actor.look.lamp("Fore_" + _side, 1.0)
 		_relax(0.6))
-	_length = 2.25
+	_length = 2.37
 
 
 ## 肩を中心に、横へ開いた角度(前が0、後ろが180)と、出した長さの所
@@ -936,7 +936,7 @@ func _advance_bullets(dt: float, player: Vector3) -> void:
 	var far := clampf(_flat(player - from).length(), 3.0, 16.0)
 	var way := (flat * far + Vector3.UP * (0.9 - from.y)).normalized()
 	if g.due <= 0.0:
-		g.due = 0.055
+		g.due = 0.042
 		var stray := way.rotated(Vector3.UP, _rng.randf_range(-0.012, 0.012))
 		var reach := minf(26.0, (from.y - 0.02) / maxf(0.02, -stray.y))
 		fire.tracer(from, stray, reach)
@@ -944,7 +944,7 @@ func _advance_bullets(dt: float, player: Vector3) -> void:
 		fire.sound("gun")
 		_kick("pitch", 1.6)
 		if reach < 25.0 and _rng.randf() < 0.7:
-			fire.dust.dust(from + stray * reach, 0.22, flat)
+			fire.dust.dust(from + stray * reach, 0.34, flat, 0.12)
 	if g.cool <= 0.0 and Fire.touches(from, from + way * 24.0, player, 0.16):
 		g.cool = 0.16
 		g.hits = int(g.hits) + 1
@@ -959,7 +959,11 @@ func _m_recoil() -> void:
 	var s := _side if not drones.away(_side) else ("R" if _side == "L" else "L")
 	_gait = false
 	_face(45.0, 0.35)
-	_at(0.0, func() -> void: fire.sound("latch"))
+	_at(0.0, func() -> void:                  # 止まって見えないよう、すぐに片方の砲を下げ始める
+		fire.sound("latch")
+		_to(s + ".el", 2.0, 0.5)
+		_to(s + ".collar", 30.0, 0.5)
+		_to("y", -0.25, 0.4))
 	_at(0.36, func() -> void:
 		_gait = false
 		_halt()
@@ -981,7 +985,12 @@ func _m_recoil() -> void:
 		fire.sound("cannon")
 		_recoil(s, 1.0)
 		_actor.look.lamp("Collar_" + s, 1.0)
-		_leap(-_ahead() * 5.0, 0.52))
+		_leap(-_ahead() * 5.0, 0.56, 0.95)
+		_to("y", 0.42, 0.24, "out")           # 前を跳ね上げて宙に浮き、後ろの鋤から着く
+		_to("pitch", 9.0, 0.22, "out")
+		_at_late(0.26, func() -> void:
+			_to("y", -0.50, 0.30, "in")
+			_to("pitch", -4.0, 0.34, "in")))
 	_will(1.02, 1.19, "blast", {"side": s, "spot": Vector3((1.0 if s == "L" else -1.0) * 2.05, 0.0, 5.6)})
 	_at(1.75, func() -> void: _open(1.2, 1.3))
 	_at(2.1, func() -> void: _relax(0.7))
@@ -989,12 +998,12 @@ func _m_recoil() -> void:
 
 
 ## 4本とも床を離れ、体ごと移る。着いた足はそのまま床に止まる
-func _leap(by: Vector3, dur: float) -> void:
+func _leap(by: Vector3, dur: float, high: float) -> void:
 	var g := ground()
 	_slide = {"by": by, "t": 0.0, "dur": dur, "from": g.origin}
 	var there := Transform3D(g.basis, g.origin + by)
 	for k: String in Actor.LEGS:
-		_step(k, _home(k, there), Actor.home_yaw(k) + _root.rotation.y, dur + (0.05 if Actor.is_spade(k) else 0.0), 0.42, 0.0, _landed.bind(k), "lin")
+		_step(k, _home(k, there), Actor.home_yaw(k) + _root.rotation.y, dur + (-0.07 if Actor.is_spade(k) else 0.04), high * (0.75 if Actor.is_spade(k) else 1.0), 0.0, _landed.bind(k), "lin")
 		fire.dust.dust(_flat(_foot[k].at), 1.1, by.normalized())
 
 
@@ -1030,6 +1039,10 @@ func _advance_slide(dt: float) -> void:
 func _m_line() -> void:
 	_track = {"lead": 0.10}
 	_face(50.0, 0.55)
+	for s: String in ["L", "R"]:
+		_to(s + ".el", 30.0, 0.5)
+		_to(s + ".shield", 24.0, 0.5)
+	fire.sound("latch")
 	_at(0.55, func() -> void:
 		_dig(0.50)
 		_to("y", -0.82, 0.8, "back")
@@ -1049,7 +1062,7 @@ func _m_line() -> void:
 		_at(t, func() -> void:
 			for s: String in ["L", "R"]:
 				var m := _muzzle(s)
-				fire.shell(m.origin, m.basis.z, 62.0, 0.42, 42.0, true, "shell", 30.0, clip)
+				fire.shell(m.origin, m.basis.z, 62.0, 0.42, 42.0, true, "lob", 30.0, clip)
 				fire.muzzle(m.origin, m.basis.z, 1.15)
 				_recoil(s, 0.62)
 			_kick("roll", 0.0)
@@ -1121,11 +1134,11 @@ func _m_heat() -> void:
 	fire.sound("charge", 3.0, 0.7)
 	_at(0.0, func() -> void:
 		for s: String in ["L", "R"]:
-			_to(s + ".vent", 30.0, 0.8)
-			_to(s + ".shield", 28.0, 0.7)
+			_to(s + ".vent", 48.0, 0.8)
+			_to(s + ".shield", 34.0, 0.7)
 		_lights_to = 2.4)
-	for i in 3:
-		_at(0.2 + 0.22 * i, func() -> void: _vent_steam(0.22))
+	for i in 5:
+		_at(0.08 + 0.18 * i, func() -> void: _vent_steam(0.34 + 0.05 * i))
 	_at(0.98, func() -> void:
 		_to("y", 0.12, 0.12, "out")
 		for s: String in ["L", "R"]:
@@ -1149,12 +1162,17 @@ func _m_heat() -> void:
 ## 胴の縁から外へ吹く蒸気。低く、外へ流れる
 func _vent_steam(power: float) -> void:
 	var g := ground()
-	var n := 7 if power < 0.5 else 22
+	var n := 9 if power < 0.7 else 24
 	for i in n:
 		var a := TAU * (i + _rng.randf() * 0.6) / n
 		var way := Vector3(sin(a), 0, cos(a))
 		var edge := Vector3(clampf(way.x * 4.2, -HALF.x, HALF.x), 0.0, clampf(way.z * 4.2, -HALF.y, HALF.y) + MIDDLE)
-		fire.dust.jet(g * edge + Vector3.UP * 1.15, g.basis * way, power)
+		fire.steam.jet(g * edge + Vector3.UP * 1.15, g.basis * way, power)
+	# 砲の付け根の放熱板から、斜め上へ
+	var body := g * _actor.body_frame()
+	for s: String in ["L", "R"]:
+		var out := body.basis * Vector3(Actor.foot_side(s) * 0.8, 0.75, -0.25).normalized()
+		fire.steam.plume(body * (Actor.TURRET + Vector3(Actor.foot_side(s) * 2.1, 1.9, -1.0)), out, power)
 
 
 # --- 選ぶ --------------------------------------------------------------------
@@ -1307,12 +1325,18 @@ func begin() -> void:
 		for s: String in ["L", "R"]:
 			_to(s + ".shield", 26.0, 0.45, "back")
 			_to(s + ".collar", 30.0, 0.4)
-			_to(s + ".el", 30.0 if s == "L" else 22.0, 0.6, "back")
+			_to(s + ".vent", 45.0, 0.4)
+			_to(s + ".el", 60.0 if s == "L" else 48.0, 0.65, "back")
+		_vent_steam(0.6)
 		fire.sound("load"))
-	_at(2.65, func() -> void:
+	_at(2.62, func() -> void:
+		fire.sound("latch")
+		_kick("y", -1.0)
+		_kick("pitch", 10.0))
+	_at(2.90, func() -> void:
 		_pull_out()
-		_relax(0.7))
-	_length = 3.1
+		_relax(0.75))
+	_length = 3.35
 
 
 func arriving() -> bool:
@@ -1431,8 +1455,11 @@ func fall() -> void:
 	_to("R.el", 58.0, 0.9, "back")            # 右の砲は撃ち上げかけた姿のまま止まる
 	_at(0.42, func() -> void:                 # 先に左の前脚が折れて、左前へ大きく傾く
 		_to("pitch", -8.5, 0.70, "in")
-		_to("roll", 9.0, 0.70, "in")
-		_to("y", -0.60, 0.70, "in"))
+		_to("roll", 11.0, 0.70, "in")
+		_to("y", -0.60, 0.70, "in")
+		# 左の前脚は踏ん張れず、外へ滑って開く
+		_gait = false
+		_step("L", _within_leg("L", _home("L", ground()) + ground().basis * Vector3(1.25, 0.0, 0.55), -0.60, -8.0, 9.0), Actor.home_yaw("L") + _root.rotation.y + 0.35, 0.70, 0.0, 0.0, Callable(), "in"))
 	_at(1.12, func() -> void:
 		_kick("pitch", 30.0)
 		_kick("roll", -34.0)
@@ -1440,10 +1467,11 @@ func fall() -> void:
 		fire.sound("stomp")
 		fire.dust.thud(ground() * Vector3(-1.6, 0, 3.0), 1.7)
 		jolts.append([_flat(_root.global_position), 0.9])
+		drones.shed("L")                      # 左の砲身の外板が、衝撃で外れて落ちる
 		_to("L.el", -10.0, 0.42, "in"))
 	_at(1.75, func() -> void:                 # 残りの脚も支えきれず、車体ごと床に落ちる
-		_to("y", -1.28, 0.36, "in")
-		_to("roll", 4.0, 0.36, "in")
+		_to("y", -1.16, 0.36, "in")
+		_to("roll", 7.0, 0.36, "in")
 		_to("pitch", -3.0, 0.36, "in")
 		for s: String in ["L", "R"]:
 			_to(s + ".shield", 36.0, 0.5, "in"))
@@ -1455,6 +1483,10 @@ func fall() -> void:
 		_to("R.vent", 55.0, 0.10, "out")      # 抜けた圧で右の砲の放熱板が開く。砲は空を指したまま残る
 		_to("R.collar", 30.0, 0.16, "out")
 		jolts.append([_flat(_root.global_position), 1.0]))
+	for i in 26:                              # 左の砲の付け根から、黒い煙が立ち続ける
+		_at(1.15 + 0.17 * i, func() -> void:
+			var body := ground() * _actor.body_frame()
+			fire.soot.plume(body * (Actor.TURRET + Vector3(1.7, 1.5, -0.4)), Vector3(0.12, 1.0, -0.1).normalized(), 0.8))
 	_length = 99.0
 
 
@@ -1669,16 +1701,17 @@ func _look_around(dt: float) -> void:
 	elif phase == "fall":
 		goal = 18.0
 	_val.sight = move_toward(_val.sight, lerpf(_val.sight, goal, 1.0 - exp(-dt * 7.0)), 150.0 * dt)
-	var was := _lights
 	_lights = move_toward(_lights, _lights_to, dt * (0.9 if phase == "fall" else 2.4))
-	if absf(was - _lights) > 0.001 and _actor.eye != null:
-		var flick := 1.0
-		if phase in ["fall", "hurt"] and fmod(_clock * 13.0, 1.0) < 0.35:
-			flick = 0.4
+	var flick := 0.4 if phase in ["fall", "hurt"] and fmod(_clock * 13.0, 1.0) < 0.35 else 1.0
+	if absf(_shown - _lights * flick) > 0.001:
 		_shine(_lights * flick)
 
 
+var _shown := -1.0
+
+
 func _shine(level: float) -> void:
+	_shown = level
 	if _actor.eye != null:
 		_actor.eye.set_shader_parameter("power", level)
 	for key: String in ["Turret", "Slide_L", "Slide_R"]:

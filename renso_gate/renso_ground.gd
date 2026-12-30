@@ -1,6 +1,11 @@
 extends "res://scripts/bittaran_ground_fx.gd"
 ## 床を打った時の土煙、破片、衝撃波。見た目の決まりは docs/agent/RULES_EFFECTS_ja.md、部品はビットタラン戦の物をそのまま使う。
-func _init(wide: float, core: float) -> void:
+var _tones := [Color("#b8b299"), Color("#8e8a75"), Color("#67645a")]
+
+
+func _init(wide: float, core: float, tones: Array = []) -> void:
+	if not tones.is_empty():
+		_tones = tones
 	sole = Vector2(core, core)
 	reach = Vector2(wide, wide)
 	corner = wide
@@ -9,9 +14,9 @@ func _init(wide: float, core: float) -> void:
 ## 土煙の色は、その場(旧防衛線)の床に合わせる。衝撃波の白い縁は決まりの色のまま
 func _ready() -> void:
 	super._ready()
-	_dust_paint.set_shader_parameter("lit", Color("#b8b299"))
-	_dust_paint.set_shader_parameter("mid", Color("#8e8a75"))
-	_dust_paint.set_shader_parameter("dark", Color("#67645a"))
+	_dust_paint.set_shader_parameter("lit", _tones[0])
+	_dust_paint.set_shader_parameter("mid", _tones[1])
+	_dust_paint.set_shader_parameter("dark", _tones[2])
 
 
 func strike(at: Vector3) -> void:
@@ -51,6 +56,14 @@ func jet(at: Vector3, way: Vector3, power: float) -> void:
 	for i in 2:
 		_puff(at + way * _dice.randf_range(0.0, 0.3), way * _dice.randf_range(2.0, 7.5) * power + Vector3.DOWN * 0.6, -0.1,
 			_dice.randf_range(0.22, 0.44) * (0.6 + 0.4 * power), _dice.randf_range(0.30, 0.65), _dice.randf_range(0.0, 0.06))
+
+
+## 上へ立ちのぼる煙や蒸気。だんだん遅く、広がりながら消える
+func plume(at: Vector3, way: Vector3, power: float) -> void:
+	for i in ceili(3.0 + 3.0 * power):
+		var stray := Vector3(_dice.randfn(), _dice.randfn() * 0.5, _dice.randfn()) * 0.16
+		_puff(at + stray + way * _dice.randf_range(0.0, 0.4), way * _dice.randf_range(2.6, 6.0) * (0.6 + 0.6 * power) + stray * 3.0, 0.5,
+			_dice.randf_range(0.34, 0.62) * (0.7 + 0.5 * power), _dice.randf_range(0.55, 1.05), _dice.randf_range(0.0, 0.10))
 
 
 ## 鋤の刃が折れて飛び散る

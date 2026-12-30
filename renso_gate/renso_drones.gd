@@ -123,6 +123,23 @@ func drop_all() -> void:
 			squads[s].state = "dead"
 
 
+## 砲に付いたままの外板が、衝撃で外れて落ちる(撃破の時だけ)
+func shed(s: String) -> void:
+	if squads[s].state != "docked":
+		return
+	squads[s].state = "dead"
+	for n: int in _ids(s):
+		var b: Dictionary = bugs[n]
+		var from: Transform3D = actor.dock(n)
+		b.turn = from.basis.get_rotation_quaternion()
+		b.at = from.origin + from.basis.z * HEART
+		var out := (b.at as Vector3) - root.global_position
+		b.vel = Vector3(out.x, 0.0, out.z).normalized() * _rng.randf_range(0.8, 3.0) + Vector3(_rng.randfn() * 0.8, _rng.randf_range(0.8, 3.0), _rng.randfn() * 0.8)
+		b["spin"] = Vector3(_rng.randfn(), _rng.randfn(), _rng.randfn()).normalized() * _rng.randf_range(1.5, 4.0)
+		b.state = "dead"
+		b.t = 0.0
+
+
 func advance(dt: float, player: Vector3, run: Vector3) -> void:
 	alerts.clear()
 	cool = maxf(0.0, cool - dt)
@@ -246,7 +263,9 @@ func _chase(s: String, q: Dictionary) -> void:
 		var turn := deg_to_rad(lerpf(-wide, wide, float((i * 2) % 6 + (1 if i >= 3 else 0)) / 5.0) * float(q.side))
 		if not b.still:
 			var out := ahead.rotated(Vector3.UP, turn)
-			b.goal = _clear(_mark + out * ring + Vector3.UP * (2.7 + 0.5 * (i % 3) + 0.14 * sin(t * 2.6 + i)))
+			# 待つ機体は、本体の上の空に高く控える。次に撃つ1基だけが、低く前へ出て来る
+			var next := at - t < beat + 0.30 and at - t > -0.20
+			b.goal = _clear(_mark + out * ring * (0.84 if next else 1.0) + Vector3.UP * ((2.3 + 0.3 * (i % 3) if next else 6.7 + 0.45 * (i % 3)) + 0.14 * sin(t * 2.6 + i)))
 		_shoot(s, q, i, b, at, _player + Vector3.UP * 0.95, SHOT_DAMAGE, "追い撃ち", 14.0)
 
 
@@ -412,7 +431,7 @@ func _fly(n: int, b: Dictionary, dt: float) -> void:
 	b.lamp = move_toward(b.lamp, 1.0, dt * 1.4)
 	match b.state:
 		"dead":
-			if at.y > 0.34:
+			if at.y > 0.345:
 				vel.y -= 14.0 * dt
 				at += vel * dt
 				var spin: Vector3 = b.get("spin", Vector3.UP)

@@ -30,6 +30,8 @@ var _waves: Array[Dictionary] = []
 var _pool := {}
 var _next := {}
 var dust: Node3D                     # 当たりの無い土煙と砲煙
+var steam: Node3D                    # 放熱の白い蒸気
+var soot: Node3D                     # 撃破の黒い煙
 var _voices: Array[AudioStreamPlayer] = []
 var _voice := 0
 var _streams := {}
@@ -60,6 +62,10 @@ func setup(world: Node3D) -> void:
 			_pool[key].append(g)
 	dust = Ground.new(1.0, 0.8)
 	world.add_child(dust)
+	steam = Ground.new(1.0, 0.8, [Color("#eef1f0"), Color("#c9d0d2"), Color("#97a1a6")])
+	world.add_child(steam)
+	soot = Ground.new(1.0, 0.8, [Color("#4a4846"), Color("#33322f"), Color("#201f1e")])
+	world.add_child(soot)
 	for key: String in SOUNDS:
 		var path := SOUND % key
 		if ResourceLoader.exists(path):
@@ -72,7 +78,7 @@ func setup(world: Node3D) -> void:
 
 
 func pools() -> Array:
-	var all: Array = [self, dust]
+	var all: Array = [self, dust, steam, soot]
 	for key: String in _pool:
 		all.append(_pool[key][0])
 	return all
@@ -313,7 +319,11 @@ func _fly(s: Dictionary, dt: float, player: Vector3) -> bool:
 			# 体に当たった砲弾は、その足元ではじける。二重には当てない
 			wave(player, s.burst, 0.0, false, s.tag, 0.8)
 			sound("blast")
-			return true
+		else:
+			# 小さい砲弾は、当たった体の所ではじけて消える
+			dust.smoke(player + Vector3.UP * 1.0, -way, 0.6, 9)
+			sound("latch", 3.0, 0.8)
+		return true
 	s.at = b
 	if ground:
 		if s.burst != "":
@@ -374,11 +384,11 @@ func start_draw(dt: float) -> void:
 				var from: Vector3 = g.at + (g.way as Vector3) * float(g.long) * u * 0.35
 				streak(from, g.at + (g.way as Vector3) * float(g.long) * (0.35 + 0.75 * grow), float(g.wide) * (1.0 - u * 0.75), Color(HOT, 1.0 - u * u), 0.35, 0.0, 0.0, 0.8 - u * 0.5)
 			"tracer":
-				g.gone = float(g.gone) + 74.0 * dt
+				g.gone = float(g.gone) + 150.0 * dt
 				if float(g.gone) >= float(g.reach):
 					g.age = g.life
 				var head: Vector3 = g.at + (g.way as Vector3) * float(g.gone)
-				streak(head - (g.way as Vector3) * minf(1.7, float(g.gone)), head, 0.035, Color(HOT, 0.95), 0.0, 0.8, 0.0, 0.8)
+				streak(head - (g.way as Vector3) * minf(2.8, float(g.gone)), head, 0.065, Color(HOT, 0.95), 0.0, 0.8, 0.0, 0.8)
 			"beam":
 				var thin := 1.0 if u < 0.3 else 1.0 - (u - 0.3) / 0.7
 				streak(g.at, g.to, float(g.wide) * 2.0 * thin, Color(AMBER, 0.42 * thin), 0.5, 0.6, 60.0, 0.0)
