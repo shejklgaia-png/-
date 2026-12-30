@@ -42,14 +42,35 @@ var hq_now := Quaternion.IDENTITY; var hq_was := Quaternion.IDENTITY; var hq_lim
 var wrecked := false; var sup_x := {}
 ## 先に壊した関節の側が欠ける(face)。あごは、いちばん新しく支えを失った側へ垂れる(droop=あごの傾きの符号。-x側へ垂れるなら+)。もとの形は -x 側が欠けた形で、+x の時は左右を返して使う
 var face := -1.0; var droop := 1.0
+## 離れた時の粗い面: [[粗さ, 並び]…]。形を作り直す時に落とすと、遠くの小さな姿まで、いちばん細かい面で描いてしまう
+static func coarse(m: Mesh) -> Array:
+    var o := []; var q: Dictionary = RenderingServer.mesh_get_surface(m.get_rid(), 0); var wide: bool = q.vertex_count > 65536
+    for l in q.get("lods", []):
+        var b: PackedByteArray = l.index_data; var x := PackedInt32Array()
+        if wide: x = b.to_int32_array()
+        else:
+            x.resize(b.size() / 2)
+            for i in x.size(): x[i] = b.decode_u16(i * 2)
+        o.append([l.edge_length, x])
+    return o
+static func same_kind(m: Mesh) -> int: return m.surface_get_format(0) & (7 << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 static func mirror(m: Mesh) -> ArrayMesh:
-    var a: Array = m.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-    for i in v.size(): v[i].x = -v[i].x; n[i].x = -n[i].x
-    a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n
+    var a: Array = m.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+    for i in v.size(): v[i].x = -v[i].x
+    a[Mesh.ARRAY_VERTEX] = v
+    if a[Mesh.ARRAY_NORMAL] != null:
+        var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+        for i in n.size(): n[i].x = -n[i].x
+        a[Mesh.ARRAY_NORMAL] = n
     if a[Mesh.ARRAY_TANGENT] != null: var t: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]; for i in range(0, t.size(), 4): t[i] = -t[i]; t[i + 3] = -t[i + 3]
-    var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
-    for i in range(0, ix.size(), 3): var k := ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = k
-    a[Mesh.ARRAY_INDEX] = ix; var o := ArrayMesh.new(); o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.surface_get_format(0) & (7 << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)); return o
+    var flip := func(ix: PackedInt32Array) -> PackedInt32Array:
+        for i in range(0, ix.size(), 3): var k := ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = k
+        return ix
+    a[Mesh.ARRAY_INDEX] = flip.call(a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))); var far := {}
+    for l in coarse(m): far[l[0]] = flip.call(l[1])
+    var o := ArrayMesh.new(); o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], far, same_kind(m))
+    for k in ["hit", "shade"]: if m.has_meta(k) and (m.get_meta(k) as Mesh).get_surface_count() > 0: o.set_meta(k, mirror(m.get_meta(k)))
+    return o
 func turn_face(side: float) -> void:
     if side == face: return
     face = side
@@ -69,20 +90,34 @@ func wreck_head() -> void:
 ## あごの関節と骨格。関節のふたは頭の形から切り分けて持ち、壊れたら飛ばして、下の折れた軸を見せる。
 ## 両方の関節が壊れると、あごの外板が裂けて骨格(bone.bin)が出る。形は model2/face.py の bone・bone_side・sock
 var jaw_n := 0; var jb := {-1.0: false, 1.0: false}; var jx := 1.0      # 何段階まで壊れたか、壊れた関節、残っている骨格の梁
-static func cut(m: Mesh, cond: Callable) -> Array:      # 条件に合う三角だけを別の形へ分ける
-    var a: Array = m.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size())); var o := [PackedInt32Array(), PackedInt32Array()]
-    for i in range(0, ix.size(), 3): var k := 1 if cond.call(v[ix[i]]) and cond.call(v[ix[i + 1]]) and cond.call(v[ix[i + 2]]) else 0; o[k].append_array(ix.slice(i, i + 3))
-    return o.map(func(q: PackedInt32Array):
-        var b := []; b.resize(Mesh.ARRAY_MAX); var at_ := {}; var n := PackedInt32Array(); var from := PackedInt32Array()
-        for i in q: if not at_.has(i): at_[i] = from.size(); from.append(i)
-        for i in q: n.append(at_[i])
+static func cut(m: Mesh, cond: Callable) -> Array:      # 条件に合う三角だけを別の形へ分ける。粗い面と、影だけに使う形も同じ所で分ける
+    var a: Array = m.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+    var in_ := PackedByteArray(); in_.resize(v.size())
+    for i in v.size(): in_[i] = 1 if cond.call(v[i]) else 0
+    var part := func(x: PackedInt32Array, k: int) -> PackedInt32Array:
+        var r := PackedInt32Array()
+        for i in range(0, x.size(), 3): if (in_[x[i]] & in_[x[i + 1]] & in_[x[i + 2]]) == k: r.append(x[i]); r.append(x[i + 1]); r.append(x[i + 2])
+        return r
+    var far := coarse(m); var o := []
+    for side in 2:
+        var set_ := [part.call(ix, side)]; for l in far: set_.append(part.call(l[1], side))
+        var b := []; b.resize(Mesh.ARRAY_MAX); var at_ := PackedInt32Array(); at_.resize(v.size()); at_.fill(-1); var from := PackedInt32Array()
+        for q: PackedInt32Array in set_: for i in q: if at_[i] < 0: at_[i] = from.size(); from.append(i)
+        for z in set_.size():
+            var q: PackedInt32Array = set_[z]
+            for i in q.size(): q[i] = at_[q[i]]
+            set_[z] = q
         for k in Mesh.ARRAY_MAX:
             if a[k] == null or k == Mesh.ARRAY_INDEX: continue
-            var w: int = a[k].size() / v.size(); var c = a[k].duplicate(); c.resize(from.size() * w)
-            for j in from.size(): for e in w: c[j * w + e] = a[k][from[j] * w + e]
+            var w: int = a[k].size() / v.size(); var c = a[k].duplicate(); c.resize(from.size() * w); var src = a[k]
+            for j in from.size(): for e in w: c[j * w + e] = src[from[j] * w + e]
             b[k] = c
-        b[Mesh.ARRAY_INDEX] = n; var am := ArrayMesh.new(); if n.size() > 0: am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b, [], {}, m.surface_get_format(0) & (7 << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT))
-        return am)
+        b[Mesh.ARRAY_INDEX] = set_[0]; var lod := {}; var am := ArrayMesh.new()
+        for z in far.size(): if set_[z + 1].size() > 0: lod[far[z][0]] = set_[z + 1]
+        if set_[0].size() > 0: am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b, [], lod, same_kind(m))
+        o.append(am)
+    for k in ["hit", "shade"]: if m.has_meta(k) and (m.get_meta(k) as Mesh).get_surface_count() > 0: var c := cut(m.get_meta(k), cond); for i in 2: if c[i].get_surface_count() > 0: o[i].set_meta(k, c[i])
+    return o
 func _bones() -> void:
     var m := Kit.load_model("res://mega/bone.glb"); var lid := func(sx: float): return func(p: Vector3): return p.x * sx > 3.465 and Vector2(p.y + 1.6, p.z - 2.6).length() < 0.915
     for q in [["R", -1.0], ["L", 1.0]]:
@@ -459,7 +494,11 @@ func apply(_dt: float) -> void:
     var cl := S.distance_to(E)
     for i in 16: cleats.set_instance_transform(i, Transform3D(cb, S + cd * fmod(i * cl / 16.0 + T * CONV_V, cl)))
     for q in links:
-        var pa: Vector3 = q[1].call(); var pb: Vector3 = q[2].call(); var z := pb - pa; var l := z.length() * float(q[4]); z = z.normalized()
+        var pa: Vector3 = q[1].call(); var pb: Vector3 = q[2].call(); var z := pb - pa; var l := z.length() * float(q[4])
+        if q[4] < 1.0:      # 筒の長さは変わらない。伸び縮みするのは棒だけ(棒が筒より長く出る所まで開いた時だけ、筒の段が繰り出す)
+            if q.size() < 6: q.append(l)
+            l = clampf(q[5], z.length() * 0.5, z.length() * 0.88)
+        z = z.normalized()
         var x := z.cross(Vector3.UP if absf(z.y) < 0.98 else Vector3.RIGHT).normalized()
         q[0].transform = Transform3D(Basis(x * q[3], z.cross(x) * q[3], z * l), pa)
 
@@ -483,7 +522,7 @@ func _press_bed(dt: float) -> void:
 
 ## 首の頭とあごが、荷台の床・壁を突き抜けないように、当たる分だけ首の値を直す。s.bite は、わざと食い込ませてよい深さ
 func _support(m: Mesh, n: int) -> PackedVector3Array:
-    var v: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var o := PackedVector3Array()
+    m = Kit.hit(m); var v: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var o := PackedVector3Array()
     for i in n:
         var y := 1.0 - 2.0 * (i + 0.5) / n; var r := sqrt(1.0 - y * y); var d := Vector3(r * cos(i * 2.39996), y, r * sin(i * 2.39996)); var best := -INF; var p := Vector3.ZERO
         for q in v: var e := q.dot(d); if e > best: best = e; p = q

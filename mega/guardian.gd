@@ -45,7 +45,7 @@ func lights() -> void:
             for j in [0, i, i + 1]: st1.set_normal(n * f); st1.set_tangent(Plane(u * f, sx)); st1.set_uv(uv[j]); st1.add_vertex((mid + (u * uv[j].x + v * uv[j].y) * 0.085) * f)
         for c in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]: st2.set_normal(n * f); st2.set_uv(c); st2.add_vertex((mid - v * 0.05) * f)
     for q in [["lens", st1, "res://mega/headlight.gdshader"], ["halo", st2, "res://mega/halo.gdshader"]]:
-        var mi := MeshInstance3D.new(); mi.mesh = (q[1] as SurfaceTool).commit(); var mt := ShaderMaterial.new(); mt.shader = load(q[2]); mi.material_override = mt; mats[q[0]] = mt; parts.torso.add_child(mi); mi.set_meta("sera_no_view_edges", true)
+        var mi := MeshInstance3D.new(); mi.mesh = (q[1] as SurfaceTool).commit(); var mt := ShaderMaterial.new(); mt.shader = load(q[2]); mi.material_override = mt; mi.scale = Vector3(1.10, 1.0, 1.11); mats[q[0]] = mt; parts.torso.add_child(mi); mi.set_meta("sera_no_view_edges", true)
         if q[0] == "halo": mi.custom_aabb = AABB(Vector3(-1, 0, -0.5), Vector3(2, 1.4, 2)); mt.render_priority = 5
     mats.lens.set_shader_parameter("edge", ed)
 ## ---- 壁とつながる背骨。背中の輪から壁の穴まで、節を同じ間隔で並べる。離れた分だけ穴の奥から繰り出される
@@ -179,7 +179,7 @@ func rim(i: int) -> Array: return study(i, shields[i].mesh)      # 盾の一番�
 ## 戦いの読み込み中に、6枚とも調べておく(battle_climb.gd)。廊下へ降りた瞬間に調べると、その1コマが倍の長さになる
 static func study(i: int, mesh: Mesh) -> Array:
     if not rims.has(i):
-        var a: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var o := {}
+        var a: PackedVector3Array = Kit.hit(mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var o := {}
         for k in 26:
             var d := Vector3(sin(TAU * (k % 13) / 13.0), cos(TAU * (k % 13) / 13.0), 0.5 if k < 13 else -0.5); var b := -INF; var bv := Vector3.ZERO
             for v in a: if v.dot(d) > b: b = v.dot(d); bv = v
@@ -294,7 +294,7 @@ var soles := {}
 func toe(side: String, deg: float) -> Vector3:
     if not soles.has(side):      # 前後と高さだけで決まるので、横から見た輪郭の点とつま先の点だけを残す(全部の点を毎回調べた時と、答えは同じ)
         var pts := PackedVector2Array(); var tp := Vector3(0, 0, -9); var y0 := 9.0
-        for v in (parts["foot" + side].mesh as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+        for v in Kit.hit(parts["foot" + side].mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
             pts.append(Vector2(v.z, v.y)); y0 = minf(y0, v.y)
             if v.z > tp.z and v.y < -0.2: tp = v
         soles[side] = [Geometry2D.convex_hull(pts), tp, y0]

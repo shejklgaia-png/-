@@ -48,23 +48,23 @@ const FACE := ""
 
 ## 書き出した版でも読めるように、形と絵は .bin で持つ。縮めた物も同じ読み方で元に戻る
 static func raw(path: String) -> PackedByteArray: return GlbFile.bytes(path.get_basename() + ".bin")
+static var bumps: Texture2DArray      # 分割線の溝の傾き。船体の鋼板、歩ける床、波板の3層だけ(作り方は SERA_knowledge の mega_machine_rebuild_20261230/tools/relief_tex.py)
 static func tex() -> Texture2DArray:
-    if plates == null:
-        var im := Image.new(); im.load_png_from_buffer(raw("res://mega/mega_tex.png"))
-        im.convert(Image.FORMAT_RGB8)
-        var list: Array[Image] = []
-        for i in im.get_height() / im.get_width():
-            var one := im.get_region(Rect2i(0, im.get_width() * i, im.get_width(), im.get_width()))
-            one.generate_mipmaps()
-            list.append(one)
-        plates = Texture2DArray.new()
-        plates.create_from_images(list)
+    if plates == null: plates = stack("res://mega/mega_tex.png", Image.FORMAT_RGB8)
     return plates
+static func bump() -> Texture2DArray:
+    if bumps == null: bumps = stack("res://mega/mega_bump.png", Image.FORMAT_RG8)
+    return bumps
+static func stack(path: String, format: Image.Format) -> Texture2DArray:
+    var im := Image.new(); im.load_png_from_buffer(raw(path)); im.convert(format); var list: Array[Image] = []; var w := im.get_width()
+    for i in im.get_height() / w:
+        var one := im.get_region(Rect2i(0, w * i, w, w)); one.generate_mipmaps(); list.append(one)
+    var o := Texture2DArray.new(); o.create_from_images(list); return o
 
 static func material(kind := "OUT") -> ShaderMaterial:
     var m := ShaderMaterial.new()
     m.shader = shade(kind)
-    m.set_shader_parameter("plates", tex())
+    m.set_shader_parameter("plates", tex()); m.set_shader_parameter("bumps", bump())
     m.set_shader_parameter("haze_color", haze)
     return m
 
@@ -100,8 +100,36 @@ static func load_model(path := "res://mega/mega.glb") -> Dictionary:
         if n is MeshInstance3D:
             n.material_override = shared
             n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    swap(parts, path)
+    if path == "res://mega/mega.glb": swap(parts, "res://mega/mega_in.glb")
     if FACE != "" and path == "res://mega/mega.glb": only_seen(parts, "res://mega/%s.glb" % FACE)
     return {"root": root, "parts": parts, "shared": shared}
+
+## 作り直した形(名前_hi.bin)があれば、見た目だけを替える。当たりや支えの計算は、前の形(hit)のまま
+static func swap(parts: Dictionary, path: String) -> void:
+    var p := path.get_basename() + "_hi.bin"
+    if not FileAccess.file_exists(p): return
+    var made := meshes(GlbFile.bytes(p))
+    for k: String in made:
+        var m_: ArrayMesh = made[k]
+        if parts.get(k) is MeshInstance3D: m_.set_meta("hit", parts[k].mesh); parts[k].mesh = m_
+        elif k.contains("__p") and parts.get(k.get_slice("__p", 0)) is MeshInstance3D:      # 広い部屋の、分けた1切れ。見え方と材質は親に付いていく
+            var b: MeshInstance3D = parts[k.get_slice("__p", 0)]; var i := k.get_slice("__p", 1)
+            if i == "0": m_.set_meta("hit", b.mesh); b.mesh = m_
+            else:
+                var c := MeshInstance3D.new(); c.name = "xf_" + k; c.mesh = m_; c.set_meta("cell", true); c.material_override = b.material_override; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; b.add_child(c)
+        else: print("INFO 前に無い部品 ", k)
+## 形の入れ物(SGM1): 部品の名前 → [ゲームがそのまま渡せる縮めた頂点と、離れた時の粗い面, 影だけに使う形]。組み立て直しが無いので、読み込みが速い
+static func meshes(b: PackedByteArray) -> Dictionary:
+    var o := {}
+    if b.size() < 9 or b.decode_u32(0) != 0x314D4753: return o
+    var d: Dictionary = bytes_to_var(b.slice(8))
+    for k: String in d:
+        var m := ArrayMesh.new(); m.set("_surfaces", d[k][0]); var h := ArrayMesh.new()
+        if not d[k][1].is_empty(): h.set("_surfaces", d[k][1])
+        m.set_meta("shade", h); o[k] = m
+    return o
+static func hit(m: Mesh) -> Mesh: return m.get_meta("hit") if m != null and m.has_meta("hit") else m
 
 ## 一度も画面に映らない面を抜いた形へ差し替える(vis/seen_tris.py → vis/trim.py)。当たりの形は、先に元の形で作っておく
 static func only_seen(parts: Dictionary, path: String) -> void:

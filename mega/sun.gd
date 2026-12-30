@@ -35,6 +35,7 @@ func _double(q: GeometryInstance3D) -> void:
 static var thins := {}
 static func thin(m: Mesh) -> Mesh:
     if m == null or m.get_surface_count() == 0: return m
+    if m.has_meta("shade"): return m.get_meta("shade")      # 影の絵の細かさに合わせて、先に縮めてある
     var id := m.get_instance_id()
     if thins.has(id) and thins[id][0].get_ref() == m: return thins[id][1]
     var a: Array = m.surface_get_arrays(0); var b := []; b.resize(Mesh.ARRAY_MAX); b[Mesh.ARRAY_VERTEX] = a[Mesh.ARRAY_VERTEX]; b[Mesh.ARRAY_INDEX] = a[Mesh.ARRAY_INDEX]
