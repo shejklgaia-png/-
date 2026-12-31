@@ -438,7 +438,7 @@ func _m_burst() -> void:
 		_pair("jet", 1.05, 0.3)
 		fire.sound("brake"))
 	_at(stop + 0.14, func() -> void:
-		_spot = _flat(_player)
+		_spot = _flat(_player + _run * Tuning.lead * 0.5)       # 先に置きすぎると、引き返すだけで外れる
 		var way := _spot - ground().origin
 		way = way.normalized() if way.length() > 0.5 else _ahead()
 		_track["swing"] = [atan2(way.x, way.z), 0.36]
@@ -694,7 +694,7 @@ func _advance_bullets(dt: float, player: Vector3) -> void:
 	g.cool = float(g.cool) - dt
 	var off := _flat(player) - (g.at as Vector3)
 	# 走りよりわずかに遅い速さで、走る先へ追う。向きは急に変えられない
-	var pace := CHASE if not furious else CHASE + 0.12
+	var pace := (CHASE if not furious else CHASE + 0.12) * Tuning.gait
 	var aim := off + _run * clampf(off.length() * 0.12, 0.0, 0.35)
 	g["speed"] = ((g.get("speed", (g.way as Vector3) * pace) as Vector3).move_toward(aim.normalized() * pace, 17.0 * dt))
 	g.at = (g.at as Vector3) + (g.speed as Vector3) * dt
@@ -751,7 +751,7 @@ func _m_rush() -> void:
 	_at(0.72, func() -> void:                  # 噴流が一度しぼむ。狙いはここで決まる
 		_pair("jet", 0.10, 0.12)
 		_pair("pet", -14.0, 0.14)
-		var way := _flat(_player - _root.global_position).normalized()
+		var way := _flat(_player + (Vector3.ZERO if chase.live else _run * Tuning.lead) - _root.global_position).normalized()
 		# 狙った側の柱が、相手の真上を通る道
 		var turn := asin(clampf(3.45 * s / maxf(5.0, _apart(_player)), -0.7, 0.7))
 		way = way.rotated(Vector3.UP, -turn)
@@ -854,7 +854,8 @@ func _stamp_with(n: String, t: float, first: bool) -> void:
 	var set_off := 0.60 if chase.live else 0.42      # 追撃は、相手が動けるようになった所で踏む場所を決める。すぐ離れれば当たらない
 	_at(t - set_off, func() -> void:              # 踏む足が相手の真上へ来る所まで、機体ごと寄る
 		var foot := ground() * Vector3(s * 3.35, 0.0, 0.3)
-		_spot = foot + (_flat(_player) - foot).limit_length(4.4 if chase.live else 2.6)   # 追撃は、膝をついた相手の上まで大きく寄る
+		var ahead := Vector3.ZERO if chase.live else _run * Tuning.lead * 0.25
+		_spot = foot + (_flat(_player + ahead) - foot).limit_length(4.4 if chase.live else 2.6 * Tuning.gait)   # 追撃は、膝をついた相手の上まで大きく寄る
 		_glide(ground().origin + _spot - foot, set_off - 0.10))
 	if first:
 		_hold_at = t - 0.16
@@ -1084,7 +1085,7 @@ func _m_whirl() -> void:
 		if side == 0.0:
 			side = 1.0 if _rng.randf() < 0.5 else -1.0
 		for i in count:
-			var at := face * Vector3(side * (WHIRL_SIDE if i == 0 else -WHIRL_SIDE), 0.0, far)
+			var at := face * Vector3(side * Tuning.gait * (WHIRL_SIDE if i == 0 else -WHIRL_SIDE), 0.0, far)
 			_spouts.append([at, fire.scrap.gather(at)])
 		fire.se.cue("whoosh", -15.0, 0.64)
 		fire.sound("latch", -4.0, 0.7))
@@ -1146,7 +1147,7 @@ func _advance_whirls(dt: float, player: Vector3) -> void:
 		var deep := from.dot(out) - (_flat(player) - mid).length()
 		var wing := side * (1.0 if from.dot(side) >= 0.0 else -1.0)
 		var goal := off if deep > -0.4 else _flat(player) + wing * 3.2 - (w.at as Vector3)
-		w.way = (w.way as Vector3).move_toward(goal.normalized() * 1.9, 2.4 * dt)
+		w.way = (w.way as Vector3).move_toward(goal.normalized() * 1.9 * Tuning.gait, 2.4 * Tuning.gait * dt)
 		if from.length() < WHIRL_CLEAR:
 			w.way = (w.way as Vector3) + from.normalized() * (WHIRL_CLEAR - from.length()) * 5.0 * dt
 		for j in fire.whirls.size():             # 渦どうしは離れる
@@ -1762,7 +1763,7 @@ func _think(dt: float, stunned: bool) -> void:
 	var slow := 1.0 - 0.25 * _lost()
 	var want := side * 1.5
 	if gap > 13.0:                              # 逃げる相手は、噴流を吹かして追う
-		want += out * 8.0
+		want += out * 8.0 * Tuning.gait
 	elif gap > 9.0:
 		want += out * 3.6
 	elif gap > 6.5:
@@ -1771,7 +1772,7 @@ func _think(dt: float, stunned: bool) -> void:
 		want -= out * 2.8
 	_want = want * slow
 	# 横や後ろへ回られるほど、急いで向き直る
-	var rate := deg_to_rad(TURN * (1.15 if furious else 1.0) * slow * (1.0 + 0.35 * smoothstep(45.0, 80.0, absf(turn))))
+	var rate := deg_to_rad(TURN * Tuning.gait * (1.15 if furious else 1.0) * slow * (1.0 + 0.35 * smoothstep(45.0, 80.0, absf(turn))))
 	_spin = move_toward(_spin, clampf(deg_to_rad(turn) * 2.0, -rate, rate) if absf(turn) > 3.0 else 0.0, dt * 2.6)
 	if _wait > 0.0:
 		return
@@ -1860,15 +1861,15 @@ func _steer(dt: float) -> void:
 			var out := _flat(_player - _root.global_position).normalized()
 			var side := Vector3.UP.cross(out)
 			var gap := _gap(_player)
-			_track.pursue = lerpf(float(_track.pursue), clampf(_run.dot(side) * 1.15, -5.0, 5.0), 1.0 - exp(-dt * 7.0))
+			_track.pursue = lerpf(float(_track.pursue), clampf(_run.dot(side) * 1.15, -5.0 * Tuning.gait, 5.0 * Tuning.gait), 1.0 - exp(-dt * 7.0))
 			_want = side * float(_track.pursue) + out * (2.6 if gap > 7.0 else (-2.2 if gap < 3.6 else 0.0))
 			_velocity = _velocity.move_toward(_want, dt * 13.0)
 			if clip_time > 0.80:                 # 溜めの傾きから、すべる向きへ大きく傾き直す
 				_tween.erase("roll")
 				_val.roll = lerpf(_val.roll, float(_track.pursue) * -2.6, 1.0 - exp(-dt * 6.0))
 		elif _track.has("hunt") and clip_time > float(_track.hunt[0]) and clip_time < float(_track.hunt[1]):
-			var off := _flat(_player + _run * 0.15 - _root.global_position)
-			_want = (off * 5.0).limit_length(9.0)
+			var off := _flat(_player + _run * (0.15 + Tuning.lead) - _root.global_position)
+			_want = (off * 5.0).limit_length(9.0 * Tuning.gait)
 			_velocity = _velocity.move_toward(_want, dt * 26.0)
 		elif _track.has("back") and clip_time < float(_track.back[1]):
 			_want = -_ahead() * float(_track.back[0])
