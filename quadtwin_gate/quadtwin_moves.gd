@@ -6,6 +6,7 @@ extends RefCounted
 const Actor = preload("res://quadtwin_gate/quadtwin_actor.gd")
 const Fire = preload("res://quadtwin_gate/quadtwin_fire.gd")
 const Tuning = preload("res://quadtwin_gate/quadtwin_tuning.gd")
+const Wreck = preload("res://quadtwin_gate/quadtwin_wreck.gd")
 const REV := 1
 const SQUAT := 0.20                # 畳む前の沈み
 const TUCK := 0.44                 # 畳みながら跳ぶ秒
@@ -51,7 +52,7 @@ var _root: Node3D
 var _actor: Actor
 var _world: Node3D
 var _rng := RandomNumberGenerator.new()
-var _val := {"high": Actor.STAND, "x": 0.0, "z": 0.0, "yaw": 0.0, "pitch": 0.0, "roll": 0.0, "tyaw": 0.0, "el": 2.0, "kick": 0.0, "lift": 0.0, "sight": 0.0, "pod": 0.0, "arm": 0.0, "drum": 0.0, "ram": 0.0, "shell": 0.0}
+var _val := {"high": Actor.STAND, "x": 0.0, "z": 0.0, "yaw": 0.0, "pitch": 0.0, "roll": 0.0, "tyaw": 0.0, "el": 2.0, "kick": 0.0, "lift": 0.0, "sight": 0.0, "pod": 0.0, "arm": 0.0, "drum": 0.0, "ram": 0.0, "shell": 0.0, "shut": 0.0}
 var _tween := {}
 var _spring := {"y": [0.0, 0.0, 3.2, 0.42], "z": [0.0, 0.0, 2.8, 0.5], "pitch": [0.0, 0.0, 2.6, 0.38], "roll": [0.0, 0.0, 2.4, 0.38], "sway": [0.0, 0.0, 3.1, 0.22]}
 var _foot := {}
@@ -1827,11 +1828,29 @@ func menacing() -> bool:
 	return not alerts.is_empty() or clip_time < 0.05 or id == 9 and clip_time < 2.0 or fire.inbound()
 
 
-## 砲身のすぐ前に相手がいて、砲を下ろしている間だけ、カメラを回す側。0 は回さない
-func barrel_side() -> float:
-	if phase != "attack" or id not in [6, 7] or _gap(_player) > 3.6 or absf(_bearing(_player)) > 60.0:
-		return 0.0
-	return 1.0 if _bearing(_player) >= 0.0 else -1.0
+## 立った機体の懐に、自機がいる
+func standing_close() -> bool:
+	return mode != "wheel" and phase in ["idle", "attack", "hurt"] and _gap(_player) < 3.0
+
+
+## カメラ eye から自機の胸 chest への線が、脚か砲身からどれだけ離れているか(m)。0 より小さければ隠れている
+func veil(eye: Vector3, chest: Vector3) -> float:
+	if mode == "wheel" or phase not in ["idle", "attack", "hurt"]:
+		return 9.0
+	var near := chest.lerp(eye, 0.05)
+	var room := 9.0
+	for n: String in _foot:
+		var hip := _actor.part("Thigh_" + n).origin
+		var knee := _actor.part("Shin_" + n).origin
+		var foot := _actor.part("Foot_" + n).origin
+		room = minf(room, minf(_apart(eye, near, hip, knee), _apart(eye, near, knee, foot)) - 0.55)
+	var gun := _muzzle()
+	return minf(room, _apart(eye, near, gun.origin, gun.origin - gun.basis.z.normalized() * 4.0) - 0.34)
+
+
+static func _apart(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> float:
+	var q := Geometry3D.get_closest_points_between_segments(a, b, c, d)
+	return q[0].distance_to(q[1])
 
 
 ## 速く大きく動いていて、カメラを引いておきたい間
@@ -1941,7 +1960,7 @@ func interrupt(left: bool, right: bool) -> void:
 	_sort()
 
 
-## 撃破。左の前脚が折れて前へ倒れ、砲口が床を突く。尻は上がったまま、機関部が火を噴いて止まる
+## 撃破。片側の前脚が折れて前へ倒れ、砲口が床を突いて砲身がもげる。機関部が爆ぜ、折れた側の車輪が外れて転がって行く。胴はその側へ落ちる
 func fall() -> void:
 	interrupt(_whole.L, _whole.R)
 	var t := 0.0
@@ -1963,84 +1982,126 @@ func fall() -> void:
 	_lights_to = 0.0
 	fire.clear()
 	fire.sound("crash")
+	var near := "L" if _bearing(_player) > 0.0 else "R"        # 自機のいる側。車輪はこちらから外れるので、よく見える
+	var far := "R" if near == "L" else "L"
+	var g := 1.0 if near == "L" else -1.0
+	_bare_side = near
+	var away := -g                                             # 砲は自機のいない側へ振れて落ちる
 	if mode == "stand":
 		_to("pitch", 9.0, 0.20, "out")
-		_to("roll", 7.0, 0.20, "out")
-		_to("tyaw", -14.0 if _bearing(_player) > 0.0 else 14.0, 0.3, "out")
+		_to("roll", 7.0 * g, 0.20, "out")
+		_to("tyaw", 14.0 * away, 0.3, "out")
 	_fall_from = t
-	var away := -1.0 if _bearing(_player) > 0.0 else 1.0       # 砲は自機のいない側へ振れて落ちる
 	t -= 0.22
-	_at(t + 0.40, func() -> void:             # 左の前脚が外へ滑って抜ける
+	_at(t + 0.40, func() -> void:             # 前脚が外へ滑って抜ける
 		_gait = false
 		_tween.erase("high")
-		_step("FL", _home("FL", ground(), 1.0) + ground().basis * Vector3(0.55, 0.0, 0.5), 0.44, 0.0, Callable(), "in")
+		_step("F" + near, _home("F" + near, ground(), 1.0) + ground().basis * Vector3(0.55 * g, 0.0, 0.5), 0.44, 0.0, Callable(), "in")
 		_to("pitch", -13.0, 0.46, "in")
-		_to("roll", -13.0, 0.46, "in")
+		_to("roll", -13.0 * g, 0.46, "in")
 		_to("yaw", 9.0 * away, 0.46, "in")
 		_to("high", 2.45, 0.46, "in")
 		_to("el", -3.0, 0.4)
 		_to("tyaw", 17.0 * away, 0.4)
 		fire.sound("squeal", 0.0, 0.7)
-		fire.dust.shatter(_foot["FL"].at, ground().basis.x))
-	_at(t + 0.88, func() -> void:             # 耐えかけて一度止まり、右の前脚も折れる
+		fire.dust.shatter(_foot["F" + near].at, ground().basis.x * g))
+	_at(t + 0.88, func() -> void:             # 耐えかけて一度止まり、もう片方の前脚も折れる
 		fire.sound("stomp")
-		fire.dust.thud(_foot["FL"].at, 1.4)
+		fire.dust.thud(_foot["F" + near].at, 1.4)
 		_kick("pitch", 34.0)
 		_kick("sway", 160.0)
 		jolts.append([_flat(_root.global_position), 0.6]))
 	_at(t + 1.18, func() -> void:
-		_step("FR", _home("FR", ground(), 0.9) + ground().basis * Vector3(-0.35, 0.0, 0.5), 0.30, 0.0, Callable(), "in")
+		_step("F" + far, _home("F" + far, ground(), 0.9) + ground().basis * Vector3(-0.35 * -g, 0.0, 0.5), 0.30, 0.0, Callable(), "in")
 		_to("pitch", -27.0, 0.32, "in")
-		_to("roll", -8.0, 0.32, "in")
-		_to("high", 2.42, 0.32, "in")
-		_to("el", -9.0, 0.32, "in"))              # 砲を支える力が抜け、自分の重さで下がる
-	_at(t + 1.50, func() -> void:             # 鼻先と砲口が床を突く
+		_to("roll", -8.0 * g, 0.32, "in")
+		_to("high", 1.88, 0.32, "in")
+		_to("el", -4.5, 0.32, "in"))              # 砲を支える力が抜け、自分の重さで下がる
+	_at(t + 1.50, func() -> void:             # 鼻先と砲口が床を突き、砲身が付け根からもげる
 		var tip := _flat(_muzzle().origin)
 		fire.sound("crash", 0.0, 0.85)
 		fire.dust.collapse(ground() * Vector3(0, 0, 1.6), Vector2(2.6, 1.8))
 		fire.dust.shatter(tip, _ahead())
 		fire.dust.thud(tip, 1.3)
-		_to("kick", 1.0, 0.07, "out")              # 突いた砲身が、砲塔の中へ押し込まれる
-		_to("el", -4.5, 0.09, "out")
-		_at_late(0.12, func() -> void: _to("el", -9.0, 0.22, "in"))
+		_wreck.fire = fire
+		_wreck.drop_tube("Barrel", _actor.part("Barrel"), ground().basis.x * away)
+		fire.muzzle(ground() * _actor.gun_frame() * Vector3(0, 0, 1.5), ground().basis * _actor.gun_frame().basis.z, 0.9)
+		_at_late(0.05, func() -> void: _to("el", 5.0, 0.16, "out"))      # 重い砲身を失った根元が跳ね上がり、垂れる
+		_at_late(0.40, func() -> void: _to("el", -9.0, 0.45, "in"))
 		_kick("pitch", 62.0)
-		_kick("roll", 30.0)
+		_kick("roll", 30.0 * g)
 		_kick("sway", 260.0)
 		_to("arm", -0.15, 0.35, "in")
 		_to("pod", -26.0, 0.35, "in")
 		jolts.append([_flat(_root.global_position), 1.0]))
-	_at(t + 2.15, func() -> void:             # 機関部が爆ぜ、尻が一度跳ねて沈む
+	_at(t + 2.02, func() -> void: _to("shut", 1.0, 0.16, "in"))      # 支えを失った脚が、ばねの力で輪へ閉じる
+	_at(t + 2.15, func() -> void:             # 機関部が爆ぜ、車輪が外れて飛ぶ
 		var body := ground() * _actor.body_frame()
 		var at := body * Vector3(0.2, 0.7, -2.2)
 		fire.muzzle(at, (body.basis * Vector3(0.15, 0.7, -1.0)).normalized(), 1.7)
 		fire.dust.shatter(at, -_ahead())
+		var hub := _actor.part("Hub_" + near)
+		var out := (ground().basis.x * g).normalized()
+		fire.muzzle(hub.origin - out * 0.9, out, 1.3)
 		fire.sound("blast", 2.0, 0.8)
+		_wreck.throw_wheel("Hub_" + near, hub, _clear_way(hub.origin, out), out, deg_to_rad(float(_spin[near])))
 		_kick("pitch", -46.0)
 		_kick("y", 2.4)
 		_kick("sway", -200.0)
 		_lights = 2.2
-		_at_late(0.35, func() -> void:
-			_to("pitch", -22.0, 1.1)
-			_to("high", 2.28, 1.1)
-			_to("roll", -10.0, 1.1))
+		_at_late(0.14, func() -> void:            # 支えの無くなった側へ、胴が落ちる
+			_to("pitch", -17.0, 0.40, "in")
+			_to("high", 1.67, 0.34, "in")
+			_to("roll", -21.0 * g, 0.40, "in"))
+		_at_late(0.54, func() -> void:
+			var down := ground() * Vector3(1.5 * g, 0.0, 0.6)
+			fire.sound("stomp", 0.0, 0.8)
+			fire.dust.collapse(down, Vector2(1.6, 2.2))
+			_kick("roll", 46.0 * g)
+			_kick("sway", 190.0)
+			jolts.append([_flat(_root.global_position), 0.9]))
 		jolts.append([_flat(_root.global_position), 0.8]))
 	for i in 9:
 		_at(t + 0.92 + 0.14 * i, func() -> void:
 			var body := ground() * _actor.body_frame()
 			fire.soot.plume(body * Vector3(0.38, 1.0, -2.2), Vector3(0.12, 1.0, -0.1).normalized(), 0.7))
-	for i in 26:
+	for i in 34:
 		_at(t + 2.18 + 0.13 * i, func() -> void:
 			var body := ground() * _actor.body_frame()
 			fire.soot.plume(body * Vector3(0.25, 0.9, -2.2), Vector3(0.12, 1.0, -0.1).normalized(), 2.0))
 	_sort()
 
 
+## 外れた車輪の行き先。機体から斜め外へ開いて、自機から離れて行く方(まっすぐ後ろだと、機体の陰に隠れて見えない)
+func _clear_way(from: Vector3, out: Vector3) -> Vector3:
+	var best := _ahead()
+	var most := -INF
+	for way: Vector3 in [_ahead(), -_ahead()]:
+		for turn: float in [0.35, 0.5, 0.65]:
+			var w := (way + out * turn).normalized()
+			var room := 6.0
+			for i in 10:
+				room = minf(room, _flat(from + w * (1.0 + i) - _player).length())
+			room -= absf(turn - 0.5) + (1.0 if way.dot(_ahead()) > 0.0 else 0.0)
+			if room > most:
+				most = room
+				best = w
+	return best
+
+
 var _dying := false
 var _fall_from := 0.0
+var _wreck := Wreck.new()
+var _bare_side := ""               # 撃破で車輪が外れる側
+
+
+## 撃破の時に、画面に入れておく点
+func wreck_points() -> PackedVector3Array:
+	return _wreck.points()
 
 
 func fall_time() -> float:
-	return 3.7 + _fall_from
+	return 5.4 + _fall_from
 
 
 ## 自機が倒れた後。今の技を終えたら、砲を下ろして見下ろす
@@ -2101,6 +2162,8 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 		up = maxf(up, 0.9)
 	rise = move_toward(rise, up, (5.0 if up > rise else 2.5) * dt)
 	_advance_case(dt)
+	if _dying:
+		_wreck.advance(dt, _actor.torn)
 	_pose()
 	if phase != "fall":
 		_advance_bullets(dt, player)
@@ -2317,6 +2380,9 @@ func _pose() -> void:
 		_actor.feet[n].pile = _val["pile" + n]
 	if mode == "stand" and not _track.has("fly"):
 		_reach_down()
+	if _dying:
+		for side: String in ["L", "R"]:
+			_actor.shut[side] = _val.shut if _bare_side == side else 0.0
 	_actor.pose(ground())
 	dirty = true
 
@@ -2335,6 +2401,8 @@ func _reach_down() -> void:
 	for again in 2:
 		var over := 0.0
 		for n: String in _foot:
+			if float(_actor.shut[Actor.side_of(n)]) > 0.0:
+				continue                          # 外れた側
 			var at: Vector3 = _foot[n].at
 			var hip := _actor.hip(n, g)
 			var wide := Vector2(hip.x - at.x, hip.z - at.z).length()
@@ -2345,9 +2413,14 @@ func _reach_down() -> void:
 	# 前へ傾けた時に、鼻先が床へ入らない高さは残す
 	var nose := deg_to_rad(absf(float(_actor.hull.pitch)))
 	var side := deg_to_rad(absf(float(_actor.hull.roll)))
-	_actor.hull.high = maxf(_actor.hull.high, Actor.KEEL * cos(nose) + 2.45 * sin(nose) + 1.2 * sin(side) + 0.06)
+	if _dying:                              # 倒れる時は、胴の底が床に着く高さ(形から測った)まで落とす
+		_actor.hull.high = maxf(_actor.hull.high, Actor.KEEL + 0.019 * absf(float(_actor.hull.pitch)) + 0.03)
+	else:
+		_actor.hull.high = maxf(_actor.hull.high, Actor.KEEL * cos(nose) + 2.45 * sin(nose) + 1.2 * sin(side) + 0.06)
 	# それでも届かない足は、引かれて床を滑る
 	for n: String in _foot:
+		if float(_actor.shut[Actor.side_of(n)]) > 0.0:
+			continue
 		var at: Vector3 = _foot[n].at
 		var hip := _actor.hip(n, g)
 		var off := Vector3(at.x - hip.x, 0.0, at.z - hip.z)
@@ -2430,4 +2503,7 @@ func draw(dt: float) -> void:
 		fire.shade(ground().origin, _root.rotation.y, Vector2(3.5, 2.7), float(_val.lift))
 	elif not _hop.is_empty() and _hop.has("dur"):
 		fire.shade(ground().origin, _root.rotation.y, Vector2(3.6, 3.2), 0.5)
+	if _dying:
+		for one: Array in _wreck.shades():
+			fire.shade(one[0], one[1], one[2], one[3])
 	fire.commit()

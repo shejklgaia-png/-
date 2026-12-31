@@ -57,6 +57,7 @@ func _fight(f: Dictionary) -> Dictionary:
     var last_id := 0; var last_clip := 0.0; var last_name := ""; var quiet := 0.0; var quiet_max := 0.0
     var broke: Array = []; var hits := 0; var dealt := {"open": 0, "other": 0, "back": 0}; var bhp := boss_full
     var lost := {"boss": 0.0, "me": 0.0, "far": 0.0, "gun": 0.0, "check": 0.0}; var leap_at := -99.0; var leap_min := 999.0; var leap_n := 0; var room := {"near": 0.0, "mid": 0.0, "far": 0.0}; var near_in := {}; var shield: float = world.shield; var stage_at := {}; var causes := {}
+    var hid := {}; var hid_in := {}              # 自機が、手前の脚や砲身の陰に隠れた秒
     while t < limit and is_instance_valid(world) and not world._finished:
         await physics_frame
         t += 1.0 / 60.0
@@ -74,6 +75,8 @@ func _fight(f: Dictionary) -> Dictionary:
             if not see.call(m._muzzle().origin): lost.gun += 1.0 / 60.0
             if not see.call(world.target.global_position + cam.global_basis.x * 40.0): lost.check += 1.0 / 60.0   # 必ず外れる点。数え方そのものの確かめ
             lost.far = maxf(lost.far, apart)
+            var veil := _veiled(cam.global_position, world.player.global_position + Vector3.UP * 1.1, m)
+            if veil != "": hid[veil] = float(hid.get(veil, 0.0)) + 1.0 / 60.0; hid_in[str(m.clip) + ("隙" if m.slack > 0.0 else "")] = float(hid_in.get(str(m.clip) + ("隙" if m.slack > 0.0 else ""), 0.0)) + 1.0 / 60.0
         if m.leaps > leap_n: leap_n = m.leaps; leap_min = minf(leap_min, t - leap_at); leap_at = t
         quiet = 0.0 if m.phase == "attack" else quiet + 1.0 / 60.0
         quiet_max = maxf(quiet_max, quiet)
@@ -98,7 +101,7 @@ func _fight(f: Dictionary) -> Dictionary:
     var ok := is_instance_valid(world)
     var r := {"who": f.who, "habit": f.get("habit", "free"), "trick": f.get("trick", ""), "seed": f.seed, "win": ok and world.target_hp <= 0, "time": snappedf(t, 0.1),
         "left": snappedf(maxf(0.0, world.player_hp) / full, 0.01) if ok else 0.0, "full": full, "boss": world.target_hp if ok else -1, "boss_full": boss_full, "hurt": hurt, "struck": struck, "used": used, "guarded": guarded,
-        "near_in": near_in, "hits": hits, "causes": causes, "steps": pilot.steps, "starved": pilot.starved, "taps": pilot.taps, "quiet": snappedf(quiet_max, 0.1), "front": snappedf(pilot.front / maxf(t, 0.1), 0.01), "back": snappedf(pilot.back / maxf(t, 0.1), 0.01), "dealt": dealt, "room": room, "lost": lost, "leaps": leap_n, "leap_min": snappedf(leap_min, 0.1), "broke": broke, "timeout": t >= limit}
+        "near_in": near_in, "hits": hits, "causes": causes, "steps": pilot.steps, "starved": pilot.starved, "taps": pilot.taps, "quiet": snappedf(quiet_max, 0.1), "front": snappedf(pilot.front / maxf(t, 0.1), 0.01), "back": snappedf(pilot.back / maxf(t, 0.1), 0.01), "dealt": dealt, "room": room, "lost": lost, "leaps": leap_n, "leap_min": snappedf(leap_min, 0.1), "hid": hid, "hid_in": hid_in, "broke": broke, "timeout": t >= limit}
     world = null
     return r
 
@@ -110,3 +113,17 @@ func _why(m: Object) -> String:
     if not p.get("known", false) and not p.get("done", false): return m.clip + ":気づく前"
     if not p.get("done", false): return m.clip + (":斬っていた" if world.combat_state != 0 else ":動く前")
     return m.clip + ":" + str(p.act) + str(p.get("way", "")) + ("・EN切れ" if p.get("dry", false) else "") + ("・振り中" if world.queued_step_flick != Vector2.ZERO else "")
+
+## カメラから自機の胸への線が、手前の脚(もも、すね)か砲身を通るか
+func _veiled(eye: Vector3, chest: Vector3, m: Object) -> String:
+    var a: Node3D = m._actor
+    if m.mode != "wheel":
+        for n: String in ["FL", "FR", "RL", "RR"]:
+            var hip: Vector3 = a.part("Thigh_" + n).origin; var knee: Vector3 = a.part("Shin_" + n).origin; var foot: Vector3 = a.part("Foot_" + n).origin
+            if _near(eye, chest, hip, knee) < 0.55 or _near(eye, chest, knee, foot) < 0.55: return "脚"
+    var gun: Transform3D = m._muzzle()
+    return "砲" if _near(eye, chest, gun.origin, gun.origin - gun.basis.z.normalized() * 4.0) < 0.34 else ""
+
+func _near(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> float:
+    var q := Geometry3D.get_closest_points_between_segments(a, b.lerp(a, 0.05), c, d)
+    return q[0].distance_to(q[1])

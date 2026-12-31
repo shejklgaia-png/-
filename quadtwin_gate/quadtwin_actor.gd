@@ -55,6 +55,9 @@ var fold := {"u": 0.0, "closing": true}
 var spin := {"L": 0.0, "R": 0.0}
 ## 撃ち殻と次の弾の世界の置き場所。無ければ機体の中
 var loose := {}
+## 外れた部品の、世界の置き場所(撃破の車輪と砲身)。shut は、外れた側の脚が輪へ閉じた割合
+var torn := {}
+var shut := {"L": 0.0, "R": 0.0}
 var shell_in := 0.0                # 次の弾: 0 弾倉の腕、1 薬室
 var _rest := {}
 var _miss := 0.0
@@ -173,6 +176,8 @@ func pose(ground: Transform3D) -> void:
 	if shell_in > 0.0 and shell_in < 0.25:
 		at.origin = tray.origin.lerp(chamber.origin, shell_in * 4.0)
 	(joints["Shell"] as Node3D).global_transform = loose.get("Shell", _lift() * turret * at)
+	for key: String in torn:
+		(joints[key] as Node3D).global_transform = torn[key]
 	(joints["Case"] as Node3D).global_transform = loose.get("Case", _lift() * turret * Transform3D(_rx(-float(gun.el)), TRUNNION) * Transform3D(Basis(), Vector3(0, 0, -0.135 - RECOIL * float(gun.kick))))
 
 
@@ -187,7 +192,7 @@ func _leg(n: String, whole: Transform3D) -> void:
 	var turn: float = spin[side_of(n)]
 	var hub := whole * Transform3D(_rx(turn), Vector3(s * WX, 0, 0)) * Transform3D(Basis(), Vector3(0, 0, d * HIP))
 	var a := [0.0, 0.0, 0.0, -180.0, 0.0]
-	if standing(1) > 0.0 or standing(2) > 0.0:
+	if (standing(1) > 0.0 or standing(2) > 0.0) and float(shut[side_of(n)]) < 1.0:
 		var t := hub.affine_inverse() * (feet[n].at as Vector3)
 		var yaw := rad_to_deg(atan2(s * t.x, d * t.z))
 		var out := Vector2(t.x, t.z).length()
@@ -202,7 +207,7 @@ func _leg(n: String, whole: Transform3D) -> void:
 		var down := leaf.inverse() * Vector3.DOWN
 		var goal := [yaw, rad_to_deg(thigh), knee, minf(-68.0, rad_to_deg(atan2(down.x, -down.y))), rad_to_deg(asin(clampf(-down.z, -1.0, 1.0)))]
 		for i in 5:
-			a[i] = lerpf(FOLD[i], goal[i], standing(i))
+			a[i] = lerpf(FOLD[i], goal[i], standing(i) * (1.0 - float(shut[side_of(n)])))
 	var root := "_" + n
 	_put("Hip" + root, _ry(a[0] * s * d) * _leaf(d), Vector3(0, 0, d * HIP))
 	_put("Thigh" + root, _rz(a[1]), Vector3.ZERO)

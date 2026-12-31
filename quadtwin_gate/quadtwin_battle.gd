@@ -510,8 +510,40 @@ func _adaptive_camera_yaw(player_bearing: float, delta: float) -> float:
 	camera_yaw = now - _aside                    # 足した角度を除いた向きで、ふだんの追い方を計算する
 	var plain := rotate_toward(camera_yaw, super._adaptive_camera_yaw(player_bearing, delta), deg_to_rad(115.0) * delta)
 	camera_yaw = now
-	_aside = move_toward(_aside, _moves.barrel_side() * deg_to_rad(26.0), deg_to_rad(60.0) * delta)
+	_aside = move_toward(_aside, _clear_aside(plain, delta), deg_to_rad(80.0) * delta)
 	return plain + _aside
+
+
+var _aside_goal := 0.0
+var _aside_look := 0.0
+
+
+## 立った機体の懐では、手前の脚か砲身が自機の前に来る。陰に入りかけたら、よく見える角度まで回り込む。
+## 見えている間は動かさない(行ったり来たりしない)。離れたら元へ戻す
+func _clear_aside(plain: float, delta: float) -> float:
+	_aside_look -= delta
+	if _aside_look > 0.0:
+		return _aside_goal
+	_aside_look = 0.06
+	if _finished or not _moves.standing_close():
+		_aside_goal = 0.0
+		return 0.0
+	var chest := player.global_position + Vector3.UP * 1.1
+	var eye := camera.global_position
+	var pivot := Vector3(camera_focus_follow_xz.x, 0.0, camera_focus_follow_xz.y)
+	var far := Vector2(eye.x - pivot.x, eye.z - pivot.z).length()
+	var see := func(turn: float) -> float:
+		return _moves.veil(pivot + Vector3(sin(plain + turn) * far, eye.y, cos(plain + turn) * far), chest)
+	if see.call(_aside_goal) > 0.28 and see.call(_aside) > 0.0:
+		return _aside_goal
+	var most := -INF
+	for step in range(-4, 5):
+		var turn := deg_to_rad(11.0 * step)
+		var room := minf(0.6, see.call(turn)) - absf(turn) * 0.15 - absf(turn - _aside) * 0.35
+		if room > most:
+			most = room
+			_aside_goal = turn
+	return _aside_goal
 
 
 func _stable_shoulder_camera_yaw(player_bearing: float, delta: float) -> float:
@@ -542,8 +574,11 @@ func _minimum_boost_camera_radius() -> float:
 	var scale_factor := radial.length()
 	var focus := Vector3(camera_focus_follow_xz.x, TARGET_BASE_HEIGHT - CAMERA_FOCUS_DROP, camera_focus_follow_xz.y)
 	var turn := Basis(Vector3.UP, target.rotation.y)
+	var points := _moves.wreck_points()
 	for offset in _corners:
-		safe = maxf(safe, _camera_radius_for_safe_point(camera_target_render_position + turn * offset + Vector3.UP * (_moves.rise if offset.y > 0.0 else 0.0), focus,
+		points.append(camera_target_render_position + turn * offset + Vector3.UP * (_moves.rise if offset.y > 0.0 else 0.0))
+	for point in points:
+		safe = maxf(safe, _camera_radius_for_safe_point(point, focus,
 			camera.global_basis.x.normalized(), camera.global_basis.y.normalized(), radial / scale_factor,
 			scale_factor, tan_h, tan_v, 0.02, 0.17, TARGET_FRAME_BOTTOM))
 	return safe
