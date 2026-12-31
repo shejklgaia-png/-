@@ -11,7 +11,6 @@ const TUBE := 0.36                 # 砲身を寝かせた時の、軸の高さ
 var fire: Node3D
 var wheel := {}
 var tube := {}
-var low_point := Callable()       # 外れた車輪が、床へどれだけ入っているか(m)
 
 
 ## 車輪を外す。from 今の置き場所、way 転がって行く向き、out 機体から離れる向き
@@ -19,7 +18,7 @@ func throw_wheel(key: String, from: Transform3D, way: Vector3, out: Vector3, spi
 	var axle := from.basis.x.normalized()
 	var turn := 1.0 if Vector3.UP.cross(way).dot(axle) > 0.0 else -1.0
 	wheel = {"key": key, "at": from.origin, "was": from.basis.orthonormalized(), "u": 0.0, "way": way, "v": way * 3.5 * power + out * 0.7 + Vector3.UP * 4.0,
-		"spin": spin, "turn": turn, "lean": 0.0, "fall": 0.0, "side": 1.0 if out.dot(Vector3.UP.cross(way)) > 0.0 else -1.0, "hit": 0, "down": false, "tip": false, "slam": 0, "t": 0.0}
+		"spin": spin, "turn": turn, "lean": 0.0, "fall": 0.0, "side": -1.0 if out.dot(Vector3.UP.cross(way)) > 0.0 else 1.0, "hit": 0, "down": false, "tip": false, "slam": 0, "t": 0.0}
 
 
 ## 砲身を外す。away 横へ転がる向き
@@ -47,8 +46,6 @@ func _roll(dt: float) -> void:
 	var v: Vector3 = w.v
 	v.y -= FALL * dt
 	var at: Vector3 = w.at + v * dt
-	if w.u < 1.0:                             # 輪へ閉じる途中の足先が、床へ入らない高さまで持ち上げる
-		at.y += clampf(low_point.call() if low_point.is_valid() else 0.0, 0.0, 16.0 * dt)
 	var lean := absf(float(w.lean))
 	var low := Actor.WHEEL * cos(lean) + HALF * sin(lean)
 	if at.y <= low or w.tip:                  # 傾き始めたら、縁は床から離れない
@@ -107,7 +104,7 @@ func _wheel_at() -> Transform3D:
 	var way: Vector3 = w.way
 	var axle := Vector3.UP.cross(way) * float(w.turn)       # 輪の軸(+X)。+Xまわりの正の回りは、上が +Z へ進む
 	var stand := Basis(axle, Vector3.UP, axle.cross(Vector3.UP))
-	var tip := Basis(way, float(w.side) * float(w.lean))     # side の側へ倒れる
+	var tip := Basis(way, float(w.side) * float(w.lean))     # 機体と反対の側へ倒れる
 	var roll := tip * stand * Basis(Vector3.RIGHT, float(w.spin))
 	return Transform3D((w.was as Basis).slerp(roll.orthonormalized(), smoothstep(0.0, 1.0, float(w.u))), w.at)
 

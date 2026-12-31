@@ -48,16 +48,15 @@ var look: Node
 ## 胴。x z は機体の床の中心からのずれ、high は車軸の高さ。yaw、pitch(前が上がる向きが+)、roll
 var hull := {"x": 0.0, "z": 0.0, "high": STAND, "yaw": 0.0, "pitch": 0.0, "roll": 0.0}
 var gun := {"yaw": 0.0, "el": 1.0, "kick": 0.0, "sight": 0.0, "pod": 0.0, "arm": 0.0, "sway": 0.0, "drum": 0.0, "ram": 0.0}
-## 脚。at 足首の世界の位置、toe 足の板の開き、pile 杭の出、
+## 脚。at 足首の世界の位置、toe 足の板の開き、pile 杭の出、limp 足首の力が抜けた割合
 var feet := {}
 ## 車輪への畳み。u 0→1、closing 畳んでいるか開いているか。spin 左右の輪の回った角度(度)
 var fold := {"u": 0.0, "closing": true}
 var spin := {"L": 0.0, "R": 0.0}
 ## 撃ち殻と次の弾の世界の置き場所。無ければ機体の中
 var loose := {}
-## 外れた部品の、世界の置き場所(撃破の車輪と砲身)。shut は、外れた側の脚が輪へ閉じた割合
+## 外れた部品の、世界の置き場所(撃破の車輪と砲身)
 var torn := {}
-var shut := {"L": 0.0, "R": 0.0}
 var shell_in := 0.0                # 次の弾: 0 弾倉の腕、1 薬室
 var _rest := {}
 var _miss := 0.0
@@ -82,7 +81,7 @@ func load_model(floor_drop: float) -> bool:
 		joints[bone.name] = node
 		_rest[bone.name] = bone.at
 	for n: String in LEGS:
-		feet[n] = {"at": home(n), "toe": 0.0, "pile": 0.0}
+		feet[n] = {"at": home(n), "toe": 0.0, "pile": 0.0, "limp": 0.0}
 	return true
 
 
@@ -192,7 +191,7 @@ func _leg(n: String, whole: Transform3D) -> void:
 	var turn: float = spin[side_of(n)]
 	var hub := whole * Transform3D(_rx(turn), Vector3(s * WX, 0, 0)) * Transform3D(Basis(), Vector3(0, 0, d * HIP))
 	var a := [0.0, 0.0, 0.0, -180.0, 0.0]
-	if (standing(1) > 0.0 or standing(2) > 0.0) and float(shut[side_of(n)]) < 1.0:
+	if (standing(1) > 0.0 or standing(2) > 0.0):
 		var t := hub.affine_inverse() * (feet[n].at as Vector3)
 		var yaw := rad_to_deg(atan2(s * t.x, d * t.z))
 		var out := Vector2(t.x, t.z).length()
@@ -207,7 +206,9 @@ func _leg(n: String, whole: Transform3D) -> void:
 		var down := leaf.inverse() * Vector3.DOWN
 		var goal := [yaw, rad_to_deg(thigh), knee, minf(-68.0, rad_to_deg(atan2(down.x, -down.y))), rad_to_deg(asin(clampf(-down.z, -1.0, 1.0)))]
 		for i in 5:
-			a[i] = lerpf(FOLD[i], goal[i], standing(i) * (1.0 - float(shut[side_of(n)])))
+			a[i] = lerpf(FOLD[i], goal[i], standing(i))
+		a[3] += 20.0 * float(feet[n].limp)          # 撃破で力の抜けた足首。板が床から起きる
+		a[4] += 13.0 * float(feet[n].limp)
 	var root := "_" + n
 	_put("Hip" + root, _ry(a[0] * s * d) * _leaf(d), Vector3(0, 0, d * HIP))
 	_put("Thigh" + root, _rz(a[1]), Vector3.ZERO)

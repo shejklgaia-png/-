@@ -1,5 +1,5 @@
 extends SceneTree
-## 仕上げの前後を見比べる場面を、音つきで録る。pile = 杭撃ちの後に懐へ入って斬る / fall = 撃破 / roll = 車輪で走っている途中の撃破
+## 仕上げの前後を見比べる場面を、音つきで録る。pile = 杭撃ちの後に懐へ入って斬る / fall = 撃破 / roll = 車輪で走っている途中の撃破 / 技の番号:コマ数 = その技を始めてから、そのコマ数の後の撃破
 ## godot --path . --fixed-fps 30 --write-movie 出力.avi -s res://tools/quadtwin/bots/demo.gd -- pile
 const Pilot := preload("res://tools/quadtwin/bots/pilot.gd")
 
@@ -37,6 +37,9 @@ func _run() -> void:
 		if what == "roll":              # 車輪で突撃している途中で倒す
 			m._begin(1)
 			for i in 84: await physics_frame; w.player_hp = 600.0
+		if ":" in what:
+			m._begin(int(what.get_slice(":", 0)))
+			for i in int(what.get_slice(":", 1)): await physics_frame; w.player_hp = 600.0
 		w.target_hp = 0; w._finish_sortie("クアッド・アウトリガー   /   撃破", true)
 	var side := 1.0; var next := 0.0
 	while t < (7.6 if what == "pile" else 7.0):
