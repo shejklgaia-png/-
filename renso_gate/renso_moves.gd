@@ -29,6 +29,7 @@ const MIDDLE := -0.45
 const MG := Vector3(1.05, 0.0, 3.35)
 
 ## 番号 -> 名前。side "L" "R" は使う砲や脚
+const Chase = preload("res://scripts/sera_shield_chase.gd")
 const NAMES := {1: "伏せ撃ち", 2: "交互射撃", 3: "曲射", 4: "子機展開", 5: "踏み潰し", 6: "鋤落とし", 7: "鋤払い", 8: "機銃掃射", 9: "反動後退", 10: "両砲斉射", 11: "放熱", 12: "全機展開", 13: "跳び旋回", 14: "体当たり", 15: "飛び退き", 16: "振り向き体当たり", 17: "背後への子機", 18: "後ろ足の払い"}
 const COUNT := 15
 
@@ -85,6 +86,7 @@ const RAM_FRONT := 2.75        # 体当たりで当たる、胴の前の面(機�
 const LEAP_REST := 4.5           # 一度跳び退いたら、この秒数は跳び退かない(逃げ続けない)
 var _sprung := 0.0
 var leaps := 0
+var chase := Chase.new()       # 盾が割れた相手への追撃
 var _ram := {}
 var _down_for := 0.0             # 吹っ飛んだ相手が、起きて動けるまでの秒
 var _delay := 0.0                # 砲撃の始まりを待つ秒
@@ -158,7 +160,7 @@ static func name_of(n: int) -> String:
 
 
 func title() -> String:
-	return name_of(id) if phase == "attack" else ""
+	return ("追撃 " if chase.live else "") + name_of(id) if phase == "attack" else ""
 
 
 # --- 向きと場所 -------------------------------------------------------------
@@ -563,6 +565,10 @@ func _finish() -> void:
 	if _recent.size() > 3:
 		_recent.pop_back()
 	_rest(0.62)
+	if chase.on:                  # 盾が割れた。ふだんのつなぎより、追撃を先に
+		_volley = 0
+		_down_for = 0.0
+		return
 	if last == 13:
 		_astern = 0.0
 	if last in [16, 17, 18]:
@@ -582,6 +588,9 @@ func _finish() -> void:
 
 
 func _rest(time: float) -> void:
+	if chase.live:
+		_lights_to = 1.25 if furious else 1.0
+	chase.live = false
 	phase = "idle"
 	clip = "待機"
 	id = 0
@@ -2222,6 +2231,7 @@ func interrupt(left: bool, right: bool, fore_left := true, fore_right := true) -
 			_leg[k] = false
 			_stuck = ""
 			_shed(k)
+	chase.drop()
 	_events = []
 	_strikes = []
 	_next_event = 0
@@ -2509,6 +2519,9 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 	_hug = _hug + dt if _gap(player) < 1.3 else maxf(0.0, _hug - dt * 2.0)
 	_astern = _astern + dt if absf(_bearing(player)) > 62.0 else maxf(0.0, _astern - dt * 3.0)
 	drones.furious = furious
+	chase.tick(dt)
+	if phase == "attack" and not id in [4, 11, 12, 17] and _bullets.is_empty() and _ram.is_empty() and _sweep.is_empty() and _slide.is_empty() and not _swinging() and chase.spent(_strikes, clip_time):
+		_cut()
 	var pace := Tuning.tempo * (Tuning.fury_tempo if furious else 1.0) if phase == "attack" else 1.0
 	slack = maxf(0.0, slack - dt)
 	_cling = _cling + dt if _gap(player) < 3.0 and absf(_bearing(player)) > 62.0 else maxf(0.0, _cling - dt * 0.7)
@@ -2573,6 +2586,8 @@ func _think(dt: float, stunned: bool) -> void:
 	_stand += dt
 	var gap := _gap(_player)
 	var turn := _bearing(_player)
+	if chase.on and _pursue(dt, gap, turn):
+		return
 	var want := 0.0
 	# 砲の間合い(5〜9m)を保つ。詰められたら、砲を向けたまま後ずさる
 	if gap > 12.0:
@@ -2627,6 +2642,59 @@ func _think(dt: float, stunned: bool) -> void:
 			return
 	if not _choose():
 		_wait = 0.25
+
+
+## 戦場から: 盾が割れた。stun 秒、相手は動けない
+func crack(stun: float) -> void:
+	if _over or not automatic:
+		return
+	chase.crack(stun, Tuning.mercy)
+	_lights_to = 1.9
+	fire.sound("charge", 2.0, 1.3)
+
+
+## 当たりの済んだ技の構え直しを切り上げる。刺さった鋤を抜き、足を戻してから追撃へ
+func _cut() -> void:
+	_recent.push_front(id)
+	if _recent.size() > 3:
+		_recent.pop_back()
+	_pull_out(0.30)
+	_rest(0.0)
+
+
+## 追撃: 相手へ向き直って詰め、近ければ体当たり、背中なら振り向き体当たり、遠ければ伏せ撃ち
+func _pursue(dt: float, gap: float, turn: float) -> bool:
+	var off := absf(turn)
+	var side := "L" if turn >= 0.0 else "R"
+	var gun := side if not drones.away(side) else ("R" if side == "L" else "L")
+	var armed := not drones.away(gun) and _limping() < 2
+	var n := 0
+	var lead := 1.42
+	if off > 80.0 and gap < 3.4 and _limping() < 2:
+		n = 16
+		lead = 1.50
+		gun = side
+	elif _limping() < 2 and gap < 5.4 and off < 40.0 or not armed and off < 40.0 and _limping() < 2:
+		n = 14
+		lead = 1.18
+	elif armed and off < 45.0:
+		n = 1
+	elif off < 60.0:
+		n = 8
+		lead = 1.3
+	lead /= Tuning.tempo * (Tuning.fury_tempo if furious else 1.0)
+	if chase.missed(lead) or gap > 20.0:
+		chase.drop()
+		_lights_to = 1.25 if furious else 1.0
+		return false
+	_velocity = _velocity.move_toward(_ahead() * (2.1 if gap > 3.0 and off < 55.0 else 0.0), dt * 3.0)
+	var rate := deg_to_rad(46.0) * (1.0 - 0.2 * _lost())
+	_spin = move_toward(_spin, clampf(deg_to_rad(turn) * 2.0, -rate, rate) if off > 4.0 else 0.0, dt * 3.0)
+	_gait = true
+	if n > 0 and chase.ready(lead) and not _swinging():
+		chase.go()
+		_begin(n, gun if n == 1 else side)
+	return true
 
 
 ## 狙いと向き。歩みで回す分と、足を置いたまま胴をひねる分

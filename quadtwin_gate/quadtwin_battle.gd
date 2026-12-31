@@ -64,7 +64,7 @@ func _ready() -> void:
 	BittaranTuning.begin(false)
 	Tuning.begin()
 	set_meta(&"sera_tiled_ink", true)      # 輪郭線を、機体の近くの升目だけで塗る(sera_combat_ink.gd)
-	BittaranTuning.guard_cost = Tuning.guard_cost
+	_shield_rules()
 	super._ready()
 	if angle_debug_button != null:
 		angle_debug_button.hide()
@@ -325,17 +325,28 @@ func _update_enemy_fire_eligibility() -> void:
 			BittaranTuning.guard_cost = Tuning.guard_cost * (Tuning.guard_heavy if hit.blow else 1.0)
 			var held := guard_active
 			var had := shield
-			var force := float(hit.damage) * Tuning.power / float(ENEMY_ATTACK_HP_DAMAGE[2])
+			var force := float(hit.damage) * Tuning.power * (Tuning.chase_power if _moves.chase.live and hit.tag == _moves.clip else 1.0) / float(ENEMY_ATTACK_HP_DAMAGE[2])
 			_on_enemy_projectile_hit(player.global_position, hit.direction, false, 2, bool(hit.light) and damage_reaction_active, force)
-			if held and shield <= 0.0:             # 盾が割れた時、受け切れなかった分は体に入る(割れた盾を出し続けて無傷、を無くす)
+			if Tuning.spill and held and shield <= 0.0:             # 盾が割れた時、受け切れなかった分は体に入る(割れた盾を出し続けて無傷、を無くす)
 				var need := float(ENEMY_ATTACK_SHIELD_COST[2]) * force * float(part_stats.get("guard_cost_mult", 1.0)) * BittaranTuning.guard_cost / maxf(0.2, float(part_stats.get("guard_defense_mult", 1.0)))
 				if need > had:
 					_take_test_damage(float(ENEMY_ATTACK_HP_DAMAGE[2]) * force * (1.0 - had / need))
 			if hit.tag in Moves.RUN_OVER and damage_reaction_active and damage_blow == Blowback.BLOW:
 				_moves.blown(_damage_knockback_seconds())
 			incoming_blow = false
-			BittaranTuning.guard_cost = Tuning.guard_cost
+			_shield_rules()
 	_pending.clear()
+
+## 盾の決まり。割れた盾は少し戻るまで構えられず、構えている間は戻らない
+func _shield_rules() -> void:
+	BittaranTuning.guard_cost = Tuning.guard_cost
+	BittaranTuning.guard_back = Tuning.guard_back
+	BittaranTuning.guard_regen = Tuning.guard_regen
+
+
+func _on_shield_shattered() -> void:
+	if Tuning.chase:
+		_moves.crack(Blowback.seconds(Blowback.KNOCK))
 
 ## 轢かれた時と、真上から落ちて来た時は、大きく飛ばす(倒れた所が機体の下にならない)
 func _damage_knockback_distance() -> float:

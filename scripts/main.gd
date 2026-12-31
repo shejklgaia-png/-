@@ -436,6 +436,8 @@ var energy_recovery_pause: float = 0.0
 var shield_recovery_pause: float = 0.0
 var guard_break_remaining: float = 0.0
 var guard_break_hits: int = 0
+var _shield_cracks := preload("res://scripts/sera_shield_cracks.gd").new()
+var shield_shattered: bool = false  # 割れてから、構えられる残り(BittaranTuning.guard_back)に戻るまで
 var down_remaining: float = 0.0
 var resources_label: Label
 var vitals_hud: Control
@@ -889,6 +891,15 @@ func _tick_resources(delta: float) -> void:
     shield = RESOURCE_RULES.recovered_shield(
         shield, shield_recovery_pause, guard_break_remaining, down_remaining,
         delta, TEST_SH_MAX, BittaranTuning.guard_rate * (BittaranTuning.guard_regen if guard_active else 1.0) if _bittaran_tuned() else 16.0)
+    if shield_shattered and shield >= BittaranTuning.guard_back:
+        shield_shattered = false
+        _se.one("guard_up", -8.0)
+    if _bittaran_tuned() and BittaranTuning.guard_back > 0.0:
+        var held := _has_usable_left_weapon()      # 大剣などの、構えられない武器では出さない
+        if held:
+            _shield_cracks.advance(self, rig, shield / TEST_SH_MAX, shield_shattered, delta)
+        if clean_training_hud != null:
+            clean_training_hud.call("set_shield", shield / TEST_SH_MAX if held else -1.0, shield_shattered, BittaranTuning.guard_back / TEST_SH_MAX)
     if RESOURCE_RULES.exhaustion_unlocked(
             energy_exhausted, energy, TEST_EN_MAX, EN_RECOVERY_UNLOCK_RATIO):
         energy_exhausted = false
@@ -1308,6 +1319,8 @@ func _on_enemy_projectile_hit(_world_position: Vector3, incoming_direction: Vect
                 _begin_damage_reaction(incoming_direction, Blowback.KNOCK)
             guard_break_remaining = Blowback.seconds(Blowback.KNOCK)
             guard_break_hits = 0
+            shield_shattered = _bittaran_tuned() and BittaranTuning.guard_back > 0.0
+            _on_shield_shattered()
             return
         var guard_sound: AudioStreamPlayer = guard_bullet_hit_audio if is_bullet else _shield_block
         if is_instance_valid(guard_sound) and guard_sound.stream != null:
@@ -1326,6 +1339,10 @@ func _on_enemy_projectile_hit(_world_position: Vector3, incoming_direction: Vect
         damage_sound.play()
     if training_ko_remaining <= 0.0 and not non_staggering and not _arms_armor_holds(incoming_damage):
         _begin_damage_reaction(incoming_direction, Blowback.BLOW if incoming_blow else "")
+
+## 盾が割れた時。追撃を持つボスが足す
+func _on_shield_shattered() -> void:
+    pass
 
 func _begin_damage_reaction(incoming_direction: Vector3, blow: String = "", again: bool = false) -> void:
     # A second projectile can flash the screen but cannot restart an in-progress
@@ -3057,7 +3074,7 @@ func _has_usable_left_weapon() -> bool:
 
 
 func _guard_can_start() -> bool:
-    return _has_usable_left_weapon() and COMBAT_FLOW.guard_can_start(
+    return not shield_shattered and _has_usable_left_weapon() and COMBAT_FLOW.guard_can_start(
         guard_active, damage_reaction_active, down_remaining,
         energy_exhausted and bool(part_stats.get("energy_shield", false)),
         guard_break_remaining, landing_active, jump_active,

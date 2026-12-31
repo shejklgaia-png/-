@@ -55,6 +55,7 @@ static var zoom: float = 1.0            # 大きいほどカメラが寄る。1.
 static var guard_hold: float = 0.16     # 指を止めてから構えるまで
 static var guard_return: float = 34.0   # 走る指を、置いた所からこの距離まで戻して止めると構える。0で無し
 static var guard_regen: float = 1.0     # 構えている間の盾の回復
+static var guard_back: float = 0.0      # 割れた盾が、また構えられるようになる残り(0〜100)。0なら、割れてもすぐ構え直せる(前からの決まり)
 
 ## 調整の画面に出す順。[鍵, 名前, 最小, 最大, 刻み, 単位, 説明]
 const ITEMS := [
@@ -146,6 +147,7 @@ static func begin(custom: bool, place: String = "", place_zoom: float = 1.0) -> 
     if place != "":
         _defaults["zoom"] = place_zoom
     reset()
+    guard_back = 0.0                   # 要るボスだけが、この後で入れる
     on = true
     var file := ConfigFile.new()
     if not custom or file.load(SETTINGS) != OK:
