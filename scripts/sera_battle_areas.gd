@@ -47,7 +47,6 @@ const AREAS: Array[Dictionary] = [
         "sun": Color("#e8f2ea"), "ambient": Color("#bccbcb"), "haze": Vector2(12.0, 92.0)},
 ]
 const BOSSES: Dictionary = {
-    "res://scenes/bittaran_battle.tscn": "scrap",
     "res://rustape_gate/rustape_battle.tscn": "scrap",
     "res://grinder_gate/grinder_battle.tscn": "scrap",
     "res://tusker_gate/tusker_battle.tscn": "scrap",
@@ -62,6 +61,7 @@ const BOSSES: Dictionary = {
     "res://bulwark_gate/bulwark_battle.tscn": "front",
     "res://orblance_gate/orblance_battle.tscn": "works",
     "res://works_gate/works_slim_bittaran_battle.tscn": "works",
+    "res://scenes/bittaran_battle.tscn": "works",
     "res://kite_gate/kite_battle.tscn": "skyway",
     "res://kite_gate/kite_fine_battle.tscn": "skyway",
     "res://walker_gate/gale_battle.tscn": "skyway",
@@ -80,7 +80,7 @@ const BOSSES: Dictionary = {
     "res://basilisk_gate/basilisk_battle.tscn": "mist",
 }
 ## 出撃先から外したボスの遠景番号を飛ばし、同じ地域の他の戦いの景色を保つ。
-const RETIRED_ORDERS: Dictionary = {"front": [7], "works": [0, 1, 2, 3, 5, 6], "skyway": [5], "mist": [4]}
+const RETIRED_ORDERS: Dictionary = {"front": [7], "scrap": [0], "works": [0, 1, 2, 3, 5, 6], "skyway": [5], "mist": [4]}
 
 
 static func area(id: String) -> Dictionary:
