@@ -1834,7 +1834,7 @@ func _m_tail() -> void:
 		_lights_to = 1.8
 		fire.sound("servo", 3.0, 0.9))
 	var step := func(q: String) -> void:
-		_step(q, _home(q, there), Actor.home_yaw(q) + yaw, 0.36, 0.45, 0.0, _stepped.bind(q))
+		_step(q, _home(q, there) if not _lame(q) else _flat(there * Actor.home(q)) - by * 0.12, Actor.home_yaw(q) + yaw, 0.36, 0.45, 0.0, _stepped.bind(q))
 	_at(0.08, func() -> void:
 		_slide = {"by": by, "t": 0.0, "dur": 0.74, "from": ground().origin, "yaw": _root.rotation.y, "turn": swing}
 		step.call("L" if s > 0.0 else "R"))
