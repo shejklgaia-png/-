@@ -50,6 +50,11 @@ func _wear(under: Node3D, pack: Resource, joints: Dictionary) -> void:
 	_ends.append(_parts.size())
 
 
+## 部品を囲む箱(関節の座標)
+func box_of(key: String) -> AABB:
+	return _boxes[_row[key]]
+
+
 ## 部品の光の強さ。1 が元の明るさ
 func lamp(key: String, level: float) -> void:
 	_mark(key, 0, level)

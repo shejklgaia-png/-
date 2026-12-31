@@ -49,6 +49,11 @@ var guns := {}
 var feet := {}
 ## 飛んでいる子機の世界の置き場所。無い番号は砲に付いている
 var loose := {}
+## 壊れた前脚。L R。油圧の筒が外れて垂れる
+var lame := {}
+## 外れて飛んだ装甲の、世界の置き場所
+var torn := {}
+const PLATES := ["Greave_", "Toe_", "Cap_"]
 var _rest := {}
 var _j := {}
 var _body := Transform3D.IDENTITY
@@ -170,6 +175,8 @@ func pose(ground: Transform3D) -> void:
 	_turn("Shield_R", _ry(deg_to_rad(-guns.R.shield)))
 	for n: int in loose:
 		(joints["Funnel%d" % n] as Node3D).global_transform = loose[n]
+	for key: String in torn:
+		(joints[key] as Node3D).global_transform = torn[key]
 
 
 func _leg(s: String, back: Transform3D, turn: Basis) -> void:
@@ -181,6 +188,10 @@ func _leg(s: String, back: Transform3D, turn: Basis) -> void:
 	_put("Hip_" + s, hip, at)
 	_turn("Knee_" + s, knee)
 	_turn("Foot_" + s, (turn * hip * knee).inverse() * _ry(foot.yaw) * _rx(deg_to_rad(foot.tip)))
+	if lame.has(s):                       # 抜けた油圧の筒は、腿から床へ垂れる。すね側の棒は外を向いたまま
+		_turn("DampCyl_" + s, hip.inverse() * _body.basis.inverse() * _rx(deg_to_rad(74.0)))
+		_turn("DampRod_" + s, _rx(deg_to_rad(38.0)))
+		return
 	var v := KNEE + knee * DAMP_B - DAMP_A
 	_turn("DampCyl_" + s, _aim(v))
 	_turn("DampRod_" + s, knee.inverse() * _aim(-v))
@@ -248,6 +259,23 @@ func dock(n: int) -> Transform3D:
 
 func part(key: String) -> Transform3D:
 	return (joints[key] as Node3D).global_transform
+
+
+## 壊れた前脚。装甲の板を外し、焦げた芯だけで立つ。外した板の、今の置き場所を返す
+func lose_leg(k: String) -> Dictionary:
+	lame[k] = true
+	var out := {}
+	for key: String in PLATES:
+		out[key + k] = part(key + k)
+	look.burn(["Knee_" + k, "Hip_" + k, "DampCyl_" + k, "DampRod_" + k], 0.22)
+	look.burn(["Foot_" + k], 0.2)
+	return out
+
+
+func hide_plate(key: String) -> void:
+	torn.erase(key)
+	(joints[key] as Node3D).transform = Transform3D.IDENTITY
+	(joints[key] as Node3D).hide()
 
 
 ## 壊れた鋤は、刃を失って短くなる

@@ -107,6 +107,10 @@ var _player := Vector3.ZERO
 var _player_last := Vector3.INF
 var _run := Vector3.ZERO
 var _spade := {"l": true, "r": true}
+var _leg := {"L": true, "R": true}      # 壊れていない前脚
+var _plates: Array[Dictionary] = []     # 飛んで、床に落ちた装甲の板
+var _spark_due := 0.0
+const VEER := 1.7                # 壊れた前脚の側の砲は、狙いが逆の側へこれだけ(m)それる
 var _seq := 0
 var _clock := 0.0
 var _over := false
@@ -229,6 +233,8 @@ func _home(k: String, base: Transform3D) -> Vector3:
 	var p := base * Actor.home(k)
 	if Actor.is_spade(k) and not _spade[k]:
 		p.y = 0.16
+	elif not Actor.is_spade(k) and not _leg[k]:      # 壊れた前脚は、外へ投げ出したまま引きずる
+		p += base.basis * Vector3(0.0, 0.0, 0.32).rotated(Vector3.UP, Actor.home_yaw(k))
 	return p
 
 
@@ -336,6 +342,10 @@ func _advance_gait(dt: float) -> void:
 	for k: String in [["L", "r"], ["R", "l"]][pick]:
 		var to := _home(k, there)
 		var far := (_foot[k].at as Vector3).distance_to(to)
+		if _lame(k):                      # 持ち上がらず、床を削って付いて来る
+			_step(k, to, Actor.home_yaw(k) + _root.rotation.y + _spin * ahead, swing * 1.25, 0.03, 0.0, _dragged.bind(k))
+			fire.dust.dust(_flat(_foot[k].at), 0.5 * minf(far, 1.0), _flat(to - (_foot[k].at as Vector3)))
+			continue
 		_step(k, to, Actor.home_yaw(k) + _root.rotation.y + _spin * ahead, swing, 0.22 + 0.22 * minf(far, 1.3), 0.0, _stepped.bind(k))
 	_to("roll", (1.3 if pick == 0 else -1.3) * minf(1.0, worst[pick]), swing * 0.5)
 	_gait_wait = PAUSE if swing == SWING else 0.02
@@ -354,6 +364,21 @@ func _square() -> void:
 	for k: String in pair:
 		if float(_foot[k].dur) <= 0.0:
 			_step(k, _home(k, ground()), Actor.home_yaw(k) + _root.rotation.y, 0.26, 0.35, 0.0, _stepped.bind(k))
+
+
+func _lame(k: String) -> bool:
+	return not Actor.is_spade(k) and not _leg[k]
+
+
+func _limping() -> int:
+	return 2 - int(_leg.L) - int(_leg.R)
+
+
+func _dragged(k: String) -> void:
+	fire.dust.dust(_flat(_foot[k].at), 0.4, Vector3.ZERO)
+	fire.sound("sweep", -12.0, 0.6)
+	_kick("roll", -9.0 * Actor.foot_side(k))
+	_kick("y", -0.5)
 
 
 func _stepped(k: String) -> void:
@@ -463,7 +488,9 @@ func _land_shot(s: String, up: float, land: float) -> void:
 		_cannon(s, 18.0, true)                 # 何度も出る一発なので、伏せ撃ちより軽い
 		_blast["tilt"] = 3.4                   # 踏ん張る前に撃つので、撃った側が大きく持ち上がり、反対の脚と尻へ沈む
 		_to("y", -0.78, 0.13, "out")
-		_skid(1.5, 0.62, s, 1.5))
+		_skid(1.5, 0.62, s, 1.5 if not _lame(s) else 0.5)
+		if _lame(s):
+			_stumble(s))
 	_will(land, land + 0.30, "shell", {"side": s})
 
 
@@ -557,7 +584,7 @@ func _rest(time: float) -> void:
 	_strikes = []
 	slack = 0.0
 	slack_rate = 1.0
-	_wait = time * Tuning.rest * (Tuning.fury_rest if furious else 1.0) * _rng.randf_range(0.85, 1.25)
+	_wait = time * Tuning.rest * (Tuning.fury_rest if furious else 1.0) * (1.0 - 0.12 * _limping()) * _rng.randf_range(0.85, 1.25)      # 脚を失うほど、撃ち急ぐ
 	_stand = 0.0
 	_gait = true
 	_relax(0.6)
@@ -565,6 +592,8 @@ func _rest(time: float) -> void:
 
 ## 胴と砲を、ふだんの構えへ戻す
 func _relax(dur: float) -> void:
+	if _stuck in ["L", "R"]:                # 踏み込んだ前脚の力が抜ける
+		_stuck = ""
 	for key: String in ["x", "z", "pitch", "roll", "yaw"]:
 		_to(key, 0.0, dur)
 	_to("y", 0.0, dur * 1.1)
@@ -590,10 +619,16 @@ func _broken_lean(dur: float) -> void:
 		if not _spade[k]:
 			lost += 1.0
 			tilt += 1.6 * Actor.foot_side(k)
-	if lost > 0.0:
-		_to("pitch", 1.8 * lost, dur)
+	# 前脚が壊れた側は、前の角が下がる
+	var limp := 0.0
+	for k: String in ["L", "R"]:
+		if not _leg[k]:
+			limp += 1.0
+			tilt += 4.5 * Actor.foot_side(k)
+	if lost + limp > 0.0:
+		_to("pitch", 1.8 * lost - 4.0 * limp, dur)
 		_to("roll", -tilt, dur)
-		_to("y", -0.10 * lost, dur)
+		_to("y", -0.10 * lost - 0.16 * limp, dur)
 
 
 ## 向きを合わせる間。足を踏み替えながら、速めに向く
@@ -640,9 +675,12 @@ func _m_low() -> void:
 ## 撃った後。大きく後座し、排気の板が開き、次の弾を込める。鋤が折れていれば、反動で大きく崩れる
 func _after_shot(t: float, s: String, end: float, rate: float, wait: float) -> void:
 	var lost := _lost()
-	var more := 1.3 if lost > 0 else 0.0
+	var falls := _lame(s)
+	var more := 1.3 if lost > 0 or falls else 0.0
 	_at(t + wait, func() -> void: _open(end - t - wait + more - 0.25, rate if more == 0.0 else rate + 0.25))
-	if more > 0.0:
+	if falls:
+		_at(t + 0.01, func() -> void: _stumble(s))
+	elif more > 0.0:
 		_at(t + 0.01, func() -> void: _reel(s, float(lost)))
 	_at(t + 0.55 + more, func() -> void:
 		_to("y", -0.35, 0.5)
@@ -667,6 +705,30 @@ func _reel(s: String, lost: float) -> void:
 		fire.dust.thud(ground() * Vector3(way * 2.4, 0.0, -3.0), 1.1)
 		fire.sound("stomp", -4.0)
 		jolts.append([_flat(_root.global_position), 0.5]))
+
+
+## 前脚が壊れた側の砲を撃つと、反動を支えられない。のけぞった後、壊れた側の前の角から床へつんのめる
+func _stumble(s: String) -> void:
+	var way := Actor.foot_side(s)
+	if not _blast.is_empty():
+		_blast["falls"] = true
+	_at_late(0.20, func() -> void:
+		_to("pitch", -18.0, 0.36, "in")
+		_to("roll", (-17.0 if _limping() == 1 else -9.0) * way, 0.36, "in")
+		_to("yaw", 9.0 * way, 0.40, "in")
+		_to("y", -0.82, 0.36, "in")
+		_to("z", 0.35, 0.36, "in")
+		_to(s + ".el", -4.0, 0.40, "in")
+		fire.sound("servo", 2.0, 0.6))
+	_at_late(0.56, func() -> void:
+		_kick("pitch", 26.0)
+		_kick("roll", 24.0 * way)
+		_kick("y", 1.0)
+		var at := _flat(ground() * Vector3(2.0 * way, 0.0, 2.6))
+		fire.dust.thud(at, 1.3)
+		fire.sound("stomp", -1.0, 0.85)
+		fire.sparks(_actor.part("Knee_" + s).origin, _ahead(), 9)
+		jolts.append([at, 0.55]))
 
 
 func _at_late(after: float, what: Callable) -> void:
@@ -758,6 +820,8 @@ func _jerk(s: String) -> float:
 	if t < 0.06:
 		return float(_blast.power) * t / 0.06
 	var stay := 0.18 if not _blast.has("tilt") else 0.34
+	if _blast.has("falls"):                    # 踏ん張れず、のけぞりから一気に前へ返る
+		return float(_blast.power) * (1.0 - smoothstep(0.16, 0.50, t))
 	return float(_blast.power) * (1.0 - smoothstep(stay, stay + 0.65, t))
 
 
@@ -784,6 +848,8 @@ func _m_pair() -> void:
 	var free: Array = order.filter(func(s: String) -> bool: return not drones.away(s))
 	if free.size() < order.size():
 		free = [free[0], free[0]] if not free.is_empty() else order
+	elif _limping() == 1:                    # 支えの無い側は、最後に撃つ。つんのめったら、次は撃てない
+		free.sort_custom(func(a: String, b: String) -> bool: return _lame(b) and not _lame(a))
 	_track = {"lead": 0.34, "skew": 0.0 if free.has("L") and free.has("R") else Actor.foot_side(free[0])}
 	_face(50.0, 0.60)
 	_at(0.60, func() -> void:
@@ -815,11 +881,15 @@ func _m_pair() -> void:
 		_at(when, func() -> void: _cannon(s, 24.0, false))
 		_will(when, when + 0.35, "light", {"side": s})
 	var last := t + 0.78 * (free.size() - 1)
-	_at(last + 0.25, func() -> void: _open(1.0, 1.15))
-	_at(last + 0.45, func() -> void:
+	var falls := _lame(free[-1])
+	var more := 1.0 if falls else 0.0
+	if falls:
+		_at(last + 0.01, func() -> void: _stumble(free[-1]))
+	_at(last + 0.25, func() -> void: _open(1.0 + more, 1.15 if not falls else 1.4))
+	_at(last + 0.45 + more, func() -> void:
 		_pull_out()
 		_relax(0.7))
-	_length = last + 1.3
+	_length = last + 1.3 + more
 
 
 # 3 曲射 ---------------------------------------------------------------------
@@ -1023,6 +1093,7 @@ func _within_leg(k: String, to: Vector3, y: float, pitch: float, roll: float) ->
 
 func _stomped(k: String) -> void:
 	fire.wave(_foot[k].at, "shell", 20.5, false, clip, 1.0)
+	_stuck = k                       # 体重を乗せ切った足は、しばらく上がらない。ここを斬ると壊れやすい
 	fire.sound("stomp")
 	_kick("y", -1.5)
 	_kick("pitch", -14.0)
@@ -1312,10 +1383,11 @@ func _m_recoil() -> void:
 	var land := 1.06 + 0.78
 	if not drones.away(other):
 		_land_shot(other, 1.06, land)
-	_at(land + 0.30, func() -> void: _open(1.0, 1.3))
-	_at(land + 0.45, func() -> void: _pull_out())
-	_at(land + 0.55, func() -> void: _relax(0.6))
-	_length = land + 1.15
+	var more := 1.0 if _lame(other) and not drones.away(other) else 0.0
+	_at(land + 0.30, func() -> void: _open(1.0 + more, 1.3 if more == 0.0 else 1.45))
+	_at(land + 0.45 + more, func() -> void: _pull_out())
+	_at(land + 0.55 + more, func() -> void: _relax(0.6))
+	_length = land + 1.15 + more
 
 
 ## 4本とも床を離れ、体ごと移る。着いた足はそのまま床に止まる
@@ -1402,7 +1474,7 @@ func _m_line() -> void:
 			jolts.append([_flat(_root.global_position), 0.8]))
 		_will(t, t + 0.24, "line")
 	_at(2.4, func() -> void: _lights_to = 1.0 if not furious else 1.25)
-	_after_shot(2.35, "L", 4.6, 1.6, 0.25)
+	_after_shot(2.35, "R" if _lame("R") else "L", 4.6, 1.6, 0.25)
 
 
 # 13 跳び旋回 -------------------------------------------------------------------
@@ -1426,6 +1498,8 @@ func _m_hop() -> void:
 		_slide = {"by": Vector3.ZERO, "t": 0.0, "dur": 0.44, "from": g.origin, "yaw": _root.rotation.y, "turn": deg_to_rad(turn)}
 		_side = "L" if turn >= 0.0 else "R"
 		var near := "L" if (there * Actor.home("L")).distance_to(_player) < (there * Actor.home("R")).distance_to(_player) else "R"
+		if _limping() == 1:
+			near = "L" if _leg.L else "R"
 		var reach := there.affine_inverse() * (_flat(_player + _run * 0.3)) - there.affine_inverse() * _flat(there * Actor.home(near))
 		reach = Vector3(reach.x, 0.0, reach.z).limit_length(1.25)
 		# 膝の伸び切らない所まで
@@ -1488,7 +1562,7 @@ func _m_ram() -> void:
 	_hold_at = 0.92
 	_at(1.00, func() -> void:
 		var g := ground()
-		var far := clampf((_flat(_player + _run * 0.12) - g.origin).dot(_ahead()) - RAM_FRONT + 1.1, 2.2, 6.5)
+		var far := clampf((_flat(_player + _run * 0.12) - g.origin).dot(_ahead()) - RAM_FRONT + 1.1, 2.2, 6.5 if _limping() == 0 else 4.2)
 		var dur := 0.26 + 0.035 * far
 		var there := Transform3D(g.basis, g.origin + _ahead() * far)
 		_slide = {"by": _ahead() * far, "t": 0.0, "dur": dur, "from": g.origin}
@@ -1582,10 +1656,11 @@ func _m_back() -> void:
 	var land := 0.46 + 0.82
 	_land_shot(gun, 0.46, land)
 	_last_gun = 1
-	_at(land + 0.25, func() -> void: _open(0.7, 1.2))
-	_at(land + 0.55, func() -> void: _pull_out())
-	_at(land + 0.60, func() -> void: _relax(0.45))
-	_length = land + 1.05
+	var more := 1.1 if _lame(gun) else 0.0
+	_at(land + 0.25, func() -> void: _open(0.7 + more, 1.2 if more == 0.0 else 1.45))
+	_at(land + 0.55 + more, func() -> void: _pull_out())
+	_at(land + 0.60 + more, func() -> void: _relax(0.45))
+	_length = land + 1.05 + more
 
 
 ## 間合いが空いた後の砲撃。同じ物を続けない。撃てる砲が無ければ false
@@ -1595,7 +1670,7 @@ func _chain() -> bool:
 	var bag: Array = [1, 2, 3] + ([10] if furious and not drones.busy() else [])
 	bag.erase(_last_gun)
 	var pick: int = bag[_rng.randi() % bag.size()]
-	if _down_for <= 0.0 and not drones.busy() and drones.cool <= 0.0 and not _fury_due:
+	if _down_for <= 0.0 and not drones.busy() and drones.cool <= 2.5 * _limping() and not _fury_due:
 		pick = 4                  # 子機は、離れた所から放つ。寄って来る相手を、本体の前で足止めする
 	_last_gun = pick
 	var side := "L" if _bearing(_player) >= 0.0 else "R"
@@ -1892,7 +1967,7 @@ func _choices() -> Array:
 			out.append([10, 1.5, ""])
 		if gap > 4.0 and gun_free:
 			out.append([3, 1.2, ""])
-		if not any and drones.cool <= 0.0 and not _fury_due and gap > 3.0:
+		if not any and drones.cool <= 2.5 * _limping() and not _fury_due and gap > 3.0:
 			out.append([4, 1.0, side])
 	else:
 		if off < 100.0 and gap < 2.6:
@@ -1901,7 +1976,7 @@ func _choices() -> Array:
 			out.append([6, 1.3, side])
 		if off > 62.0 and _spade[k] and _lane(k) > -2:
 			out.append([7, 3.0, side])         # 払う刃の通り道に居る時だけ
-		if not any and drones.cool <= 0.0 and not _fury_due and gap > 3.0:
+		if not any and drones.cool <= 2.5 * _limping() and not _fury_due and gap > 3.0:
 			out.append([4, 1.3, side])
 		if gap > 2.0 and gun_free:
 			out.append([3, 1.1, ""])
@@ -1925,7 +2000,34 @@ func _choices() -> Array:
 		if off < 38.0:
 			out.append([14, 1.5 * eager, ""])
 		out.append([15, 0.7 * eager, ""])
+	if _limping() > 0:
+		out = _limp_choices(out, off, gap, gun_free)
 	return out if _sprung <= 0.0 else out.filter(func(c: Array) -> bool: return c[0] != 9)
+
+
+## 前脚が壊れた後。壊れた脚で踏む技は消え、突っ込みと飛び跳ねが減る。代わりに、床に据えたまま出せる機銃、曲射、子機が増える
+func _limp_choices(out: Array, off: float, gap: float, gun_free: bool) -> Array:
+	var both := _limping() == 2
+	var kept: Array = []
+	for c: Array in out:
+		match int(c[0]):
+			5:
+				if _lame(c[2]):
+					continue
+			1, 13:
+				if both:
+					continue
+			14:
+				if both:
+					continue
+				c[1] = float(c[1]) * 0.6
+			8, 3, 4: c[1] = float(c[1]) * (1.4 if not both else 1.8)
+		kept.append(c)
+	if off < 75.0 and gap > 1.2 and gap < 13.0:
+		kept.append([8, 0.5 * _limping(), ""])
+	if gun_free and gap > 1.6:
+		kept.append([3, 0.4 * _limping(), ""])
+	return kept
 
 
 ## 砲で戦うボスにする。足は、砲を向ける間を作るための物で、続けては踏まない
@@ -1948,7 +2050,7 @@ func _favour_guns(out: Array, off: float, gap: float, gun_free: bool, gun: Strin
 func _rear_choices(turn: float, k: String, both: bool, any: bool) -> Array:
 	var out: Array = []
 	var side := k.to_upper()
-	if absf(turn) > 80.0:
+	if absf(turn) > 80.0 and not _lame(side):      # 振り向く側の前脚が壊れていると、踏みかえられない
 		out.append([16, 1.0, side])
 	if not any and drones.cool <= 4.0 and not _fury_due:
 		out.append([17, 1.2, side])
@@ -2093,7 +2195,7 @@ func set_automatic(on: bool) -> void:
 
 
 ## 鋤が折れた、よろけた
-func interrupt(left: bool, right: bool) -> void:
+func interrupt(left: bool, right: bool, fore_left := true, fore_right := true) -> void:
 	if phase in ["fall", "stopped"]:
 		return
 	var gone := ""
@@ -2103,6 +2205,12 @@ func interrupt(left: bool, right: bool) -> void:
 			gone = k
 			_spade[k] = false
 			_actor.lose_spade(k)
+	for k: String in ["L", "R"]:
+		if _leg[k] and not (fore_left if k == "L" else fore_right):
+			gone = k
+			_leg[k] = false
+			_stuck = ""
+			_shed(k)
 	_events = []
 	_strikes = []
 	_next_event = 0
@@ -2125,7 +2233,7 @@ func interrupt(left: bool, right: bool) -> void:
 		under.origin += rest
 	id = 0
 	phase = "hurt"
-	clip = "鋤折れ" if gone != "" else "よろけ"
+	clip = "よろけ" if gone == "" else ("膝つき" if gone in ["L", "R"] else "鋤折れ")
 	clip_time = 0.0
 	for s: String in ["L", "R"]:
 		_actor.look.lamp("Collar_" + s, 1.0)
@@ -2133,7 +2241,9 @@ func interrupt(left: bool, right: bool) -> void:
 		if drones.squads[s].state == "opening":
 			drones.launch(s, drones.squads[s].plan)
 	_lights = 0.35
-	if gone != "":
+	if gone in ["L", "R"]:
+		_kneel(gone, under)
+	elif gone != "":
 		var way := Actor.foot_side(gone)
 		_length = 2.5
 		_foot[gone].dur = 0.0
@@ -2166,9 +2276,128 @@ func interrupt(left: bool, right: bool) -> void:
 			_step(k, _home(k, under), Actor.home_yaw(k) + _root.rotation.y, 0.28, 0.0, 0.0, _stepped.bind(k), "in")
 
 
+## 前脚が壊れた。装甲が飛び、支えを失った前の角から膝をつく。砲口が床を向き、背中の放熱板が上がる
+func _kneel(k: String, under: Transform3D) -> void:
+	var way := Actor.foot_side(k)
+	var both := _limping() == 2
+	_length = 3.9
+	_foot[k].dur = 0.0
+	fire.sound("crash", -3.0)
+	fire.sound("charge", -4.0, 0.5)
+	jolts.append([_flat(_foot[k].at), 0.8])
+	_to("roll", 5.0 * way, 0.10, "out")                  # 撃ち抜かれた脚が跳ね、
+	_to("pitch", 5.0, 0.10, "out")
+	_to("z", 0.0, 0.3)
+	_to("yaw", 0.0, 0.2)
+	_step(k, _home(k, under) + under.basis * Vector3(0.0, 0.0, 0.30).rotated(Vector3.UP, Actor.home_yaw(k)), Actor.home_yaw(k) + _root.rotation.y + 0.25 * way, 0.46, 0.18, 0.0, Callable(), "in")
+	_at(0.12, func() -> void:                             # その角から落ちる
+		_to("pitch", -17.0, 0.36, "in")
+		_to("roll", (-15.0 if not both else -7.0) * way, 0.36, "in")
+		_to("yaw", 8.0 * way, 0.40, "in")
+		_to("y", -0.80, 0.36, "in")
+		for s: String in ["L", "R"]:
+			if not drones.away(s):
+				_to(s + ".el", -4.0 if s.to_upper() == k else 26.0, 0.42, "in")
+			_to(s + ".shield", 34.0, 0.4, "in"))
+	_at(0.48, func() -> void:
+		var at := _flat(ground() * Vector3(2.0 * way, 0.0, 2.6))
+		_kick("pitch", 40.0)
+		_kick("roll", 36.0 * way)
+		_kick("y", 1.6)
+		fire.dust.thud(at, 1.7)
+		fire.sound("stomp", 2.0, 0.8)
+		fire.sparks(_actor.part("Knee_" + k).origin, _ahead(), 16)
+		jolts.append([at, 1.0]))
+	for i in 4:                                           # 立とうとして、力が抜ける
+		_at(1.0 + 0.42 * i, func() -> void:
+			fire.sparks(_actor.part("Knee_" + k).origin, Vector3.UP * 0.6 + _ahead() * 0.5, 6))
+	_at(1.55, func() -> void:
+		_to("pitch", -7.0, 0.38)
+		_to("roll", (-9.0 if not both else -4.0) * way, 0.38)
+		_to("y", -0.46, 0.38)
+		fire.sound("servo", 3.0, 0.6)
+		_at_late(0.40, func() -> void:
+			_to("pitch", -17.0, 0.22, "in")
+			_to("roll", (-15.0 if not both else -7.0) * way, 0.22, "in")
+			_to("y", -0.80, 0.22, "in"))
+		_at_late(0.62, func() -> void:
+			_kick("pitch", 22.0)
+			fire.dust.thud(_flat(ground() * Vector3(2.0 * way, 0.0, 2.6)), 0.9)
+			fire.sound("stomp", -6.0)))
+	_at(0.40, func() -> void: _open(2.9, 1.4))
+	_at(2.95, func() -> void:
+		_relax(0.85)
+		fire.sound("servo", 3.0))
+
+
+## 外れた装甲を飛ばす。すねの板は外へ、膝の板は上へ、足首の板はその場へ落ちる
+func _shed(k: String) -> void:
+	var plates: Dictionary = _actor.lose_leg(k)
+	var out := (ground().basis * Vector3(0, 0, 1).rotated(Vector3.UP, Actor.home_yaw(k))).normalized()
+	for key: String in plates:
+		var push: float = {"G": 4.2, "C": 2.6, "T": 3.4}[key[0]]
+		var up: float = {"G": 5.5, "C": 8.0, "T": 3.0}[key[0]]
+		var box: AABB = _actor.look.box_of(key)
+		var middle := box.get_center()
+		_plates.append({"key": key, "basis": (plates[key] as Transform3D).basis, "middle": middle, "at": plates[key] * middle,
+			"fly": out * push + Vector3(_rng.randfn(), 0.0, _rng.randfn()) * 0.8 + Vector3.UP * up,
+			"axis": Vector3(_rng.randfn(), 0.4, _rng.randfn()).normalized(), "spin": _rng.randf_range(4.0, 8.0), "left": 6.0, "half": box.size * 0.5, "flat": 0.0})
+	fire.dust.shatter(_actor.part("Knee_" + k).origin, out)
+	fire.sparks(_actor.part("Knee_" + k).origin, out, 14)
+
+
+## 今の傾きで、真ん中から床までの高さ
+func _plate_low(q: Dictionary) -> float:
+	var up := (q.basis as Basis).transposed() * Vector3.UP
+	return (up.abs() * (q.half as Vector3)).dot(Vector3.ONE) * 0.94
+
+
+func _advance_plates(dt: float) -> void:
+	for q: Dictionary in _plates.duplicate():
+		q.left = float(q.left) - dt
+		if float(q.left) <= 0.0:
+			_actor.hide_plate(q.key)
+			_plates.erase(q)
+			continue
+		if float(q.spin) > 0.0:
+			q.fly = (q.fly as Vector3) + Vector3.DOWN * 16.0 * dt
+			q.at = (q.at as Vector3) + (q.fly as Vector3) * dt
+			q.basis = Basis(q.axis, float(q.spin) * dt) * (q.basis as Basis)
+			if (q.at as Vector3).y < _plate_low(q) and (q.fly as Vector3).y < 0.0:
+				q.at.y = _plate_low(q)
+				fire.dust.dust(_flat(q.at), 0.8, Vector3.ZERO)
+				fire.sound("latch", 2.0, 0.6)
+				if (q.fly as Vector3).y < -3.0:      # 一度だけ弾む
+					q.fly = Vector3(q.fly.x * 0.4, -float(q.fly.y) * 0.22, q.fly.z * 0.4)
+					q.spin = float(q.spin) * 0.4
+				else:                                 # 一番近い面を下にして寝る
+					q.spin = 0.0
+					q.lie = q.basis
+					var up := (q.basis as Basis).transposed() * Vector3.UP
+					var most := (q.half as Vector3).min_axis_index()      # 薄い向きを上下に
+					var face := Vector3.ZERO
+					face[most] = signf(up[most])
+					var from: Vector3 = (q.basis as Basis) * face
+					q.goal = Basis(Quaternion(from, Vector3.UP)) * (q.basis as Basis) if from.dot(Vector3.UP) < 0.9999 else q.basis
+		elif float(q.flat) < 1.0:
+			q.flat = minf(1.0, float(q.flat) + dt / 0.22)
+			q.basis = (q.lie as Basis).orthonormalized().slerp((q.goal as Basis).orthonormalized(), float(q.flat) * float(q.flat))
+			q.at.y = _plate_low(q)
+		var sink := maxf(0.0, 0.5 - float(q.left)) * 1.6      # 最後は床へ沈んで消える
+		_actor.torn[q.key] = Transform3D(q.basis, (q.at as Vector3) - (q.basis as Basis) * (q.middle as Vector3) + Vector3.DOWN * sink)
+	# 壊れた脚からは、ときどき火花と薄い煙
+	_spark_due -= dt
+	if _limping() > 0 and _spark_due <= 0.0 and phase != "fall":
+		_spark_due = _rng.randf_range(0.5, 1.3)
+		for k: String in ["L", "R"]:
+			if not _leg[k]:
+				fire.sparks(_actor.part("Knee_" + k).origin, _ahead() * 0.5, 4)
+				fire.soot.plume(_actor.part("Knee_" + k).origin, Vector3.UP * 0.5, 0.15)
+
+
 ## 撃破。灯が消え、子機が落ち、前脚から崩れて胴が床に着く
 func fall() -> void:
-	interrupt(_spade.l, _spade.r)
+	interrupt(_spade.l, _spade.r, _leg.L, _leg.R)
 	phase = "fall"
 	clip = "撃破"
 	_events = []
@@ -2276,6 +2505,7 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 	_advance_sweep(dt * pace)
 	_advance_slide(dt * pace)
 	_advance_bloom(dt)
+	_advance_plates(dt)
 	if phase != "fall":
 		_advance_bullets(dt, player)
 		_advance_ram(dt * pace, player)
@@ -2335,6 +2565,8 @@ func _think(dt: float, stunned: bool) -> void:
 	var led := _circled()
 	var rate := deg_to_rad(TURN * (1.15 if furious else 1.0) * (1.0 - 0.2 * _lost()) * (1.0 + 0.9 * led))
 	turn += 14.0 * led * signf(_orbit)
+	if _lame("L" if turn > 0.0 else "R"):
+		rate *= 0.55                      # 壊れた側へは、踏み替えが遅れる
 	var spin := clampf(deg_to_rad(turn) * 1.6, -rate, rate) if absf(turn) > 5.0 else 0.0
 	if drones.guarding():                 # 背中は子機に任せ、本体は向き直らない
 		spin = 0.0
@@ -2385,7 +2617,8 @@ func _steer(dt: float) -> void:
 					# 撃つ砲は胴の中心から2m横にあるので、その分だけ機体を斜めに向ける
 					var skew := asin(clampf(Actor.MOUNT.x * float(_track.get("skew", 0.0)) / maxf(3.0, _flat(goal - _root.global_position).length()), -0.6, 0.6))
 					var gap := deg_to_rad(_bearing(goal)) - skew
-					spin = clampf(gap * 5.0, -deg_to_rad(float(_track.face[0])), deg_to_rad(float(_track.face[0])))
+					var most := deg_to_rad(float(_track.face[0])) * (0.6 if _lame("L" if gap > 0.0 else "R") else 1.0)
+					spin = clampf(gap * 5.0, -most, most)
 				else:
 					_track.erase("face")
 			_spin = spin
@@ -2406,6 +2639,8 @@ func _lay(dt: float) -> void:
 	aim.y = _player.y + float(_track.low)
 	var guns: Array = _track.gun
 	var g := ground()
+	if guns.size() == 1 and _lame(guns[0]):
+		aim -= g.basis.x * VEER * Actor.foot_side(guns[0])
 	var off := g.affine_inverse() * _flat(aim)
 	var most: float = BEND if float(_val.pitch) < -15.0 else float(_track.get("twist", TWIST))
 	var yaw := rad_to_deg(atan2(off.x, off.z))

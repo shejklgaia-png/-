@@ -240,11 +240,11 @@ func _refresh_labels() -> void:
 		return
 	var action := _moves.title()
 	if part_break_remaining > 0.0:
-		action = "鋤破壊"
+		action = "部位破壊"
 	elif stagger_remaining > 0.0:
 		action = "よろけ"
 	var top := "ドレッドノート" + ("  HARD" if Tuning.level == "hard" else "") + ("   /   " + action if show_dev and not action.is_empty() else "")
-	var low := "SPADE     " + _parts.status_line()
+	var low := _parts.status_line()
 	if top != _last_text[0]:
 		_last_text[0] = top
 		_caption.text = top
@@ -347,17 +347,17 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float, 
 	var before := stagger_remaining
 	var rate := _moves.open_rate(player.global_position)
 	var split := raw_break * rate
-	if _moves._stuck != "" and locked_target_part_id == "spade_" + _moves._stuck:
+	if _moves._stuck != "" and locked_target_part_id == Parts.id_of(_moves._stuck):
 		split *= 2.0
 	var result := super._apply_target_part_damage(kind, roundi(raw_attack * rate), split, weak_stagger, extension)
 	if bool(result.get("broken", false)):
-		target_hp = maxi(0, target_hp - roundi(Tuning.spade_burst))
+		target_hp = maxi(0, target_hp - roundi(Tuning.leg_burst if locked_target_part_id in Parts.LEGS else Tuning.spade_burst))
 		_refresh_hp_bar()
 	if target_hp <= 0:
 		_finish_sortie("ドレッドノート   /   撃破", true)
 	elif bool(result.get("broken", false)) or (stagger_remaining > 0.0 and before <= 0.0):
 		_pending.clear()
-		_moves.interrupt(_parts.is_intact(Parts.LEFT), _parts.is_intact(Parts.RIGHT))
+		_moves.interrupt(_parts.is_intact(Parts.LEFT), _parts.is_intact(Parts.RIGHT), _parts.is_intact("leg_l"), _parts.is_intact("leg_r"))
 	return result
 
 
@@ -478,7 +478,7 @@ func _switch_lock_screen_direction(direction: int) -> void:
 		return
 	var order: Array[String] = [""]
 	var screen_x := {"": camera.unproject_position(_parts.get_part_aim_world("")).x}
-	for id: String in Parts.SPADES:
+	for id: String in Parts.ALL:
 		var aim := _parts.get_part_aim_world(id)
 		if not _parts.is_intact(id) or camera.is_position_behind(aim):
 			continue

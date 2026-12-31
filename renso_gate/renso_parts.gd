@@ -1,16 +1,19 @@
 extends "res://scripts/target_parts.gd"
-## 斬れる所。胴は機体の向きと一緒に回る箱。後ろの鋤2本は、折れる部位。
+## 斬れる所。胴は機体の向きと一緒に回る箱。前脚2本と後ろの鋤2本は、壊れる部位。
 ## 前脚と鋤は、自機が通り抜けない柱としても働く(renso_battle.gd)。
 const Tuning = preload("res://renso_gate/renso_tuning.gd")
 const LEFT := "spade_l"
 const RIGHT := "spade_r"
 const SPADES := [LEFT, RIGHT]
+const LEGS := ["leg_l", "leg_r"]
+const ALL := ["leg_l", "leg_r", LEFT, RIGHT]
 const HALF := Vector3(2.3, 2.5, 2.9)
 const MIDDLE := -0.45
 const AIM := Vector3(0.0, 2.9, 0.5)
 const PATCH := 1.0
 const DEFENSE := 0.15
 const SPADE_NEAR := 2.5          # ここまで近づくと、鋤を狙う
+const LEG_NEAR := 2.2            # 前脚は、胴の正面に立つ人の狙いを取らないよう、すぐそばだけ
 const BODY_KEYS := ["Turret", "Base", "Shield_L", "Shield_R"]
 var look: Node
 var _actor: Node3D
@@ -30,6 +33,18 @@ func bind(actor: Node3D) -> void:
 	for id: String in SPADES:
 		parts[id] = {"node": actor.joints["Fore_L" if id == LEFT else "Fore_R"], "display": "SPADE L" if id == LEFT else "SPADE R",
 			"integrity": Tuning.spade_hp, "max_integrity": Tuning.spade_hp, "broken": false}
+	for id: String in LEGS:
+		parts[id] = {"node": actor.joints["Knee_" + _side(id)], "display": "FORELEG " + _side(id),
+			"integrity": Tuning.leg_hp, "max_integrity": Tuning.leg_hp, "broken": false}
+
+
+static func _side(id: String) -> String:
+	return "L" if id.ends_with("_l") else "R"
+
+
+## 部位の名前。技の側の足の名前(L R 前脚、l r 鋤)から
+static func id_of(k: String) -> String:
+	return ("spade_" if k in ["l", "r"] else "leg_") + k.to_lower()
 
 
 func sync_volume(ground: Transform3D) -> void:
@@ -42,6 +57,12 @@ func sync_volume(ground: Transform3D) -> void:
 		var low := minf(elbow.y, hinge.y)
 		var mid := hinge.lerp(elbow, clampf((1.4 - hinge.y) / maxf(0.2, elbow.y - hinge.y), 0.0, 0.45))
 		_boxes[id] = AABB(Vector3(mid.x - 0.62, maxf(0.0, low - 1.2), mid.z - 0.62), Vector3(1.24, 3.0, 1.24))
+	for id: String in LEGS:
+		# すね。膝から足首まで
+		var knee: Vector3 = _actor.part("Knee_" + _side(id)).origin
+		var ankle: Vector3 = _actor.part("Foot_" + _side(id)).origin
+		var mid := knee.lerp(ankle, 0.45)
+		_boxes[id] = AABB(Vector3(mid.x - 0.7, maxf(0.0, ankle.y - 0.34), mid.z - 0.7), Vector3(1.4, maxf(1.6, knee.y - ankle.y + 0.8), 1.4))
 
 
 func distance_to(pos: Vector3) -> float:
@@ -88,7 +109,7 @@ func is_targetable(id: String) -> bool:
 
 func get_visible_part_ids(_origin: Vector3, _core_box: AABB) -> Array[String]:
 	var ids: Array[String] = []
-	for id: String in SPADES:
+	for id: String in ALL:
 		if is_intact(id):
 			ids.append(id)
 	return ids
@@ -118,12 +139,12 @@ func _camera_lock_part_volume_distance(a: Vector3, b: Vector3, id: String) -> fl
 func select_actor_parallel_lines_part(actor_origin: Vector3, _body_center: Vector3) -> String:
 	var selected := ""
 	var nearest := SPADE_NEAR
-	for id: String in SPADES:
+	for id: String in ALL:
 		if not is_intact(id):
 			continue
 		var center := (get_part_aabb(id) as AABB).get_center()
 		var distance := Vector2(center.x - actor_origin.x, center.z - actor_origin.z).length()
-		if distance < nearest and distance < distance_to(actor_origin) + 1.5:
+		if distance < nearest and distance < distance_to(actor_origin) + 1.5 and (id in SPADES or distance < LEG_NEAR):
 			nearest = distance
 			selected = id
 	return selected
@@ -150,15 +171,20 @@ func apply_part_hit(id: String, raw_attack: float, raw_break: float) -> Dictiona
 
 
 func status_line() -> String:
-	var left := str(ceili(get_part_integrity(LEFT))) if is_intact(LEFT) else "×"
-	var right := str(ceili(get_part_integrity(RIGHT))) if is_intact(RIGHT) else "×"
-	return "L  %s     R  %s" % [left, right]
+	var left := []
+	for id: String in ALL:
+		left.append(str(ceili(get_part_integrity(id))) if is_intact(id) else "×")
+	return "FORELEG  L %s  R %s     SPADE  L %s  R %s" % left
 
 
 func trigger_part_hit_fx(id: String, duration: float) -> void:
 	_flashing = id if is_intact(id) else ""
 	_left = duration * 0.6
 	var side := "L" if _flashing == LEFT else "R"
+	if _flashing in LEGS:
+		side = _side(_flashing)
+		look.flash(["Hip_" + side, "Knee_" + side, "Foot_" + side, "Greave_" + side, "Toe_" + side, "Cap_" + side])
+		return
 	look.flash(BODY_KEYS if _flashing == "" else ["Boom_" + side, "Fore_" + side, "Blade_" + side])
 
 
@@ -175,4 +201,7 @@ func reset_parts() -> void:
 	look.flash([])
 	for id: String in SPADES:
 		parts[id].integrity = Tuning.spade_hp
+		parts[id].broken = false
+	for id: String in LEGS:
+		parts[id].integrity = Tuning.leg_hp
 		parts[id].broken = false
