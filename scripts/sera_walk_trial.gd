@@ -1,23 +1,22 @@
 extends Node
 ## 開発用: 歩く速さと出足を、戦いながら切り替えて比べる。戦闘画面の左上の「歩き」「出足」を押すと、その場で変わる。
-## 始めは必ず「今」。ボタンが画面に無い所(配布用のアプリ、オープニング、訓練や戦闘の外)では、何も変えない。
+## 始めは必ず標準(2割増し)。ボタンが画面に無い所(配布用のアプリ、オープニング)では、標準のまま何も変えない。
 const Look = preload("res://scripts/sera_labo_round_skin.gd")
 const Policy = preload("res://scripts/sera_run_speed_policy.gd")
-const NAMES := ["今", "2割増し", "3割増し"]
-const SPEEDS := [1.0, 1.2, 1.3]
-## 速く歩く間の、歩幅と足の回転の配分。1.0倍までは今と同じ。
-const QUICK := [[0.5, 0.75], [0.8, 0.9], [1.0, 1.0], [1.2, 1.08], [1.4, 1.16], [1.6, 1.24]]
-const RAMP := 0.30         # 今の出足(秒)
-const QUICK_RAMP := 0.15
-const QUICK_START := 0.55  # 走り出しの動きの長さ。出足が短い分、足も早く出す(元の長さだと20cm以上滑る)
-const NEAR_TILT := 0.3     # 指をこれだけ倒した時の速さは、どの設定でも今と同じ(細かい位置合わせのため)
+const NAMES := ["2割増し", "3割増し", "前の速さ"]
+const SPEEDS := [1.0, 1.3 / 1.2, 1.0 / 1.2]    # 標準(sera_part_stats.gd の run_speed)に掛ける
+const BEFORE := 2
+## 前の速さの、歩幅と足の回転の配分。
+const OLD_TABLE := [[0.5, 0.75], [0.8, 0.9], [1.0, 1.0], [1.2, 1.05], [1.4, 1.1], [1.6, 1.15]]
+const RAMP := [0.15, 0.30]        # 出足(秒)。標準と、前の値
+const START_PACE := [0.55, 1.0]   # 走り出しの動きの長さ
 const LEFT := 14.0
 const TOP := 250.0         # 右の「技デバッグ」と同じ高さ。左にほかの欄がある戦いは place() で下げる
 const SIZE := Vector2(178, 48)
 
-## 選んだ値。場面を替えても残り、アプリを開き直すと「今」に戻る。
+## 選んだ値。場面を替えても残り、アプリを開き直すと標準に戻る。
 static var pick := 0
-static var quick := false
+static var slow_start := false
 static var current: Node = null    # いま画面に出ている欄。場面の入れ替わりで、前の場面が後から消えても、新しい方を消さない
 var battle: Node
 var buttons: Array[Button] = []
@@ -47,7 +46,7 @@ func setup(main: Node, layer: CanvasLayer) -> void:
 
 
 func _exit_tree() -> void:
-    _set_gait(false, false)
+    _set_gait(0, false)
     for b in buttons:
         if is_instance_valid(b):
             b.queue_free()
@@ -57,26 +56,21 @@ func speed() -> float:
     return SPEEDS[pick]
 
 
-## 指の倒し具合(0〜1)ごとの倍率。少し倒した時は今と同じ遅さで、倒し切ると選んだ速さになる。
-func tilt(amount: float) -> float:
-    return 1.0 if pick == 0 else pow(maxf(amount, 0.001), log(SPEEDS[pick]) / -log(NEAR_TILT))
-
-
-func _set_gait(fast_start: bool, fast_walk: bool) -> void:
+func _set_gait(start: int, old_walk: bool) -> void:
     var gait: RefCounted = battle.rig.get("v107") if is_instance_valid(battle) and is_instance_valid(battle.rig) else null
     if gait != null:
-        gait.ramp_seconds = QUICK_RAMP if fast_start else RAMP
-        gait.start_pace = QUICK_START if fast_start else 1.0
+        gait.ramp_seconds = RAMP[start]
+        gait.start_pace = START_PACE[start]
     if current == self:
-        Policy.table = QUICK if fast_walk else Policy.RATE_POINTS
+        Policy.table = OLD_TABLE if old_walk else Policy.RATE_POINTS
 
 
 func apply() -> void:
-    _set_gait(quick, pick > 0)
+    _set_gait(int(slow_start), pick == BEFORE)
     buttons[0].text = "  歩き  " + NAMES[pick]
-    buttons[1].text = "  出足  %.2f秒" % (QUICK_RAMP if quick else RAMP)
+    buttons[1].text = "  出足  %.2f秒" % RAMP[int(slow_start)]
     for i in 2:
-        buttons[i].add_theme_color_override("font_color", Color("#ffb84d") if [pick > 0, quick][i] else Color("#dbeef5"))
+        buttons[i].add_theme_color_override("font_color", Color("#ffb84d") if [pick > 0, slow_start][i] else Color("#dbeef5"))
 
 
 func place(top: float) -> void:
@@ -96,11 +90,11 @@ func _press(at: Vector2) -> bool:
             if i == 0:
                 var was := pick
                 pick = (pick + 1) % NAMES.size()
-                # 速い歩きは短い出足、今の歩きは今の出足とそろえて始める。出足だけ替えるのは下のボタン
-                if was == 0 or pick == 0:
-                    quick = pick > 0
+                # 前の速さは前の出足とそろえて始める。出足だけ替えるのは下のボタン
+                if was == BEFORE or pick == BEFORE:
+                    slow_start = pick == BEFORE
             else:
-                quick = not quick
+                slow_start = not slow_start
             apply()
             return true
     return false

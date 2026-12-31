@@ -5,9 +5,9 @@ const Run176 = preload("res://scripts/sera_r176_run.gd")
 var run176 := Run176.new()
 ## 脚パーツごとの調整(sera_part_tuning.gd)。なければ、どの倍率も 1。
 var tuning: RefCounted = null
-## 止まった所から最高速までの秒数と、走り出しの動きの長さの倍率。変えるのは歩く速さのお試し(sera_walk_trial.gd)だけ。
-var ramp_seconds := 0.30
-var start_pace := 1.0
+## 止まった所から最高速までの秒数と、走り出しの動きの長さの倍率(出足が短い分、足も早く出す)。変えるのは歩く速さの切り替え(sera_walk_trial.gd)だけ。
+var ramp_seconds := 0.15
+var start_pace := 0.55
 
 func _tuned(motion: String, key: String) -> float:
     var own: float = 1.0 if tuning == null else float(tuning.call("ratio", motion, key))

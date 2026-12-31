@@ -1737,7 +1737,14 @@ func _build_overlay() -> void:
 
 ## いま指を倒し切った時の走る速さ(m/s)
 func run_speed_now() -> float:
-    return float(part_stats.get("run_speed", 4.0625)) * (walk_trial.speed() if is_instance_valid(walk_trial) else 1.0)
+    return float(part_stats.get("run_speed", 4.875)) * (walk_trial.speed() if is_instance_valid(walk_trial) else 1.0)
+
+## 指の倒し具合(0〜1)ごとの倍率。最高速は1.2倍にしたが、指を3割倒した時は前と同じ遅さ(毎秒1.22m)のまま。細かい位置合わせのため。
+const RUN_GAIN := 1.2
+const RUN_NEAR_TILT := 0.3
+func _run_tilt(amount: float) -> float:
+    var gain: float = RUN_GAIN * (walk_trial.speed() if is_instance_valid(walk_trial) else 1.0)
+    return pow(maxf(amount, 0.001), log(gain) / -log(RUN_NEAR_TILT))
 
 func _build_lock_switch_buttons(layer: CanvasLayer) -> void:
     # Three lock controls sit on the lower floor portion of the portrait
@@ -6020,9 +6027,7 @@ func _advance_combat_frame(delta: float) -> void:
         # target-facing character, not to the camera or the screen.
         var world_move: Vector3 = _screen_drag_to_ground(direction_input) if running else Vector3.ZERO
         var maximum: float = run_speed_now()
-        var wanted_velocity: Vector3 = world_move * maximum
-        if is_instance_valid(walk_trial):
-            wanted_velocity *= walk_trial.tilt(world_move.length())
+        var wanted_velocity: Vector3 = world_move * maximum * _run_tilt(world_move.length())
         var applied_velocity: Vector3 = wanted_velocity
         if rig != null:
             var target_forward: Vector3 = _locked_target_facing_direction()

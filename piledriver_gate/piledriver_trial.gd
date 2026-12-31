@@ -4,7 +4,7 @@ extends Node3D
 ## セラの体、走り、ステップ、跳び、斬り、吹っ飛びは本編のもの(sera_rig)。セラは高さ0に置き、世界の方を下げる(climb.gd と同じやり方)。
 const SERA = preload("res://scripts/sera_rig.gd"); const DIRS = preload("res://scripts/sera_motion_direction.gd"); const Cel = preload("res://scripts/sera_fullbody_material_preview.gd")
 const Map = preload("res://piledriver_gate/piledriver_map.gd"); const Fx = preload("res://mega/fx.gd"); const Blow = preload("res://scripts/sera_blowback.gd")
-const RUN := 4.0625; const DT := 1.0 / 60.0; const LIFT := 0.36
+const RUN := 4.875; const DT := 1.0 / 60.0; const LIFT := 0.36
 var opt := {"out": "", "plan": "climb", "sec": "8", "seed": "1", "step": "2"}
 var world := Node3D.new(); var lean := Node3D.new(); var player: CharacterBody3D; var rig: Node3D; var fx: Node3D; var cam := Camera3D.new(); var stage: Node3D; var trail: Node3D; var burst: Node3D; var shade: MeshInstance3D; var mark: MeshInstance3D
 var boss: Node3D; var ap: AnimationPlayer; var bones := {}; var gash_: Node3D; var offs := Vector3.ZERO; var clip := "IdleH"; var ct := 0.0; var form := "H"; var queue: Array = []; var hold := 0.0

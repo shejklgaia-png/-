@@ -3531,7 +3531,7 @@ func _load_part_stats() -> void:
         part_stats["max_hp"] = float(part_stats.get("max_hp",800.0)) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["HP"])
         player_hp = float(part_stats["max_hp"])
     if _validation_supports.has("SPD"):
-        part_stats["run_speed"] = float(part_stats.get("run_speed",4.0625)) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["SPD"])
+        part_stats["run_speed"] = float(part_stats.get("run_speed",4.875)) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["SPD"])
         part_stats["boost_speed"] = float(part_stats.get("boost_speed",6.09375)) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["SPD"])
     if _validation_supports.has("EN"):
         part_stats["en_recovery_per_second"] = float(part_stats.get("en_recovery_per_second",24.0)) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["EN"])

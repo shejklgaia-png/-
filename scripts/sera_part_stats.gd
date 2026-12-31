@@ -35,22 +35,22 @@ const PROFILES = {
             "guard_defense_mult": 1.0, "guard_speed_mult": 1.0}
     },
     "legs": {
-        "A": {"weight_pct": 100.0, "hp": 40.0, "defense": 0.16, "run_speed": 4.0625,
+        "A": {"weight_pct": 100.0, "hp": 40.0, "defense": 0.16, "run_speed": 4.875,
             "boost_speed_mult": 1.0, "damage_time_mult": 1.0,
             "damage_push_mult": 1.0, "down_hits": 3,
             "weight_class": "medium", "run_motion": "run"},
-        "B": {"weight_pct": 180.0, "hp": 52.0, "defense": 0.30, "run_speed": 3.35,
+        "B": {"weight_pct": 180.0, "hp": 52.0, "defense": 0.30, "run_speed": 4.02,
             "boost_speed_mult": 0.82, "damage_time_mult": 1.1,
             "damage_push_mult": 0.60, "down_hits": 3,
             "weight_class": "heavy", "run_motion": "slide"},
         # Bird-leg C uses its own gait and lower nominal assembly mass.
-        "C": {"weight_pct": 75.0, "hp": 40.0, "defense": 0.16, "run_speed": 4.0625,
+        "C": {"weight_pct": 75.0, "hp": 40.0, "defense": 0.16, "run_speed": 4.875,
             "boost_speed_mult": 1.0, "damage_time_mult": 1.0,
             "damage_push_mult": 1.0, "down_hits": 3,
             "weight_class": "medium", "run_motion": "run"},
         # D is the standard-bone 12-mesh heavy lower body; use B heavy stats
         # until independent D balance values are explicitly authored.
-        "D": {"weight_pct": 165.0, "hp": 52.0, "defense": 0.30, "run_speed": 3.35,
+        "D": {"weight_pct": 165.0, "hp": 52.0, "defense": 0.30, "run_speed": 4.02,
             "boost_speed_mult": 0.82, "damage_time_mult": 1.1,
             "damage_push_mult": 0.60, "down_hits": 3,
             "weight_class": "heavy", "run_motion": "slide"}
@@ -267,7 +267,7 @@ static func build(selected: Dictionary) -> Dictionary:
     for key in effect:
         stats[key] = effect[key]
     # Apply categorical modifiers ONCE, after all part-specific profiles merge.
-    stats["run_speed"] = float(stats.get("run_speed", 4.0625)) * float(effect["run_speed_mult"])
+    stats["run_speed"] = float(stats.get("run_speed", 4.875)) * float(effect["run_speed_mult"])
     stats["boost_speed_mult"] = float(stats.get("boost_speed_mult", 1.0)) * float(effect["boost_weight_mult"])
     stats["step_speed_mult"] = float(stats.get("step_speed_mult", 1.0)) * float(effect["step_speed_weight_mult"])
     stats["attack_mult"] = float(stats.get("attack_mult", 1.0)) * float(effect["melee_attack_mult"])

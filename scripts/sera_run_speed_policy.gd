@@ -1,8 +1,9 @@
 extends RefCounted
 ## Shared numeric contract. Motion Lab reads the literal RATE_POINTS and REFERENCE_SPEED.
+## REFERENCE_SPEED は走りの動きを作った時の速さ。今の標準の速さ(4.875、sera_part_stats.gd)はその1.2倍。
 const REFERENCE_SPEED: float = 4.0625
-const RATE_POINTS = [[0.5, 0.75], [0.8, 0.9], [1.0, 1.0], [1.2, 1.05], [1.4, 1.1], [1.6, 1.15]]
-## いま使う表。歩く速さのお試し(sera_walk_trial.gd)の間だけ、別の表になる。
+const RATE_POINTS = [[0.5, 0.75], [0.8, 0.9], [1.0, 1.0], [1.2, 1.08], [1.4, 1.16], [1.6, 1.24]]
+## いま使う表。歩く速さの切り替え(sera_walk_trial.gd)で前の速さを選んだ時だけ、前の表になる。
 static var table: Array = RATE_POINTS
 
 static func ratio_for(speed: float) -> float:
