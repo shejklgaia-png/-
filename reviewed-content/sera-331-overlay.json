@@ -1,0 +1,41 @@
+{
+  "base": 707,
+  "base_pck_sha256": "cbeaa48c33a1b82c8a85b4bc861d1d08fa6beb6652a950fd5c9754c66b1134cf",
+  "base_entries": 978,
+  "merged_entries": 978,
+  "version": 331,
+  "game_commit": "9f964bd58964516edc36460fc57d9fb17fd620bc",
+  "changed": [
+    {
+      "path": "downburst_gate/downburst_battle.gdc",
+      "before": "0d641cb5f6569e416a75a2ce403c6fcacabb20d4fed51d6463bf4818f1667ffb",
+      "sha256": "12086c979193910626e75568bb38181c2bc848ed1d02f5d8aac8de15c7a93f1d"
+    },
+    {
+      "path": "kite_gate/kite_battle.gdc",
+      "before": "7a64aa9d69a7565db3c65013cc7c6324c8d2dd8500c5395142814865334af8f5",
+      "sha256": "6c717c81eb4fda60396458bf4b1f6505395c31659dbbfcb50ef004814aeb1e66"
+    },
+    {
+      "path": "kite_gate/kite_parts.gdc",
+      "before": "125c1350baf9e236584a4d33e49c1d80c88c4212b1429de45a0520f5e5ce51fb",
+      "sha256": "83fa8104a2dea1eb671c48cc6fd1a0217f7d6398e27c99c00c6f4efb39b29f89"
+    },
+    {
+      "path": "quadtwin_gate/quadtwin_battle.gdc",
+      "before": "c386d2433a6ad27a5d744e1a66bdeceb2dcab7440ace3b83aee4014461cd682a",
+      "sha256": "aae0f7402c37d3abf1cd52502e66546a7ad3ed4135d9b2aef66b2fe6794c2139"
+    },
+    {
+      "path": "renso_gate/renso_battle.gdc",
+      "before": "ba4e5b56c0ea03195d7afb59f62a013b98aa5d2640f2f5448da494ce88822630",
+      "sha256": "e1a5d353a71db94cdebf3b0682e007883e6dbe673f5afd875be48b9afd3d38b7"
+    },
+    {
+      "path": "scripts/sera_lock_management.gdc",
+      "before": "85ab310dcea9e62c05d0f3d7e5a0a12b8a2d34ec24363b62895fb72ab4b3a0fd",
+      "sha256": "87a51bfb6b990e70cc3900867757134cbf8002a55d05a693c4c3703fc8ec3836"
+    }
+  ],
+  "removed": []
+}
