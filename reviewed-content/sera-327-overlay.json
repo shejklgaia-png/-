@@ -1,0 +1,21 @@
+{
+  "base": 707,
+  "base_pck_sha256": "c943ba993782b8f236897c2ae7d8171bead792b81bff479bca72ac05e75636d2",
+  "base_entries": 889,
+  "merged_entries": 889,
+  "version": 327,
+  "game_commit": "886a5fe26b96b4c71cecf10ff582100e8e118a8e",
+  "changed": [
+    {
+      "path": "downburst_gate/downburst_moves.gdc",
+      "before": "4982aa38c3fb019d590648c3659e9cc88bfb134a7b3acc704c2f872f9169ce4b",
+      "sha256": "b11f353a905e3ade1b59b9911eb97dd8a1c73c85414d92f7e8bffd63069f546b"
+    },
+    {
+      "path": "downburst_gate/downburst_tuning.gdc",
+      "before": "fdb60c2e09b0f044af8cc1513bf97866537026ecef802b82c5d22eb68755e214",
+      "sha256": "bef6b9dcf76153d47d4dab499a5a5a354221141c5fd8e829da991910eee4636c"
+    }
+  ],
+  "removed": []
+}
