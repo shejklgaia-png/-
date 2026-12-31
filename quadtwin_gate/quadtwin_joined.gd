@@ -51,9 +51,10 @@ func _wear(under: Node3D, pack: Resource, joints: Dictionary) -> void:
 
 
 ## 灯りの強さ。1 が元の明るさ
-func lamps(level: float) -> void:
-	for key: String in ["Body", "Mast", "Sight"]:
-		_mark(key, 0, level)
+func lamps(level: float, eyes := -1.0) -> void:
+	_mark("Body", 0, level)
+	for key: String in ["Mast", "Sight"]:          # 目
+		_mark(key, 0, level if eyes < 0.0 else eyes)
 
 
 ## 斬られた所だけを短く赤くする。空なら消す

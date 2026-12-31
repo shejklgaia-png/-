@@ -1,5 +1,5 @@
 extends SceneTree
-## 仕上げの前後を見比べる場面を、音つきで録る。pile = 杭撃ちの後に懐へ入って斬る / fall = 撃破
+## 仕上げの前後を見比べる場面を、音つきで録る。pile = 杭撃ちの後に懐へ入って斬る / fall = 撃破 / roll = 車輪で走っている途中の撃破
 ## godot --path . --fixed-fps 30 --write-movie 出力.avi -s res://tools/quadtwin/bots/demo.gd -- pile
 const Pilot := preload("res://tools/quadtwin/bots/pilot.gd")
 
@@ -25,7 +25,7 @@ func _run() -> void:
 		await physics_frame
 		m._wait = 9.0
 		if m.phase == "idle" and i > 200: break
-	w.player.global_position = w.target.global_position * Vector3(1, 0, 1) + m._ahead().rotated(Vector3.UP, 0.2) * (9.0 if what == "pile" else 5.2)
+	w.player.global_position = w.target.global_position * Vector3(1, 0, 1) + m._ahead().rotated(Vector3.UP, deg_to_rad(float(OS.get_cmdline_user_args()[1])) if OS.get_cmdline_user_args().size() > 1 else 0.2) * (9.0 if what == "pile" else 5.2)
 	for i in 90:
 		await physics_frame
 		m._wait = 9.0
@@ -33,9 +33,13 @@ func _run() -> void:
 	print("START ", Engine.get_process_frames())
 	var t := 0.0
 	if what == "pile": m._begin(6)
-	else: w.target_hp = 0; w._finish_sortie("クアッド・アウトリガー   /   撃破", true)
+	else:
+		if what == "roll":              # 車輪で突撃している途中で倒す
+			m._begin(1)
+			for i in 84: await physics_frame; w.player_hp = 600.0
+		w.target_hp = 0; w._finish_sortie("クアッド・アウトリガー   /   撃破", true)
 	var side := 1.0; var next := 0.0
-	while t < (7.6 if what == "pile" else 6.6):
+	while t < (7.6 if what == "pile" else 7.0):
 		await physics_frame
 		t += 1.0 / 60.0
 		if what != "pile": continue

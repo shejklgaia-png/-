@@ -1983,6 +1983,8 @@ func fall() -> void:
 	fire.clear()
 	fire.sound("crash")
 	var near := "L" if _bearing(_player) > 0.0 else "R"        # 自機のいる側。車輪はこちらから外れるので、よく見える
+	if _flat(ground() * Vector3(Actor.WX if near == "L" else -Actor.WX, 0, 0) - _player).length() < 2.5:
+		near = "R" if near == "L" else "L"                     # 自機がその車輪のすぐ横にいる時は、当たって見えるので反対側
 	var far := "R" if near == "L" else "L"
 	var g := 1.0 if near == "L" else -1.0
 	_bare_side = near
@@ -2024,6 +2026,7 @@ func fall() -> void:
 		fire.dust.shatter(tip, _ahead())
 		fire.dust.thud(tip, 1.3)
 		_wreck.fire = fire
+		fire.ruin.tear(func() -> Transform3D: return ground() * _actor.gun_frame() * Transform3D(Basis(), Vector3(0, 0, 1.95)), 0.42, true)
 		_wreck.drop_tube("Barrel", _actor.part("Barrel"), ground().basis.x * away)
 		fire.muzzle(ground() * _actor.gun_frame() * Vector3(0, 0, 1.5), ground().basis * _actor.gun_frame().basis.z, 0.9)
 		_at_late(0.05, func() -> void: _to("el", 5.0, 0.16, "out"))      # 重い砲身を失った根元が跳ね上がり、垂れる
@@ -2044,8 +2047,12 @@ func fall() -> void:
 		var out := (ground().basis.x * g).normalized()
 		fire.muzzle(hub.origin - out * 0.9, out, 1.3)
 		fire.sound("blast", 2.0, 0.8)
+		fire.ruin.tear(func() -> Transform3D: return ground() * _actor.body_frame() * Transform3D(Basis(Vector3.UP, g * PI * 0.5), Vector3(1.32 * g, 0, 0)), 0.55, true)
 		_wreck.low_point = _wheel_low.bind(near)
-		_wreck.throw_wheel("Hub_" + near, hub, _clear_way(hub.origin, out), out, deg_to_rad(float(_spin[near])))
+		var way := _clear_way(hub.origin, out)
+		# 画面の横へ離れて行く向きの時は、弱く転がして、倒れる所まで画面に残す
+		var wide := absf((_flat(hub.origin + way * 4.4) - _flat(_player)).cross((_flat(_root.global_position) - _flat(_player)).normalized()).y)
+		_wreck.throw_wheel("Hub_" + near, hub, way, out, deg_to_rad(float(_spin[near])), clampf(3.4 / maxf(wide, 0.1), 0.6, 1.0))
 		_kick("pitch", -46.0)
 		_kick("y", 2.4)
 		_kick("sway", -200.0)
@@ -2085,17 +2092,22 @@ func _wheel_low(side: String) -> float:
 	return y
 
 
-## 外れた車輪の行き先。機体から斜め外へ開いて、自機から離れて行く方(まっすぐ後ろだと、機体の陰に隠れて見えない)
+## 外れた車輪の行き先。機体から斜め外へ開いて、自機から離れて行く方(まっすぐ後ろだと、機体の陰に隠れて見えない)。
+## カメラは自機の後ろから機体を見るので、その線から横へ離れすぎる向きは選ばない(画面の外へ出る)
 func _clear_way(from: Vector3, out: Vector3) -> Vector3:
 	var best := _ahead()
 	var most := -INF
+	var look := (_flat(_root.global_position) - _flat(_player)).normalized()
 	for way: Vector3 in [_ahead(), -_ahead()]:
-		for turn: float in [0.35, 0.5, 0.65]:
+		for turn: float in [0.15, 0.35, 0.6, 0.9]:
 			var w := (way + out * turn).normalized()
-			var room := 6.0
+			var room := 5.0
 			for i in 10:
-				room = minf(room, _flat(from + w * (1.0 + i) - _player).length())
-			room -= absf(turn - 0.5) + (1.0 if way.dot(_ahead()) > 0.0 else 0.0)
+				room = minf(room, _flat(from + w * (0.5 + 0.5 * i) - _player).length())
+			room -= maxf(0.0, 3.3 - room) * 4.0            # 自機に当たって見える向きは選ばない
+			var end := _flat(from + w * 4.4 - _player)
+			var wide := absf(end.cross(look).y)
+			room -= maxf(0.0, wide - 3.2) * 1.2 + maxf(0.0, 1.9 - wide) * 1.2 + maxf(0.0, 2.0 - end.dot(look)) * 0.8
 			if room > most:
 				most = room
 				best = w
@@ -2116,7 +2128,7 @@ func wreck_points() -> PackedVector3Array:
 
 
 func fall_time() -> float:
-	return 5.4 + _fall_from
+	return 5.7 + _fall_from
 
 
 ## 自機が倒れた後。今の技を終えたら、砲を下ろして見下ろす
@@ -2461,10 +2473,23 @@ func _look_around(dt: float) -> void:
 	elif phase == "fall":
 		goal = 18.0
 	_val.sight = move_toward(_val.sight, lerpf(_val.sight, goal, 1.0 - exp(-dt * 7.0)), 170.0 * dt)
-	_lights = move_toward(_lights, _lights_to, dt * (0.9 if phase == "fall" else 2.6))
-	var flick := 0.4 if phase in ["fall", "hurt"] and fmod(_clock * 13.0, 1.0) < 0.35 else 1.0
+	if _dying:
+		_die_out()
+		return
+	_lights = move_toward(_lights, _lights_to, dt * 2.6)
+	var flick := 0.4 if phase == "hurt" and fmod(_clock * 13.0, 1.0) < 0.35 else 1.0
 	if absf(_shown - _lights * flick) > 0.001:
 		_shine(_lights * flick)
+
+
+## 倒れる時の灯り。前の灯りは爆発と一緒に短くちらついて消え、目は少し遅れて、最後に一度だけ弱く点いて消える
+func _die_out() -> void:
+	var burst := _fall_from - 0.22 + 2.15
+	var t := clip_time - burst
+	var shake := 0.35 if fmod(_clock * 13.0, 1.0) < 0.4 else 1.0
+	var lamp := 1.4 * shake if t < 0.0 else (1.6 if t < 0.30 and fmod(t * 11.0, 1.0) < 0.45 else 0.0)
+	var eye := 1.4 * shake if t < 0.25 else (1.1 if t < 0.85 and fmod(t * 7.0, 1.0) < 0.4 else (0.6 if t > 1.25 and t < 1.37 else 0.0))
+	_actor.look.lamps(lamp, eye)
 
 
 func _shine(level: float) -> void:
@@ -2524,6 +2549,7 @@ func draw(dt: float) -> void:
 	elif not _hop.is_empty() and _hop.has("dur"):
 		fire.shade(ground().origin, _root.rotation.y, Vector2(3.6, 3.2), 0.5)
 	if _dying:
+		fire.ruin.advance(dt)
 		for one: Array in _wreck.shades():
 			fire.shade(one[0], one[1], one[2], one[3])
 	fire.commit()

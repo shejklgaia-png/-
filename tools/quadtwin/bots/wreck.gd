@@ -1,0 +1,41 @@
+extends SceneTree
+## 撃破の時、外れた車輪が画面に入り続けるか、自機に当たって見えないかを、自機の居場所ごとに測る。
+## godot --headless --fixed-fps 60 --path . -s res://tools/quadtwin/bots/wreck.gd -- 向き(度)...
+func _initialize() -> void: _run.call_deferred()
+
+func _run() -> void:
+	for a: String in OS.get_cmdline_user_args():
+		load("res://quadtwin_gate/quadtwin_tuning.gd").set("force", "hard"); seed(4)
+		change_scene_to_file("res://quadtwin_gate/quadtwin_battle.tscn")
+		var w: Node = null
+		for i in 1200:
+			await process_frame
+			if current_scene != null and current_scene.is_node_ready():
+				w = current_scene.get_node_or_null("CompletedFrameContainer/CompletedBattleFrame/BittaranBattleWorld")
+				if w != null and w.get("_live") == true: break
+		var m: Object = w._moves; m.seed_with(9); m.automatic = false
+		for i in 900:
+			await physics_frame
+			m._wait = 9.0
+			if m.phase == "idle" and i > 200: break
+		w.player.global_position = w.target.global_position * Vector3(1, 0, 1) + m._ahead().rotated(Vector3.UP, deg_to_rad(float(a))) * 4.6
+		for i in 90: await physics_frame; m._wait = 9.0
+		w.target_hp = 0; w._finish_sortie("撃破", true)
+		var t := 0.0; var out := 0.0; var part := 0.0; var close := 99.0; var row := ""; var all := 0.0; var R := 2.32
+		while t < m.fall_time():
+			await physics_frame
+			t += 1.0 / 60.0
+			if m._wreck.wheel.is_empty(): continue
+			all += 1.0 / 60.0
+			var cam: Camera3D = w.camera; var box: Rect2 = w.get_viewport().get_visible_rect(); var at: Transform3D = m._wreck._wheel_at()
+			var lo := Vector2(9, 9); var hi := Vector2(-9, -9)
+			for k in 12:
+				for s: float in [-0.5, 0.5]:
+					var p := cam.unproject_position(at * Vector3(s, sin(TAU * k / 12.0) * R, cos(TAU * k / 12.0) * R)) / box.size; lo = lo.min(p); hi = hi.max(p)
+			var mid := (lo + hi) * 0.5
+			if mid.x < 0.0 or mid.x > 1.0: out += 1.0 / 60.0
+			if lo.x < 0.0 or hi.x > 1.0: part += 1.0 / 60.0
+			close = minf(close, Vector2(at.origin.x - w.player.global_position.x, at.origin.z - w.player.global_position.z).length())
+			if int(t * 60.0) % 40 == 0: row += " %.2f..%.2f(%.1fm)" % [lo.x, hi.x, Vector2(at.origin.x - w.player.global_position.x, at.origin.z - w.player.global_position.z).length()]
+		print("WHEEL 向き %4s 見えた秒 %.1f はみ出し %.1f 中心が外 %.1f 自機まで %.1f 倒れた %s 横の範囲%s 向き %s" % [a, all, part, out, close, str(m._wreck.wheel.down), row, m._ground_to_local(m._wreck.wheel.way) if m.has_method("_ground_to_local") else m.ground().basis.inverse() * m._wreck.wheel.way])
+	quit()

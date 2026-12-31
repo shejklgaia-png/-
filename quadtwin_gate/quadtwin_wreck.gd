@@ -12,10 +12,10 @@ var low_point := Callable()       # 外れた車輪が、床へどれだけ入�
 
 
 ## 車輪を外す。from 今の置き場所、way 転がって行く向き、out 機体から離れる向き
-func throw_wheel(key: String, from: Transform3D, way: Vector3, out: Vector3, spin: float) -> void:
+func throw_wheel(key: String, from: Transform3D, way: Vector3, out: Vector3, spin: float, power := 1.0) -> void:
 	var axle := from.basis.x.normalized()
 	var turn := 1.0 if Vector3.UP.cross(way).dot(axle) > 0.0 else -1.0
-	wheel = {"key": key, "at": from.origin, "was": from.basis.orthonormalized(), "u": 0.0, "way": way, "v": way * 4.2 + out * 1.0 + Vector3.UP * 4.0,
+	wheel = {"key": key, "at": from.origin, "was": from.basis.orthonormalized(), "u": 0.0, "way": way, "v": way * 3.5 * power + out * 0.7 + Vector3.UP * 4.0,
 		"spin": spin, "turn": turn, "lean": 0.0, "fall": 0.0, "side": 1.0 if out.dot(Vector3.UP.cross(way)) > 0.0 else -1.0, "hit": 0, "down": false, "t": 0.0}
 
 
@@ -58,7 +58,7 @@ func _roll(dt: float) -> void:
 		else:
 			v.y = 0.0
 		var flat := Vector3(v.x, 0, v.z)
-		flat = flat.move_toward(Vector3.ZERO, (2.5 if not w.down else 7.0) * dt)
+		flat = flat.move_toward(Vector3.ZERO, (2.9 if not w.down else 7.0) * dt)
 		# 横への流れは、着いた輪がつかんで消え、転がる向きだけが残る。遅くなるほど、傾いた側へ曲がる
 		var way: Vector3 = w.way
 		way = way.rotated(Vector3.UP, -float(w.side) * lean * 1.1 * dt * (1.0 if not w.down else 0.0)).normalized()
@@ -68,7 +68,7 @@ func _roll(dt: float) -> void:
 		var pace := flat.length()
 		if not w.down:
 			# 速い間は立ったまま、遅くなると傾きを支えられない
-			w.fall = float(w.fall) + (0.10 + 11.0 * sin(lean) * clampf(1.0 - pace / 4.0, 0.0, 1.0) + 1.5 * clampf(1.0 - pace / 3.4, 0.0, 1.0)) * dt
+			w.fall = float(w.fall) + (0.14 + 12.0 * sin(lean) * clampf(1.0 - pace / 4.0, 0.0, 1.0) + 3.0 * clampf(1.0 - pace / 3.4, 0.0, 1.0)) * dt
 			w.fall = float(w.fall) * exp(-dt * clampf(pace - 3.2, 0.0, 3.0))
 			w.lean = lean + float(w.fall) * dt
 			if w.lean >= PI * 0.5:
