@@ -242,7 +242,7 @@ const ARMS_MID_STOP := 0.083 # 1撃で終わる段
 const ARMS_HEAVY_STOP := 0.133 # 最終段・溜め・大技
 var arms_arc: ArmsArc
 var arms_clip := "" # いま出している動き(クリップ名)
-var arms_last := "" # 終わったばかりの最終段。派生の受付中だけ使う
+var arms_last := "" # 終わったばかりの技。続きの受付中だけ使う
 var arms_last_stage := 0
 var arms_way := "" # 受け付け済みの入力（N=タップ F・R・B・L=フリック）
 var arms_drag := false # 引いたまま溜めている
@@ -1332,6 +1332,7 @@ func _begin_damage_reaction(incoming_direction: Vector3, blow: String = "", agai
     # animation or overwrite its knockback vector (avoids permanent stun).
     if guard_active or (damage_reaction_active and not again) or rig == null or not bool(rig.get("loading_ok")):
         return
+    _close_chain()
     if step_active:
         _finish_side_step(false)
     if back_somersault_active:
@@ -2943,20 +2944,31 @@ func _input(event: InputEvent) -> void:
                 # GUI handles the button event; gameplay owns no such touch.
                 step_hud_touch = event.index
                 return
-            if current_touch < 0 and _controller_start_area_contains(event.position):
-                current_touch = event.index
-                _begin_drag(event.position)
+            if _controller_start_area_contains(event.position):
+                if current_touch < 0:
+                    current_touch = event.index
+                    _begin_drag(event.position)
+                else:
+                    next_touch = event.index
+                    next_touch_from = event.position
+                    next_touch_at = event.position
+                    next_touch_ms = Time.get_ticks_msec()
         elif event.index == step_hud_touch:
             step_hud_touch = -1
             return
+        elif event.index == next_touch:
+            next_touch = -1
         elif event.index == current_touch:
             current_touch = -1
             _end_drag(event.position)
+            _take_over_next_touch()
     elif event is InputEventScreenDrag:
         if event.index == step_hud_touch:
             return
         if event.index == current_touch:
             _change_drag(event.position)
+        elif event.index == next_touch:
+            next_touch_at = event.position
     elif not OS.has_feature("mobile"):
         # Desktop editor test: drag with left mouse button; HUD tap is isolated.
         if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -3010,6 +3022,20 @@ func _input(event: InputEvent) -> void:
         elif event is InputEventMouseMotion and mouse_down and not step_hud_mouse_press:
             _change_drag(event.position)
 
+## 前の指を離し切る前に触れた次の指は、押した事が捨てられて、倒しても歩かなかった。離れた時に引き継ぐ。
+## 置いたままの別の指までは拾わない
+func _take_over_next_touch() -> void:
+    if next_touch < 0:
+        return
+    var index := next_touch
+    next_touch = -1
+    if gesture_active or Time.get_ticks_msec() - next_touch_ms > NEXT_TOUCH_MS:
+        return
+    current_touch = index
+    _begin_drag(next_touch_from)
+    if next_touch_at != next_touch_from:
+        _change_drag(next_touch_at)
+
 func _has_usable_right_weapon() -> bool:
     return rig != null and str(rig.call("get_equipment_selection", "weapon_r")) != "NONE"
 
@@ -3038,6 +3064,9 @@ func _set_guard(active: bool) -> void:
             return
         guard_active = true
         guard_took_hit = false
+        guard_started_ms = Time.get_ticks_msec()
+        guard_tilt_ms = 0
+        _close_chain()
         bash_followup_window_remaining = 0.0
         bash_loop_window_remaining = 0.0
         direction_input = Vector2.ZERO
@@ -3060,6 +3089,11 @@ func _update_guard_hold() -> void:
     if guard_active:
         if not keyboard_guard_held and not gesture_active:
             _set_guard(false)
+        elif _guard_turned_to_walk():
+            _set_guard(false)
+            guard_still_pos = pointer_location
+            gesture_max_travel = pointer_location.distance_to(pointer_origin)
+            touch_ui.call("show_drag", pointer_origin, pointer_location, RUN_CONTROL_RADIUS)
         return
     var touch_held: bool = (gesture_active
         and not gesture_suppressed_from_damage and not gesture_suppressed_from_landing
@@ -3069,6 +3103,20 @@ func _update_guard_hold() -> void:
         touch_held = _guard_finger_still()
     if keyboard_guard_held or touch_held:
         _set_guard(true)
+
+## 攻撃や回避の終わりを待って指を置いていると、終わった瞬間に構えてしまい、そのまま倒しても歩かなかった。
+## まだ何も受けていない構えで、構えてすぐ大きく倒して止めた時だけ、歩きとして受け取る
+func _guard_turned_to_walk() -> bool:
+    if not gesture_active or keyboard_guard_held or guard_took_hit \
+            or pointer_location.distance_to(pointer_origin) < GUARD_WALK_TILT:
+        guard_tilt_ms = 0
+        return false
+    var now := Time.get_ticks_msec()
+    if guard_tilt_ms == 0:
+        guard_tilt_ms = now
+        guard_still_pos = pointer_location
+        guard_still_ms = now
+    return guard_tilt_ms - guard_started_ms <= GUARD_WALK_MS and now - guard_still_ms >= STICK_SETTLE_MS
 
 ## 指が、置いた所の近くで止まっているか。走っている途中でも、離さずに戻して止めれば構える。
 func _guard_finger_still() -> bool:
@@ -3094,15 +3142,14 @@ func _begin_drag(pos: Vector2) -> void:
     # unrelated drags still cancel attacks as before.
     bash_flick_candidate = ((combat_state == CombatState.STRIKE
         or combat_state == CombatState.STRIKE_TRACK)
-        and _is_strike_finisher()) or (
-        combat_state == CombatState.IDLE and bash_followup_window_remaining > 0.0)
+        and _is_strike_finisher()) or _finisher_link_open()
     # Accept lateral kick input DURING the last authored strike as a buffer.
     # It launches at Melee3's dedicated flick cancel point. Touch-down
     # during the 0.65s post-finisher link is also accepted.
     side_kick_flick_candidate = (
         ((combat_state == CombatState.STRIKE or combat_state == CombatState.STRIKE_TRACK)
             and _is_strike_finisher())
-        or (combat_state == CombatState.IDLE and bash_followup_window_remaining > 0.0))
+        or _finisher_link_open())
     if vespa_chain:
         bash_flick_candidate = false
         side_kick_flick_candidate = false
@@ -3154,6 +3201,9 @@ func _change_drag(pos: Vector2) -> void:
         # release-only flick. Never rebase to SERA or the moving camera.
         if not guard_flick_axis_captured and pos.distance_to(pointer_origin) >= TAP_MAX_TRAVEL:
             guard_flick_axis_captured = true
+        if pos.distance_to(guard_still_pos) > TAP_MAX_TRAVEL:
+            guard_still_pos = pos
+            guard_still_ms = Time.get_ticks_msec()
         pointer_location = pos
         _remember_jump_flick_sample(pos)
         return
@@ -3163,11 +3213,17 @@ func _change_drag(pos: Vector2) -> void:
     pointer_location = pos
     _remember_jump_flick_sample(pos)
     gesture_max_travel = maxf(gesture_max_travel, pos.distance_to(pointer_origin))
-    var displacement: Vector2 = pos - pointer_origin
+    _read_stick()
+    # The compact RUN ring rotates its indicator without moving its anchor.
+    touch_ui.call("show_drag", pointer_origin, pointer_location, RUN_CONTROL_RADIUS)
+
+
+## 倒している指を読み、移動の向き、派生の払い待ち、技のやめ時を決める。指が動いた時と、毎コマ(_hold_stick)に呼ぶ
+func _read_stick() -> void:
+    var displacement: Vector2 = pointer_location - pointer_origin
     if _take_arms_drag(displacement):
         direction_input = Vector2.ZERO
         touch_ui.call("set_analog_direction", direction_input)
-        touch_ui.call("show_drag", pointer_origin, pointer_location, RUN_CONTROL_RADIUS)
         return
     if bash_flick_candidate and gesture_max_travel > BASH_FLICK_CANDIDATE_GRACE_PIXELS:
         # Initial finger wobble will not immediately cancel the combo.
@@ -3175,25 +3231,36 @@ func _change_drag(pos: Vector2) -> void:
         if not FLICK_DIRECTION_POLICY.within_sector(
                 displacement, gesture_screen_forward, STEP_FLICK_MAX_HORIZONTAL_RATIO):
             bash_flick_candidate = false
-    # Keep the post-finisher kick reservation through intermediate diagonal
-    # thumb movement. Only the RELEASE direction chooses kick vs other STEP.
-    # Expired/long gestures fall back to ordinary RUN.
-    if side_kick_flick_candidate and (
-            float(Time.get_ticks_msec() - gesture_start_ms) / 1000.0 > BASH_FLICK_MAX_SECONDS):
+    # 払いかもしれない間だけ待つ。0.42秒を過ぎた指と、当て終わった後に倒したまま止めた指は、払いではなく移動
+    if (bash_flick_candidate or side_kick_flick_candidate) and (
+            float(Time.get_ticks_msec() - gesture_start_ms) / 1000.0 > BASH_FLICK_MAX_SECONDS
+            or (gesture_max_travel > TAP_MAX_TRAVEL and Time.get_ticks_msec() - guard_still_ms >= STICK_SETTLE_MS
+                and _swing_spent(_swing_linger()))):
+        bash_flick_candidate = false
         side_kick_flick_candidate = false
-    # Reserve short lateral release before interpreting RUN.
-    direction_input = Vector2.ZERO if (bash_flick_candidate or side_kick_flick_candidate) else _analog_stick_direction(pos)
-    touch_ui.call("set_analog_direction", direction_input)
-    # RUN cancels post-finisher links immediately.
+    # 技の間は払いを待つ。技が終わっていれば、待たずに歩き出し、離し方が払いなら派生にする
+    var waiting: bool = (bash_flick_candidate or side_kick_flick_candidate) and combat_state != CombatState.IDLE \
+        and (Time.get_ticks_msec() - gesture_start_ms <= STEP_FLICK_MAX_SECONDS * 1000.0 or not _swing_spent(_swing_linger()))
+    var direction: Vector2 = Vector2.ZERO if waiting else _analog_stick_direction(pointer_location)
+    if direction != direction_input:
+        direction_input = direction
+        touch_ui.call("set_analog_direction", direction_input)
     if direction_input.length_squared() > 0.000001:
+        chain_act = Callable()
         _cancel_combo_followup_windows_for_movement()
-    if gesture_max_travel > TAP_MAX_TRAVEL:
+    if gesture_max_travel > TAP_MAX_TRAVEL and not waiting:
         if step_active and not jump_active and not _step_holds():
             _finish_side_step(true)
-        if combat_state != CombatState.IDLE and not _swing_locked() and not _arms_keeps_drag() and not (bash_flick_candidate or side_kick_flick_candidate):
-            _cancel_attack()
-    # The compact RUN ring rotates its indicator without moving its anchor.
-    touch_ui.call("show_drag", pointer_origin, pointer_location, RUN_CONTROL_RADIUS)
+        if combat_state != CombatState.IDLE and not _swing_locked() and not _arms_keeps_drag():
+            _leave_attack_by_moving()
+
+
+## 倒したまま止まった指は、動いた知らせが来ない。毎コマ読み直し、技や回避が終わった時に、押し直さなくても歩き出す
+func _hold_stick() -> void:
+    if (current_touch < 0 and not mouse_down) or not is_processing_input() or not gesture_active or guard_active or back_somersault_active \
+            or gesture_max_travel <= TAP_MAX_TRAVEL or pointer_location.distance_to(pointer_origin) <= RUN_INPUT_DEADZONE_PIXELS:
+        return
+    _read_stick()
 
 
 func _end_drag(release_pos: Vector2) -> void:
@@ -3255,7 +3322,7 @@ func _end_drag(release_pos: Vector2) -> void:
     var was_tap: bool = (gesture_max_travel <= TAP_MAX_TRAVEL
         and press_duration <= TAP_MAX_DURATION)
     var slow_dodge: bool = false
-    if _dodge_first():
+    if _dodge_first() or _chain_dodge():
         # 攻撃が来ている間の払いは、横蹴りや派生に取られず、必ず回避になる。
         # 3段目の後は遅めの払いも受けていたので、その遅さのまま回避にする。
         slow_dodge = side_kick_flick_candidate
@@ -3509,7 +3576,10 @@ func _advance_landing(delta: float) -> void:
     var landing_fraction: float = clampf(landing_elapsed / duration, 0.0, 1.0)
     if rig != null:
         rig.call("set_landing_progress", landing_fraction)
-    if landing_elapsed >= duration + hold:
+    # 足が着いて姿勢が決まれば、倒している指ですぐ歩き出せる
+    var walk_out: bool = landing_from_somersault and landing_elapsed >= SOMERSAULT_WALK_OUT_SECONDS \
+        and gesture_active and _analog_stick_direction(pointer_location) != Vector2.ZERO
+    if landing_elapsed >= duration + hold or walk_out:
         var was_somersault_landing: bool = landing_from_somersault
         landing_active = false
         landing_elapsed = 0.0
@@ -3610,6 +3680,10 @@ func _request_combo_side_kick(flick: Vector2) -> bool:
     if combat_state != CombatState.IDLE:
         _record_kick_debug("STATE BLOCKED")
         return false
+    if chain_flick_wait > 0.0:
+        chain_act = _launch_combo_side_kick.bind(flick, side,
+            _screen_drag_to_ground(flick).normalized() if side != 2 else Vector3.ZERO)
+        return true
     return _launch_combo_side_kick(flick, side,
         _screen_drag_to_ground(flick).normalized() if side != 2 else Vector3.ZERO)
 
@@ -3654,6 +3728,7 @@ func _start_back_kick_track() -> bool:
     combat_state = CombatState.BACK_KICK_TRACK
     back_kick_track_elapsed = 0.0
     direction_input = Vector2.ZERO
+    _close_chain()
     _cancel_combo_followup_windows_for_movement()
     rig.call("start_melee_approach")
     return true
@@ -3684,6 +3759,7 @@ func _start_back_somersault() -> bool:
         return false
     if not bool(rig.call("start_back_somersault")):
         return false
+    _close_chain()
     _cancel_combo_followup_windows_for_movement()
     back_somersault_active = true
     back_somersault_launched = false
@@ -3859,6 +3935,7 @@ func _try_omni_step(flick: Vector2) -> bool:
         landing_elapsed = 0.0
         gesture_suppressed_from_landing = false
         rig.call("finish_jump", false, false)
+    _close_chain()
     # A successfully initiated STEP cancels both follow-up input links.
     # Do this only AFTER EN is spent, never for an unsuccessful STEP.
     _cancel_combo_followup_windows_for_movement()
@@ -4099,6 +4176,17 @@ func _dodge_first() -> bool:
     return false
 
 
+## ボスの攻撃が来ているか。どのボス戦でも同じ見方をする
+func _threatened() -> bool:
+    return _dodge_first() or BOSS_THREAT.coming(get("_moves"), player.position)
+
+
+## 攻撃の後に歩いてから置いた指の払いは、攻撃が来ている間は派生にせず、回避にする。
+## 振っている間に置いた指と、歩かずに受け付けている間の払いは、今までどおり派生
+func _chain_dodge() -> bool:
+    return _chain_open() and bash_followup_window_remaining <= 0.0 and gesture_start_ms != chain_gesture_ms and _threatened()
+
+
 ## 踏み出している間は、指を置き直して走っても回避を切らない。減速に入ってからは走りへ移れる。
 func _step_holds() -> bool:
     return _bittaran_tuned() and BittaranTuning.bool_sure_step and not side_kick_active \
@@ -4300,6 +4388,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
             sword_trail.call("set_red_palette", not bool(sword_trail.get("use_red_palette")))
             get_viewport().set_input_as_handled()
 
+const BOSS_THREAT = preload("res://scripts/boss_threat.gd")
 const VespaPunch = preload("res://scripts/sera_vespa_punch.gd")
 const HandSlots = preload("res://scripts/sera_hand_equipment_rules.gd")
 const VespaSkid = preload("res://scripts/sera_vespa_skid.gd")
@@ -4427,6 +4516,28 @@ func _check_punch_contact() -> void:
             _register_strike_hit(nearest)
 
 # Keep the existing 1 -> 2 recovery allowance; give 2 -> 3 more time.
+const CHAIN_SECONDS := 1.0 # 技を離れてから、派生と次の段を受け付ける時間。歩いて間合いを直し、指を置き直すまで
+const STICK_SETTLE_MS := 100 # 倒した指がこれだけ止まったら、払いではなく移動
+const SWING_LINGER := {"": 0.10, "KATANA": 0.15, "POLE": 0.15, "LONG": 0.18, "GREAT": 0.25, "PILE": 0.25} # 秒
+const SWING_MISS_SECONDS := 0.08 # 当たる時刻からこれだけ過ぎても当たらなければ、空振り
+const SOMERSAULT_WALK_OUT_SECONDS := 0.08
+const GUARD_WALK_TILT := 60.0 # 画素
+const GUARD_WALK_MS := 500 # 構えてから倒し始めるまで
+const NEXT_TOUCH_MS := 250 # これより前から置いてある別の指は引き継がない
+var chain_left := 0.0
+var chain_wait := 0.0 # 次の段を出せるまで
+var chain_flick_wait := 0.0 # 派生を出せるまで
+var chain_stage := -1
+var chain_finisher := false
+var chain_weapon := ""
+var chain_gesture_ms := -1 # 技を抜けた時に触れていた指
+var chain_act := Callable() # 出せる時刻まで待っている、受け付け済みの続き
+var guard_started_ms := 0
+var guard_tilt_ms := 0
+var next_touch := -1
+var next_touch_from := Vector2.ZERO
+var next_touch_at := Vector2.ZERO
+var next_touch_ms := 0
 const WR05_FOLLOW_GRACE := 0.30
 const WR05_THIRD_FOLLOW_GRACE := 0.45
 func _wr05_late_followup_stage() -> int:
@@ -4509,6 +4620,12 @@ func _start_attack() -> bool:
     if late_stage > 0:
         _start_strike(late_stage)
         return combat_state == CombatState.STRIKE and strike_index == late_stage
+    if _chain_next_ready():
+        if chain_wait > 0.0:
+            chain_act = _launch_chain
+            return true
+        return _launch_chain()
+    _close_chain()
     if _vespa_equipped() and energy_exhausted and _distance_to_attack_target_surface(player.position) > 1.26:
         return false
     if not _vespa_equipped() and bash_loop_window_remaining > 0.0 and _distance_to_attack_target_surface(player.position) <= MELEE_SURFACE_REACH:
@@ -4563,6 +4680,161 @@ func _cancel_combo_followup_windows_for_movement() -> void:
     bash_followup_window_remaining = 0.0
     bash_loop_window_remaining = 0.0
 
+# ---- 移動を挟んだ派生と次の段(2026-12-31 ユーザー指示)
+# 当て終わってから技を離れた時に、その技の続きを CHAIN_SECONDS の間だけ残す。歩いている間も減る。
+# 回避、被弾、構え、武器の替わりで消える。続きは、歩かなかった時に出せたはずの時刻より早くは出さない(連撃を速くしない)。
+
+func _close_chain() -> void:
+    chain_left = 0.0
+    chain_wait = 0.0
+    chain_flick_wait = 0.0
+    chain_stage = -1
+    chain_finisher = false
+    chain_act = Callable()
+    if combat_state == CombatState.IDLE:
+        arms_last = ""
+
+func _chain_weapon() -> String:
+    return str(rig.call("get_equipment_selection", "weapon_r")) + str(rig.call("get_equipment_selection", "arms"))
+
+## 今の技の続きを残す。技の状態を消す前に呼び、消した後に _keep_chain へ渡す
+func _chain_from_swing() -> Dictionary:
+    if combat_state != CombatState.STRIKE or not _swing_landed():
+        return {}
+    var t := float(rig.call("get_clip_time"))
+    var cancel := _strike_cancel_time(strike_index)
+    var flick := _melee3_flick_cancel_time() if not vespa_chain else cancel
+    if _arms_equipped():
+        flick = t if _arms().combo().has("slip") and not _arms_info().has("derive") else cancel
+    return {"stage": strike_index, "clip": arms_clip, "finisher": _is_strike_finisher() and not vespa_chain,
+        "wait": maxf(0.0, cancel - t) + hit_stop_remaining, "flick": maxf(0.0, flick - t) + hit_stop_remaining}
+
+func _keep_chain(from: Dictionary) -> void:
+    if from.is_empty():
+        return
+    chain_left = CHAIN_SECONDS
+    chain_wait = from.wait
+    chain_flick_wait = from.flick
+    chain_stage = from.stage
+    chain_finisher = from.finisher
+    chain_weapon = _chain_weapon()
+    chain_act = Callable()
+    arms_last = from.clip
+    arms_last_stage = from.stage
+
+func _leave_attack_by_moving() -> void:
+    var from := _chain_from_swing()
+    var kick := side_kick_flick_candidate
+    var bash := bash_flick_candidate
+    _cancel_attack()
+    _keep_chain(from)
+    chain_gesture_ms = gesture_start_ms
+    if chain_left > 0.0:
+        # ゆっくりした払いかもしれない指は、歩き出した後も、離し方で決める
+        side_kick_flick_candidate = kick
+        bash_flick_candidate = bash
+
+func _chain_open() -> bool:
+    return chain_left > 0.0 and combat_state == CombatState.IDLE
+
+## 最後の段の後の、蹴り、盾打ち、最後の段からの派生を受け付けるか
+func _finisher_link_open() -> bool:
+    return combat_state == CombatState.IDLE and (bash_followup_window_remaining > 0.0 or (chain_left > 0.0 and chain_finisher))
+
+## 次の段を、タップで続けられるか
+func _chain_next_ready() -> bool:
+    if not _chain_open() or chain_weapon != _chain_weapon():
+        return false
+    if _arms_equipped():
+        if arms_last.is_empty():
+            return false
+        var found := _arms_route("N")
+        if found.is_empty() or str(found[0]) == "@again":
+            return false
+    elif vespa_chain or _vespa_equipped() or chain_stage + 1 >= _strike_stage_count():
+        return false
+    return _distance_to_attack_target_surface(player.position) <= _chain_reach()
+
+## 続きの段が届く距離。これより離れたら、いつもどおり1段目の接近から始める
+func _chain_reach() -> float:
+    var speed := float(part_stats.get("melee_boost_speed", MELEE_BOOST_DEFAULT_SPEED)) * float(part_stats.get("tracking_speed_mult", 1.0))
+    var seconds := float(part_stats.get("melee_boost_duration", MELEE_BOOST_DEFAULT_DURATION))
+    var stop := MELEE_SURFACE_REACH
+    if _arms_equipped():
+        var info: Dictionary = _arms().clip_info(str(_arms_route("N")[0]))
+        stop = float(_arms().combo().reach)
+        if not (info.hits as Array).is_empty():
+            seconds = minf(seconds, float(info.hits[0]) / ClawArms.FPS)
+    return stop + speed * seconds * 0.9
+
+func _launch_chain() -> bool:
+    if not _chain_next_ready() or guard_active or damage_reaction_active or landing_active or step_active or back_somersault_active:
+        return false
+    var stage := chain_stage + 1
+    if _arms_equipped():
+        var found := _arms_route("N")
+        arms_go = found[0]
+        stage = int(found[1])
+    _start_strike(stage)
+    # 離れた所から続ける時は、1段目と同じだけ追う
+    var more := maxf(0.0, float(part_stats.get("melee_boost_duration", MELEE_BOOST_DEFAULT_DURATION)) - FOLLOWUP_TRACK_SECONDS)
+    if combat_state == CombatState.STRIKE_TRACK:
+        followup_track_elapsed = -more
+    elif not _arms_equipped() or _arms().move_of(arms_clip).is_empty():
+        melee_boost_elapsed = -more
+    return combat_state in [CombatState.STRIKE, CombatState.STRIKE_TRACK]
+
+func _tick_chain(delta: float) -> void:
+    if chain_left <= 0.0:
+        return
+    if combat_state != CombatState.IDLE or jump_active or step_active or damage_reaction_active or guard_active:
+        _close_chain()
+        return
+    chain_left -= delta
+    chain_wait = maxf(0.0, chain_wait - delta)
+    chain_flick_wait = maxf(0.0, chain_flick_wait - delta)
+    if chain_act.is_valid() and (chain_wait if chain_act == Callable(_launch_chain) else chain_flick_wait) <= 0.0:
+        var act := chain_act
+        chain_act = Callable()
+        act.call()
+    if chain_left <= 0.0 and combat_state == CombatState.IDLE:
+        _close_chain()
+
+## 今の技の、最後の当たりの時刻(秒)。当てる物がない技は、次へつなげられる時刻
+func _last_hit_time() -> float:
+    if _arms_equipped():
+        var hits: Array = _arms_info().hits
+        return float(hits[-1]) / ClawArms.FPS if not hits.is_empty() else _strike_cancel_time(strike_index)
+    if _claw_equipped():
+        return float(ClawArms.Poses.HIT[strike_index]) / ClawArms.FPS
+    if _hammer_equipped():
+        return float(Hammer.Poses.HIT[strike_index]) / Hammer.FPS
+    if _heavy_equipped():
+        return HeavySword.Timing.time_for_frame(strike_index, float(HeavySword.HIT[strike_index]), wr05_fps)
+    if vespa_chain:
+        return float(VespaPunch.HIT[strike_index]) / 60.0
+    return STRIKE_ASSIST_AT if _katana_equipped() else float(STRIKE_ASSIST_TIMES[strike_index])
+
+## 今の技が、最後の当たりまで終わったか。空振りは、当たるはずの時刻で終わったとみなす。溜めは終わらない
+func _swing_landed() -> bool:
+    if combat_state != CombatState.STRIKE or (_arms_equipped() and not str(_arms_info().get("charge", "")) in ["", "release", "max"]):
+        return false
+    return (strike_did_hit and not (_arms_equipped() and (_arms_info().hits as Array).is_empty())) \
+        or float(rig.call("get_clip_time")) >= _last_hit_time() + SWING_MISS_SECONDS
+
+## 当て終わって seconds 過ぎたか。技の外なら true
+func _swing_spent(seconds: float) -> bool:
+    if combat_state == CombatState.IDLE:
+        return true
+    return hit_stop_remaining <= 0.0 and _swing_landed() and float(rig.call("get_clip_time")) >= _last_hit_time() + seconds
+
+## 当たってから、倒した指で歩き出せるまでに残す余韻
+func _swing_linger() -> float:
+    var weapon := str(rig.call("get_equipment_selection", "weapon_r"))
+    if _hammer_equipped():
+        return SWING_LINGER.GREAT
+    return float(SWING_LINGER.get(HandSlots.weapon_class(weapon), SWING_LINGER[""]))
+
 func _cancel_attack() -> void:
     if combat_state == CombatState.IDLE:
         return
@@ -4608,8 +4880,11 @@ func _request_combo_bash() -> bool:
         buffered_side_kick_side = 0
         bash_queued = true
         return true
-    if combat_state == CombatState.IDLE and bash_followup_window_remaining > 0.0:
-        _start_bash()
+    if _finisher_link_open():
+        if chain_flick_wait > 0.0:
+            chain_act = _start_bash
+        else:
+            _start_bash()
         return true
     return false
 
@@ -4793,7 +5068,7 @@ func _arms_derive_open() -> bool:
         return false
     if _arms_live():
         return _arms().takes_flick(arms_clip, strike_index)
-    return combat_state == CombatState.IDLE and bash_followup_window_remaining > 0.0         and not arms_last.is_empty() and _arms().takes_flick(arms_last, arms_last_stage)
+    return _chain_open() and chain_weapon == _chain_weapon() and not arms_last.is_empty() and _arms().takes_flick(arms_last, arms_last_stage)
 
 func _request_arms_derive(sector: int) -> bool:
     if guard_active or step_active or sector < 0 or sector > 3 or not _arms_derive_open():
@@ -4813,9 +5088,18 @@ func _request_arms(way: String) -> bool:
             return false
     if _arms_route(way).is_empty():
         return false
+    if not _arms_live() and chain_flick_wait > 0.0:
+        chain_act = _launch_arms_way.bind(way)
+        return true
     arms_way = way
     combo_queued = way == "N"
     return true if _arms_live() else _launch_arms()
+
+func _launch_arms_way(way: String) -> bool:
+    if guard_active or step_active or not _arms_derive_open():
+        return false
+    arms_way = way
+    return _launch_arms()
 
 # 受け付けた動きを始める
 func _launch_arms() -> bool:
@@ -4941,10 +5225,11 @@ func _arms_pressing() -> bool:
 func _take_arms_drag(displacement: Vector2) -> bool:
     if arms_drag:
         # 技が終わった後も引いていれば、いつもの移動へ戻す
-        arms_drag = combat_state == CombatState.STRIKE or not arms_way.is_empty()
+        # 溜めて斬り終えた後は、技の終わりを待たない
+        arms_drag = (combat_state == CombatState.STRIKE and not _swing_spent(_swing_linger())) or not arms_way.is_empty()
         return arms_drag
     if not side_kick_flick_candidate or not _arms_has_derives() or not _arms().combo().has("drag") \
-            or displacement.length() < BASH_FLICK_MIN_FORWARD_PIXELS:
+            or displacement.length() < BASH_FLICK_MIN_FORWARD_PIXELS or _chain_dodge():
         return false
     var sector: int = FLICK_DIRECTION_POLICY.sector_index(displacement, gesture_screen_forward)
     if sector < 0 or sector > 3 or ["F", "R", "B", "L"][sector] != str(_arms().combo().drag):
@@ -5262,6 +5547,8 @@ func _melee3_flick_cancel_time() -> float:
 func _start_strike(stage: int = 0) -> void:
     if not _has_usable_right_weapon():
         return
+    chain_left = 0.0
+    chain_act = Callable()
     var next_stage: int = clampi(stage, 0, _strike_stage_count() - 1)
     if next_stage == 1 and _katana_equipped():
         katana_drop_y = maxf(player.position.y, 0.0)
@@ -5332,6 +5619,7 @@ func _finish_strike_and_release_queued_kick(natural_end: bool = false) -> void:
     var committed_kick_flick: Vector2 = Vector2.ZERO
     var committed_kick_world_direction: Vector3 = Vector3.ZERO
     var committed_kick_side: int = 0
+    var chain := _chain_from_swing()
     if _is_strike_finisher():
         bash_followup_window_remaining = BASH_LINK_SECONDS
         last_melee3_finished_ms = Time.get_ticks_msec()
@@ -5344,11 +5632,11 @@ func _finish_strike_and_release_queued_kick(natural_end: bool = false) -> void:
     combat_state = CombatState.IDLE
     combo_queued = false
     bash_queued = false
-    arms_last = arms_clip if _arms_equipped() and _is_strike_finisher() else ""
-    arms_last_stage = strike_index
     strike_index = 0
     arms_clip = ""
     arms_way = ""
+    if committed_kick_side == 0:
+        _keep_chain(chain)
     if sword_trail != null:
         sword_trail.call("finish_swing")
     _clear_strike_tracking()
@@ -5643,8 +5931,10 @@ func _advance_combat_frame(delta: float) -> void:
     target_collider.position.y = TARGET_BASE_HEIGHT - target.position.y
     _finalize_target_pose(delta)
     _tick_combo_window_timers(delta)
+    _tick_chain(delta)
     _tick_action_buffers()
     _update_guard_hold()
+    _hold_stick()
     if guard_active and bool(part_stats.get("energy_shield", false)):
         if energy_exhausted or not _spend_energy(6.0 * delta):
             # Energy-backed guards must not become free while EN is locked.
@@ -5698,7 +5988,7 @@ func _advance_combat_frame(delta: float) -> void:
     if combat_state != CombatState.IDLE:
         if running and gesture_max_travel > TAP_MAX_TRAVEL and not _swing_locked() and not _arms_keeps_drag() \
                 and not (bash_flick_candidate or side_kick_flick_candidate):
-            _cancel_attack()
+            _leave_attack_by_moving()
         elif hit_stop_remaining <= 0.0:
             _advance_attack(delta)
     var before_slide_y: float = player.position.y
@@ -6367,7 +6657,7 @@ func _combo_normal_attack_ready() -> bool:
         if _arms_equipped():
             return arms_way.is_empty() and not _arms_route("N").is_empty()
         return strike_index < _strike_stage_count() - 1 and not combo_queued
-    if combat_state == CombatState.IDLE and _combo_followup_input_window_open():
+    if combat_state == CombatState.IDLE and (_combo_followup_input_window_open() or _chain_next_ready()):
         return _distance_to_attack_target_surface(player.position) <= float(
             part_stats.get("lock_range", 24.0))
     return false
@@ -6385,14 +6675,14 @@ func _combo_flick_attack_ready() -> bool:
     if combat_state == CombatState.STRIKE or combat_state == CombatState.STRIKE_TRACK:
         return _is_strike_finisher() and not bash_queued \
             and buffered_side_kick_side == 0
-    return combat_state == CombatState.IDLE \
-        and bash_followup_window_remaining > 0.0
+    return _finisher_link_open()
 
 
 func _update_controller_flick_guide(delta: float) -> void:
     if touch_ui == null:
         return
-    var combo_visible: bool = _combo_lock_retention_active() \
+    var combo_visible: bool = (_combo_lock_retention_active() or _finisher_link_open()
+        or (_chain_open() and (_arms_derive_open() or _chain_next_ready()))) \
         and not damage_reaction_active and training_ko_remaining <= 0.0
     touch_ui.call("set_combo_presentation", combo_visible,
         combo_visible and _combo_normal_attack_ready(),

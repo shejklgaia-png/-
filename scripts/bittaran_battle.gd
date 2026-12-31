@@ -846,6 +846,16 @@ func _dodge_first() -> bool:
         and not bool(bittaran_attacks.get("hit_consumed")) and float(pose["t"]) < float(pose["hit_end"])
 
 
+## 背中の砲も数える。光が縮んで撃つ直前から、光線が消えるまで。脚の攻撃と違い、歩いた後の払いにだけ使う。
+func _threatened() -> bool:
+    if super._threatened():
+        return true
+    if bittaran_railgun == null or not bool(bittaran_railgun.get("ready_to_fire")) or _bittaran_weapons_downed():
+        return false
+    var t := float(bittaran_railgun.get("elapsed"))
+    return t > BittaranRailgun.FLASH_END - 0.8 and t < BittaranRailgun.BEAM_END
+
+
 ## 空を切って、引き戻すまで床に残っている脚。機体か盾で受け止めた時は開かない。
 func open_leg_id() -> String:
     return str(bittaran_attack_frame.get("id", "")) if open_leg_left() > 0.0 else ""
