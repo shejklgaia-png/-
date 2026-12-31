@@ -2034,7 +2034,7 @@ func fall() -> void:
 		_to("arm", -0.15, 0.35, "in")
 		_to("pod", -26.0, 0.35, "in")
 		jolts.append([_flat(_root.global_position), 1.0]))
-	_at(t + 2.02, func() -> void: _to("shut", 1.0, 0.16, "in"))      # 支えを失った脚が、ばねの力で輪へ閉じる
+	_at(t + 2.13, func() -> void: _to("shut", 1.0, 0.22, "io"))      # 支えを失った脚が、ばねの力で輪へ閉じる
 	_at(t + 2.15, func() -> void:             # 機関部が爆ぜ、車輪が外れて飛ぶ
 		var body := ground() * _actor.body_frame()
 		var at := body * Vector3(0.2, 0.7, -2.2)
@@ -2044,6 +2044,7 @@ func fall() -> void:
 		var out := (ground().basis.x * g).normalized()
 		fire.muzzle(hub.origin - out * 0.9, out, 1.3)
 		fire.sound("blast", 2.0, 0.8)
+		_wreck.low_point = _wheel_low.bind(near)
 		_wreck.throw_wheel("Hub_" + near, hub, _clear_way(hub.origin, out), out, deg_to_rad(float(_spin[near])))
 		_kick("pitch", -46.0)
 		_kick("y", 2.4)
@@ -2072,6 +2073,18 @@ func fall() -> void:
 	_sort()
 
 
+## 外れた車輪の足先が、床へ入っている深さ
+func _wheel_low(side: String) -> float:
+	var y := 0.0
+	for n: String in ["F" + side, "R" + side]:
+		for key: String in ["Shin_", "Spade_", "Foot_"]:
+			var at := _actor.part(key + n)
+			y = maxf(y, 0.45 - at.origin.y)
+			if key == "Foot_":
+				y = maxf(y, -(at * Vector3(0, -Actor.ANKLE, 0)).y)
+	return y
+
+
 ## 外れた車輪の行き先。機体から斜め外へ開いて、自機から離れて行く方(まっすぐ後ろだと、機体の陰に隠れて見えない)
 func _clear_way(from: Vector3, out: Vector3) -> Vector3:
 	var best := _ahead()
@@ -2090,6 +2103,8 @@ func _clear_way(from: Vector3, out: Vector3) -> Vector3:
 
 
 var _dying := false
+var _sag := 0.0                    # 届かない足のために、胴を下げている高さ
+var _tick := 1.0 / 60.0
 var _fall_from := 0.0
 var _wreck := Wreck.new()
 var _bare_side := ""               # 撃破で車輪が外れる側
@@ -2124,6 +2139,7 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 		_pose()
 		return
 	_clock += dt
+	_tick = dt
 	if _player_last.is_finite():
 		var run := _flat(player - _player_last) / dt
 		_run = _run.lerp(run.limit_length(5.0), 1.0 - exp(-dt * 9.0))
@@ -2398,6 +2414,7 @@ func _radius(side: String) -> float:
 ## 着いた足に脚が届くところまで、胴を下げる。足を滑らせるより、体が沈む方が自然
 func _reach_down() -> void:
 	var g := ground()
+	var whole: float = _actor.hull.high
 	for again in 2:
 		var over := 0.0
 		for n: String in _foot:
@@ -2413,6 +2430,9 @@ func _reach_down() -> void:
 	# 前へ傾けた時に、鼻先が床へ入らない高さは残す
 	var nose := deg_to_rad(absf(float(_actor.hull.pitch)))
 	var side := deg_to_rad(absf(float(_actor.hull.roll)))
+	# 届かない分だけ胴を下げる。急に下げると1コマで落ちて見えるので、毎秒4mまで。残りは足の方が滑る
+	_sag = move_toward(_sag, whole - float(_actor.hull.high), 4.0 * _tick)
+	_actor.hull.high = whole - _sag
 	if _dying:                              # 倒れる時は、胴の底が床に着く高さ(形から測った)まで落とす
 		_actor.hull.high = maxf(_actor.hull.high, Actor.KEEL + 0.019 * absf(float(_actor.hull.pitch)) + 0.03)
 	else:

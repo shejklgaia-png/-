@@ -8,6 +8,7 @@ const TUBE := 0.36                 # 砲身を寝かせた時の、軸の高さ
 var fire: Node3D
 var wheel := {}
 var tube := {}
+var low_point := Callable()       # 外れた車輪が、床へどれだけ入っているか(m)
 
 
 ## 車輪を外す。from 今の置き場所、way 転がって行く向き、out 機体から離れる向き
@@ -43,6 +44,8 @@ func _roll(dt: float) -> void:
 	var v: Vector3 = w.v
 	v.y -= FALL * dt
 	var at: Vector3 = w.at + v * dt
+	if w.u < 1.0:                             # 輪へ閉じる途中の足先が、床へ入らない高さまで持ち上げる
+		at.y += clampf(low_point.call() if low_point.is_valid() else 0.0, 0.0, 16.0 * dt)
 	var lean := absf(float(w.lean))
 	var low := Actor.WHEEL * cos(lean) + HALF * sin(lean)
 	if at.y <= low:
