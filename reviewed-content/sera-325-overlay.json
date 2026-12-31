@@ -1,0 +1,296 @@
+{
+  "base": 707,
+  "base_pck_sha256": "d0cf794f76948947e2cdb952281f8493b2904187a90bba9ba814161b39253301",
+  "base_entries": 839,
+  "merged_entries": 889,
+  "version": 325,
+  "game_commit": "02374d9a195f98c0e6826d88b1e08152de2e3f91",
+  "changed": [
+    {
+      "path": "aries_gate/aries_battle.gd.remap",
+      "before": null,
+      "sha256": "6d9506bcab3379ef6b7739bf275880afd7d2b73e1d31178234005aefffcfea68"
+    },
+    {
+      "path": "aries_gate/aries_battle.gdc",
+      "before": null,
+      "sha256": "b7e6434a6f6611fbf3c331ffec1246afb8246bc8657ae00291bc0f61557ac78a"
+    },
+    {
+      "path": "basilisk_gate/basilisk_battle.gd.remap",
+      "before": null,
+      "sha256": "66a81d488545852599a227e87cfc82c064cab8fa4237b2882ff43efb4c465b91"
+    },
+    {
+      "path": "basilisk_gate/basilisk_battle.gdc",
+      "before": null,
+      "sha256": "a93dff10f52587938ef739ee9967e21747a87fe1858defba3e509742806450b9"
+    },
+    {
+      "path": "bikeman_gate/bikeman_battle.gd.remap",
+      "before": null,
+      "sha256": "68cee6bc20f6ea49cd6ca74e70fd6196982beb11ff197a9dbc7a217d44483607"
+    },
+    {
+      "path": "bikeman_gate/bikeman_battle.gdc",
+      "before": null,
+      "sha256": "42f66b5fbe7290658bac834414dbd09e4a56ac080fec68b56f98890dabed2871"
+    },
+    {
+      "path": "danseuse_gate/danseuse_battle.gd.remap",
+      "before": null,
+      "sha256": "d38596d6da5f7cc0fbe8fcf56ef7653c44efc218d8a41b73ce2581644484b8bc"
+    },
+    {
+      "path": "danseuse_gate/danseuse_battle.gdc",
+      "before": null,
+      "sha256": "e40c712662e74c52530a195c49161cd7dcc3067aee9c1693614408f0fe12b45d"
+    },
+    {
+      "path": "downburst_gate/downburst_battle.gdc",
+      "before": "c0fa8a0e9a8b7e3f5225e12e1a6b6b0c185ea25ca0c3e4036cdade3823ccedc4",
+      "sha256": "d63743befe358a7b52de797f5dd0f90084b0ebb39a8cb574ba2a0ee1af4e51e4"
+    },
+    {
+      "path": "gheli_gate/gheli_battle.gd.remap",
+      "before": null,
+      "sha256": "7e6bce0d56a45ec83811b87d15fe3acadae58c60e4830e225d3713ca06e21dcc"
+    },
+    {
+      "path": "gheli_gate/gheli_battle.gdc",
+      "before": null,
+      "sha256": "b47155b933e69213a7ed51b93e39002169b16b489785e87b3b595dd6c9ae3fe2"
+    },
+    {
+      "path": "grinder_gate/grinder_battle.gd.remap",
+      "before": null,
+      "sha256": "7e7a6e0fa963e009a24daaad6cf8e2f299e1ab00d2ced7b941d726a78ce066e6"
+    },
+    {
+      "path": "grinder_gate/grinder_battle.gdc",
+      "before": null,
+      "sha256": "6ca5a9ecb0b3eed7b9c953eb3b4d9511864dac4b2058550d874764f2bc9643ea"
+    },
+    {
+      "path": "kite_gate/kite_battle.gdc",
+      "before": "fe36eb503a967f82db0b460db2aaca43f25e93934c6dc8b8928303ea67530aee",
+      "sha256": "a4e00a5fcf50b0dafbb1c6c08fd8509e903f2366cbdd1a64a2ad6ceb85a3c4d9"
+    },
+    {
+      "path": "marion_gate/marion_battle.gd.remap",
+      "before": null,
+      "sha256": "a8a66a692947053a228fe7d1758dd7ea8be3ca09a6107eabbef5f85c1400b0cd"
+    },
+    {
+      "path": "marion_gate/marion_battle.gdc",
+      "before": null,
+      "sha256": "a133543e2f1a66c1c31d80d0912e45967292862b7850c6a70461d57a96a0512b"
+    },
+    {
+      "path": "mega/battle.gdc",
+      "before": "f2e3e7a000e4c1a5f562170ceb3ea8cf169a2ed1f89fbdc4c309656ddeb0bcb4",
+      "sha256": "9ec9edfd7ff5ab699823f4a461d0231f3715389f24a52893f7fae35a3ccbe3fa"
+    },
+    {
+      "path": "mega/battle_climb.gd.remap",
+      "before": null,
+      "sha256": "254e707684da11d9daf51add55ea6338df134a3394e03f8af6d3e6d60e4a9840"
+    },
+    {
+      "path": "mega/battle_climb.gdc",
+      "before": null,
+      "sha256": "d128125ea2b8d498a090be3e5691080fb4b62ebe74ef8f7fa5e826df15680237"
+    },
+    {
+      "path": "mega/battle_guard.gd.remap",
+      "before": null,
+      "sha256": "10b502580813b935653b3e51b1c3d5065dc14d09f30cacd6876da2ced8819c59"
+    },
+    {
+      "path": "mega/battle_guard.gdc",
+      "before": null,
+      "sha256": "41bb03e51e641e5507712ba931417a5c0863135277a2c96076112ee6b83051b8"
+    },
+    {
+      "path": "mega/battle_late.gd.remap",
+      "before": null,
+      "sha256": "1221b29641ee0555057015e8af31e3648a73f84297326c2d3d9afcca29ed04ce"
+    },
+    {
+      "path": "mega/battle_late.gdc",
+      "before": null,
+      "sha256": "08e580e8214bf5db52607bfd3240191049ef8b3e53be8bccc15738c2eec8c545"
+    },
+    {
+      "path": "mega/battle_parts.gd.remap",
+      "before": null,
+      "sha256": "d53264f82fdc349171d1361698cef2dc3f75a864a55b543cbe6893827d57872c"
+    },
+    {
+      "path": "mega/battle_parts.gdc",
+      "before": null,
+      "sha256": "d88f48c46d760e1c6a2ddab324d1f70d560d42593eb5b76a34400518c57e215d"
+    },
+    {
+      "path": "orblance_gate/orblance_battle.gd.remap",
+      "before": null,
+      "sha256": "75c9a682f73171b820be12722eb270ea70605494876a1abf179aaaefa84b3608"
+    },
+    {
+      "path": "orblance_gate/orblance_battle.gdc",
+      "before": null,
+      "sha256": "2b8420a53764b6342053f4f45bd4a3eafcfb73f02441a69b0846a8972a2c61b4"
+    },
+    {
+      "path": "paladin_gate/paladin_battle.gd.remap",
+      "before": null,
+      "sha256": "28f43cd2e94dba01bbee40f4febca471740de2d7ee6d4b0c53609bf0e64da5b9"
+    },
+    {
+      "path": "paladin_gate/paladin_battle.gdc",
+      "before": null,
+      "sha256": "646c15ff134c74fb219d30fdfa85ccdfa5438db457112ec48309c8d9dfed95b8"
+    },
+    {
+      "path": "quad_gate/quad_battle.gd.remap",
+      "before": null,
+      "sha256": "bfe9067de21b0f27f15c6fd00c7ea75d88c614666d2aec848b61d59327d1e91c"
+    },
+    {
+      "path": "quad_gate/quad_battle.gdc",
+      "before": null,
+      "sha256": "13154875f8e263244b399adeebf050f5eff2f279ed80dadbdb1d27c4ab2de475"
+    },
+    {
+      "path": "quad_gate/quad_parts.gd.remap",
+      "before": null,
+      "sha256": "660e4925f68e0ec7b99a024a895e3e1532b6b30d3f7c8647dadae2fb8b4b165c"
+    },
+    {
+      "path": "quad_gate/quad_parts.gdc",
+      "before": null,
+      "sha256": "ad26ba54991c3686a6eee2703189cfb9b7c9011e95cd2e7484004e3d36b708b0"
+    },
+    {
+      "path": "quadtwin_gate/quadtwin_battle.gdc",
+      "before": "db8c8e37de2a3db866054bb0ce729c033e1ceb8f0bb0d4f68835054f599d7218",
+      "sha256": "b02410f015632ba45177d9e2f1bc655a6559b8775a53c8179dc82a1bdcebb646"
+    },
+    {
+      "path": "rabbit_gate/rabbit_battle.gd.remap",
+      "before": null,
+      "sha256": "3c3413143a51cb78a344c781a4ea1395e41183a67c6b6ef961967139c4625cfa"
+    },
+    {
+      "path": "rabbit_gate/rabbit_battle.gdc",
+      "before": null,
+      "sha256": "9535311367afcab103d081778f6098bdce1bf022a707e976a60496e53323c56c"
+    },
+    {
+      "path": "renso_gate/renso_battle.gdc",
+      "before": "a93dcaebe323220eb4d8af772bfcef9279063b58f73c3b2bcaeef4ea78a33a99",
+      "sha256": "f8c76f83694eb0cedc5cf7938c65b06352176f9005c187008be937faa35efd89"
+    },
+    {
+      "path": "rustape_gate/rustape_battle.gd.remap",
+      "before": null,
+      "sha256": "9402335b1ddadadbea82ada72caa69b196b99275dea6a0f7441e973235a0aba2"
+    },
+    {
+      "path": "rustape_gate/rustape_battle.gdc",
+      "before": null,
+      "sha256": "67ba51f6513cd17278b18ac8584eed0b3e73443501704b231769bda8d3e2650a"
+    },
+    {
+      "path": "scripts/bittaran_battle.gdc",
+      "before": "cc39e965a5200f58ae30ae590df3b5d69cb36f01366fc65543db55d0d0f461f0",
+      "sha256": "24c536b7371b878926ea738b1e63c079f3bac6bba20c4d6bc69ce4235f7316ee"
+    },
+    {
+      "path": "scripts/bittaran_parts.gd.remap",
+      "before": null,
+      "sha256": "b082a0f71c8fe2d50f5c8b1e576af44240073e414666a2d2d2f3dd1d7ade7bb0"
+    },
+    {
+      "path": "scripts/bittaran_parts.gdc",
+      "before": null,
+      "sha256": "b82e27a15d09c5fc73c695fbc4e16b754e71fac44253fd17980e8a6bb11de51c"
+    },
+    {
+      "path": "scripts/bittaran_tuning_panel.gd.remap",
+      "before": null,
+      "sha256": "1319113326b730dc657db6eaf1b1d2799297ca31b36187141ee78660f2950458"
+    },
+    {
+      "path": "scripts/bittaran_tuning_panel.gdc",
+      "before": null,
+      "sha256": "2c1632b96835a36d786588e5d031de126929cdc7a5f07af439b1d56befbabd31"
+    },
+    {
+      "path": "scripts/main.gdc",
+      "before": "2dad1eafed8aca2dbb76918e7ca9d46b5047b0af76a3451a311225a872b2c70f",
+      "sha256": "a8d95a1588b401780605cb94e460d31261fc1370afdba0e5dd5fb7840b52fc56"
+    },
+    {
+      "path": "scripts/sera_boss_tuning.gd.remap",
+      "before": null,
+      "sha256": "22c1575da9cc9862d103b2924646d5839e7e53c95924d708ed6ea3a30cd5c2c4"
+    },
+    {
+      "path": "scripts/sera_boss_tuning.gdc",
+      "before": null,
+      "sha256": "fc2fd92a65353ed3554aa1aadcde9a4688a69349b6c9589f1424f0cae041e8ee"
+    },
+    {
+      "path": "scripts/sera_lock_management.gd.remap",
+      "before": null,
+      "sha256": "08c2093411aa0533986c6d8e21c49377bc3daf8c45b07385ebfe85739a31c3ff"
+    },
+    {
+      "path": "scripts/sera_lock_management.gdc",
+      "before": null,
+      "sha256": "cbbac9bbffaf3c38ad15de296dbf2033774f10f24c851ee635919195c7cd2309"
+    },
+    {
+      "path": "smasher_gate/smasher_battle.gd.remap",
+      "before": null,
+      "sha256": "770f1056cde6999c4ee3d742544bc08a2ee4840cdb34a9f80f9d842300366359"
+    },
+    {
+      "path": "smasher_gate/smasher_battle.gdc",
+      "before": null,
+      "sha256": "1fafb74feef4f817ada29bfc532a69b0001e74d01e6f6ad61ca09c1b277db75f"
+    },
+    {
+      "path": "tusker_gate/tusker_battle.gd.remap",
+      "before": null,
+      "sha256": "4a7cbce60079784163a8b3bdfc37b83e84c02e9467a1ac1ff06955219298f92b"
+    },
+    {
+      "path": "tusker_gate/tusker_battle.gdc",
+      "before": null,
+      "sha256": "258f0226aac198dd4403a8edbe97e4c07c2b0c6c61b128aa6b79b595242cd662"
+    },
+    {
+      "path": "walker_gate/walker_battle.gd.remap",
+      "before": null,
+      "sha256": "6ad1584e7c7e9586e87cb6e9d079badf449340a0dc5789b6bda1cb7308883d5a"
+    },
+    {
+      "path": "walker_gate/walker_battle.gdc",
+      "before": null,
+      "sha256": "81e8d94e0096b197b158940b88ce28055bd40c4d77ffaf550a086d7c3e630be7"
+    },
+    {
+      "path": "works_gate/works_slim_battle.gd.remap",
+      "before": null,
+      "sha256": "f05404b437bcaf0b71e6107be2255d6d7190b04d4e72d299102163a31b836115"
+    },
+    {
+      "path": "works_gate/works_slim_battle.gdc",
+      "before": null,
+      "sha256": "b7c0099ea1ae379a51a63ff49f07057959856913200440bdefab63a6e6cc6dd0"
+    }
+  ],
+  "removed": []
+}
