@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://brsfba8esyotb"
-path="res://.godot/imported/orange_r05_atlas.jpg-8fd39bed6a8d2d7ab6bc586f08858cf3.ctex"
+uid="uid://bfgm3mljcabb1"
+path="res://.godot/imported/orange_r06_atlas.jpg-aa09468175f22e069efa54cf848c72dd.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "f713d48f64c04ecdf780b9518078b20c"
+"md5": "f7b5ccfe302a1252ee5051b0a998d77b"
 }
 
 [deps]
 
-source_file="res://models/modular/orange_r05_atlas.jpg"
-dest_files=["res://.godot/imported/orange_r05_atlas.jpg-8fd39bed6a8d2d7ab6bc586f08858cf3.ctex"]
+source_file="res://models/modular/orange_r06_atlas.jpg"
+dest_files=["res://.godot/imported/orange_r06_atlas.jpg-aa09468175f22e069efa54cf848c72dd.ctex"]
 
 [params]
 

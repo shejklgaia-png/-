@@ -373,7 +373,7 @@ const SOURCES := {
     S13: "res://models/modular/s13_heavy_r06.glb",
     FIN: "res://models/modular/fin_r14.glb",
     R07: "res://models/modular/heavy_white_r24.glb",
-    ORG: "res://models/modular/orange_r05.glb",
+    ORG: "res://models/modular/orange_r06.glb",
     PAK: "res://models/modular/pak_r02.glb",
     TIN: "res://models/modular/tin_r02.glb",
     KRG: "res://models/modular/krg_r04.glb",
