@@ -210,11 +210,13 @@ func _look(t: float, film: bool) -> void:
             env.fog_density=.0043
         if sky_changed:
             var sky := env.sky.sky_material as ProceduralSkyMaterial
-            sky.sky_top_color = Color("17293e").lerp(Color("4387c2"),c)
-            sky.sky_horizon_color = Color("6d8697").lerp(Color("ffe5be"),c)
-            sky.ground_horizon_color = Color("566e80").lerp(Color("edca9a"),c)
-            sky.ground_bottom_color = Color("343f4c").lerp(Color("65727d"),c)
-            sky.sun_angle_max = lerpf(.1,4.6,c)
+            # The painted skies of the high-model film are not mixed here.
+            if sky:
+                sky.sky_top_color = Color("17293e").lerp(Color("4387c2"),c)
+                sky.sky_horizon_color = Color("6d8697").lerp(Color("ffe5be"),c)
+                sky.ground_horizon_color = Color("566e80").lerp(Color("edca9a"),c)
+                sky.ground_bottom_color = Color("343f4c").lerp(Color("65727d"),c)
+                sky.sun_angle_max = lerpf(.1,4.6,c)
             env.fog_sky_affect = lerpf(.62,.21,c)
     if sky_changed: _sky_state = c
 

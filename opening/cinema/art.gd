@@ -859,6 +859,8 @@ func setup(c,options: Dictionary) -> void:
     sorter_strip=_mesh(pieces,_unit,Vector3.ZERO,Vector3.ONE,_surface(Color("70dfff"),true))
     grade.name="CameraGrade"
     add_child(grade)
+    # The high-model film keeps every node and swaps only the shapes.
+    if preload("res://scripts/sera_modular_armor.gd").is_high("D02"):load("res://opening/cinema/high_props.gd").dress(pieces)
     grade.enter(cast,get_parent().camera,get_parent().stage,pieces)
 
 func _register_film_depth_blockers() -> void:

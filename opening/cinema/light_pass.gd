@@ -10,6 +10,8 @@ const Mill=preload("res://opening/cinema/foundry/foundry.gd")
 const NativeCel=preload("res://opening/cinema/film_cel.gdshader")
 const CRATE_DIRT_PATH:="res://opening/cinema/assets/crate_r3_dirt_mask.png"
 const CRATE_DIRT_RAW:="res://assets/opening/crate_r3_dirt_mask.bin"
+## The finer body of the high-model mode has its own unwrap, hence its own soil.
+const CRATE_DIRT_HIGH:="res://assets/opening/crate_hi_dirt_mask.bin"
 const CRATE_PAINT_NODES:=[&"CRATE_Shell",&"FilmBodyRootTorn",&"FilmBodyLampsTorn",&"FilmShoeR00Torn"]
 const CRATE_PAINTS:=["CRATE_Enamel","CRATE_Lamp"]
 # Modular D02 armor is encoded as role-6 equipment in the shared ID pass.
@@ -62,6 +64,7 @@ var _sun:float=-1.
 var _sun_casters:Array[GeometryInstance3D]=[]
 var _crate_enamel:Array[ShaderMaterial]=[]
 var _crate_relief:float=-1.
+var _crate_high:=false
 var _crate_indicator_power:float=1.
 var _active:=false
 var _inspect_frames:=0
@@ -117,9 +120,9 @@ func _crate_dirt_texture()->Texture2D:
     # a stale/absent editor import. Prefer the packed/standard imported
     # texture, but do not report an error or skip the real map in that case.
     var texture:Texture2D
-    var fresh:=true
+    var fresh:=not _crate_high
     var metadata:=CRATE_DIRT_PATH+".import"
-    if FileAccess.file_exists(metadata):
+    if fresh and FileAccess.file_exists(metadata):
         var rec:=ConfigFile.new()
         if rec.load(metadata)==OK:
             var imported:=str(rec.get_value("remap","path",""))
@@ -127,7 +130,7 @@ func _crate_dirt_texture()->Texture2D:
     if fresh and ResourceLoader.exists(CRATE_DIRT_PATH,"Texture2D"):
         texture=load(CRATE_DIRT_PATH) as Texture2D
     if texture==null:
-        var raw:=CRATE_DIRT_RAW if FileAccess.file_exists(CRATE_DIRT_RAW) else CRATE_DIRT_PATH
+        var raw:=CRATE_DIRT_HIGH if _crate_high else CRATE_DIRT_RAW if FileAccess.file_exists(CRATE_DIRT_RAW) else CRATE_DIRT_PATH
         var image:=Image.new()
         if FileAccess.file_exists(raw) and image.load_png_from_buffer(FileAccess.get_file_as_bytes(raw))==OK:
             image.generate_mipmaps()
@@ -242,6 +245,7 @@ func enter(cast,film_camera:Camera3D,stage:Node3D=null,props:Node3D=null)->void:
     _crate_indicator_power=1.
     _flat_slots=0
     _world_slots=0
+    _crate_high=cast.partner.get_meta("sera_crate_model_version","")=="HI"
     _remember_opaque_fx()
     _cover(cast.rig)
     _cover(cast.partner,true)

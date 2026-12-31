@@ -13,6 +13,7 @@ const Takes = preload("res://opening/cinema/staged_takes.gd")
 const Crate = preload("res://scripts/sera_crate_model.gd")
 const Edges = preload("res://scripts/sera_view_edges.gd")
 const ReclaimerSurface = preload("res://scripts/opening/reclaimer_surface.gd")
+var scrap_eater:=preload("res://opening/cinema/scrap_eater.gd").new()
 const CrusherMotion = preload("res://scripts/opening/crusher_motion.gd")
 const Rescue = preload("res://opening/cinema/rescue.gd")
 const RescueRun = preload("res://opening/cinema/rescue_run.gd")
@@ -351,7 +352,9 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
     setup_error = "クレートの機体を準備中"
     partner = options.get("crate") as Node3D
     if partner == null:
-        partner = Crate.create_model()
+        partner = Crate.create_model(false,true)
+        # Every claw in the film is keyed on the resting arm of the plain body.
+        if partner:partner.set_meta("sera_crate_arm_stance",0.)
         if partner == null:
             return _setup_failure("クレートの機体を生成できません")
         partner.name = "Crate"
@@ -378,6 +381,7 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
                 plain.metallic=1.
                 plain.roughness=1.
             enamel.set_surface_override_material(face,plain)
+        if partner.get_meta("sera_crate_model_version","")=="HI":_hold_high_claws(enamel)
     brow = partner.get_node("HeadPivot") as Node3D
     port = partner.get_node("LeftArmPivot") as Node3D
     starboard = partner.get_node("RightArmPivot") as Node3D
@@ -430,6 +434,7 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
         reclaimer_base[id] = joint.transform
     new_collector=collector.bind(salvage)
     if new_collector:rescue.bind(salvage)
+    scrap_eater.install(self)
     _edges(partner)
     _edges(salvage)
     setup_error = ""
@@ -1782,13 +1787,65 @@ func _hand_fit(t:float,skel:Skeleton3D)->void:
 func split_joints()->RefCounted:
     return rig.equipment_handler.split_joints
 
+## The finer claws are about a centimetre wider inside, and their single upper jaw
+## meets the lower one head on where the plain pair slips past it. Seat both jaws
+## closer on this private skin, so every keyed grip still touches what it holds,
+## and stop them once the tips would run into each other.
+const CLAW_SEAT:=3.5
+const CLAW_STOP:=9.5
+var _claw_binds:Array[Dictionary]=[]
+const Plate:=preload("res://opening/cinema/mend_plate.gd")
+## Coarser index lists for the same vertices, made ahead: he is small in most shots
+## and his shadow never needs every rivet.
+func _light_shell(shell:MeshInstance3D)->void:
+    const LODS:="res://opening/cinema/clips/CrateLods.res"
+    if not ResourceLoader.exists(LODS):return
+    var whole:=shell.mesh as ArrayMesh
+    var rows:Array=load(LODS).get_meta("rows")
+    if whole==null or rows.size()!=whole.get_surface_count():return
+    var made:=ArrayMesh.new()
+    for i in rows.size():
+        if whole.surface_get_array_len(i)!=rows[i][0] or whole.surface_get_array_index_len(i)!=rows[i][1]:return
+        var data:=whole.surface_get_arrays(i)
+        data[Mesh.ARRAY_INDEX]=rows[i][3] # flat faces need no inner points
+        made.add_surface_from_arrays(whole.surface_get_primitive_type(i),data,[],rows[i][2],whole.surface_get_format(i)&~((1<<27)-1))
+        made.surface_set_material(i,whole.surface_get_material(i))
+        made.surface_set_name(i,whole.surface_get_name(i))
+    made.custom_aabb=whole.custom_aabb
+    made.set_meta(&"opening_lods",rows.map(func(row:Array)->Dictionary:return row[2]))
+    shell.mesh=made
+
+func _hold_high_claws(shell:MeshInstance3D)->void:
+    _light_shell(shell)
+    var skel:=partner.get_meta("sera_crate_rig") as Skeleton3D
+    shell.skin=shell.skin.duplicate() as Skin
+    Plate.lean=.55
+    for side:String in ["L","R"]:
+        var set_of:={"skin":shell.skin,"upper":skel.find_bone("ClawUpperA"+side),"lower":skel.find_bone("ClawLower"+side),"binds":[]}
+        for i in shell.skin.get_bind_count():
+            var bone:=str(shell.skin.get_bind_name(i)) if shell.skin.get_bind_bone(i)<0 else skel.get_bone_name(shell.skin.get_bind_bone(i))
+            if bone.begins_with("Claw") and bone.ends_with(side):
+                set_of.binds.append([i,shell.skin.get_bind_pose(i),1. if bone.begins_with("ClawUpper") else -1.])
+        _claw_binds.append(set_of)
+
+func seat_high_claws()->void:
+    if _claw_binds.is_empty():return
+    var skel:=partner.get_meta("sera_crate_rig") as Skeleton3D
+    for hand:Dictionary in _claw_binds:
+        var pitch:=func(bone:int)->float:
+            return rad_to_deg((skel.get_bone_rest(bone).basis.orthonormalized().inverse()*Basis(skel.get_bone_pose_rotation(bone))).get_euler().x)
+        var shut:float=(pitch.call(hand.upper)-pitch.call(hand.lower))*.5
+        var closer:=deg_to_rad(minf(CLAW_SEAT,CLAW_STOP-shut))
+        for bind:Array in hand.binds:
+            hand.skin.set_bind_pose(bind[0],Transform3D(Basis(Vector3.RIGHT,closer*bind[2]),Vector3.ZERO)*bind[1])
+
 ## The large open shoulder cover of the high model points its mouth down the upper
 ## arm, from this frame's pose alone, so a cut or a seek never shows it catching
 ## up. At the door it stays square to the chest (film_shoulder), as asked for. It
 ## eases to the looser cover of play before the fight takes the same body over.
 const Armor:=preload("res://scripts/sera_modular_armor.gd")
-const COVER_TOP:=deg_to_rad(12.)
-const COVER_DROP:=Vector2(.5,.95)
+const COVER_TOP:=deg_to_rad(8.)
+const COVER_SEAT:=-.045
 const COVER_SWING:=deg_to_rad(45.)
 func seat_high_cover(play_share:float=0.)->void:
     if not Armor.is_high("D02",rig):return
@@ -1807,12 +1864,11 @@ func seat_high_cover(play_share:float=0.)->void:
         var swing:=atan2(-arm.z,-arm.y)
         var pitch:=Quaternion(Vector3.RIGHT,COVER_SWING*atan(swing/COVER_SWING)*smoothstep(-.1,.7,-arm.y))
         var flat:=pitch.inverse()*arm
-        # Seen from behind, an arm drawn back must fill the mouth: turn it down more.
-        var drop:=lerpf(COVER_DROP.x,COVER_DROP.y,smoothstep(-.4,.2,arm.z))
-        var turn:=pitch*Quaternion(Vector3.RIGHT,flat)*Quaternion(Vector3.BACK,COVER_TOP-(1.-drop)*asin(clampf(flat.y,-1.,1.)))
+        var turn:=pitch*Quaternion(Vector3.RIGHT,flat)*Quaternion(Vector3.BACK,COVER_TOP)
         turn=turn.slerp(play,play_share)
-        # The cover sits on the joint itself. Only the pose of play stands it off.
-        var at:=(out*cover.position)*play_share
+        # The mouth is deeper toward its top plate. Seat the cover by that much, so
+        # the arm runs down the middle of it. Only the pose of play stands it off.
+        var at:=(turn*Vector3(0.,COVER_SEAT,0.)).lerp(out*cover.position,play_share)
         cover.transform=Transform3D(out.inverse()*Basis(turn),out.inverse()*at)
 
 func shin_frame()->Transform3D:

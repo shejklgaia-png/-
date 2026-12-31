@@ -11,6 +11,13 @@ const WEAR_MARKER := '#include "res://shaders/sera_surface_wear.gdshaderinc"'
 const FLOOR_Y := -0.0335
 const CENTRE := Vector3(0.0,FLOOR_Y,-5.0)
 const RADIUS := 11.5
+const Catalog := preload("res://scripts/sera_prototype_catalog.gd")
+## High-model mode, film only: finer meshes on the same nodes, materials and
+## draws. They hold what the film's own shots can show and nothing else, so the
+## fight, whose camera goes anywhere, plays on the plain ones.
+const FINE := {"Extractors":"res://opening/environment/yard_road_high.scn","Heaps":"res://opening/environment/yard_shell_high.scn"}
+var _fine:Dictionary[MeshInstance3D,Array]={}
+var _is_fine:=false
 
 ## The Compatibility renderer's global instance-variable bank is shared by all
 ## actors, including equipment. The stage already has one draw per sector. Keep
@@ -49,6 +56,7 @@ const SIGHT_TEST := """
 """
 
 func open_sight(eye: Vector3, her: Vector3, it: Vector3) -> void:
+    _show_fine(false)
     for mat in _verges:
         mat.set_shader_parameter("sight_eye",eye)
         mat.set_shader_parameter("sight_her",her)
@@ -88,9 +96,28 @@ func _ready() -> void:
         if piece == slabs: _floor = mat
         elif piece.get_parent() == $Extractors and piece.name not in [&"ApronEdge",&"Skyline"]: _verges.append(mat)
         piece.material_override = mat
+    if Catalog.high_models_only: _load_fine()
     _dress()
 
+func _load_fine() -> void:
+    for at:String in FINE:
+        if not ResourceLoader.exists(FINE[at]): continue
+        var yard := (load(FINE[at]) as PackedScene).instantiate()
+        get_node(at).set_meta("yard_water",yard.get_meta("yard_water"))
+        for n in yard.get_children():
+            var piece := get_node_or_null(NodePath(at+"/"+n.name)) as MeshInstance3D
+            if piece: _fine[piece] = [piece.mesh,(n as MeshInstance3D).mesh]
+        yard.free()
+    _show_fine(true)
+
+func _show_fine(on:bool) -> void:
+    if on == _is_fine: return
+    _is_fine = on
+    for piece in _fine: piece.mesh = _fine[piece][int(on)]
+
+## The film calls this on every frame it draws; the fight never does.
 func set_place(which:StringName) -> void:
+    _show_fine(not _fine.is_empty())
     if which == place: return
     place = which
     _dress()

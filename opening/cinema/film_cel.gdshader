@@ -99,8 +99,29 @@ void fragment() {
         }
 
     }
+    // UV2.y on the crate's finer shell is the black glass of its face: two slanting
+    // reflections slide across it with the angle of view, as in the game.
+    if (opening_crate_dirt && UV2.x > 0.5 && UV2.y > 0.5) {
+        vec3 pane = normalize(NORMAL);
+        vec3 bounce = reflect(-VIEW, pane);
+        float s = mill_coord.x*3.1 + mill_coord.y*1.9 + dot(bounce, vec3(1.15, 0.85, 0.0));
+        s = fract(s*0.62 + 0.08);
+        float soft = max(fwidth(s), 0.006);
+        float strip = smoothstep(0.18,0.18+soft,s) * (1.0-smoothstep(0.34,0.34+soft,s));
+        strip += 0.55*smoothstep(0.39,0.39+soft,s) * (1.0-smoothstep(0.43,0.43+soft,s));
+        float grazing = pow(1.0-max(dot(pane,VIEW),0.0),3.0);
+        base = original_pigment*0.22 + vec3(0.62,0.78,0.90)*0.055*(strip+grazing*1.4);
+        // The front pane is mapped flat and mirrored, so its own coordinates place
+        // the lamp (19.7 by 2.5 cm) and the light it spills on the glass round it.
+        if (UV.x < 0.0885 && UV.y > 0.6155 && UV.y < 0.6645) {
+            vec2 spot = vec2((UV.x-0.001)*1.678, 0.547+(UV.y-0.616)*1.688-0.5863);
+            float away = length(max(abs(spot)-vec2(0.092,0.008),0.0))-0.0045;
+            EMISSION = own_emission + vec3(0.10,0.50,0.58)*0.42*exp(-max(away,0.0)/0.010)*opening_crate_indicator_power;
+        }
+    }
     float amount = opening_light_mix * sera_cel_strength;
-    if (face_flat) {
+    // UV2.x marks surfaces modelled round: they keep their own normals.
+    if (face_flat && UV2.x < 0.5) {
         vec3 face = cross(dFdx(VERTEX), dFdy(VERTEX));
         float length2 = dot(face, face);
         if (length2 > 1.0e-14) {

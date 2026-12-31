@@ -46,6 +46,7 @@ const Art = preload("res://opening/cinema/art.gd")
 const HeadCues = preload("res://opening/cinema/head_cues.gd")
 const Sound = preload("res://opening/cinema/sound.gd")
 const Weather = preload("res://opening/cinema/weather.gd")
+var real_light := preload("res://opening/cinema/real_light.gd").new()
 const PhaseMusic = preload("res://opening/audio/phase_lock_r03/phase_music.gd")
 
 const DURATION := S.END
@@ -560,8 +561,13 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
     # (asked for). It begins and ends on cuts.
     cast.split_joints().film_shoulder=0. if seconds>=S.RESCUE_DECIDE and seconds<S.RESCUE_DOOR_END else 1.
     cast.split_joints().present_film()
+    cast.seat_high_claws()
     cast.seat_high_cover(0. if after else smoothstep(.6,0.,Beats.screen_time(S.END)-Beats.screen_time(seconds)))
     art.reseat_shin(seconds)
+    cast.scrap_eater.follow()
+    if not field_active:
+        real_light.enter(art,[self,stage])
+        real_light.sample(after,cut,stage,seconds)
     _screening_ellipsis(seconds)
     intake.project(seconds,camera,cast,art)
     if shot_index != shot.shot:
@@ -631,12 +637,16 @@ func release_for_battle() -> void:
         cast.player.visible=false
     # From here the playable rig folds its own joints after every pose.
     cast.split_joints().hold=false
+    real_light.leave()
     art.release_for_battle()
+    # In the high-model game the fight keeps the film's machine and light.
+    if not real_light.wanted(): cast.scrap_eater.release()
     weather.sample(S.END,false)
 
 func bind_opening_weather(encounter: Node) -> void:
     if configured and field_active:
         weather.bind_battle(encounter)
+        real_light.fight(art,[cast.player,cast.partner,cast.salvage,stage,art],encounter,weather,stage)
         if is_instance_valid(music) and is_instance_valid(encounter) and encounter.has_signal(&"machine_cue"):
             if not encounter.is_connected(&"machine_cue", music.machine_accent):
                 encounter.connect(&"machine_cue", music.machine_accent)
@@ -669,7 +679,9 @@ func play_after_battle(snapshot: Dictionary = {}, autoplay := true) -> void:
     cast.player.visible = true
     cast.rig.set_process(false)
     cast.rig.set_physics_process(false)
+    real_light.leave()
     cast.prepare_reunion()
+    cast.scrap_eater.resume()
     art.grade.enter(cast,camera,stage,art.pieces)
     _sample(S.END,true)
     cast.remember_reunion_feet()
@@ -678,6 +690,10 @@ func play_after_battle(snapshot: Dictionary = {}, autoplay := true) -> void:
         if is_instance_valid(music): music.follow(0.0, true)
         playing = true
         set_process(true)
+
+func _exit_tree() -> void:
+    # Some of the borrowed paints belong to the whole game.
+    real_light.leave()
 
 func _finish_return() -> void:
     if _return_sent or editing: return

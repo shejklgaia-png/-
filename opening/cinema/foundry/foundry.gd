@@ -1,7 +1,14 @@
 ## One immutable, locally authored film kit. Reuse the original scene pivots.
 extends RefCounted
 const KIT:MeshLibrary=preload("res://opening/cinema/foundry/Foundry.res")
+const Catalog:=preload("res://scripts/sera_prototype_catalog.gd")
+## High-model mode: finer pieces of the same names; the rest stay as they are.
+const FINE:="res://opening/cinema/foundry/FoundryHigh.res"
 static func piece(name:String)->Mesh:
+    if Catalog.high_models_only and ResourceLoader.exists(FINE):
+        var fine:=load(FINE) as MeshLibrary
+        var at:=fine.find_item_by_name(name)
+        if at>=0:return fine.get_item_mesh(at)
     return KIT.get_item_mesh(KIT.find_item_by_name(name))
 static func mask(pad:bool=false)->Texture2D:
     return KIT.get_meta("Aggregate" if pad else "Rolled") as Texture2D

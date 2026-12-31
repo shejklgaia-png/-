@@ -82,8 +82,9 @@ func _chipped(skel:Skeleton3D)->Mesh:
             positions[i]=back*p
             changed_vertices+=1
         a[Mesh.ARRAY_VERTEX]=positions
-        mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+        mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],intact.get_meta(&"opening_lods",[{},{}])[surface])
         mesh.surface_set_material(surface,intact.surface_get_material(surface))
+    if intact.has_meta(&"opening_lods"):mesh.set_meta(&"opening_lods",intact.get_meta(&"opening_lods"))
     return mesh
 
 func set_damage(t:float)->void:

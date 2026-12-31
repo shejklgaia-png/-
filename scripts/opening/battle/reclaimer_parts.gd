@@ -51,6 +51,9 @@ func _bind(id: String, title: String, marker: String, assembly: String,
     var unit := machine.find_child(assembly, true, false) as Node3D
     var point := machine.find_child(marker, true, false) as Node3D
     panels[id] = unit.find_children("*", "MeshInstance3D", true, false)
+    # The high-model film dresses the machine; its new arms and scoop answer too.
+    var worn: Dictionary = machine.get_meta(&"opening_worn_panels", {})
+    panels[id].append_array(worn.get(id, []))
     for mesh: MeshInstance3D in panels[id]:
         _original_overlays[mesh] = mesh.material_overlay
     parts[id] = {"node": point, "aim": Vector3.ZERO, "size": bounds,

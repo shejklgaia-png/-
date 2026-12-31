@@ -22,6 +22,12 @@ static func clock(t:float)->float:
     return Beats.pace_time(t)-Beats.pace_time(cut)
 
 static var _paths:={}
+## The finer claw has one broad upper jaw that hid the pinch from this lens. The
+## high-model film leans the sheet back toward him, so both tips and the rim show.
+static var lean:=0.:
+    set(value):
+        if value!=lean:_paths.clear()
+        lean=value
 static func _kept(name:StringName,make:Callable)->Variant:
     if not _paths.has(name):_paths[name]=make.call()
     return _paths[name]
@@ -79,6 +85,7 @@ static func trimmed(s:float)->Transform3D:
     var b:=at_shears()
     var a:=deg_to_rad(_turned(s))
     var tip:Vector3=Keys.at([[0.,Vector3(-.20,.98,-.10)],[.50,Vector3(0.,1.,0.)],[2.50,Vector3(0.,1.,0.)],[2.92,Vector3(-.10,.95,-.30)],[3.36,Vector3(-.16,.95,-.26)]],s)
+    tip.z-=lean*Keys.at([[0.,.30],[.50,1.],[.95,1.],[1.30,.45],[2.50,.45],[2.92,.40],[3.36,.35]],s)
     # The face with the marks is up: z of the sheet points at the ground.
     var up:=b.way(tip).normalized()
     var x:=b.way(Vector3(cos(a),0.,sin(a))).slide(up).normalized()
