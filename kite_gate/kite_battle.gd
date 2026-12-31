@@ -124,6 +124,7 @@ func _ready() -> void:
     _shared_ready = true
     BittaranTuning.begin(false)
     Tuning.begin()
+    _prepare_boss_tuning("カイト ハイ版" if fine else "カイト", Tuning)
     set_meta(&"sera_tiled_ink", true)      # 輪郭線を、機体の近くの升目だけで塗る(sera_combat_ink.gd)
     _shield_rules()
     super._ready()

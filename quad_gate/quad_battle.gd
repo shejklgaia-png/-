@@ -47,6 +47,7 @@ func _ready() -> void:
     _began_shared = true
     # 使わない装備は組み立てずに始める(共通の戦闘側の約束)。
     set_meta("sera_quad_lazy_loadout", true)
+    _prepare_boss_tuning(str(_kind.name).get_slice("/", 0).strip_edges())
     super._ready()
     target_move_enabled = true
     if angle_debug_button != null:
@@ -70,7 +71,7 @@ func _record_sera_save(method: String, arguments: Array = []) -> void:
 
 
 func _target_health_cap() -> int:
-    return BATTLE_HP
+    return _adjusted_boss_hp(BATTLE_HP)
 
 
 func _build_target() -> void:
@@ -92,7 +93,7 @@ func _build_target() -> void:
     _boxes.name = "QuadContactAndLock"
     target_parts = _boxes
     target.add_child(_boxes)
-    _boxes.install(_actor.model, target_collider, _bind)
+    _boxes.install(_actor.model, target_collider, _bind, _boss_tune)
     _boxes.leg_broken.connect(_on_leg_broken)
     var ink := OUTLINE_SCRIPT.new()
     ink.name = "ViewEdges"

@@ -55,16 +55,20 @@ func start_duel() -> void:
     camset(0.01); cut = true; game_cam(99.0); release(); say(); fight_guard()
 
 # ---- 段階と、技の選び方
+var warden_tempo := 1.0
+var warden_rest := 1.0
+
 func fight_guard() -> void:
+    show.tempo = TEMPO[0] * warden_tempo
     var g := gen; var n := 0; var st := 0; show.fight_on(); phase.emit(0); await show.stride(Vector3(0, 5, 6.8), 1.0)
     while alive(g) and foes.warden.hp > 0.0:
         await show.settle(); if not alive(g): return
-        if st != gstage: st = gstage; n = 0; phase.emit(st); show.tempo = TEMPO[st]; await show.rally(st); if not alive(g): return
+        if st != gstage: st = gstage; n = 0; phase.emit(st); show.tempo = TEMPO[st] * warden_tempo; await show.rally(st); if not alive(g): return
         var k: String = FIRST[st] if n == 0 else pick()
         if not wild and foes.warden.hp <= WILD: wild = true; k = "storm"
         note("move", k); log_t.append(k); fars = fars + 1 if k in FAR else 0; last = k if k != "storm" else "dive"
         await call(k); n += 1; if not alive(g): return
-        if foes.warden.hp > 0.0: await wait(0.22 / TEMPO[st])
+        if foes.warden.hp > 0.0: await wait(0.22 * warden_rest / TEMPO[st])
 ## 直前と同じ技は出さない。遠い技が2回続いて、まだ離れていれば、必ず突進
 func pick() -> String:
     var l: Array = KIT[gstage].filter(func(k): return k != last); var near_ := flat(me(), hip()) < NEAR; var by_ := func(s: Array) -> Array: return l.filter(func(k): return k in s)
@@ -110,7 +114,7 @@ func hit(id: String, raw: float) -> bool:
     if id != "warden": return super.hit(id, raw)
     var was: float = foes.warden.hp; var lo: float = FLOORS[gstage]; if was <= 0.0 or not is_open(id): return false
     if hole == "": raw *= BARE
-    var p: Vector3 = foes.warden.aim.call(); fx.shards(p, 5, 0.18, 7.0); boss.s.shake = maxf(boss.s.shake, clampf(raw / 70.0, 0.15, 0.45)); foes.warden.hp = maxf(lo, was - raw / HP[id]); note("hit", [id, snappedf(foes.warden.hp, 0.01)]); cuts += 1; deep += raw
+    var p: Vector3 = foes.warden.aim.call(); fx.shards(p, 5, 0.18, 7.0); boss.s.shake = maxf(boss.s.shake, clampf(raw / 70.0, 0.15, 0.45)); foes.warden.hp = maxf(lo, was - raw / durability[id]); note("hit", [id, snappedf(foes.warden.hp, 0.01)]); cuts += 1; deep += raw
     var u: Vector3 = (show.g.transform.basis.inverse() * ((hip() - me()) * Vector3(1, 0, 1))).normalized(); var k := 1.0 if hole != "" else 0.72; show.g.flinch(Vector3(150 if back_ else -135, 150 * (1 - 2 * (cuts % 2)), 95 * (1 - 2 * (cuts % 2))) * k, u * 3.4 * k)      # 斬られた側へ肩が流れ、頭が遅れて振れる
     if deep >= FULL and not gcut.is_empty(): gcut[-1] = true
     if foes.warden.hp > lo + 0.001: return false

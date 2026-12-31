@@ -49,6 +49,7 @@ func _ready() -> void:
         _request_return_to_nexus.call_deferred()
         return
     _ready_to_fight = true
+    _prepare_boss_tuning(str(_spec.name))
     super._ready()
     if angle_debug_button != null:
         angle_debug_button.hide()
@@ -71,7 +72,7 @@ func _record_sera_save(method: String, arguments: Array = []) -> void:
 
 
 func _target_health_cap() -> int:
-    return BATTLE_HP
+    return _adjusted_boss_hp(BATTLE_HP)
 
 
 func _build_target() -> void:

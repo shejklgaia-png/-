@@ -331,7 +331,7 @@ func _ready() -> void:
         angle_debug_button.hide()
     if Edition.dev():
         _build_fps_label(layer)
-    if not SeraSave.validation_mode and Edition.dev():
+    if not SeraSave.validation_mode and Edition.dev() and not Edition.demo():
         _build_tuning(layer)
     _update_bittaran_lock_permissions()
 
@@ -345,22 +345,7 @@ func _show_boss_name() -> void:
 
 
 func _build_tuning(layer: CanvasLayer) -> void:
-    tuning_button = Button.new()
-    tuning_button.name = "BittaranTuningButton"
-    tuning_button.text = "調整"
-    tuning_button.theme = LaboTypography.common_theme()
-    tuning_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    tuning_button.focus_mode = Control.FOCUS_NONE
-    tuning_button.add_theme_font_override("font", LaboTypography.control_font())
-    tuning_button.add_theme_font_size_override("font_size", 24)
-    tuning_button.add_theme_stylebox_override("normal", LaboTypography.terminal_segment_style("normal"))
-    layer.add_child(tuning_button)
-    tuning_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-    tuning_button.offset_left = 14.0
-    tuning_button.offset_right = 124.0
-    # 制作用の脚ボタンが出ている時は、その下に置く。
-    tuning_button.offset_top = 376.0 if _debug_controls_shown() else 276.0
-    tuning_button.offset_bottom = tuning_button.offset_top + 60.0
+    tuning_button = TuningPanel.make_button(layer, "BittaranTuningButton", 14.0, 376.0 if _debug_controls_shown() else 276.0)
     var front := CanvasLayer.new()
     front.name = "BittaranTuningLayer"
     front.layer = 95
@@ -378,18 +363,7 @@ func _tuning_button_at(position: Vector2) -> bool:
 
 ## 戦闘を止めて調整の画面を開く。押さえていた指は、離した扱いにする。
 func _open_tuning() -> void:
-    gesture_active = false
-    gesture_suppressed_from_damage = false
-    gesture_suppressed_from_landing = false
-    direction_input = Vector2.ZERO
-    jump_flick_samples.clear()
-    current_touch = -1
-    step_hud_touch = -1
-    mouse_down = false
-    step_hud_mouse_press = false
-    touch_ui.call("hide_drag")
-    if guard_active and not keyboard_guard_held:
-        _set_guard(false)
+    _release_tuning_input()
     tuning_panel.call("open")
 
 

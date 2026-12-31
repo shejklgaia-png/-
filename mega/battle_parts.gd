@@ -21,8 +21,8 @@ func select_camera_front_part(_v: Camera3D, _c: String) -> String: return d.foe 
 func select_actor_parallel_lines_part(_o: Vector3, _c: Vector3) -> String: return d.foe if d != null else ""
 func get_part_defense(_id: String) -> float: return DEFENSE
 func get_part_name(id: String) -> String: return d.foes[id].name if has_part(id) else "BODY"
-func get_part_integrity(id: String) -> float: return d.foes[id].hp * d.HP[id] if has_part(id) else 0.0
-func get_part_max_integrity(id: String) -> float: return d.HP.get(id, 1.0)
+func get_part_integrity(id: String) -> float: return d.foes[id].hp * d.durability[id] if has_part(id) else 0.0
+func get_part_max_integrity(id: String) -> float: return d.durability.get(id, 1.0)
 func status_line() -> String: return ""
 func apply_part_hit(id: String, raw_attack: float, _raw_break: float) -> Dictionary:
     var n := maxi(1, roundi(raw_attack * (1.0 - DEFENSE))); var gone: bool = d.hit(id, raw_attack)

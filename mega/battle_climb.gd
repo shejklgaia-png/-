@@ -4,6 +4,8 @@ extends "res://mega/play.gd"
 const Guide = preload("res://mega/guide.gd")
 const Profile = preload("res://scripts/sera_display_profile.gd")
 const HP := {"track": 70.0, "sg9": 24.0, "head": 50.0, "strut": 60.0, "brake": 8.0, "sg2": 24.0, "horn": 50.0, "face": 80.0, "raw": 140.0, "warden": 520.0, "core": 200.0}      # 標準の剣は1連撃で50
+## 調整は出撃ごとの複製にだけ適用し、部位ゲージと全体の残量にも同じ値を使う。
+var durability := HP.duplicate()
 const HURT := {"mob": 8.0, "sg9": 14.0, "head": 48.0}
 var m: Node3D; var live := false; var placed := Vector3.ZERO; var leap := {}; var land_t := -1.0; var later: Array = []; var view := Transform3D(); var swept := -1; var hint_t := 0.0; var by := "sg9"; var slow := 0.0
 
@@ -152,7 +154,7 @@ func cut_mobs() -> void:
     if on_ and key_ != swept: var z := -player.global_basis.z; mobs.sweep(W() + Vector3(z.x, 0.9, z.z) * Vector3(1.1, 1, 1.1), 2.2)
     swept = key_
 func hit(id: String, raw: float) -> bool:
-    var p: Vector3 = foes[id].aim.call(); fx.shards(p, 4, 0.16, 6.0); boss.s.shake = maxf(boss.s.shake, clampf(raw / 70.0, 0.15, 0.45)); var was: float = foes[id].hp; foes[id].hp = maxf(0.0, was - raw / HP[id]); note("hit", [id, snappedf(foes[id].hp, 0.01)])
+    var p: Vector3 = foes[id].aim.call(); fx.shards(p, 4, 0.16, 6.0); boss.s.shake = maxf(boss.s.shake, clampf(raw / 70.0, 0.15, 0.45)); var was: float = foes[id].hp; foes[id].hp = maxf(0.0, was - raw / durability[id]); note("hit", [id, snappedf(foes[id].hp, 0.01)])
     if was > 0.0 and foes[id].hp < 0.01: foes[id].hp = 0.0; later.append(die.bind(id)); return true
     return false
 func flash(id: String) -> void: for q in {"track": ["track_L0"], "sg9": ["sg_9"], "head": ["head", "jaw"], "sg2": ["sg_2"], "strut": ["strut", "gate"], "brake": ["crane_hook"], "horn": ["horn", "head"], "face": ["head", "jaw"], "raw": ["head", "jaw"], "core": ["kcore"]}.get(id, []): boss.flash(q)

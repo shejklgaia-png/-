@@ -1,9 +1,14 @@
 extends Control
-## ビットタラン戦の「調整」画面。開いている間は戦闘を止める。
+## 出撃ゲート共通の「調整」画面。開いている間は戦闘を止める。
 ## タッチからマウスへの変換を切ってあるので、_input で指を直接読む。横へ動かすとつまみ、縦へ動かすと一覧。
 signal restart_requested
 signal closed
-const Tuning = preload("res://scripts/bittaran_tuning.gd")
+const DefaultTuning = preload("res://scripts/bittaran_tuning.gd")
+var tuning: Variant = DefaultTuning
+var groups: Array = DefaultTuning.ITEMS
+var heading := ""
+var opener: Button
+var battle: Node
 const Look = preload("res://scripts/sera_labo_round_skin.gd")
 const BACK := Color(0.043, 0.082, 0.110, 0.97)
 const INK := Color("#e6f3fa")
@@ -28,6 +33,25 @@ var _held_from := 0.0
 var _note := ""
 
 
+static func make_button(layer: CanvasLayer, key: String, left: float, top: float) -> Button:
+    var button := Button.new()
+    button.name = key
+    button.text = "調整"
+    button.theme = Look.common_theme()
+    button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    button.focus_mode = Control.FOCUS_NONE
+    button.add_theme_font_override("font", Look.control_font())
+    button.add_theme_font_size_override("font_size", 24)
+    button.add_theme_stylebox_override("normal", Look.terminal_segment_style("normal"))
+    layer.add_child(button)
+    button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+    button.offset_left = left
+    button.offset_right = left + 110.0
+    button.offset_top = top
+    button.offset_bottom = button.offset_top + 60.0
+    return button
+
+
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
     mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -41,17 +65,19 @@ func open() -> void:
     _finger = -1
     _scroll = 0.0
     _mode = ""
+    _held = []
     show()
     get_tree().paused = true
     queue_redraw()
 
 
-func close() -> void:
+func close(write: bool = true) -> void:
     if not visible:
         return
+    if write:
+        _save()
     hide()
     get_tree().paused = false
-    Tuning.save()
     closed.emit()
 
 
@@ -74,7 +100,7 @@ func _buttons() -> Dictionary:
 func _rows() -> Array:
     var out: Array = []
     var y := HEAD + 8.0 - _scroll
-    for group in Tuning.ITEMS:
+    for group in groups:
         out.append(["group", y, group[0]])
         y += GROUP
         for item in group[1]:
@@ -127,11 +153,11 @@ func _press(id: int, where: Vector2) -> void:
     _mode = ""
     _speed = 0.0
     _held = []
-    if where.y > HEAD and Tuning.on:
+    if where.y > HEAD and tuning.on:
         for row in _rows():
             if row[0] == "item" and where.y >= row[1] + 26.0 and where.y < row[1] + 92.0:
                 _held = row[2]
-                _held_from = Tuning.value(_held[0])
+                _held_from = tuning.value(_held[0])
     queue_redraw()
 
 
@@ -145,7 +171,7 @@ func _drag(where: Vector2, down: float) -> void:
     if _mode == "slide":
         var track := _track(0.0)
         var to: float = _held_from + (where.x - _from.x) / track.size.x * (float(_held[3]) - float(_held[2]))
-        Tuning.put(_held[0], clampf(snappedf(to, _held[4]), _held[2], _held[3]))
+        tuning.put(_held[0], clampf(snappedf(to, _held[4]), _held[2], _held[3]))
         queue_redraw()
     elif _mode == "scroll" and _from.y > HEAD:
         _move_list(-down)
@@ -155,7 +181,8 @@ func _drag(where: Vector2, down: float) -> void:
 func _release(where: Vector2) -> void:
     _finger = -1
     if _mode == "slide":
-        Tuning.save()
+        _note = ""
+        _save()
         _speed = 0.0
     elif _mode == "":
         _tap(where)
@@ -172,29 +199,41 @@ func _tap(where: Vector2) -> void:
             return
     # つまみの線を軽く押したら、その方向へ1刻みだけ動く。
     if not _held.is_empty():
+        _note = ""
         var track := _track(0.0)
-        var ratio := inverse_lerp(float(_held[2]), float(_held[3]), Tuning.value(_held[0]))
+        var ratio := inverse_lerp(float(_held[2]), float(_held[3]), tuning.value(_held[0]))
         var side := signf(where.x - (track.position.x + track.size.x * ratio))
-        Tuning.put(_held[0], clampf(snappedf(Tuning.value(_held[0]) + side * _held[4], _held[4]), _held[2], _held[3]))
-        Tuning.save()
+        tuning.put(_held[0], clampf(snappedf(tuning.value(_held[0]) + side * _held[4], _held[4]), _held[2], _held[3]))
+        _save()
+
+
+func _save() -> bool:
+    if tuning.save():
+        return true
+    _note = "保存できません。端末の空き容量を確認してください。"
+    return false
 
 
 func _pressed(key: String) -> void:
+    _note = ""
     match key:
         "on", "off":
-            Tuning.on = key == "on"
-            Tuning.save()
+            tuning.on = key == "on"
+            _save()
         "restart":
-            close()
+            if not _save():
+                queue_redraw()
+                return
+            close(false)
             restart_requested.emit()
         "close":
             close()
         "reset":
-            Tuning.reset()
-            Tuning.save()
-            _note = "初期値に戻しました。"
+            tuning.reset()
+            if _save():
+                _note = "初期値に戻しました。"
         "copy":
-            DisplayServer.clipboard_set(Tuning.as_text() + ("\n" + last_fight if last_fight != "" else ""))
+            DisplayServer.clipboard_set(tuning.as_text() + ("\n" + last_fight if last_fight != "" else ""))
             _note = "コピーしました。"
 
 
@@ -204,6 +243,8 @@ func _move_list(by: float) -> void:
 
 
 func _process(delta: float) -> void:
+    if is_instance_valid(opener):
+        opener.visible = not visible and is_instance_valid(battle) and battle.is_processing_input()
     if visible and _finger < 0 and absf(_speed) > 12.0:
         _speed *= exp(-4.0 * delta)
         _move_list(_speed * delta)
@@ -227,7 +268,7 @@ func _draw() -> void:
     var small: Font = Look.ui_font()
     var wide := size.x - EDGE * 2.0
     draw_rect(Rect2(Vector2.ZERO, size), BACK)
-    var live: float = 1.0 if Tuning.on else 0.35
+    var live: float = 1.0 if tuning.on else 0.35
     for row in _rows():
         var y: float = row[1]
         if y > size.y or y + ROW < HEAD:
@@ -236,32 +277,32 @@ func _draw() -> void:
             _text(font, Vector2(EDGE, y + 46.0), row[2], 27, Color(CYAN, live))
             continue
         var item: Array = row[2]
-        var now := Tuning.value(item[0])
-        var changed := not is_equal_approx(now, Tuning.default_of(item[0]))
+        var now: float = tuning.value(item[0])
+        var changed := not is_equal_approx(now, tuning.default_of(item[0]))
         _text(font, Vector2(EDGE, y + 32.0), item[1], 25, Color(INK, live))
-        _text(font, Vector2(EDGE, y + 32.0), Tuning.shown(item), 25, Color(AMBER if changed else CYAN, live), wide, HORIZONTAL_ALIGNMENT_RIGHT)
+        _text(font, Vector2(EDGE, y + 32.0), tuning.shown(item), 25, Color(AMBER if changed else CYAN, live), wide, HORIZONTAL_ALIGNMENT_RIGHT)
         var track := _track(y)
         var part := inverse_lerp(float(item[2]), float(item[3]), now)
         draw_rect(track, Color(LINE, live))
         draw_rect(Rect2(track.position, Vector2(track.size.x * part, track.size.y)), Color(CYAN, live * 0.8))
         # 初期値の位置
-        var home := track.position.x + track.size.x * inverse_lerp(float(item[2]), float(item[3]), Tuning.default_of(item[0]))
+        var home := track.position.x + track.size.x * inverse_lerp(float(item[2]), float(item[3]), tuning.default_of(item[0]))
         draw_rect(Rect2(home - 1.5, track.position.y - 7.0, 3.0, 22.0), Color(SUB, live * 0.7))
         draw_circle(Vector2(track.position.x + track.size.x * part, track.get_center().y), 17.0 if _held == item else 14.0,
-            Color(AMBER if changed else CYAN, 1.0) if Tuning.on else Color("#46606d"))
+            Color(AMBER if changed else CYAN, 1.0) if tuning.on else Color("#46606d"))
         _text(small, Vector2(EDGE, y + 104.0), item[6], 20, Color(SUB, live), wide)
         draw_rect(Rect2(EDGE, y + ROW - 2.0, wide, 1.0), LINE)
     var buttons := _buttons()
     _button(buttons["reset"], "初期値に戻す", false)
     _button(buttons["copy"], "値をコピー", false)
-    if _note != "":
-        _text(small, Vector2(EDGE, _end() + 132.0), _note, 22, SUB, wide)
     # 上の帯は、一覧の上に重ねて描く
     draw_rect(Rect2(0.0, 0.0, size.x, HEAD), Color(BACK, 1.0))
     draw_rect(Rect2(0.0, HEAD - 1.0, size.x, 1.0), Color("#3a6272"))
-    _text(font, Vector2(EDGE, 48.0), "ビットタラン戦の調整（%s）" % Tuning.level_name(), 30, INK)
-    _text(small, Vector2(EDGE, 78.0), last_fight if last_fight != "" else "変えた値は、次の戦いから全部そろって効きます。", 20, SUB, wide)
-    _button(buttons["on"], "調整した値", Tuning.on)
-    _button(buttons["off"], "元の値", not Tuning.on)
+    var caption := heading if heading != "" else "ビットタラン戦の調整（%s）" % DefaultTuning.level_name()
+    _text(font, Vector2(EDGE, 48.0), caption, 30, INK, wide)
+    var hint := last_fight if last_fight != "" else "変えた値は、次の戦いから全部そろって効きます。"
+    _text(small, Vector2(EDGE, 78.0), _note if _note != "" else hint, 20, AMBER if _note != "" else SUB, wide)
+    _button(buttons["on"], "調整した値", tuning.on)
+    _button(buttons["off"], "元の値", not tuning.on)
     _button(buttons["restart"], "この値で最初から", false, true)
     _button(buttons["close"], "続きに戻る", false)

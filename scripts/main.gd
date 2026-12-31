@@ -6,6 +6,8 @@ extends Node3D
 ## same input classification, animation dispatch, timing and action gates.
 ## Encounter overrides supply enemy/lock geometry, not player-action rules.
 const BittaranTuning = preload("res://scripts/bittaran_tuning.gd")
+const BossTuning = preload("res://scripts/sera_boss_tuning.gd")
+const BossPanel = preload("res://scripts/bittaran_tuning_panel.gd")
 const Edition = preload("res://scripts/sera_edition.gd")
 const VersionIndicator = preload("res://scripts/version_indicator.gd")
 const BattleStage = preload("res://scripts/sera_battle_stage.gd")
@@ -720,6 +722,101 @@ var strike_prev_blade: PackedVector3Array = PackedVector3Array()
 
 var _previous_combat_input_accumulation: bool = true
 
+# 出撃先が明示的に参加する。訓練・OP・ビットタラン専用の戦闘には生成しない。
+var _boss_tune: BossTuning
+var _boss_panel: BossPanel
+var _boss_button: Button
+var _boss_hits := 0
+
+
+func _prepare_boss_tuning(label: String, rules: GDScript = null, durability: Dictionary = {}) -> void:
+    if not Edition.dev() or Edition.demo():
+        return
+    var save := get_node_or_null("/root/SeraSave")
+    if save == null or bool(save.get("validation_mode")) or BossTuning.Areas.scene_of(self).is_empty():
+        return
+    var hp := _target_health_cap()
+    _boss_tune = BossTuning.new()
+    _boss_tune.begin(self, label, hp, rules, durability)
+
+
+func _adjusted_boss_hp(hp: int) -> int:
+    return roundi(_boss_tune.active("boss_hp", hp)) if _boss_tune != null else hp
+
+
+func _build_boss_tuning() -> void:
+    var layer := CanvasLayer.new()
+    layer.name = "BossTuningLayer"
+    layer.layer = 95
+    # 戦闘を止めてもタッチが届くよう、SubViewport の外の同じ大きさの画面に置く。
+    var screen := get_tree().current_scene
+    if screen != null and screen.is_ancestor_of(self):
+        screen.add_child(layer)
+    else:
+        add_child(layer)
+    # 重機は左端に視野・上下の2列を使う。
+    var left := 250.0 if BossTuning.Areas.scene_of(self) == BossTuning.MEGA else 14.0
+    _boss_button = BossPanel.make_button(layer, "BossTuningButton", left, 276.0)
+    _boss_panel = BossPanel.new()
+    _boss_panel.name = "BossTuningPanel"
+    _boss_panel.tuning = _boss_tune
+    _boss_panel.groups = _boss_tune.groups
+    _boss_panel.heading = _boss_tune.heading()
+    _boss_panel.opener = _boss_button
+    _boss_panel.battle = self
+    _boss_panel.restart_requested.connect(_restart_tuned_battle)
+    layer.add_child(_boss_panel)
+
+
+func _release_tuning_input() -> void:
+    gesture_active = false
+    gesture_suppressed_from_damage = false
+    gesture_suppressed_from_landing = false
+    direction_input = Vector2.ZERO
+    jump_flick_samples.clear()
+    current_touch = -1
+    step_hud_touch = -1
+    mouse_down = false
+    step_hud_mouse_press = false
+    touch_ui.call("hide_drag")
+    keyboard_guard_held = false
+    if guard_active:
+        _set_guard(false)
+    queued_tap = false
+    queued_step_flick = Vector2.ZERO
+
+
+func _open_boss_tuning(event: InputEvent) -> bool:
+    if not is_instance_valid(_boss_button) or not _boss_button.is_visible_in_tree() or get_tree().paused:
+        return false
+    var touch: bool = event is InputEventScreenTouch and event.pressed
+    var click: bool = (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT
+        and event.pressed and not OS.has_feature("mobile"))
+    if not (touch or click) or not _boss_button.get_global_rect().has_point(event.position):
+        return false
+    get_viewport().set_input_as_handled()
+    _release_tuning_input()
+    _boss_panel.last_fight = "今回 %d:%02d　被弾 %d回　再戦で変更を反映" % [
+        floori(elapsed / 60.0), int(elapsed) % 60, _boss_hits]
+    _boss_panel.open()
+    return true
+
+
+func _restart_tuned_battle() -> void:
+    # 途中の飛び道具、掴み、部位破壊、段階遷移を持ち越さない。
+    if _returning_to_nexus:
+        return
+    _returning_to_nexus = true
+    _reload_tuned_battle.call_deferred()
+
+
+func _reload_tuned_battle() -> void:
+    if get_tree().reload_current_scene() != OK:
+        _returning_to_nexus = false
+        _boss_panel.last_fight = "再戦できませんでした。出撃ゲートから再出撃してください。"
+        _boss_panel.open()
+
+
 func _ready() -> void:
     _previous_combat_input_accumulation = Input.use_accumulated_input
     Input.use_accumulated_input = false
@@ -761,11 +858,15 @@ func _ready() -> void:
     _build_camera()
     _build_lock_line_visuals()
     _build_overlay()
+    if _boss_tune != null:
+        _build_boss_tuning.call_deferred()
     _build_hit_effects()
     _build_motion_blur()
     _update_target_marker_projection()  # Initial position before the first rendered frame.
 
 func _exit_tree() -> void:
+    if _boss_tune != null:
+        _boss_tune.restore()
     Input.use_accumulated_input = _previous_combat_input_accumulation
     get_tree().quit_on_go_back = _previous_quit_on_go_back
     get_tree().physics_interpolation = _previous_physics_interpolation
@@ -776,7 +877,8 @@ func _notification(what: int) -> void:
 
 ## 端末の「戻る」。端のフリックで意図せず入るので、戦闘中は帰らない。帰るのは画面の「< NEXUS」。
 func _on_system_back() -> void:
-    pass
+    if is_instance_valid(_boss_panel) and _boss_panel.visible:
+        _boss_panel.close()
 
 func _request_return_to_nexus() -> void:
     if _returning_to_nexus:
@@ -826,6 +928,8 @@ func _load_part_stats() -> void:
     for slot in ["head", "torso", "arms", "legs", "booster", "weapon_r", "weapon_l"]:
         chosen[slot] = str(rig.call("get_equipment_selection", slot))
     part_stats = PART_STATS.build(chosen)
+    if _boss_tune != null:
+        _boss_tune.apply_player(part_stats)
     rig.call("set_heavy_slide_run_enabled", str(part_stats.get("run_motion", "run")) == "slide")
     rig.call("set_melee_attack_speed_scale", float(part_stats.get("attack_motion_speed_mult", 1.0)))
     player_hp = float(part_stats.get("max_hp", 800.0))
@@ -842,7 +946,10 @@ func _enter_energy_exhaustion() -> void:
 
 ## フリックの回避1回に使うEN。
 func _step_energy_cost() -> float:
-    return (BittaranTuning.step_en if _bittaran_tuned() else 15.0) * float(part_stats.get("energy_cost_mult", 1.0)) / maxf(0.01, float(part_stats.get("movement_en_efficiency", 1.0)))
+    var base := BittaranTuning.step_en if _bittaran_tuned() else 15.0
+    if _boss_tune != null:
+        base *= _boss_tune.step_cost
+    return base * float(part_stats.get("energy_cost_mult", 1.0)) / maxf(0.01, float(part_stats.get("movement_en_efficiency", 1.0)))
 
 ## 回避1回分のENを割った瞬間を「EN切れ」として、機体に波を1回通す。また回避できるまで戻ったら、次に備える。
 ## (BOOSTを廃止してからは、ENがちょうど0になることは、ほとんど無い)
@@ -936,6 +1043,8 @@ func _take_test_damage(raw: float) -> void:
         return
     var final_damage: float = raw * (
         1.0 - clampf(float(part_stats.get("defense", 0.16)), 0.0, 0.90))
+    if _boss_tune != null and final_damage > 0.0:
+        _boss_hits += 1
     player_hp = maxf(0.0, player_hp - final_damage)
     SURFACE_WEAR.apply_player(rig, player_hp, float(part_stats.get("max_hp", 800.0)))
     _refresh_player_hp_bar()
@@ -1081,7 +1190,7 @@ func _register_test_hit(stagger_amount: float, extension: float) -> void:
             stagger_remaining = minf(1.5, stagger_remaining + extension)
     else:
         stagger_value += stagger_amount
-        if stagger_value >= 50.0:
+        if stagger_value >= (_boss_tune.active("stagger", 50.0) if _boss_tune != null else 50.0):
             stagger_value = 0.0
             stagger_remaining = 0.55
     last_hit_time = now
@@ -1289,6 +1398,8 @@ func _on_enemy_projectile_hit(_world_position: Vector3, incoming_direction: Vect
     # Default 1.0 preserves every previous projectile/area attack.
     # Boss-specific beam power may change without nerfing training shots.
     var power: float = maxf(damage_multiplier, 0.0)
+    if _boss_tune != null:
+        power *= _boss_tune.power
     var incoming_damage: float = (
         float(ENEMY_ATTACK_HP_DAMAGE[attack_index]) * power)
     if guard_break_remaining > 0.0:
@@ -2645,6 +2756,8 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
     # Enemy predictive shields are disabled; only the part's normal armor
     # defense mitigates the incoming attack. Break power stays independent.
     if target_parts != null:
+        if _boss_tune != null:
+            raw_attack = roundi(raw_attack * _boss_tune.outgoing)
         result = target_parts.call(
             "apply_part_hit", locked_target_part_id, raw_attack, raw_break)
         # Every strike/Bash/kick hit now animates the struck module too,
@@ -2940,6 +3053,8 @@ func _update_enemy_fire_eligibility() -> void:
 func _input(event: InputEvent) -> void:
     if _returning_to_nexus:
         get_viewport().set_input_as_handled()
+        return
+    if _boss_tune != null and _open_boss_tuning(event):
         return
     if event is InputEventScreenTouch:
         if event.pressed:
@@ -3995,6 +4110,8 @@ func _try_omni_step(flick: Vector2) -> bool:
     # screen-directed, so lock/pose rotation cannot change its trajectory.
     step_speed_current = BittaranTuning.step_speed * clampf(float(part_stats.get("step_speed_mult", 1.0)), 0.85, 1.25) \
         if _bittaran_tuned() else STEP_SPEED * float(part_stats.get("step_speed_mult", 1.0))
+    if _boss_tune != null:
+        step_speed_current *= _boss_tune.step_speed
     step_arc_length = _step_fixed_distance_for_direction(direction)
     step_radial_delta = 0.0
 
@@ -5960,7 +6077,9 @@ func _advance_combat_frame(delta: float) -> void:
         _tick_resources(delta)
         _tick_energy_out_wave(delta)
         return
-    _advance_target_motion(delta)
+    # 技の進行と接触判定は同じ刻み。セラ・カメラ・戦闘時計には掛けない。
+    var enemy_delta: float = delta * _boss_tune.tempo if _boss_tune != null else delta
+    _advance_target_motion(enemy_delta)
     # An interpolated target must not update its bob inside _process().
     if hit_stop_remaining <= 0.0:
         elapsed += delta
@@ -5968,7 +6087,7 @@ func _advance_combat_frame(delta: float) -> void:
     # The boss bob is purely visual vertically. A rising leg collider can
     # otherwise carry the capsule upward as a moving platform.
     target_collider.position.y = TARGET_BASE_HEIGHT - target.position.y
-    _finalize_target_pose(delta)
+    _finalize_target_pose(enemy_delta)
     _tick_combo_window_timers(delta)
     _tick_chain(delta)
     _tick_action_buffers()
@@ -6435,7 +6554,7 @@ func _process(delta: float) -> void:
         camera_player_render_position.z - camera_target_render_position.z
     )
     var separation: float = radial.length()
-    camera_zoom.advance(camera, _camera_zoom(), separation, _zoom_feet(), delta)
+    camera_zoom.advance(camera, _battle_camera_zoom(), separation, _zoom_feet(), delta)
     # Auto-approach is camera movement, not idle recentering.
     var running: bool = (direction_input.length_squared() > 0.000001
         or combat_state == CombatState.DASH
@@ -6974,6 +7093,16 @@ func _camera_zoom() -> Dictionary:
     return CAMERA_ZOOM.PLAIN
 
 
+## 戦闘ごとに決めた画角と、寄せない場面を維持する。
+func _battle_camera_zoom() -> Dictionary:
+    var values := _camera_zoom()
+    if _boss_tune == null or is_equal_approx(_boss_tune.zoom, 1.0):
+        return values
+    var tuned := values.duplicate()
+    tuned["most"] = 1.0 + (float(values.get("most", 1.0)) - 1.0) * _boss_tune.zoom
+    return tuned
+
+
 ## 相手の形を囲む点(世界の座標)。これが画面に入る所まで引く
 func _zoom_points() -> PackedVector3Array:
     var points := PackedVector3Array()
@@ -7018,7 +7147,7 @@ func _far_focus(plain: Vector2) -> Vector2:
 
 ## 画面に収めるのに要る距離。近い時はこれまでの収め方、離れるほど、機体の形だけを収める新しい収め方
 func _fit_radius() -> float:
-    var values := _camera_zoom()
+    var values := _battle_camera_zoom()
     var weight := camera_zoom.weight
     camera_zoom.fits = weight > 0.0 or camera_zoom.lift > 0.01
     if not camera_zoom.fits:

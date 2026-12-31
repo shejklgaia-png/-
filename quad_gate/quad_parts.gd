@@ -10,7 +10,7 @@ const LABELS := {"head":"HEAD","leg_fl":"FRONT L","leg_fr":"FRONT R","leg_rl":"R
 func _ready() -> void:
     pass # Never construct the training dummy, even for a single frame.
 
-func install(model: Node3D, physical: AnimatableBody3D, b: Dictionary) -> void:
+func install(model: Node3D, physical: AnimatableBody3D, b: Dictionary, tuning: RefCounted = null) -> void:
     for id in b.volumes:
         var src: Dictionary = b.volumes[id]
         var anchor: Dictionary = Contract.resolve_anchor(model, src)
@@ -24,6 +24,8 @@ func install(model: Node3D, physical: AnimatableBody3D, b: Dictionary) -> void:
         solids[id] = shape
         if id == "": continue
         var hp := 180.0 if id == "head" else 100.0
+        if tuning != null:
+            hp = tuning.active("head" if id == "head" else "leg", hp)
         parts[id] = {"display":LABELS[id], "integrity":hp, "max_integrity":hp, "broken":false, "defense":0.10}
     sync_volumes()
 

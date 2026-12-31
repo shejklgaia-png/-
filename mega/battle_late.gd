@@ -29,7 +29,7 @@ func reset() -> void:
 ## 残りの体力。全部の急所の合計
 func left() -> float:
     var a := 0.0; var b := 0.0
-    for k in foes: a += HP[k]; b += HP[k] * (1.0 if k == "head" and hd != "done" and foes.head.hp <= 0.0 else float(foes[k].hp))
+    for k in foes: a += durability[k]; b += durability[k] * (1.0 if k == "head" and hd != "done" and foes.head.hp <= 0.0 else float(foes[k].hp))
     return b / a
 
 # ---- 途中からの再開
@@ -175,7 +175,7 @@ func hit(id: String, raw: float) -> bool:
     if id == "raw":
         var lo := 0.5 if foes.raw.hp > 0.5 else 0.0; var was: float = foes[id].hp; var p: Vector3 = foes[id].aim.call()
         if was <= 0.0 or not is_open(id): return false
-        fx.shards(p, 5, 0.18, 7.0); boss.s.shake = maxf(boss.s.shake, clampf(raw / 70.0, 0.15, 0.45)); foes[id].hp = maxf(lo, was - raw / HP[id]); note("hit", [id, snappedf(foes[id].hp, 0.01)])
+        fx.shards(p, 5, 0.18, 7.0); boss.s.shake = maxf(boss.s.shake, clampf(raw / 70.0, 0.15, 0.45)); foes[id].hp = maxf(lo, was - raw / durability[id]); note("hit", [id, snappedf(foes[id].hp, 0.01)])
         if foes[id].hp > lo + 0.001: return false
         foes[id].hp = lo; later.append(broke_part.bind(id)); return lo <= 0.0
     var gone := super.hit(id, raw)

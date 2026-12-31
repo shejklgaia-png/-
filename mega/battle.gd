@@ -48,6 +48,10 @@ func _ready() -> void:
     set_meta(&"sera_tiled_ink", true)      # 輪郭線を、機体の近くの升目だけで塗る(sera_combat_ink.gd)
     BittaranTuning.begin(not SeraSave.validation_mode)
     climb = Climb.new(); climb.name = "Climb"; add_child(climb); add_child(climb.world); add_child(climb.lean)
+    _prepare_boss_tuning(NAME, null, climb.durability)
+    if _boss_tune != null:
+        climb.warden_tempo = _boss_tune.active("warden_tempo", 1.0)
+        climb.warden_rest = _boss_tune.active("warden_rest", 1.0)
     super._ready()
     get_tree().physics_interpolation = false      # 足場・機体・カメラを同じ刻みで動かす
     if angle_debug_button != null: angle_debug_button.hide()
@@ -220,6 +224,12 @@ func hands_on() -> void:
 func goal_reached() -> void:
     if Engine.has_meta(climb.SAVE): Engine.remove_meta(climb.SAVE)
     target_hp = 0; _finish(NAME + "   /   撃破", 2.6)
+## 調整での再戦は、倒された時の再開位置を使わず履帯から始める。
+func _restart_tuned_battle() -> void:
+    if Engine.has_meta(climb.SAVE):
+        Engine.remove_meta(climb.SAVE)
+    super._restart_tuned_battle()
+
 ## 倒された時は、次の出撃をその場面の頭から始める。自分で帰った時は、最初から
 func _request_return_to_nexus() -> void:
     if not _finished and climb != null and Engine.has_meta(climb.SAVE): Engine.remove_meta(climb.SAVE)
