@@ -2452,7 +2452,7 @@ func _standard_forward_sector() -> bool:
 
 func _run_forward_sector_center(direction: Vector2) -> float:
     if _standard_forward_sector():
-        return V107Motion.Run176.FORWARD_EDGE
+        return V107Motion.Run176.EDGES[0 if direction.x >= 0.0 else 1]
     var favored_side: bool = (
         (direction.x < 0.0 and not run_left_handed)
         or (direction.x > 0.0 and run_left_handed))
@@ -2461,9 +2461,10 @@ func _run_forward_sector_center(direction: Vector2) -> float:
 
 func _run_input_angle_degrees(direction: Vector2) -> float:
     var degrees := absf(rad_to_deg(atan2(direction.x, direction.y)))
-    # A Vector2 round trip can put an exact 125-degree input just outside.
-    if is_equal_approx(degrees, V107Motion.Run176.FORWARD_EDGE) and _standard_forward_sector():
-        return V107Motion.Run176.FORWARD_EDGE
+    # A Vector2 round trip can put an input exactly on the edge just outside.
+    var edge: float = V107Motion.Run176.EDGES[0 if direction.x >= 0.0 else 1]
+    if is_equal_approx(degrees, edge) and _standard_forward_sector():
+        return edge
     return degrees
 
 func set_run_left_handed(enabled: bool) -> void:
@@ -2562,8 +2563,9 @@ func _smooth_visual_direction(current: Vector2, target: Vector2,
     if current_clip in RUN_CLIPS and _standard_forward_sector():
         # Do not strand the pose on the other side of a sector boundary.
         var magnitude := absf(rad_to_deg(angle_goal))
-        if magnitude >= V107Motion.Run176.FORWARD_EDGE - VISUAL_TURN_DEADBAND_DEGREES and (
-                magnitude <= V107Motion.Run176.REAR_FULL + VISUAL_TURN_DEADBAND_DEGREES):
+        var edge_side := 0 if angle_goal >= 0.0 else 1
+        if magnitude >= float(V107Motion.Run176.EDGES[edge_side]) - VISUAL_TURN_DEADBAND_DEGREES and (
+                magnitude <= float(V107Motion.Run176.FULLS[edge_side]) + VISUAL_TURN_DEADBAND_DEGREES):
             deadband = 0.0
     if absf(angle_delta) > deadband:
         var alpha: float = 1.0 - exp(-maxf(delta, 0.0) / response_seconds)
@@ -2780,6 +2782,7 @@ func _plant_r176_support(delta: float) -> void:
             return
     else:
         _reset_neon_run_fit()
+    var run_goals := []
     for chain in _leg_hinge_constraints:
         if bool(chain[6]):
             continue
@@ -2793,8 +2796,88 @@ func _plant_r176_support(delta: float) -> void:
         goal.origin.y = v107.standard_stride_y(goal.origin.y,floor_targets[side])
         goal.origin = v107.run176.support(side,goal.origin,goal.origin.y-floor_targets[side],
             global_position,v107.velocity,delta)
-        _solve_v107_standard_foot(foot, goal)
+        run_goals.append([foot, goal, side])
+    if v107.run176.active_leg_set not in V107Motion.Run176.KEEP_EDGE:
+        _share_run_twist(delta)
+        _hold_run_turn(run_goals, floor_targets, delta)
+    for pair in run_goals:
+        _solve_v107_standard_foot(pair[0], pair[1])
     _blend_neon_race_turn(delta,floor_targets,0.0)
+
+## 横や斜め後ろへ走る時、腰だけを真横へ向け切らず、残りを胸と分け合う。足の行き先は変えない。
+var _run_footing: RefCounted = preload("res://scripts/sera_run_footing.gd").new()
+var _run_held_angle := INF
+var _run_held_tick := -9
+func _hold_run_turn(goals: Array, floors: Array[float], delta: float) -> void:
+    var angle := atan2(run_direction_smoothed.x, run_direction_smoothed.y)
+    var facing := get_parent_node_3d().global_basis.get_euler().y
+    if _run_held_tick < Engine.get_process_frames() - 1 or blending_for < blend_duration:
+        _run_footing.reset()
+        _run_held_angle = INF
+    _run_held_tick = Engine.get_process_frames()
+    var swept := absf(wrapf(angle - _run_held_angle, -PI, PI)) if is_finite(_run_held_angle) else 0.0
+    var turned := swept > deg_to_rad(4.0)
+    _run_footing.turning = swept > deg_to_rad(30.0) * delta
+    _run_held_angle = angle
+    for pair in goals:
+        var goal: Transform3D = pair[1]
+        goal.origin = _run_footing.foot(pair[2], goal.origin, goal.origin.y - floors[pair[2]], turned, delta)
+        pair[1] = goal
+    for id in [RUN_ROOT_BONE_UUID, RUN_TORSO_BONE_UUID]:
+        var bone: Node3D = bones[id]
+        var under: Node3D = bones[RUN_TORSO_BONE_UUID]
+        var keep := under.global_basis
+        var now := atan2(bone.global_basis.z.x, bone.global_basis.z.z)
+        var shown: float = _run_footing.yaw(id, now - facing, turned, delta) + facing
+        bone.global_basis = Basis(Vector3.UP, shown - now) * bone.global_basis
+        if id == RUN_ROOT_BONE_UUID:
+            under.global_basis = keep
+
+## 胸の向きは武器の構えで違う（片手剣と大剣は右、長柄は左を向く）。腰と胸のねじれを測り、TWIST_KEEP を超えた分を分け合う。
+const TWIST_KEEP := 25.0
+var _run_chest_yaw := INF
+func _share_run_twist(delta: float) -> void:
+    var angle := rad_to_deg(atan2(run_direction_smoothed.x, run_direction_smoothed.y))
+    var waist: Node3D = bones[RUN_ROOT_BONE_UUID]
+    var torso: Node3D = bones[RUN_TORSO_BONE_UUID]
+    var chest: Node3D = bones[RUN_CHEST_BONE_UUID]
+    var facing := get_parent_node_3d().global_basis.get_euler().y
+    var now := wrapf(atan2(chest.global_basis.z.x, chest.global_basis.z.z) - facing, -PI, PI)
+    if not is_finite(_run_chest_yaw) or _run_held_tick < Engine.get_process_frames() - 1:
+        _run_chest_yaw = now
+    _run_chest_yaw += wrapf(now - _run_chest_yaw, -PI, PI) * (1.0 - exp(-delta / 0.22))
+    var amount := (1.0 - V107Motion.Run176.rear(angle)) * clampf(blending_for / maxf(blend_duration, 0.00001), 0.0, 1.0)
+    # 右回りを正にした、胸から見た腰の向き
+    var twist := wrapf(angle + rad_to_deg(_run_chest_yaw) + rad_to_deg(_run_tuned_twist), -180.0, 180.0)
+    # 真後ろ近くまでねじれた時に、分け合う向きを左右へ行き来させない
+    if absf(twist) > 140.0 and _run_share_side * twist < 0.0 and _run_shared != Vector2.ZERO:
+        twist -= 360.0 * signf(twist)
+    _run_share_side = signf(twist)
+    var over := maxf(0.0, absf(twist) - TWIST_KEEP) * amount
+    var hip := minf(over, 20.0 + 0.15 * maxf(0.0, over - 38.0))
+    var upper := minf(over - hip, 50.0)
+    if _run_held_tick < Engine.get_process_frames() - 1:
+        _run_shared = Vector2(hip, upper) * signf(twist)
+    # 進む向きが急に変わっても、胸と腰を1コマで回さない
+    _run_shared = _run_shared.lerp(Vector2(hip, upper) * signf(twist), 1.0 - exp(-delta / 0.05))
+    var keep := torso.global_basis
+    waist.global_basis = Basis(Vector3.UP, deg_to_rad(_run_shared.x)) * waist.global_basis
+    torso.global_basis = Basis(Vector3.UP, -deg_to_rad(_run_shared.y)) * keep
+    _run_plain_twist = _flat_yaw(chest) - _flat_yaw(waist)
+
+## 部品ごとの調整は姿勢の後から足される。その分のねじれを1コマ遅れで覚えておく。
+var _run_tuned_twist := 0.0
+var _run_shared := Vector2.ZERO
+var _run_share_side := 0.0
+var _run_plain_twist := INF
+static func _flat_yaw(bone: Node3D) -> float:
+    return atan2(bone.global_basis.z.x, bone.global_basis.z.z)
+func _note_run_twist(delta: float) -> void:
+    if not is_finite(_run_plain_twist):
+        return
+    var shown := _flat_yaw(bones[RUN_CHEST_BONE_UUID]) - _flat_yaw(bones[RUN_ROOT_BONE_UUID])
+    _run_tuned_twist += wrapf(shown - _run_plain_twist - _run_tuned_twist, -PI, PI) * (1.0 - exp(-delta / 0.12))
+    _run_plain_twist = INF
 
 # A fitted NEON leg stance, independent of which torso, arms or head is
 # mounted. This pass owns visual height only, after the native contact.
@@ -3459,6 +3542,7 @@ func set_moving(moving: bool, boosting: bool = false,
         boost_input_active: bool = false) -> void:
     if not loading_ok or combat_playback or step_playback or jump_playback or damage_playback or guard_playback:
         return
+    _choose_run_edge()
     _ensure_bird_r71()
     # A purely visual recovery never locks movement or any other action.
     if (current_clip in COMBO_RECOVERY.CLIPS or current_clip in KatanaNoto.CLIPS or current_clip in HEAVY_RETURNS) and not moving:
@@ -5051,7 +5135,12 @@ func _present_wr05_support_touch() -> void:
         _wr05_touch_restore[pivot] = pivot.basis
         pivot.basis = pivot.basis*Basis(Vector3.RIGHT if i==0 else Vector3.UP,deg_to_rad(angles[i]*weight))
 
+func _choose_run_edge() -> void:
+    if equipment_handler != null:
+        V107Motion.Run176.choose_edge(get_equipment_selection("legs"), HandRules.weapon_class(get_equipment_selection("weapon_r")) == "POLE")
+
 func _process(delta: float) -> void:
+    _choose_run_edge()
     _lift_part_tuning()
     _restore_wr05_support_touch()
     _restore_wr05_thumb_rest()
@@ -5494,6 +5583,7 @@ func _process(delta: float) -> void:
         get_parent_node_3d().global_position.y, 0.00001 if combat_paused else delta)
     equipment_handler.ast_reach.present(equipment_handler, 0.00001 if combat_paused else delta)
     equipment_handler.part_tuning.apply(delta)
+    _note_run_twist(delta)
     _present_strike_aim(0.0 if combat_paused else delta)
     katana_noto.conform()
     if Blowback.playing(current_clip):

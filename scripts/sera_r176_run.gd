@@ -14,12 +14,27 @@ const BACK_CYCLE := 2.10
 # The bank has full forward strides from -45 to +45. Reuse the two
 # outer strides in travel space up to the new symmetric sector edge.
 const SOURCE_EDGE := 45.0
-const FORWARD_EDGE := 125.0
-const REAR_FULL := 160.0
-# Travel angles and corresponding authored strides. Spread the bank's
-# rapid turn near 105 degrees over more of the rear transition.
-const TRAVEL_ANGLES := [FORWARD_EDGE, 128.0, 136.0, 141.0, 147.0, 153.0, 159.0, REAR_FULL]
-const SOURCE_ANGLES := [SOURCE_EDGE, 50.0, 82.0, 99.0, 110.0, 129.0, 158.0, REAR_FULL]
+## 前走りをそのまま使う片側の角度と、後ろ走りへ替わり切る角度。左右で別に持つ（0が右、1が左）。
+## 2026-12-31 ユーザー決定「右90°、左80°」。胸が左を向く長柄だけ、右も80度。
+const EDGE_USUAL := [[90.0, 80.0], [125.0, 115.0]]
+const EDGE_POLE := [[80.0, 80.0], [115.0, 115.0]]
+## 決定の前の境のままにする脚。モノリスは脚の手調整が腰を大きく持ち上げるので、足が滑る（自動計算の走りで直す）。
+const EDGE_BEFORE := [[125.0, 125.0], [160.0, 160.0]]
+const KEEP_EDGE := ["S13", "NEON"]
+static var EDGES: Array = EDGE_USUAL[0]
+static var FULLS: Array = EDGE_USUAL[1]
+# Travel angles and corresponding authored strides, as shares of the edge-to-rear span.
+const TURN_SHARE := [0.0, 0.0857, 0.3143, 0.4571, 0.6286, 0.8, 0.9714, 1.0]
+const STRIDE_SHARE := [0.0, 0.0435, 0.3217, 0.4696, 0.5652, 0.7304, 0.9826, 1.0]
+## 走る機体ごとに、計算の前に選ぶ。
+static func choose_edge(legs: String, pole: bool) -> void:
+    var pair: Array = EDGE_BEFORE if legs in KEEP_EDGE else (EDGE_POLE if pole else EDGE_USUAL)
+    EDGES = pair[0]
+    FULLS = pair[1]
+static func rear(degrees: float) -> float:
+    var d := wrapf(degrees, -180.0, 180.0)
+    var side := 0 if d >= 0.0 else 1
+    return smoothstep(EDGES[side], FULLS[side], absf(d))
 # R07 shares the straight-leg modular link lengths and WHT sole contact
 # plane. The live solver still samples the equipped R07 sole geometry.
 const Letters = preload("res://scripts/sera_letter_machines.gd")
@@ -74,17 +89,19 @@ func release() -> void:
     planted[1] = false
 
 static func cycle_length(degrees: float) -> float:
-    var rear := smoothstep(FORWARD_EDGE, REAR_FULL, absf(wrapf(degrees, -180.0, 180.0)))
-    return lerpf(FORWARD_CYCLE, BACK_CYCLE, rear)
+    return lerpf(FORWARD_CYCLE, BACK_CYCLE, rear(degrees))
 
-static func _source_angle(magnitude: float) -> float:
-    if magnitude <= FORWARD_EDGE:
+static func _source_angle(travel: float) -> float:
+    var side := 0 if travel >= 0.0 else 1
+    var magnitude := absf(travel)
+    if magnitude <= EDGES[side]:
         return minf(magnitude, SOURCE_EDGE)
-    if magnitude >= REAR_FULL:
+    if magnitude >= FULLS[side]:
         return magnitude
-    var i: int = TRAVEL_ANGLES.bsearch(magnitude)
-    var t := inverse_lerp(TRAVEL_ANGLES[i - 1], TRAVEL_ANGLES[i], magnitude)
-    return lerpf(SOURCE_ANGLES[i - 1], SOURCE_ANGLES[i], t)
+    var u := inverse_lerp(EDGES[side], FULLS[side], magnitude)
+    var i: int = TURN_SHARE.bsearch(u)
+    var t := inverse_lerp(TURN_SHARE[i - 1], TURN_SHARE[i], u)
+    return lerpf(SOURCE_EDGE, FULLS[side], lerpf(STRIDE_SHARE[i - 1], STRIDE_SHARE[i], t))
 
 func _window(angle: float, phase: float) -> void:
     if angle == last_angle and phase == last_phase:
@@ -93,13 +110,13 @@ func _window(angle: float, phase: float) -> void:
     last_phase = phase
     var travel := wrapf(rad_to_deg(angle), -180.0, 180.0)
     var magnitude := absf(travel)
-    reorient = magnitude > SOURCE_EDGE and magnitude < REAR_FULL
+    reorient = magnitude > SOURCE_EDGE and magnitude < FULLS[0 if travel >= 0.0 else 1]
     var heading := fposmod(travel, 360.0)
     left_support_drop = 0.0
     if reorient:
         # Pass through the authored lateral strides instead of directly
         # mixing opposing thigh swings, which would cancel the stride.
-        var source := signf(travel) * _source_angle(magnitude)
+        var source := signf(travel) * _source_angle(travel)
         # Left support is centred just after phase wrap in the right crossover.
         # Ease it down to the floor before speed-based contact selection.
         var lateral := smoothstep(86.0, 101.0, source) * (1.0 - smoothstep(110.0, 122.0, source))
@@ -165,23 +182,23 @@ func sample(index: int, angle: float, phase: float) -> Dictionary:
             # Use the authored forward/rear transition, not a new gait.
             # The two bind lengths need different pelvis heights. Keeping the
             # deep forward offset in reverse pinned both S04 boots too long.
-            var turn := smoothstep(FORWARD_EDGE, REAR_FULL, absf(wrapf(rad_to_deg(angle), -180.0, 180.0)))
+            var turn := rear(rad_to_deg(angle))
             if active_leg_set == "NEON":
                 offset.y -= lerpf(0.216, 0.158, turn)
             else:
                 offset.y -= lerpf(0.180, 0.144, turn)
         if active_leg_set == "TIN":
             # ブリキ機の脚は共通脚より114mm短い。前進・横は90mm、後退は34mm腰を下げる。
-            offset.y -= lerpf(0.090, 0.034, smoothstep(FORWARD_EDGE, REAR_FULL, absf(wrapf(rad_to_deg(angle), -180.0, 180.0))))
+            offset.y -= lerpf(0.090, 0.034, rear(rad_to_deg(angle)))
         if active_leg_set == "S13":
             # セラ13 重装型の脚は共通脚より225mm長い。黒鋼機と同じ考えで腰を下げる。
-            offset.y -= lerpf(0.230, 0.150, smoothstep(FORWARD_EDGE, REAR_FULL, absf(wrapf(rad_to_deg(angle), -180.0, 180.0))))
+            offset.y -= lerpf(0.230, 0.150, rear(rad_to_deg(angle)))
         if active_leg_set == "AST":
             # アストラ機は腿が長く、すねと靴が短い。黒鋼機と同じ下げ方では足が床に届かず、浮いたまま走っていた。
-            offset.y -= lerpf(0.290, 0.180, smoothstep(FORWARD_EDGE, REAR_FULL, absf(wrapf(rad_to_deg(angle), -180.0, 180.0))))
+            offset.y -= lerpf(0.290, 0.180, rear(rad_to_deg(angle)))
         if active_leg_set in ["KRG", "IVR"]:
             # 黒鋼機の脚は共通脚より193mm長い。膝を曲げた分だけ余るので腰を下げる。
-            offset.y -= lerpf(0.190, 0.120, smoothstep(FORWARD_EDGE, REAR_FULL, absf(wrapf(rad_to_deg(angle), -180.0, 180.0))))
+            offset.y -= lerpf(0.190, 0.120, rear(rad_to_deg(angle)))
     elif index == TORSO_INDEX:
         rot = (rot * _sample_rotation(CHEST_INDEX * 8)).normalized()
         if reorient:
