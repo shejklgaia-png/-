@@ -899,9 +899,11 @@ static func apply_work_pose(robot: Node3D) -> void:
     _drive_joint(rig, joints, "NeckPitch", Vector3.RIGHT,
         clampf(rad_to_deg(-head.rotation.x), -9.0, 9.0))
     # The 180-degree visual conversion maps game left to source R.
-    var pose := _pose_arm_high if str(robot.get_meta("sera_crate_model_version", "")) == "HI" else _pose_arm
-    pose.call(rig, joints, left, "R", -8.0)
-    pose.call(rig, joints, right, "L", 8.0)
+    var stance := 0.0
+    if str(robot.get_meta("sera_crate_model_version", "")) == "HI":
+        stance = clampf(float(robot.get_meta("sera_crate_arm_stance", 1.0)), 0.0, 1.0)
+    _pose_arm_high(rig, joints, left, "R", -8.0, stance)
+    _pose_arm_high(rig, joints, right, "L", 8.0, stance)
 
 
 static func _pose_arm(rig: Skeleton3D, joints: Dictionary, control: Node3D,
@@ -917,20 +919,32 @@ static func _pose_arm(rig: Skeleton3D, joints: Dictionary, control: Node3D,
         clampf(rest_wrist - rad_to_deg(wrist.rotation.z), -90.0, 90.0))
 
 
-# ハイ版の待機。三面図の正面のように、腕を外へ6度開き、爪を下へ向ける。
-# 肩とひじの動く幅は _pose_arm と同じ。手首は、爪がキャタピラへ入らない外側へだけ回す。
+# ハイ版の待機。三面図の正面のように、手を上げて爪を下へ向ける。肩とひじの動く幅は _pose_arm と同じ。
+# 手首は、爪がキャタピラへ入らない外側へだけ回す。
+# 映像のように _pose_arm の腕を前提に演技を付けている所は、sera_crate_arm_stance を 0 にする(0〜1 でなめらかに混ぜる)。
 static func _pose_arm_high(rig: Skeleton3D, joints: Dictionary, control: Node3D,
-        side: String, _rest_wrist: float) -> void:
+        side: String, rest_wrist: float, amount: float) -> void:
+    var labels := ["ShoulderJoint" + side, "ElbowJoint" + side, "WristJoint" + side]
+    var plain: Array[Quaternion] = []
+    if amount < 1.0:
+        _pose_arm(rig, joints, control, side, rest_wrist)
+        if amount <= 0.0:
+            return
+        for label: String in labels:
+            plain.append(rig.get_bone_pose_rotation(joints[label]))
     var out := 1.0 if side == "R" else -1.0
     var shoulder := clampf(-rad_to_deg(control.rotation.x), -14.0, 8.0)
     var elbow := minf(15.0, -shoulder)
     var wrist := control.get_node("WristPivot") as Node3D
-    _drive_joint(rig, joints, "ShoulderJoint" + side, Vector3.RIGHT, shoulder,
-        Quaternion(Vector3.UP, deg_to_rad(6.0 * out)))
-    _drive_joint(rig, joints, "ElbowJoint" + side, Vector3.RIGHT, elbow - 6.0)
-    _drive_joint(rig, joints, "WristJoint" + side, Vector3.BACK,
+    _drive_joint(rig, joints, labels[0], Vector3.RIGHT, shoulder - 6.0,
+        Quaternion(Vector3.UP, deg_to_rad(out)))
+    _drive_joint(rig, joints, labels[1], Vector3.RIGHT, elbow - 9.0)
+    _drive_joint(rig, joints, labels[2], Vector3.BACK,
         (90.0 - minf(absf(rad_to_deg(wrist.rotation.z)), 70.0)) * out,
-        Quaternion(Vector3.RIGHT, deg_to_rad(45.0)))
+        Quaternion(Vector3.RIGHT, deg_to_rad(54.0)))
+    for i in plain.size():
+        var bone: int = joints[labels[i]]
+        rig.set_bone_pose_rotation(bone, plain[i].slerp(rig.get_bone_pose_rotation(bone), amount))
 
 
 static func advance_treads(robot: Node3D, motion: Vector3) -> void:
