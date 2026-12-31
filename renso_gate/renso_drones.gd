@@ -320,8 +320,9 @@ func _blast(b: Dictionary, damage: float, tag: String, reach: float) -> void:
 	if way.y < -0.01 and to.y < 0.03:
 		to = from + way * ((0.03 - from.y) / way.y)
 		fire.dust.dust(to, 0.35, Vector3(way.x, 0.0, way.z))
+		fire.sound("arc", -4.0)
 	fire.beam(from, to, 0.11, 0.20)
-	fire.sound("beam", -3.0 if tag == "櫛" else 0.0)
+	fire.sound("ray", 1.5 if tag == "櫛" else 0.0)
 	if Fire.touches(from, to, _player + Vector3.UP * high, 0.12):
 		fire.hit(damage, way, false, tag, true)
 	b.vel = (b.vel as Vector3) - way * 6.0
@@ -398,6 +399,7 @@ func _stab(s: String, q: Dictionary) -> void:
 			if left < -0.95:
 				b.state = "fly"
 				b.vel = Vector3.UP * 9.0
+				fire.sound("pull", -4.0, 1.35)
 				b.lamp = 1.0
 				fire.dust.dust(b.at, 0.5, Vector3.ZERO)
 			continue
@@ -426,6 +428,8 @@ func _stab(s: String, q: Dictionary) -> void:
 				b["spot"] = Vector3(b.at.x, 0.0, b.at.z)
 		elif b.still or b.state == "dive":
 			b.still = false
+			if b.state != "dive":
+				fire.sound("sweep", -5.0, 1.5)
 			b.state = "dive"
 			b.face = Vector3.DOWN
 			b.at = Vector3(b.spot.x, lerpf(NOSE - HEART - 0.65, 6.0, pow(clampf(left / 0.16, 0.0, 1.0), 0.8)), b.spot.z)
@@ -491,7 +495,7 @@ func _fly(n: int, b: Dictionary, dt: float) -> void:
 				if at.y <= 0.34:
 					at.y = 0.34
 					fire.dust.thud(at, 0.55)
-					fire.sound("latch", -4.0, 0.7)
+					fire.sound("clatter", -3.0, 1.24)
 			else:
 				# 床に寝る
 				var z := turn * Vector3.BACK
@@ -528,7 +532,7 @@ func _fly(n: int, b: Dictionary, dt: float) -> void:
 						b.erase("slide")
 						actor.loose.erase(n)
 						look.lamp("Funnel%d" % n, 1.0)
-						fire.sound("latch", -3.0, 1.1)
+						fire.sound("dock")
 						return
 		_:
 			var goal: Vector3 = b.goal

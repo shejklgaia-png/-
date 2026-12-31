@@ -277,6 +277,7 @@ func _at_late(after: float, what: Callable) -> void:
 
 func _clear_act() -> void:
 	for s: Array in _spouts:                   # 立てる前に止められたら、鉄片はその場で散る
+		fire.se.scatter()
 		fire.scrap.scatter(s[1])
 	_spouts.clear()
 	_events = []
@@ -378,6 +379,8 @@ func _face(rate: float, until: float, lead := 0.0) -> void:
 
 
 func _open(time: float, rate: float) -> void:
+	if phase == "attack":
+		fire.se.cue("vent", -14.0, 0.87 if id in [1, 11] else 1.06)
 	slack = time
 	slack_rate = rate
 
@@ -448,6 +451,7 @@ func _m_burst() -> void:
 		_to("y", 4.15, 0.19, "in")
 		_pair("gp", 19.0, 0.16)
 		_pair("n", -50.0, 0.19)
+		fire.se.cue("whoosh", -12.0, 0.81)
 		_to("reel", -1500.0, 0.16, "in"))
 	_at(hit, func() -> void: _slam("slam", 40.0))
 	_will(hit, hit + 0.16, "slam")
@@ -480,6 +484,8 @@ func _slam(size: String, damage: float, eye := 0.0) -> void:
 	_to("blow", 0.85, 0.4)
 	fire.wave(_spot, size, damage, true, clip, 1.0 if size == "slam" else 1.4, eye)
 	fire.sound("burst")
+	if size == "ring":
+		fire.se.cue("ring", -7.0)
 	_push = {"at": _spot, "power": 1.0, "left": 0.55, "reach": 9.0 if size == "slam" else 13.0}
 	for i in 26:
 		var way := Vector3.BACK.rotated(Vector3.UP, TAU * (i + _rng.randf()) / 26.0)
@@ -520,6 +526,7 @@ func _m_sweep() -> void:
 		fire.sound("gust")
 		_beam = {"t": 0.0, "dur": 1.20, "hit": false})
 	_at(1.28, func() -> void:
+		fire.se.cue("whoosh", -13.0, 0.69)
 		_to("yaw", -way * 48.0, 1.02)
 		_to("hy", -way * 20.0, 1.02)
 		_to("roll", way * 10.0, 1.0)
@@ -604,6 +611,7 @@ func _fire_cannon() -> void:
 	fire.shell(m.origin, way, 58.0, 0.34, 34.0, true, "shell", 24.0, clip)
 	fire.muzzle(m.origin, way, 1.3)
 	fire.sound("cannon")
+	fire.se.cue("recoil", -11.0)
 	jolts.append([_flat(m.origin), 0.5])
 	_val.recoil = 1.0
 	_to("recoil", 0.0, 0.75)
@@ -666,6 +674,7 @@ func _m_chase() -> void:
 	_will(1.55, 0.95 + time, "chase", {"way": way})
 	var end := 0.95 + time
 	_at(end, func() -> void:
+		fire.se.cue("clamp", -13.0, 1.14)
 		_to("barrel", 0.0, 0.8, "out")
 		_track.erase("pursue")
 		_to("roll", 0.0, 0.6)
@@ -760,9 +769,11 @@ func _m_rush() -> void:
 		_to("roll", 0.0, 0.3)
 		_to("y", 6.0, 0.2)
 		_rush.wait = 0.0
+		fire.se.cue("jet_pass", -10.0)
 		fire.sound("ignite", 3.0))
 	_will(1.24, 1.62, "pillar", {"lane": lane})
 	_at(2.02, func() -> void:                  # 送風機を前へ振り、のけぞって止まる
+		fire.se.cue("tilt", -12.0, 0.81)
 		_pair("n", -48.0, 0.22)
 		_to("pitch", -15.0, 0.32, "out")
 		_to("y", 6.3, 0.35, "out")               # 腕のひじが床に付かない高さで止まる
@@ -851,6 +862,7 @@ func _stamp_with(n: String, t: float, first: bool) -> void:
 		_to("roll", -s * 9.0, 0.14, "in")
 		_to("y", 4.50, 0.14, "in")
 		_to("pet" + n, 14.0, 0.10)
+		fire.se.cue("jet_pass", -14.0, 1.14 + 0.07 * s)
 		_to("jet" + n, 1.6, 0.12, "in"))
 	_at(t, func() -> void:
 		var at := _actor.nozzle(n).origin
@@ -882,6 +894,7 @@ func _m_blow() -> void:
 	_pair("jet", 0.35, 0.3)
 	fire.sound("alarm")
 	_at(0.36, func() -> void:
+		fire.se.cue("tilt", -11.0)
 		_pair("n", -86.0, 0.52, "back")
 		_to("y", 5.25, 0.5, "back")
 		_to("pitch", -7.0, 0.5)
@@ -945,6 +958,7 @@ func _m_tail() -> void:
 		if near.length() < 7.5:                  # 払いながら、相手の方へ体を寄せる
 			_glide(ground().origin + near.normalized() * clampf(near.length() - 4.4, 0.0, 1.3), 0.34)
 		_pair("jet", 1.2, 0.1)
+		fire.se.cue("whoosh", -9.0)
 		fire.sound("gust", 2.0, 1.3))
 	_will(0.88, 1.26, "tail")
 	_at(1.38, func() -> void:
@@ -1021,11 +1035,13 @@ func _m_drop() -> void:
 		_to("pitch", 2.0, 0.3)
 		_to("skid", 4.0, 0.25)
 		_to("y", 10.9, 0.12, "out")
+		fire.se.cue("clamp", -12.0, 0.92)
 		fire.sound("brake", 2.0, 1.3))
 	_at(1.74, func() -> void: _to("y", 4.24, 0.30, "in"))
 	_at(2.04, func() -> void:
 		solid = true
 		fire.wave(ground().origin, "land", 38.0, true, clip, 1.2)
+		fire.se.cue("wreck", -10.0, 1.17)
 		fire.sound("crash", -2.0)
 		_kick("y", -3.4)
 		_kick("roll", _rng.randf_range(-18.0, 18.0))
@@ -1070,6 +1086,7 @@ func _m_whirl() -> void:
 		for i in count:
 			var at := face * Vector3(side * (WHIRL_SIDE if i == 0 else -WHIRL_SIDE), 0.0, far)
 			_spouts.append([at, fire.scrap.gather(at)])
+		fire.se.cue("whoosh", -15.0, 0.64)
 		fire.sound("latch", -4.0, 0.7))
 	_at(0.72, func() -> void:
 		_to("arm", 3.0, 0.62, "in")
@@ -1116,6 +1133,7 @@ func _advance_whirls(dt: float, player: Vector3) -> void:
 		w.age = float(w.age) + dt
 		w.cool = maxf(0.0, float(w.cool) - dt)
 		if float(w.age) >= float(w.life):
+			fire.se.scatter()
 			fire.scrap.scatter(w.slot)
 			fire.whirls.remove_at(i)
 			continue
@@ -1359,11 +1377,13 @@ func begin() -> void:
 	if phase not in ["stopped", "wait"]:
 		return
 	_clear_act()
+	fire.se.active = true
 	phase = "entry"
 	clip = "登場"
 	clip_time = 0.0
 	_at(0.25, func() -> void:
 		_lights_to = 1.0
+		fire.se.cue("arrival", -11.0)
 		_to("reel", 300.0, 1.2, "in")
 		fire.sound("spool", 0.0, 0.7))
 	_at(0.75, func() -> void:
@@ -1429,7 +1449,7 @@ func set_automatic(on: bool) -> void:
 
 
 ## 送風機が壊れた、よろけた
-func interrupt(left: bool, right: bool) -> void:
+func interrupt(left: bool, right: bool, defeat := false) -> void:
 	if phase in ["fall", "stopped"]:
 		return
 	var gone := ""
@@ -1466,7 +1486,9 @@ func interrupt(left: bool, right: bool) -> void:
 		_pair("n", 10.0, 0.3)
 		_kick("roll", _rng.randf_range(-70.0, 70.0))
 		_kick("pitch", -40.0)
-		fire.sound("stomp", -5.0)
+		if not defeat:
+			fire.se.cue("stall", -11.0)
+			fire.sound("stomp", -5.0)
 		_at(0.45, func() -> void: _pair("jet", 1.0, 0.2))
 		_at(0.65, func() -> void: _relax(0.6))
 
@@ -1486,6 +1508,7 @@ func _wreck(n: String) -> void:
 	_actor.look.mood(group, 2, 0.75)
 	fire.dust.shatter(at, ground().basis * Vector3(s, 0.3, 0.6))
 	fire.muzzle(at, ground().basis * Vector3(s, 0.4, 0.3).normalized(), 1.2)
+	fire.se.cue("rupture", -7.0, 1.03 if n == "L" else 0.95)
 	fire.sound("crash", -3.0)
 	_to("jet" + n, 0.0, 0.05)
 	_to("pitch", 4.0, 0.3)
@@ -1509,7 +1532,9 @@ func _wreck(n: String) -> void:
 		for m: String in Actor.SIDES:
 			if not broken[m]:
 				_to("jet" + m, 1.4, 0.2)
-		fire.sound("ignite", -2.0, 0.8))
+		if _lost() < 2:
+			fire.se.cue("stall", -14.0, 1.19)
+			fire.sound("ignite", -2.0, 0.8))
 	_at(3.10, func() -> void: _relax(0.8))
 
 
@@ -1527,12 +1552,13 @@ func _snap(k: int, power: float) -> void:
 	var round_ := mouth.basis.y.normalized().cross(out)
 	_shed(blade, (out * 0.6 + round_ * 0.8).normalized() * power + Vector3.UP * 2.6, 9.0)
 	fire.sparks(mouth.origin + out * 1.3, round_, 12)
-	fire.sound("latch", 6.0, 0.7)
+	fire.se.cue("blade", -11.0, 0.83 + float(k) * 0.067)
+	fire.sound("latch", -2.0, 0.7)
 
 
 ## 撃破。噴流が片方ずつ消え、前へつんのめって落ち、腕が巨大送風機の重さで倒れる
 func fall() -> void:
-	interrupt(not broken.L, not broken.R)
+	interrupt(not broken.L, not broken.R, true)
 	_clear_act()
 	phase = "fall"
 	clip = "撃破"
@@ -1552,7 +1578,8 @@ func fall() -> void:
 	_to("yaw", s * 16.0, 1.1)
 	_to("door", 70.0, 0.3)
 	_to("arm", 2.6, 1.25)
-	fire.sound("crash")
+	fire.se.cue("detonate", -5.0)
+	fire.sound("crash", -4.0)
 	fire.muzzle(_actor.part("Nac_" + n).origin, Vector3.UP, 1.4)
 	_at(0.62, func() -> void:
 		_pair("jet", 0.0, 0.2)
@@ -1564,7 +1591,8 @@ func fall() -> void:
 		_pair("gp", 20.0, 0.6)
 		_pair("n", 0.0, 0.5))
 	_at(1.12, func() -> void:
-		fire.sound("stomp", 3.0)
+		fire.se.cue("collapse", -10.0)
+		fire.sound("stomp", 1.0)
 		fire.dust.collapse(ground() * Vector3(0, 0, 0), Vector2(4.4, 2.4))
 		_kick("y", 2.4)
 		_kick("roll", s * 14.0)
@@ -1584,7 +1612,9 @@ func fall() -> void:
 		var m := _flat(_actor.mouth().origin)
 		_kick("pitch", -30.0)
 		_kick("y", 1.8)
-		fire.sound("crash", 1.0, 0.85)
+		fire.se.cue("wreck", -8.0)
+		fire.se.cue("dying", -10.0)
+		fire.sound("crash", -3.0, 0.85)
 		fire.dust.thud(m, 1.8)
 		jolts.append([m, 1.0])
 		_to("reel", 0.0, 1.9, "out"))
@@ -1619,7 +1649,9 @@ func fall() -> void:
 		_shed("Door_" + ("R" if n == "L" else "L"), ground().basis.x * -s * 3.0 + _ahead() * 2.0 + Vector3.UP * 3.0, 5.0)
 		fire.sparks(_flat(_actor.mouth().origin) + Vector3.UP * 0.4, Vector3.UP, 30))
 	for k in 5:                                # 止まった後も、裂けた配線から時々散る
-		_at(2.9 + 0.42 * k + 0.2 * _rng.randf(), func() -> void: fire.sparks(_actor.part("Body") * Vector3(_rng.randf_range(-1.4, 1.4), 0.4, 0.9), Vector3.UP, 7))
+		_at(2.9 + 0.42 * k + 0.2 * _rng.randf(), func() -> void:
+			fire.se.cue("arc", -15.0, 0.84 + float(k) * 0.085)
+			fire.sparks(_actor.part("Body") * Vector3(_rng.randf_range(-1.4, 1.4), 0.4, 0.9), Vector3.UP, 7))
 	# 前へ突っ伏すので、浮いている間に後ろへ流れて、近くの相手に被さらない間を空ける
 	var off := _flat(_root.global_position - _player)
 	if off.length() < 9.4:
@@ -1687,6 +1719,7 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 	_advance_whirls(dt, player)
 	fire.advance(dt, player)
 	_look_around(dt)
+	fire.se.drive(dt, _actor.q, _val, broken, _pull, fire.scrap.columns.size(), gap, phase == "fall")
 	_foresee()
 
 
@@ -1797,6 +1830,7 @@ func _pursue(dt: float, gap: float, turn: float) -> bool:
 	_spin = move_toward(_spin, clampf(deg_to_rad(turn) * 3.0, -rate, rate) if off > 3.0 else 0.0, dt * 6.0)
 	if chase.ready(lead):
 		chase.go()
+		fire.se.cue("pursuit", -10.0)
 		_begin(n)
 	return true
 
@@ -1957,12 +1991,10 @@ func _foresee() -> void:
 ## 描くコマごとの、噴流、風、弾、影
 func draw(dt: float) -> void:
 	var i := 0
-	var thrust := 0.0
 	for n: String in Actor.SIDES:
 		var from := _actor.nozzle(n)
 		var p := float(_val["jet" + n])
 		fire.jet(i, from, p, 0.92)
-		thrust += p * 0.5
 		i += 1
 		# 噴流が床を打つ所から、低く外へ流れる土ぼこり
 		if p > 0.15 and from.basis.y.y > 0.3:
@@ -1980,9 +2012,6 @@ func draw(dt: float) -> void:
 	var spout := core.basis * Vector3(0.0, -0.64, 1.0).normalized()
 	fire.jet(2, Transform3D(Basis(core.basis.x, -spout, core.basis.x.cross(-spout)), core * Vector3(0.0, -0.62, 0.70)), float(_val.jetC), 0.62)
 	fire.wind(_actor.mouth(), _pull if _pull > 0.02 else -float(_val.blow), 12.0, dt)
-	fire.hum("hover", clampf(thrust, 0.0, 1.3) if phase not in ["wait", "stopped"] else 0.0, 0.8 + 0.35 * thrust)
-	fire.hum("scrap", minf(1.0, 0.7 * fire.scrap.columns.size()), 1.0)
-	fire.hum("intake", maxf(_pull, 0.7 * float(_val.blow)), 0.7 + absf(float(_val.reel)) / 2200.0)
 	var gusty := _pull * 0.45 if _pull > 0.05 else 0.0
 	var where := _pull_goal() if gusty > 0.0 else Vector3.ZERO
 	if not _spouts.is_empty():

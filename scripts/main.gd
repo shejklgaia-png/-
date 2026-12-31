@@ -2309,8 +2309,11 @@ func _player_se_tick(delta: float) -> void:
     if stage >= 0 and not bool(_player_prev.get(&"swung", false)):
         # 武装やベスパの連撃には4段目以降もある。
         var cue := mini(stage, STRIKE_TRAIL_OFFSETS.size() - 1)
-        if float(rig.call("get_clip_time")) >= float(STRIKE_TRAIL_OFFSETS[cue]):
-            _se.one("swing%d" % (cue + 1), -9.0)
+        # WR05 のみ、刀身ノズルが点火する絶対フレームで鳴らす。命中音は接触側のまま。
+        var jets := stage < HeavySword.HIT.size() and str(rig.call("get_equipment_selection", "weapon_r")) == HandSlots.GREATSWORD
+        var ready_to_play := _heavy_frame() >= float(HeavySword.HIT[stage]) - 8.0 if jets else float(rig.call("get_clip_time")) >= float(STRIKE_TRAIL_OFFSETS[cue])
+        if ready_to_play:
+            _se.one(("heavy%d" % (stage + 1)) if jets else ("swing%d" % (cue + 1)), -9.0)
             _player_prev[&"swung"] = true
 
 

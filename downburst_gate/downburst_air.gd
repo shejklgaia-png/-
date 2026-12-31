@@ -10,11 +10,7 @@ const SHADE := preload("res://downburst_gate/downburst_shade.gdshader")
 const JET := preload("res://downburst_gate/downburst_jet.gdshader")
 const WIND := preload("res://downburst_gate/downburst_wind.gdshader")
 const WHIRL := preload("res://downburst_gate/downburst_whirl.gdshader")
-const SOUND := "res://downburst_gate/sound/%s.ogg"
-const SOUNDS := {"cannon": -1.0, "gun": -13.0, "blast": -4.0, "stomp": -3.0, "burst": 0.0, "gust": -4.0, "latch": -9.0, "load": -8.0, "servo": -14.0,
-	"spool": -9.0, "brake": -8.0, "ignite": -6.0, "whirl": -12.0, "crash": -1.0, "alarm": -14.0}
-const LOOPS := {"hover": -17.0, "intake": -9.0, "scrap": -13.0}
-const VOICES := 12
+const DownburstSound = preload("res://downburst_gate/downburst_sound.gd")
 const RADIUS := 0.29            # 自機の体
 const STREAKS := 128
 const SHELLS := 6
@@ -51,10 +47,7 @@ var _next := {}
 var dust: Node3D                     # 噴流が床を打つ土ぼこりと砲煙
 var haze: Node3D                     # 風に流れる土ぼこり
 var soot: Node3D                     # 撃破と故障の黒い煙
-var _voices: Array[AudioStreamPlayer] = []
-var _voice := 0
-var _streams := {}
-var _loops := {}
+var se := DownburstSound.new()
 var _used := 0
 var _shade_used := 0
 var _clock := 0.0
@@ -101,23 +94,8 @@ func setup(world: Node3D) -> void:
 	world.add_child(haze)
 	soot = Ground.new(1.0, 0.8, [Color("#4a4846"), Color("#33322f"), Color("#201f1e")])
 	world.add_child(soot)
-	for key: String in SOUNDS:
-		var path := SOUND % key
-		if ResourceLoader.exists(path):
-			_streams[key] = load(path)
-	for i in VOICES:
-		var v := AudioStreamPlayer.new()
-		add_child(v)
-		_voices.append(v)
-	for key: String in LOOPS:
-		var path := SOUND % key
-		if ResourceLoader.exists(path):
-			var v := AudioStreamPlayer.new()
-			v.stream = load(path)
-			v.volume_db = -60.0
-			v.finished.connect(v.play.bind(0.0))
-			add_child(v)
-			_loops[key] = v
+	se.name = "DownburstSE"
+	add_child(se)
 	_rng.randomize()
 
 
@@ -133,27 +111,12 @@ func seed_with(n: int) -> void:
 
 
 func sound(key: String, shift: float = 0.0, pitch: float = 1.0) -> void:
-	if not _streams.has(key):
-		return
-	var v := _voices[_voice]
-	_voice = (_voice + 1) % VOICES
-	v.stream = _streams[key]
-	v.volume_db = float(SOUNDS[key]) + shift
-	v.pitch_scale = pitch * _rng.randf_range(0.96, 1.04)
-	v.play()
-
-
-## 鳴り続ける音の大きさ(0〜1)と高さ
-func hum(key: String, level: float, pitch: float) -> void:
-	if not _loops.has(key):
-		return
-	var v: AudioStreamPlayer = _loops[key]
-	if level > 0.02 and not v.playing:
-		v.play()
-	elif level <= 0.02 and v.playing:
-		v.stop()
-	v.volume_db = float(LOOPS[key]) + linear_to_db(clampf(level, 0.02, 1.4))
-	v.pitch_scale = clampf(pitch, 0.4, 2.0)
+	var db := float(DownburstSound.SHOTS[key]) + shift
+	var shift_pitch := pitch * _rng.randf_range(0.96, 1.04)
+	if key == "blast": # 砲弾は、砲口を離れてからプレイヤーの付近で炸裂する
+		se.one(key, db, shift_pitch)
+	else:
+		se.cue(key, db, shift_pitch)
 
 
 # --- 形 -------------------------------------------------------------------
@@ -371,6 +334,7 @@ func flash(at: Vector3, way: Vector3) -> void:
 
 ## 弾が床に着いた所。火花が低く散り、砂が真上へ細く跳ねる
 func spat(at: Vector3) -> void:
+	se.ricochet()
 	sparks(at + Vector3.UP * 0.05, Vector3.UP * 0.8, 2)
 	dust.spurt(at)
 
@@ -455,6 +419,11 @@ func _fly(s: Dictionary, dt: float, player: Vector3) -> bool:
 	var ground := b.y <= 0.05 and way.y < -0.001
 	if ground:
 		b = a + way * maxf(0.0, (0.05 - a.y) / way.y)
+	# 砲口の反動と、飛んできた弾の風切りは別。自機の近くをかすめた時も鳴らす。
+	var ear := player + Vector3.UP
+	if not s.has("near") and b.distance_squared_to(ear) < 36.0 and way.dot(ear - a) > 0.0:
+		s["near"] = true
+		se.one("shell_fly", -12.0)
 	if not s.spent and touches(a, b, player, s.size):
 		s.spent = true
 		hit(s.damage, way, s.blow, s.tag)

@@ -394,6 +394,8 @@ func _stepped(k: String) -> void:
 		fire.sound("step")
 		_kick("y", -0.42)
 		_kick("pitch", 3.0)
+	else:
+		fire.sound("latch", -3.0, 0.78)
 
 
 ## 歩みを止め、足が着くのを待ってから、立ち位置へそろえる
@@ -515,6 +517,7 @@ func _pull_out(dur := 0.42) -> void:
 		if float(_foot[k].dur) <= 0.0 and (_foot[k].at as Vector3).y < Actor.HINGE - 0.05 and _spade[k]:
 			_step(k, _home(k, ground()), Actor.home_yaw(k) + _root.rotation.y, dur, 0.55, 0.0, _stepped.bind(k))
 			fire.dust.dust(_flat(_foot[k].at), 0.8, Vector3.ZERO)
+			fire.sound("pull")
 		elif float(_foot[k].dur) <= 0.0 and _flat(_foot[k].at).distance_to(_flat(_home(k, ground()))) > 0.2:
 			_step(k, _home(k, ground()), Actor.home_yaw(k) + _root.rotation.y, dur, 0.35, 0.0, _stepped.bind(k))
 	_stuck = ""
@@ -776,15 +779,17 @@ func _cannon(s: String, damage: float, big: bool, burst := "shell") -> void:
 	_actor.look.lamp("Collar_" + s, 1.0)
 	_recoil(s, 1.0 if big else 0.6)
 	if steep:
-		pass
+		fire.sound("blast", -3.0, 0.90)
 	elif big and m.origin.y < 2.9:
 		# 低い砲口から出た爆風が、すぐ下の床を打つ
+		fire.sound("blast", -6.0, 0.85)
 		fire.wave(_flat(m.origin) + _flat(way) * 0.5, "big", damage * 0.7, true, clip, 1.0)
 	else:
 		jolts.append([_flat(m.origin), 0.45 if big else 0.25])
 
 
 func _recoil(s: String, power: float, thrown := true) -> void:
+	fire.sound("recoil", -4.0 * (1.0 - power), 1.12 - 0.17 * power)
 	_to(s + ".rec", RECOIL * power, 0.05, "out")
 	_to(s + ".vent", 55.0 * power, 0.12, "out")
 	_at_late(0.14, func() -> void: _to(s + ".rec", 0.0, 0.70))
@@ -842,7 +847,7 @@ func _jerk(s: String) -> float:
 ## 着いた勢いと反動で、4本の足が床を削りながら後ろへ滑る
 func _skid(far: float, dur: float, heavy := "", high := 0.42) -> void:
 	var by := -_ahead() * far
-	_slide = {"by": by, "t": 0.0, "dur": dur, "from": ground().origin}
+	_slide = {"by": by, "t": 0.0, "dur": dur, "from": ground().origin, "skid": true}
 	for k: String in Actor.LEGS:
 		var tip: float = _foot[k].tip
 		var up := high if k == heavy else 0.0      # 撃った側の前脚は浮き、引きずられて着く
@@ -928,6 +933,7 @@ func _m_lob() -> void:
 			fire.lob(m.origin, m.basis.z, _lob_spot(i) + scatter, 2.05 + 0.24 * i, 31.0, "曲射")
 			fire.muzzle(m.origin, m.basis.z, 0.9)
 			fire.sound("mortar")
+			fire.sound("recoil", -3.0, 1.13)
 			_to(s + ".rec", 0.42, 0.05, "out")
 			_at_late(0.08, func() -> void: _to(s + ".rec", 0.0, 0.3))
 			_kick("y", -2.2)
@@ -1089,6 +1095,7 @@ func _stomp_with(k: String, t: float, _speed: float) -> void:
 		local.z = clampf(local.z, -0.1, 4.0)
 		to = _within_leg(k, ground() * local, -0.35, -6.0, 4.5 * s)
 		_spot = _flat(to)
+		fire.sound("sweep", -2.0, 1.5)
 		_swing(k, to, Actor.home_yaw(k) + _root.rotation.y, 0.17, 0.0, _stomped.bind(k), "in")
 		_to("roll", 4.5 * s, 0.17, "in")
 		_to("pitch", -6.0, 0.17, "in")
@@ -1136,6 +1143,7 @@ func _m_drop() -> void:
 		_spot = _chop_spot(k, _player + _run * 0.18, twist)
 		var to := _spot + Vector3.UP * (Actor.HINGE - DIG - 0.12)
 		var out := _spot - _shoulder_at(k, twist)
+		fire.sound("sweep", -2.0, 1.3)
 		_swing(k, to, atan2(out.x, out.z), 0.17, 0.0, _dropped.bind(k), "in")
 		_to("pitch", 4.0, 0.17, "in")
 		_to("roll", 5.0 * s, 0.17, "in")
@@ -1347,6 +1355,7 @@ func _advance_bullets(dt: float, player: Vector3) -> void:
 		_kick("pitch", 1.6)
 		if reach < 25.0:
 			fire.dust.dust(from + stray * reach, 0.55, flat, 0.12)
+			fire.sound("ricochet", -3.0)
 	if g.cool <= 0.0 and Fire.touches(from, from + way * 24.0, player, 0.16):
 		g.cool = 0.16
 		g.hits = int(g.hits) + 1
@@ -1382,6 +1391,7 @@ func _m_recoil() -> void:
 		fire.muzzle(m.origin, m.basis.z, 1.35)
 		fire.wave(_floor_at(s), "big", 24.0, true, clip, 1.0)
 		fire.sound("cannon")
+		fire.sound("blast", -3.0)
 		_recoil(s, 1.0, false)                 # 体は跳び退く勢いになる
 		_actor.look.lamp("Collar_" + s, 1.0)
 		_leap(-_ahead() * 9.0, 0.74, 1.05, true)
@@ -1408,6 +1418,7 @@ func _m_recoil() -> void:
 func _leap(by: Vector3, dur: float, high: float, bite := false) -> void:
 	_sprung = LEAP_REST
 	leaps += 1
+	fire.sound("jump")
 	var g := ground()
 	# 跳んでいる間に、相手の居る方へ向き直る。回り込む相手にも、着いた時に砲が向く
 	var see := _flat(_player + _run * (dur * 0.6)) - _flat(g.origin + by)
@@ -1484,7 +1495,7 @@ func _m_line() -> void:
 				fire.muzzle(m.origin, m.basis.z, 1.15)
 				_recoil(s, 0.62)
 			_kick("roll", 0.0)
-			fire.sound("cannon", 1.0, 0.94 + 0.05 * i)
+			fire.sound("salvo", -0.7 * i, 0.94 + 0.05 * i)
 			jolts.append([_flat(_root.global_position), 0.8]))
 		_will(t, t + 0.24, "line")
 	_at(2.4, func() -> void: _lights_to = 1.0 if not furious else 1.25)
@@ -1504,6 +1515,7 @@ func _m_hop() -> void:
 		_at(0.40, func() -> void: fire.dust.dust(_flat(_foot[k].at), 0.7, Vector3.ZERO))
 	_lights_to = 2.0
 	_at(0.62, func() -> void:
+		fire.sound("jump", 0.0, 1.10)
 		# 相手が、斜め前(前脚の下りる所)へ来るだけ回る
 		var gap := _bearing(_player + _run * 0.3)
 		var turn := clampf(gap - signf(gap) * 34.0, -115.0, 115.0)
@@ -1595,7 +1607,7 @@ func _m_ram() -> void:
 		_to("roll", -5.0 * lead, RAM_FULL)
 		for s: String in ["L", "R"]:
 			_to(s + ".shield", 20.0, 0.14)
-		fire.sound("sweep", 3.0, 0.7)
+		fire.sound("ram", 0.0, 0.96)
 		_at_late(dur, func() -> void:
 			_to("y", -0.78, 0.16, "out")
 			_to("z", 0.45, 0.35)
@@ -1622,7 +1634,6 @@ func _advance_ram(dt: float, player: Vector3) -> void:
 	if absf(p.x) < 2.3 and p.z > 0.0 and p.z < front + 0.35 and player.y < 2.4:
 		fire.hit(25.0 if id == 16 else 23.0, _flat(player - _root.global_position), true, clip)
 		fire.dust.dust(_flat(player), 1.2, _ahead())
-		fire.sound("stomp", 3.0, 0.8)
 		jolts.append([_flat(player), 0.9])
 		_kick("z", -2.2)
 		_ram = {}
@@ -1773,7 +1784,7 @@ func _m_turn_ram() -> void:
 		_to("yaw", 20.0 * d, RAM_FULL)          # 溜めたひねりを返し、肩を先に出す
 		_to("roll", 6.0 * d, RAM_FULL)
 		_to(s + ".shield", 34.0, RAM_FULL)
-		fire.sound("sweep", 3.0, 0.7)
+		fire.sound("ram", 0.0, 1.08)
 		_at_late(dur, func() -> void:
 			_to("y", -0.75, 0.16, "out")
 			_to("z", 0.4, 0.35)
@@ -1890,7 +1901,10 @@ func _m_heat() -> void:
 		_lights_to = 2.4)
 	# 漏れる湯気が、当たる所の端まで少しずつ広がる
 	for i in 6:
-		_at(0.12 + 0.14 * i, func() -> void: _vent_steam(0.40 + 0.13 * i, 0.28 * i))
+		_at(0.12 + 0.14 * i, func() -> void:
+			if i == 0:
+				fire.sound("vent", -4.0)
+			_vent_steam(0.40 + 0.13 * i, 0.28 * i))
 	_at(0.98, func() -> void:
 		_to("y", 0.05, 0.14, "out")
 		_vent_steam(1.6)
@@ -2143,6 +2157,7 @@ func lie_in_wait() -> void:
 func begin() -> void:
 	if phase not in ["stopped", "wait"]:
 		return
+	fire.se.active = true
 	phase = "entry"
 	clip = "登場"
 	clip_time = 0.0
@@ -2156,6 +2171,7 @@ func begin() -> void:
 		_to("y", 0.16, 0.8, "io")
 		_to("pitch", 2.5, 0.8)
 		fire.sound("servo", 6.0, 0.8)
+		fire.sound("vent", -6.0, 1.16)
 		_vent_steam(0.35))
 	_at(1.30, func() -> void: _dig(0.55))
 	_at(1.95, func() -> void:
@@ -2166,6 +2182,7 @@ func begin() -> void:
 			_to(s + ".collar", 30.0, 0.4)
 			_to(s + ".vent", 45.0, 0.4)
 			_to(s + ".el", 48.0 if s == "L" else 38.0, 0.65, "back")
+		fire.sound("vent", -4.0)
 		_vent_steam(0.6)
 		fire.sound("load"))
 	_at(2.62, func() -> void:
@@ -2303,10 +2320,10 @@ func _kneel(k: String, under: Transform3D) -> void:
 	var both := _limping() == 2
 	_length = 3.9
 	_foot[k].dur = 0.0
-	fire.sound("crash", 1.5)
+	fire.sound("tear")
 	fire.sound("blast", -5.0, 1.35)
 	fire.sound("charge", -4.0, 0.5)
-	_at(0.10, func() -> void: fire.sound("steam", -3.0, 1.2))      # 油圧が抜ける
+	_at(0.10, func() -> void: fire.sound("vent", -3.0, 1.2))      # 油圧が抜ける
 	jolts.append([_flat(_player), 1.5])
 	halt = 0.15
 	_to("roll", 5.0 * way, 0.10, "out")                  # 撃ち抜かれた脚が跳ね、
@@ -2401,7 +2418,7 @@ func _advance_plates(dt: float) -> void:
 			if (q.at as Vector3).y < _plate_low(q) and (q.fly as Vector3).y < 0.0:
 				q.at.y = _plate_low(q)
 				fire.dust.dust(_flat(q.at), 0.8, Vector3.ZERO)
-				fire.sound("latch", 2.0, 0.6)
+				fire.sound("clatter", 0.0 if (q.fly as Vector3).y < -3.0 else -7.0, 0.89)
 				if (q.fly as Vector3).y < -3.0:      # 一度だけ弾む
 					q.fly = Vector3(q.fly.x * 0.4, -float(q.fly.y) * 0.22, q.fly.z * 0.4)
 					q.spin = float(q.spin) * 0.4
@@ -2443,7 +2460,7 @@ func fall() -> void:
 	drones.drop_all()
 	fire.clear()
 	_to("pitch", 8.0, 0.25, "out")
-	fire.sound("crash")
+	fire.sound("tear", -3.0, 0.78)
 	_to("R.el", 46.0, 0.9, "back")            # 右の砲は撃ち上げかけた姿のまま止まる
 	_at(0.42, func() -> void:                 # 先に左の前脚が折れて、左前へ大きく傾く
 		_to("pitch", -8.5, 0.70, "in")
@@ -2459,6 +2476,7 @@ func fall() -> void:
 		fire.sound("stomp")
 		fire.dust.thud(ground() * Vector3(-1.6, 0, 3.0), 1.7)
 		jolts.append([_flat(_root.global_position), 0.9])
+		fire.sound("core")
 		drones.shed("L")                      # 左の砲身の外板が、衝撃で外れて落ちる
 		_to("L.el", -10.0, 0.42, "in"))
 	_at(1.75, func() -> void:                 # 残りの脚も支えきれず、車体ごと床に落ちる
@@ -2469,6 +2487,7 @@ func fall() -> void:
 			_to(s + ".shield", 36.0, 0.5, "in"))
 	_at(2.11, func() -> void:
 		fire.sound("crash", -2.0, 0.85)
+		fire.sound("vent", -1.0, 0.82)
 		fire.dust.collapse(ground() * Vector3(0, 0, MIDDLE), Vector2(3.0, 3.6))
 		_kick("y", 1.0)
 		_kick("roll", 16.0)
@@ -2498,6 +2517,7 @@ func stand_down() -> void:
 func stop() -> void:
 	phase = "stopped"
 	fire.clear()
+	fire.se.clear()
 
 
 func advance(dt: float, player: Vector3, stunned: bool) -> void:
@@ -2554,6 +2574,11 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 	fire.advance(dt, player)
 	_look_around(dt)
 	_foresee()
+	var moving_legs := _swinging()
+	var pumping := moving_legs or not _tween.is_empty() or not _sweep.is_empty()
+	var scraping := _slide.has("skid") or not _sweep.is_empty() or (_limping() > 0 and _gait and moving_legs)
+	fire.se.tick(dt, _root.global_position.distance_to(player), _root.rotation.y + deg_to_rad(float(_val.yaw)),
+		_val, pumping, scraping, drones.count_out(), furious, phase != "fall")
 
 
 ## 技の列を進める。撃つ直前の止めだけ、毎回少し長さが変わる
@@ -2650,7 +2675,7 @@ func crack(stun: float) -> void:
 		return
 	chase.crack(stun, Tuning.mercy)
 	_lights_to = 1.9
-	fire.sound("charge", 2.0, 1.3)
+	fire.sound("charge", -3.0, 1.3)
 
 
 ## 当たりの済んだ技の構え直しを切り上げる。刺さった鋤を抜き、足を戻してから追撃へ
@@ -2693,6 +2718,7 @@ func _pursue(dt: float, gap: float, turn: float) -> bool:
 	_gait = true
 	if n > 0 and chase.ready(lead) and not _swinging():
 		chase.go()
+		fire.sound("pursue")
 		_begin(n, gun if n == 1 else side)
 	return true
 

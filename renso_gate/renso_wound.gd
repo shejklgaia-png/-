@@ -81,7 +81,7 @@ func wear(k: String, left: float) -> bool:
 	var knee: Vector3 = _knee(k) * Vector3(0.0, -0.5, 0.5)
 	_shards(knee, _out(k), 5 + 5 * now)
 	fire.sparks(knee, _out(k), 8 + 6 * now)
-	fire.sound("crash", -11.0 + 3.0 * now, 1.35 - 0.15 * now)
+	fire.sound("peel", -3.0 if now == 1 else 1.0, 1.35 - 0.15 * now)
 	_due[k] = 0.0
 	return true
 

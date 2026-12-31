@@ -363,8 +363,13 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float, 
 	var split := raw_break * rate
 	var result := super._apply_target_part_damage(kind, roundi(raw_attack * rate), split, weak_stagger, extension)
 	if bool(result.get("broken", false)):
+		_moves.fire.sound("break", 0.0, 0.95 if result.part == Parts.LEFT else 1.05)
 		target_hp = maxi(0, target_hp - roundi(Tuning.track_burst))
 		_refresh_hp_bar()
+	elif int(result.get("applied_damage", 0)) > 0:
+		_moves.fire.sound("armor", 0.0, 1.14 if float(result.part_damage) > 0.0 else 0.92)
+		if stagger_remaining > 0.0 and before <= 0.0:
+			_moves.fire.sound("spark", 3.0)
 	if target_hp <= 0:
 		_finish_sortie("クアッド・アウトリガー   /   撃破", true)
 	elif bool(result.get("broken", false)) or (stagger_remaining > 0.0 and before <= 0.0):
@@ -411,6 +416,8 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _shared_ready and _returning_to_nexus and _moves.fire.se.active:
+		_moves.fire.se.clear()
 	if _finished:
 		# 決着の後は共通の戦闘を進めず、機体の最後の動きだけを同じ物理コマで進める
 		if not _returning_to_nexus:

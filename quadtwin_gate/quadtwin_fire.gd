@@ -6,10 +6,7 @@ const Ruin = preload("res://quadtwin_gate/quadtwin_ruin.gd")
 const Order = preload("res://scripts/render_order_policy.gd")
 const STREAK := preload("res://quadtwin_gate/quadtwin_streak.gdshader")
 const SHADE := preload("res://quadtwin_gate/quadtwin_shade.gdshader")
-const SOUND := "res://quadtwin_gate/sound/%s.ogg"
-const SOUNDS := {"cannon": -1.0, "gun": -13.0, "rocket": -7.0, "blast": -4.0, "stomp": -3.0, "step": -11.0, "pile": -4.0, "pull": -8.0, "latch": -9.0,
-	"load": -8.0, "case": -10.0, "servo": -16.0, "rev": -7.0, "roll": -11.0, "squeal": -9.0, "whistle": -15.0, "steam": -7.0, "crash": -1.0, "rush": -6.0}
-const VOICES := 14
+const QuadSound = preload("res://quadtwin_gate/quadtwin_sound.gd")
 const RADIUS := 0.29            # 自機の体
 const STREAKS := 96
 const SHELLS := 14
@@ -35,9 +32,7 @@ var dust: Node3D                     # 当たりの無い土煙と砲煙
 var steam: Node3D                    # 放熱の白い蒸気
 var soot: Node3D                     # 撃破の黒い煙
 var ruin: Node3D                     # 撃破で、もげた根元に出る物
-var _voices: Array[AudioStreamPlayer] = []
-var _voice := 0
-var _streams := {}
+var se := QuadSound.new()
 var _used := 0
 var _shade_used := 0
 var _was := [0, 0, 0]
@@ -72,14 +67,8 @@ func setup(world: Node3D) -> void:
 	ruin = Ruin.new()
 	ruin.fire = self
 	world.add_child(ruin)
-	for key: String in SOUNDS:
-		var path := SOUND % key
-		if ResourceLoader.exists(path):
-			_streams[key] = load(path)
-	for i in VOICES:
-		var v := AudioStreamPlayer.new()
-		add_child(v)
-		_voices.append(v)
+	se.name = "QuadtwinSE"
+	add_child(se)
 	_rng.randomize()
 
 
@@ -95,14 +84,7 @@ func seed_with(n: int) -> void:
 
 
 func sound(key: String, shift: float = 0.0, pitch: float = 1.0) -> void:
-	if not _streams.has(key):
-		return
-	var v := _voices[_voice]
-	_voice = (_voice + 1) % VOICES
-	v.stream = _streams[key]
-	v.volume_db = float(SOUNDS[key]) + shift
-	v.pitch_scale = pitch * _rng.randf_range(0.96, 1.04)
-	v.play()
+	se.cue(key, shift, pitch * _rng.randf_range(0.96, 1.04))
 
 
 # --- 形 -------------------------------------------------------------------
@@ -333,7 +315,7 @@ func _fly(s: Dictionary, dt: float, player: Vector3) -> bool:
 		else:
 			# 小さい砲弾は、当たった体の所ではじけて消える
 			dust.smoke(player + Vector3.UP * 1.0, -way, 0.6, 9)
-			sound("latch", 3.0, 0.8)
+			sound("ricochet", 3.0, 0.8)
 		return true
 	s.at = b
 	if ground:
@@ -342,6 +324,7 @@ func _fly(s: Dictionary, dt: float, player: Vector3) -> bool:
 			sound("blast")
 		else:
 			dust.thud(b, 0.7)
+			sound("ricochet")
 		return true
 	return float(s.left) <= 0.0
 
@@ -352,7 +335,7 @@ func _fall(s: Dictionary, dt: float) -> bool:
 	var rest := float(s.time) - float(s.age)
 	if rest <= 0.0:
 		wave(s.goal, "lob", s.damage, false, s.tag, 0.8)
-		sound("blast")
+		sound("lob")
 		return true
 	if float(s.age) < 0.8:
 		s.at = (s.at as Vector3) + (s.way as Vector3) * lerpf(14.0, 52.0, minf(1.0, float(s.age) * 2.5)) * dt

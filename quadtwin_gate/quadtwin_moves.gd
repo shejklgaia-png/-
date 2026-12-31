@@ -111,7 +111,6 @@ var _lights := 1.0
 var _lights_to := 1.0
 var _shown := -1.0
 var _dust_due := 0.0
-var _hum_due := 0.0
 var _smoke_due := 0.0
 var _case := {}
 var _stand := 0.0
@@ -327,7 +326,7 @@ func _advance_gait(dt: float) -> void:
 
 func _stepped(n: String) -> void:
 	fire.dust.thud(_foot[n].at, 0.62)
-	fire.sound("step")
+	fire.sound("step", 0.0, 0.92 + 0.05 * Actor.LEGS.find(n))
 	_kick("y", -0.45)
 	_kick("pitch", 3.0 * -float(Actor.FORE[n]))
 	_kick("sway", 14.0)
@@ -356,6 +355,7 @@ func _tuck_at(t: float) -> float:
 		fire.sound("servo", 3.0))
 	_at(t + SQUAT, func() -> void:
 		mode = "tuck"
+		fire.sound("fold")
 		_shift = {"t": 0.0, "dur": TUCK, "closing": true}
 		_fold = {"u": 0.0, "closing": true}
 		_spin.L = 0.0
@@ -374,6 +374,7 @@ func _tuck_at(t: float) -> float:
 func _spread_at(t: float, stop := 12.0) -> float:
 	_at(t, func() -> void:
 		mode = "spread"
+		fire.sound("spread")
 		_crush = {}
 		_shift = {"t": 0.0, "dur": SPREAD, "closing": false}
 		_fold = {"u": 1.0, "closing": false}
@@ -478,6 +479,7 @@ func _touch_down() -> void:
 	for s: float in [-1.0, 1.0]:
 		fire.dust.thud(ground() * Vector3(s * Actor.WX, 0, 0), 1.0)
 	fire.sound("stomp", -4.0, 0.95)
+	fire.sound("latch", -1.0, 0.84)
 	_kick("y", -1.1)
 	_kick("sway", 40.0)
 	jolts.append([_flat(_root.global_position), 0.35])
@@ -487,6 +489,7 @@ func _feet_down(size: float) -> void:
 	for n: String in Actor.LEGS:
 		fire.dust.thud(_foot[n].at, size)
 	fire.sound("stomp", -3.0, 0.9)
+	fire.sound("latch", -2.0, 1.08)
 	_kick("y", -1.0)
 	_kick("sway", -50.0)
 	jolts.append([_flat(_root.global_position), 0.45 * size])
@@ -541,10 +544,9 @@ func _advance_drive(dt: float) -> void:
 	_trail(dt)
 
 
-## 車輪と足が巻き上げる土煙、転がる音
+## 車輪と足が巻き上げる土煙
 func _trail(dt: float) -> void:
 	_dust_due -= dt
-	_hum_due -= dt
 	var g := ground()
 	if mode == "wheel":
 		var busy := maxf(absf(speed) / RUSH, maxf(absf(_yaw_rate) / 9.0, maxf(absf(float(_burn.L)), absf(float(_burn.R))) / 900.0))
@@ -555,9 +557,6 @@ func _trail(dt: float) -> void:
 				var slide := (speed - _yaw_rate * Actor.WX * side) / RUSH + float(_burn[s]) / 700.0
 				if absf(slide) > 0.12:
 					fire.dust.rooster(g * Vector3(side * (Actor.WX + 0.25), 0, -1.1 * signf(slide)), (-g.basis.z * signf(slide) + g.basis.x * side * 0.35).normalized(), minf(1.35, absf(slide)))
-		if busy > 0.12 and _hum_due <= 0.0:
-			_hum_due = 0.30
-			fire.sound("roll", lerpf(-9.0, 2.0, minf(1.0, busy)), lerpf(0.75, 1.25, minf(1.0, busy)))
 	elif _skid and absf(speed) + _slip.length() > 0.8 and _dust_due <= 0.0:
 		_dust_due = 0.05
 		for n: String in _foot:
@@ -913,7 +912,6 @@ func _advance_return() -> void:
 		_at(down + 0.10, func() -> void:
 			_open(1.9, 1.3)
 			_lights_to = 0.5
-			fire.sound("steam")
 			_at_late(0.40, func() -> void:          # 熱が抜けるまで、鼻先を落としてうずくまる
 				_to("high", 2.75, 0.55)
 				_to("pitch", -8.0, 0.55)
@@ -930,6 +928,7 @@ func _advance_return() -> void:
 
 ## 後ろの排気から、熱い蒸気を吐く
 func _vent(power: float) -> void:
+	fire.sound("steam", 6.0 * (power - 1.0), 0.77 + 0.25 * power)
 	var body := ground() * _actor.body_frame()
 	for s: float in [-1.0, 1.0]:
 		fire.steam.plume(body * Vector3(s * 0.86, 0.62, -2.3), body.basis * Vector3(s * 0.45, 0.55, -1.0).normalized(), power)
@@ -1101,6 +1100,7 @@ func _advance_bullets(dt: float, player: Vector3) -> void:
 		_kick("pitch", 1.2)
 		# 着弾が床を割って柱になる。列の先頭ほど高く、通った跡はしばらく残るので、迫る速さと折り返す所が読める
 		fire.dust.spout(from + stray * reach, 1.0)
+		fire.sound("ricochet")
 	if g.cool <= 0.0 and Fire.touches(from, from + way * 26.0, player, 0.16):
 		g.cool = 0.16
 		g.hits = int(g.hits) + 1
@@ -1673,7 +1673,7 @@ func _advance_crush(dt: float, player: Vector3) -> void:
 		way = ground().basis.x * (signf(p.x) if absf(p.x) > 0.02 else 1.0) + _ahead() * signf(speed) * 0.35
 	fire.hit(_crush.damage, way, true, clip)
 	fire.dust.dust(_flat(player), 1.2, way.normalized())
-	fire.sound("stomp", 3.0, 0.8)
+	fire.sound("crush", 0.0, 0.9)
 	jolts.append([_flat(player), 0.9])
 	_kick("pitch", 12.0)
 
@@ -1806,6 +1806,7 @@ func begin() -> void:
 	if phase not in ["stopped", "wait"]:
 		return
 	phase = "entry"
+	fire.se.active = true
 	clip = "登場"
 	clip_time = 0.0
 	_clear_plan()
@@ -1825,8 +1826,7 @@ func begin() -> void:
 		_to("pod", 30.0, 0.4, "back")
 		_to("pitch", 5.0, 0.4)
 		fire.sound("load")
-		_vent(1.0)
-		fire.sound("steam", -4.0))
+		_vent(1.0))
 	_at(land + 1.35, func() -> void:
 		_lights_to = 1.0
 		_relax(0.6))
@@ -1938,7 +1938,7 @@ func interrupt(left: bool, right: bool) -> void:
 	if gone != "":
 		var at := ground() * Vector3(Actor.WX * (1.0 if gone == "L" else -1.0), 0.8, 0.0)
 		fire.dust.shatter(at, _ahead() * 0.4 + ground().basis.x * (1.0 if gone == "L" else -1.0))
-		fire.sound("crash", -5.0)
+		fire.sound("spark", 2.0, 0.85)
 	var t := 0.0
 	if flying:                                 # 宙で崩れたら、当たりを消してそのまま落ちる
 		_track["fly"] = fly
@@ -2069,7 +2069,7 @@ func _fall_on_legs(t: float, near: String) -> void:
 		_to("high", 2.45, 0.46, "in")
 		_to("el", -3.0, 0.4)
 		_to("tyaw", -17.0 * g, 0.4)
-		fire.sound("squeal", 0.0, 0.7)
+		fire.sound("break", -3.0, 0.80)
 		fire.dust.shatter(_actor.part(knee).origin, ground().basis.x * g))
 	_at(t + 0.66, func() -> void:             # 耐えかけて一度止まる
 		fire.sound("stomp")
@@ -2078,6 +2078,7 @@ func _fall_on_legs(t: float, near: String) -> void:
 		_kick("sway", 160.0)
 		jolts.append([_flat(_root.global_position), 0.6]))
 	_at(t + 0.96, func() -> void:             # もう片方の前脚も、膝から折れる
+		fire.sound("break", -4.0, 1.13)
 		_step("F" + far, _home("F" + far, ground(), 0.9) + ground().basis * Vector3(-0.35 * -g, 0.0, 0.5), 0.30, 0.0, Callable(), "in")
 		_to("pitch", -27.0, 0.32, "in")
 		_to("roll", -8.0 * g, 0.32, "in")
@@ -2137,6 +2138,7 @@ func _fall_on_wheels(t: float, near: String) -> void:
 	_at(t + 1.62, func() -> void:             # 機関部が爆ぜ、車輪が車軸から外れて飛ぶ
 		_blow_up()
 		var hub := _actor.part("Hub_" + near)
+		fire.sound("break", -4.0, 0.81)
 		var out := (ground().basis.x * g).normalized()
 		fire.muzzle(hub.origin - out * 0.9, out, 1.3)
 		fire.ruin.tear(func() -> Transform3D: return ground() * _actor.body_frame() * Transform3D(Basis(Vector3.UP, g * PI * 0.5), Vector3(1.32 * g, 0, 0)), 0.55, true)
@@ -2169,7 +2171,8 @@ func _fall_on_wheels(t: float, near: String) -> void:
 ## 鼻先と砲口が床を突き、砲身が付け根からもげる。away 砲身が転がる側
 func _lose_gun(away: float) -> void:
 	var tip := _flat(_muzzle().origin)
-	fire.sound("crash", 0.0, 0.85)
+	fire.sound("crash", -3.0, 0.85)
+	fire.sound("tear")
 	fire.dust.collapse(ground() * Vector3(0, 0, 1.6), Vector2(2.6, 1.8))
 	fire.dust.shatter(tip, _ahead())
 	fire.dust.thud(tip, 1.3)
@@ -2192,7 +2195,7 @@ func _blow_up() -> void:
 	var at := body * Vector3(0.2, 0.7, -2.2)
 	fire.muzzle(at, (body.basis * Vector3(0.15, 0.7, -1.0)).normalized(), 1.7)
 	fire.dust.shatter(at, -_ahead())
-	fire.sound("blast", 2.0, 0.8)
+	fire.sound("death", 0.0, 0.94 if mode == "wheel" else 1.02)
 	_kick("pitch", -46.0)
 	_kick("y", 2.4)
 	_kick("sway", -200.0)
@@ -2201,6 +2204,8 @@ func _blow_up() -> void:
 
 
 func _smoke(t: float) -> void:
+	_at(_burst_at - 1.10, func() -> void: fire.sound("steam", -1.0, 0.68))
+	_at(_burst_at + 1.25, func() -> void: fire.sound("off"))
 	for i in 9:
 		_at(maxf(0.0, t + 0.70 + 0.14 * i), func() -> void:
 			var body := ground() * _actor.body_frame()
@@ -2267,6 +2272,7 @@ func stand_down() -> void:
 
 func stop() -> void:
 	phase = "stopped"
+	fire.se.clear()
 	fire.clear()
 
 
@@ -2284,6 +2290,7 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 	_player_last = player
 	_player = player
 	var gap := _gap(player)
+	fire.se.listen(dt, gap)
 	_silent += dt
 	_near = _near + dt if gap < 2.4 and phase in ["idle", "attack"] else maxf(0.0, _near - dt * 1.5)
 	var pace := Tuning.tempo * (Tuning.fury_tempo if furious else 1.0) if phase == "attack" else 1.0
@@ -2328,7 +2335,28 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 	fire.home = _root.global_position
 	fire.advance(dt, player)
 	_look_around(dt)
+	_drive_sound(dt)
 	_foresee()
+
+
+## 変形、空転、横滑り、照準の実測値を機関音に渡す。宙では接地音を切る。
+func _drive_sound(dt: float) -> void:
+	var powered := not _dying or clip_time < _burst_at
+	var rolling := 0.0
+	var slip := 0.0
+	if _hop.is_empty() and _bound.is_empty():
+		if mode == "wheel":
+			rolling = (absf(speed) + absf(_yaw_rate) * Actor.WX) / RUSH
+			slip = maxf(absf(float(_burn.L)), absf(float(_burn.R))) / 900.0
+			slip = maxf(slip, _slip.length() / 6.0)
+		elif _skid:
+			slip = (absf(speed) + _slip.length()) / 7.0
+	if not _wreck.wheel.is_empty() and _wreck.wheel.hit > 0 and not _wreck.wheel.down:
+		var v: Vector3 = _wreck.wheel.v
+		rolling = maxf(rolling, Vector2(v.x, v.z).length() / 6.0)
+	var pumping := not _shift.is_empty() or (mode == "stand" and _swinging()) or _tween.has("high") or _tween.has("ram") or _tween.has("kick")
+	var angles := Vector3(_val.tyaw, _val.el, _val.pod)
+	fire.se.machinery(dt, powered, furious, minf(rolling, 1.0), minf(slip, 1.0), pumping, angles)
 
 
 ## 技の列を進める。撃つ直前、走り出す直前の止めだけ、毎回少し長さが変わる
@@ -2401,6 +2429,7 @@ func _think(dt: float, stunned: bool) -> void:
 		return
 	if not furious and health <= Tuning.fury:
 		furious = true
+		fire.sound("rev", 1.0, 1.28)
 		_lights_to = 1.25
 		_left = 2
 		_begin(10)                   # 体力が半分になったら、一度必ず跳ぶ
@@ -2484,6 +2513,7 @@ func _pursue(dt: float) -> bool:
 		_near = 0.0
 		_slow_start = false
 		chase.go()
+		fire.sound("chase")
 		_pick(n, "L" if turn >= 0.0 else "R")
 	return true
 

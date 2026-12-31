@@ -64,6 +64,8 @@ func tear(at: Callable, wide: float, drip: bool) -> void:
 
 ## 火花をまとめて弾く
 func burst(at: Vector3, way: Vector3, count: int) -> void:
+	if _sparks.size() <= 46:
+		fire.sound("spark", -5.0 if count < 9 else 0.0)
 	for i in count:
 		if _sparks.size() > 46:
 			return

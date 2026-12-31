@@ -326,8 +326,12 @@ func _update_enemy_fire_eligibility() -> void:
 			last_blow_tag = hit.tag
 			# 砲と鋤の重い一撃は、盾で受けると大きく削られる
 			BittaranTuning.guard_cost = Tuning.guard_cost * (Tuning.guard_heavy if hit.blow else 1.0)
+			var hp_before := player_hp
+			var shield_before := shield
 			_on_enemy_projectile_hit(player.global_position, hit.direction, false, 2, bool(hit.light) and damage_reaction_active,
 				float(hit.damage) * Tuning.power * (Tuning.chase_power if _moves.chase.live and hit.tag == _moves.clip else 1.0) / float(ENEMY_ATTACK_HP_DAMAGE[2]))
+			if (player_hp < hp_before or shield < shield_before) and (hit.tag in RAMS or hit.tag in ["鋤払い", "後ろ足の払い"]):
+				_moves.fire.sound("strike", 2.0 if hit.tag in RAMS else -2.0, 0.83 if hit.tag in RAMS else 1.14)
 			if hit.tag in RAMS and damage_reaction_active and damage_blow == Blowback.BLOW:
 				_moves.blown(_damage_knockback_seconds())
 			incoming_blow = false
@@ -342,6 +346,7 @@ func _shield_rules() -> void:
 
 
 func _on_shield_shattered() -> void:
+	_moves.fire.sound("crack", -2.0)
 	if Tuning.chase:
 		_moves.crack(Blowback.seconds(Blowback.KNOCK))
 
@@ -365,6 +370,8 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float, 
 	if struck in Parts.LEGS and _moves._limping() == 1:
 		split *= 0.55                     # 片脚になると、残った前脚を引いてかばう。続けて2本は壊しにくい
 	var result := super._apply_target_part_damage(kind, roundi(raw_attack * rate), split, weak_stagger, extension)
+	if int(result.get("body_damage", 0)) > 0 and target_hp > 0 and not bool(result.get("broken", false)):
+		_moves.fire.sound("strike", -4.0, 0.86 if struck.is_empty() else 1.13)
 	if struck in Parts.LEGS:
 		_moves.wear(Parts._side(struck), _parts.get_part_integrity(struck) / Tuning.leg_hp)
 	if bool(result.get("broken", false)):
@@ -435,6 +442,8 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	super._process(delta)
 	if _shared_ready:
+		if _returning_to_nexus and _moves.fire.se.active:
+			_moves.fire.se.clear()
 		_frozen = maxf(0.0, _frozen - delta)
 		_moves.draw(delta * (0.22 if _frozen > 0.0 else 1.0))      # 止めている間は、閃光と火花も宙に止まりかける
 		_shake(delta)

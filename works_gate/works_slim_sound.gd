@@ -14,7 +14,8 @@ const BOSS_HITS := [
 ]
 const PLAYER_HITS := [
     "step_a", "step_b", "ignite", "engage", "brake", "dash", "jump", "land", "draw",
-    "swing1", "swing2", "swing3", "cut_hit", "finish_hit", "bash", "bash_hit",
+    "swing1", "swing2", "swing3", "heavy1", "heavy2", "heavy3",
+    "cut_hit", "finish_hit", "bash", "bash_hit",
     "kick", "kick_hit", "flip", "guard_up", "guard_down", "block", "beam_block",
     "beam_hit", "shatter", "damage", "flinch", "slam", "rise", "empty", "recover", "lock", "ko"
 ]
@@ -89,6 +90,9 @@ func one(key: String, db: float = -10.0, pitch: float = 1.0) -> void:
         if _pool[k].volume_db < _pool[slot].volume_db:
             slot = k
     var p := _pool[slot]
+    # 破片などの小音で、発音中の砲撃や撃破音を切らない。
+    if p.playing and db < p.volume_db - 4.0:
+        return
     _next = (slot + 1) % VOICES
     p.stream = _bank[key]
     p.pitch_scale = pitch

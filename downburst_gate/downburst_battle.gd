@@ -85,6 +85,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if _shared_ready:
+		_moves.fire.se.clear()
 		_moves.stop()
 		super._exit_tree()
 
@@ -305,6 +306,9 @@ func _update_enemy_fire_eligibility() -> void:
 	# ガードの状態が決まった後に、このコマの当たりを共通の被弾処理へ渡す。
 	for hit in _pending:
 		if _live and not _returning_to_nexus and target_hp > 0 and player_hp > 0.0:
+			if training_ko_remaining <= 0.0 and not _knockdown_safe():
+				var guarded := guard_active and guard_break_remaining <= 0.0
+				_moves.fire.se.one("contact", -16.0 if guarded else -13.0, 1.26 if guarded else (0.86 if hit.blow else 1.0))
 			incoming_blow = hit.blow
 			last_blow_tag = hit.tag
 			# 吹き飛ぶ重い一撃は、盾で受けると大きく削られる
@@ -350,6 +354,8 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float, 
 	var before := stagger_remaining
 	var rate := _moves.open_rate(player.global_position, _pierce())
 	var result := super._apply_target_part_damage(kind, roundi(raw_attack * rate), raw_break * rate, weak_stagger, extension)
+	if int(result.get("applied_damage", 0)) > 0 and not bool(result.get("broken", false)):
+		_moves.fire.se.cue("armor", -15.0, 1.17 if float(result.part_damage) > 0.0 else 0.89)
 	if bool(result.get("broken", false)):
 		target_hp = maxi(0, target_hp - roundi(Tuning.nacelle_burst))
 		_refresh_hp_bar()
@@ -414,6 +420,8 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	super._process(delta)
 	if _shared_ready:
+		if _returning_to_nexus and _moves.fire.se.active:
+			_moves.fire.se.clear()
 		_moves.draw(delta)
 		_shake(delta)
 		if _finished and target_hp <= 0 and touch_ui != null:

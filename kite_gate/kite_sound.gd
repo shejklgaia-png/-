@@ -165,6 +165,8 @@ func tick(m: Moves, dt: float, distance: float, yaw: float) -> void:
         "entry":
             _sequence(ENTRY, t)
         "attack":
+            if first and m.chase.live and _phase != "attack":
+                _cue("mark", -9.0, 1.19)
             _attack(m, t)
         "away":
             if first:
