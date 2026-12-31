@@ -68,6 +68,7 @@ func _run() -> void:
         var go := {"left": Vector2(-1, 0), "right": Vector2(1, 0), "back": Vector2(0, 1), "fore": Vector2(0, -1)}
         while k < times.size() and is_instance_valid(w):
             if t >= float(times[k]) - 0.0001:
+                if r.has("solo"): _look(r)          # 横からの絵だけを撮る。2枚撮る時のように時間を止めないので、走る自機もずれない
                 await _shot("%s_%s_%05d.jpg" % [job.out, r.get("tag", kind), k] if times.size() > 60 else "%s_%s_%05.2f.jpg" % [job.out, r.get("tag", kind), times[k]])
                 if r.has("aside"): await _aside("%s_%s_%05d_side.jpg" % [job.out, r.get("tag", kind), k], r)
                 k += 1; n += 1
@@ -79,6 +80,11 @@ func _run() -> void:
                 print("AT %.3f %s %.3f %s %s %s %s" % [t, m.clip, m.clip_time, str(hull.global_position), str(ahead), str(over), str(w.player.global_position)])
             for h: float in r.get("hit", []):             # 隙に斬り返す所も見せる時の、攻撃を押す秒
                 if absf(t - h) < 0.0084 and w.has_method("_start_attack"): w._start_attack()
+            for q: Array in r.get("walk", []):            # [[始め, 終わり], ...] その間だけ、ボスの真後ろへ走る
+                var legs := Pilot.new(); legs.b = w
+                var spot: Vector3 = legs.boss() - legs.flat(w.target.global_basis.z).normalized() * 2.0 - legs.me()
+                if t >= float(q[0]) and t < float(q[1]) and spot.length() > 0.3: legs.run(spot)
+                elif absf(t - float(q[1])) < 0.0084 or t >= float(q[0]) and t < float(q[1]): legs.still()
             if pilot != null and not w._finished: pilot.tick(1.0 / 60.0)
             elif go.has(r.get("player", "stand")): w.gesture_active = true; w.gesture_max_travel = 300.0; w.direction_input = go[r.player]; w.pointer_origin = Vector2(200, 900); w.pointer_location = w.pointer_origin + go[r.player] * 90.0
             elif r.has("steps"):              # [[秒, "L"|"R"|"B"|"F"], ...] 決めた時に決めた向きへ避ける
@@ -94,6 +100,15 @@ var _eye: Camera3D
 var _mid := Vector3.INF
 func _aside(path: String, r: Dictionary) -> void:
     var was: Camera3D = w.get_viewport().get_camera_3d()
+    _look(r)
+    var ui: Variant = w.get("touch_ui"); var shown: bool = ui != null and ui.visible
+    if ui != null: ui.visible = false
+    var pace := Engine.time_scale; Engine.time_scale = 0.0          # もう1枚描く間、戦闘の時間を止める
+    await process_frame; _eye.current = true; await _shot(path); was.current = true; Engine.time_scale = pace
+    if ui != null: ui.visible = shown
+
+func _look(r: Dictionary) -> void:
+    var at: Array = r.solo if r.has("solo") else r.aside
     if _eye == null or not is_instance_valid(_eye):
         _eye = Camera3D.new(); _eye.projection = Camera3D.PROJECTION_ORTHOGONAL; _eye.near = 0.1; _eye.far = 60.0; _eye.size = float(r.get("wide", 9.0)); w.add_child(_eye); _mid = Vector3.INF
     var boss: Vector3 = w.target.global_position
@@ -107,9 +122,5 @@ func _aside(path: String, r: Dictionary) -> void:
     high = absf(high - foot)
     var apart: float = Vector2(boss.x - w.player.global_position.x, boss.z - w.player.global_position.z).length()
     _mid = goal if _mid == Vector3.INF else _mid.lerp(goal, 0.35)
-    _eye.size = lerpf(_eye.size, maxf(float(r.get("wide", 9.0)), apart * 2.2 + 6.0) + high * 1.1, 0.3); _eye.global_position = _mid + Vector3(r.aside[0], r.aside[1], r.aside[2]) * maxf(1.0, _eye.size / 7.0); _eye.look_at(_mid)
-    var ui: Variant = w.get("touch_ui"); var shown: bool = ui != null and ui.visible
-    if ui != null: ui.visible = false
-    var pace := Engine.time_scale; Engine.time_scale = 0.0          # もう1枚描く間、戦闘の時間を止める
-    await process_frame; _eye.current = true; await _shot(path); was.current = true; Engine.time_scale = pace
-    if ui != null: ui.visible = shown
+    _eye.size = lerpf(_eye.size, maxf(float(r.get("wide", 9.0)), apart * 2.2 + 6.0) + high * 1.1, 0.3); _eye.global_position = _mid + Vector3(at[0], at[1], at[2]) * maxf(1.0, _eye.size / 7.0); _eye.look_at(_mid)
+    if r.has("solo"): _eye.current = true

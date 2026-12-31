@@ -2206,8 +2206,21 @@ func _build_katana_second_strike() -> void:
     animations[KATANA_SECOND_CLIP] = second
 
 
+# 姿勢をまぜる間、行き先は体の向きにつれて動く。毎コマ近い方へ回すと、差が180度を越えた所で回る側が入れ替わり、
+# 上半身が1コマで裏返る。最初に近い方を選び、その後は前のコマの続きの側を回る
+var _blend_sides := {}
+var _blend_arm_sides := {}
+
+func _blend_turn(sides: Dictionary, uid: String, from: Quaternion, to: Quaternion, weight: float) -> Quaternion:
+    if to.dot(sides.get(uid, from)) < 0.0:
+        to = -to
+    sides[uid] = to
+    return from.slerpni(to, weight).normalized() if from.dot(to) < 0.0 else from.slerp(to, weight)
+
 func _capture_locomotion_pose() -> void:
     # Capture the actual displayed pose to avoid popping at state transitions and cuts.
+    _blend_sides.clear()
+    _blend_arm_sides.clear()
     prior_rotations.clear()
     prior_offsets.clear()
     prior_scales.clear()
@@ -4592,7 +4605,8 @@ func start_strike(clip_name: String = STRIKE_CLIP) -> void:
                 _wr05_unfitted_gap = -1.0
                 _wr05_bridge_clip = clip_name if join else ""
                 _wr05_bridge_seconds = WR05_JOIN_DURATION
-                _wr05_bridge_late_return = join and current_clip in HeavySword.RETURNS and clip_time > 0.018
+                # 歩いた後に2段目と3段目を続ける時も、体を大きく回して構えるので、長くまぜる
+                _wr05_bridge_late_return = join and (clip_name != HeavySword.CLIPS[0] or (current_clip in HeavySword.RETURNS and clip_time > 0.018))
                 _wr05_pickup = join and clip_name == HeavySword.CLIPS[0] and current_clip == HeavySword.RETURNS[2] and clip_time < HeavySword.PICKUP_LATE
                 if _wr05_pickup:
                     heavy_sword.begin_pickup()
@@ -5346,7 +5360,7 @@ func _process(delta: float) -> void:
             if _hammer_equipped():
                 joint.quaternion = hammer.shifted(joint, target)
             else:
-                joint.quaternion = (prior_rotations[id] as Quaternion).slerp(target,carry) if carry < 1.0 and prior_rotations.has(id) else target
+                joint.quaternion = _blend_turn(_blend_arm_sides, id, prior_rotations[id], target, carry) if carry < 1.0 and prior_rotations.has(id) else target
             joint.position = bind_positions[id]
         # Both hands were on the handle already: do not let one drift off it.
         heavy_sword.fit_grasp(1.0 if _heavy_two_hands or _hammer_equipped() else carry)
@@ -5579,7 +5593,7 @@ func _present_vespa_guard(delta: float = 0.0) -> void:
             target = (target * _vespa_run.arm_offset(joint.name)).normalized()
         var offset := Vector3.ZERO
         if weight < 1.0 and prior_rotations.has(uid):
-            target = (prior_rotations[uid] as Quaternion).slerp(target, weight)
+            target = _blend_turn(_blend_arm_sides, uid, prior_rotations[uid], target, weight)
             offset = (prior_offsets[uid] as Vector3).lerp(Vector3.ZERO, weight)
         joint.quaternion = target
         joint.position = (bind_positions[uid] as Vector3) + offset
@@ -7184,7 +7198,7 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         var katana_pivot := bone == sword_effect_bone and current_clip in [KATANA_CLIP, KATANA_SECOND_CLIP]
         if not katana_pivot and blend_weight < 1.0 and prior_rotations.has(uid):
             q = _blend_run_cut(prior_rotations[uid], q, blend_weight) if _run_cut and running_pose \
-                    and uid == RUN_ROOT_BONE_UUID else (prior_rotations[uid] as Quaternion).slerp(q, blend_weight)
+                    and uid == RUN_ROOT_BONE_UUID else _blend_turn(_blend_sides, uid, prior_rotations[uid], q, blend_weight)
             translation = (prior_offsets[uid] as Vector3).lerp(translation, blend_weight)
             scale_value = (prior_scales[uid] as Vector3).lerp(scale_value, blend_weight)
         if uid == RUN_ROOT_BONE_UUID and (

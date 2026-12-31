@@ -225,7 +225,7 @@ func close() -> void:
     _show_world(true)
     set_process(false)
     hide()
-    _show_diag(true)
+    _show_probe(false)
 
 
 func _exit_tree() -> void:
@@ -346,7 +346,7 @@ func layout() -> void:
     page.queue_redraw()
     _place_band()
     queue_redraw()
-    _show_diag(here == "mine" and page.more)
+    _show_probe(here == "mine" and page.more)
 
 
 func _place_band() -> void:
@@ -385,18 +385,13 @@ func layout_dock() -> void:
         host.customize_mode_bar.hide()
 
 
-## 開発版の診断の2つのボタン。3Dを大きく見せるページでだけ、右上に出す。
-func _show_diag(shown: bool) -> void:
-    var diag: Control = host.nexus_diag_button
+## 開発版の「輪郭診断」。3Dを大きく見せるページでだけ、右上に出す。
+func _show_probe(shown: bool) -> void:
     var probe: Control = host.outline_debug_button
-    if is_instance_valid(diag):
-        diag.visible = shown and Edition.dev()
-        if opened:
-            diag.position = Vector2(size.x - SIDE - diag.size.x, HEADER + 12.0)
     if is_instance_valid(probe):
         probe.visible = shown and opened and Edition.dev()
-        if opened and is_instance_valid(diag):
-            probe.position = Vector2(size.x - SIDE - probe.size.x, HEADER + 18.0 + diag.size.y)
+        if opened:
+            probe.position = Vector2(size.x - SIDE - probe.size.x, HEADER + 12.0)
 
 
 # ---------------------------------------------------------------- 今の状態

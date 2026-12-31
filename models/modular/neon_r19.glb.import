@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dfcb6lu81webn"
-path="res://.godot/imported/orange_r05.glb-7e8e5113fccc3cad439bd15709bb745f.scn"
+uid="uid://qlxa6mg4yjp5"
+path="res://.godot/imported/neon_r19.glb-c71fc302e6baf6219cf1f9728d180363.scn"
 
 [deps]
 
-source_file="res://models/modular/orange_r05.glb"
-dest_files=["res://.godot/imported/orange_r05.glb-7e8e5113fccc3cad439bd15709bb745f.scn"]
+source_file="res://models/modular/neon_r19.glb"
+dest_files=["res://.godot/imported/neon_r19.glb-c71fc302e6baf6219cf1f9728d180363.scn"]
 
 [params]
 
@@ -24,7 +24,7 @@ nodes/import_as_skeleton_bones=false
 nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
 meshes/ensure_tangents=true
-meshes/generate_lods=false
+meshes/generate_lods=true
 meshes/create_shadow_meshes=true
 meshes/light_baking=1
 meshes/lightmap_texel_size=0.2

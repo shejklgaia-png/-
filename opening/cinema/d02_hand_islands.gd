@@ -4,6 +4,8 @@
 ## A new unrecognized mesh keeps its authored pose; never turn palm vertices.
 extends RefCounted
 
+const HighHand:=preload("res://opening/cinema/d02_hand_high.gd")
+
 const COUNTS:=[58,58,56,52,52,42,52,52,50,52,52,50,52,52,42]
 const SCREEN := [
     -344,-861,-1302,-1,-344,-861,1302,-1,-344,861,-1302,-1,-344,861,1302,-1,11,474,-1238,-1,11,474,1238,-1,
@@ -94,6 +96,7 @@ const STOCK := [
 
 static func identify(mesh:Mesh)->Array:
     if mesh==null or mesh.get_surface_count()!=1:return []
+    if HighHand.owns(mesh):return HighHand.shells()
     var points:PackedVector3Array=mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
     if points.size()!=1064:return []
     for source:Array in [SCREEN,STOCK]:
@@ -145,3 +148,30 @@ static func thumb_fist(section:int,w:float)->Transform3D:
     var c:=pivot(root,Vector3.BACK,6.*w)*pivot(root,Vector3.RIGHT,18.*w)
     if section>=2:c=c*pivot(Vector3(.064,-.080,-.057),Vector3.UP,3.*w)
     return c
+
+## One new skin from the neutral one: fifteen folds in the hand joint's frame, in
+## the order of the shells above. A shell with no fold keeps its authored place.
+static func bend(neutral:Mesh,shells:Array,folds:Array[Transform3D],space:Transform3D)->ArrayMesh:
+    if HighHand.owns(neutral):return HighHand.bend(neutral,folds,space)
+    var src:Array=neutral.surface_get_arrays(0)
+    var vertices:PackedVector3Array=src[Mesh.ARRAY_VERTEX]
+    var normals:PackedVector3Array=src[Mesh.ARRAY_NORMAL]
+    var inverse:=space.affine_inverse()
+    for i in shells.size():
+        if folds[i]==Transform3D.IDENTITY:continue
+        var turn:=inverse*folds[i]*space
+        for j:int in shells[i]:
+            vertices[j]=turn*vertices[j]
+            normals[j]=(turn.basis*normals[j]).normalized()
+    src[Mesh.ARRAY_VERTEX]=vertices
+    src[Mesh.ARRAY_NORMAL]=normals
+    var result:=ArrayMesh.new()
+    result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,src)
+    result.surface_set_material(0,neutral.surface_get_material(0))
+    return result
+
+static func straight()->Array[Transform3D]:
+    var folds:Array[Transform3D]=[]
+    folds.resize(COUNTS.size())
+    folds.fill(Transform3D.IDENTITY)
+    return folds

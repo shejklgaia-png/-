@@ -5,6 +5,8 @@ const KiteActor = preload("res://kite_gate/kite_actor.gd")
 const KiteTrails = preload("res://kite_gate/kite_motion_trails.gd")
 const KiteParts = preload("res://kite_gate/kite_parts.gd")
 const KiteMoves = preload("res://kite_gate/kite_moves.gd")
+const KiteSound = preload("res://kite_gate/kite_sound.gd")
+var _kite_se: KiteSound
 const MUSIC := "res://assets/neural_flow_loop.ogg"
 const SOLID_HALF := 0.67
 const Tuning = preload("res://kite_gate/kite_tuning.gd")
@@ -112,6 +114,9 @@ func _ready() -> void:
     set_meta(&"sera_tiled_ink", true)      # 輪郭線を、機体の近くの升目だけで塗る(sera_combat_ink.gd)
     BittaranTuning.guard_cost = Tuning.guard_cost
     super._ready()
+    _kite_se = KiteSound.new()
+    _kite_se.name = "KiteSE"
+    add_child(_kite_se)
     get_tree().process_frame.connect(_stand_rig)
     _warm_up()
     if angle_debug_button != null:
@@ -155,6 +160,7 @@ func _change_script(node: Control, version: GDScript) -> void:
 func _exit_tree() -> void:
     if _shared_ready:
         _end_move_fx()
+        _kite_se.clear()
         _moves.stop()
         get_tree().process_frame.disconnect(_stand_rig)
         super._exit_tree()
@@ -239,6 +245,7 @@ func begin_mission_battle() -> void:
         return
     _live = true
     _moves.begin()
+    _kite_se.active = true
     if ResourceLoader.exists(MUSIC, "AudioStream"):
         var track := ResourceLoader.load(MUSIC, "AudioStream") as AudioStream
         if track != null:
@@ -325,11 +332,19 @@ func _advance_target_motion(delta: float) -> void:
     if _moves.can_grab(player.global_position):
         _try_grab()
 
-func _finalize_target_pose(_delta: float) -> void:
+func _kite_audio(delta: float) -> void:
+    # 登場・錐揉みはロック対象と実機が別の位置にある。音量は実際の胴から取る。
+    var shell := _actor.joints.Shell as Node3D
+    var ear := player.global_position + Vector3.UP * HELD_CHEST
+    _kite_se.tick(_moves, delta, shell.global_position.distance_to(ear), target.rotation.y)
+
+func _finalize_target_pose(delta: float) -> void:
     # Remove the dummy's bob before touching the rig or querying lock geometry.
     target.position.y = TARGET_BASE_HEIGHT
     target_collider.position.y = _moves.lift
     _sample_kite()
+    if _live and not _returning_to_nexus:
+        _kite_audio(delta)
     _advance_move_fx()
     if _moves.passing:
         if target_collider.collision_layer != 0:
@@ -403,6 +418,8 @@ func _update_enemy_fire_eligibility() -> void:
     if int(hit.id) == KiteMoves.PIERCE and not shielded:
         _bore(hit.direction)
         return
+    if training_ko_remaining <= 0.0 and not _knockdown_safe():
+        _kite_se.impact(int(hit.id), shielded, _moves.clip_time)
     incoming_blow = hit.get("blow", false)
     _on_enemy_projectile_hit(player.global_position, hit.direction, false, 2, false, power)
     incoming_blow = false
@@ -437,6 +454,7 @@ func _try_grab() -> void:
     _held_swing = 0.0
     _held_way = Vector3.BACK.rotated(Vector3.UP, target.rotation.y)
     _moves.bite()
+    _kite_se.one("catch", -8.0)
     _held_gap = player.global_position + Vector3.UP * HELD_CHEST - _held_chest()
 
 ## 錐揉みの鼻先に押され続ける。やられの動きは始めの1回だけで、当たるたびにやり直さない
@@ -472,6 +490,7 @@ func _advance_bore(delta: float) -> void:
     player.velocity = Vector3.ZERO
     while _held and _bore_hits < _moves.bore_count():
         _bore_hits += 1
+        _kite_se.drill(_bore_hits)
         var move: Dictionary = KiteMoves.MOVES[KiteMoves.BORE]
         var spark := _moves.nose()
         hit_burst.start_burst(spark + (camera.global_position - spark).normalized() * 0.6, camera.global_basis.x)
@@ -479,8 +498,6 @@ func _advance_bore(delta: float) -> void:
         _moves.halt(KiteMoves.BORE_STOP if _bore_hits < KiteMoves.BORE_HITS else KiteMoves.BORE_LAST)
         if _bore_hits < KiteMoves.BORE_HITS:
             _take_test_damage(float(move.tick) * Tuning.power)
-            if is_instance_valid(player_hit_audio) and player_hit_audio.stream != null:
-                player_hit_audio.play()
             if player_hp <= 0.0 or _finished:
                 return
         else:
@@ -538,6 +555,7 @@ func _advance_damage_knockback(delta: float) -> void:
     var push := _held_way
     if not _pinned and _moves.thrown():
         _pinned = true
+        _kite_se.one("throw", -7.0)
         _carried = false
         _carry_turn = Basis.IDENTITY
         _carry_before = Basis.IDENTITY
@@ -553,6 +571,8 @@ func _advance_damage_knockback(delta: float) -> void:
 func _release_grab() -> void:
     if not _held:
         return
+    if not _bored:
+        _kite_se.one("unclamp", -13.0)
     _held = false
     _bored = false
     _carried = false
@@ -576,12 +596,18 @@ func _resolve_passive_vertical_motion(delta: float, before_y: float, owns: bool)
 func _physics_process(delta: float) -> void:
     _stand_rig()
     _held_before = Vector2(_held_tilt, _held_height)
+    if _returning_to_nexus and _kite_se.active:
+        _kite_se.clear()
     if _finished:
+        # 決着音と最後の一撃は残し、共通側で更新されなくなる自機の持続音だけを下げる。
+        _se.looping("run", false, -24.0, 1.0, delta)
+        thruster_audio.call("update_audio", delta, false, false)
         # 決着の後は共通の戦闘を進めず、機体の最後の動きだけを同じ物理コマで進める(描画の補間がそろう)
         if not _returning_to_nexus:
             _moves.advance(delta, player.global_position,
                 _sockets.is_intact(KiteParts.LEFT), _sockets.is_intact(KiteParts.RIGHT), false)
             _sample_kite()
+            _kite_audio(delta)
             _place_shade()
         return
     super._physics_process(delta)
@@ -601,6 +627,7 @@ func _physics_process(delta: float) -> void:
     if _held and not _pinned:
         _held_height = maxf(_held_height, _held_chest().y) - player.global_position.y
     if _held_tilt >= TAU:
+        _kite_se.one("foot_l", -17.0, 1.32)
         _held_tilt = 0.0
         _held_height = HELD_CHEST
         _pinned = false
@@ -730,6 +757,7 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
                 stagger_rest_until = now + Tuning.heavy_rest
     var result := super._apply_target_part_damage(kind, roundi(raw_attack * rate), raw_break * rate, weak_stagger, extension)
     _refresh_integrity()
+    _kite_se.armor(result, stagger_remaining > 0.0 and before <= 0.0)
     if bool(result.get("broken",false)):
         target_hp = maxi(0, target_hp - roundi(Tuning.wing_burst))
         _refresh_hp_bar()
@@ -770,6 +798,7 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
             area.hide()
     _end_move_fx()
     if defeated:
+        _kite_se.one("fail", -9.0)
         _moves.fall()
     else:
         _moves.stand_down()
@@ -798,6 +827,7 @@ func _last_sparks() -> void:
     var next: Array = KiteMoves.LAST_SPARKS[_sparks]
     if _moves.clip_time >= float(next[0]):
         _sparks += 1
+        _kite_se.one("arc_fault", -14.0, 0.86 + 0.08 * (_sparks % 4))
         var at: Vector3 = (_actor.joints[next[1]] as Node3D).global_position
         hit_burst.start_burst(at + (camera.global_position - at).normalized() * 0.7, camera.global_basis.x)
 

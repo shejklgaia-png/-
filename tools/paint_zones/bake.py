@@ -189,7 +189,7 @@ MATERIALS = {
                 glint=X, glass=X, black=J),
     # 透ける外装（Rose・Cyan）が装甲、中に見える骨格（Bone〜）が副フレーム。
     "NEON": dict(Rose=A, RoseLit=A, Cyan=AS, CyanLit=AS, Frame=F, Steel=FS, BoneRose=FS, BoneCyan=FS, Lemon=K,
-                 Iron=FS, Amber=X, Visor=X, Ink=J),
+                 Iron=FS, Amber=X, Brass=X, Visor=X, Ink=J),
     "C": dict(plate=A, secondary=AS, inner_shingle=AS, rear_lap=AS, core=F, oblique_dark=F, underlap=FS, steel=FS,
               R02_steel=FS, oblique_trim=K, emitter=X, joint=J, R02_frame=J),
     "MNO": dict(GlowLine=K),  # 体の光る線が、この機体の差し色

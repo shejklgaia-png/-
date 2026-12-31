@@ -6,10 +6,10 @@ const Kit = preload("res://mega/mega_kit.gd")
 const KEEP := ["mt_L1", "shutter"]      # 吹き付けの文字がある部品。文字の外を捨てるので、いつも元の版
 const SAME := ["haze_color", "haze_range", "haze_max", "burn", "heat", "flash", "wear", "power", "solid", "lamp", "dim", "beat", "alert", "baked", "dust", "neutral", "core", "relief"]
 const SLACK := 0.35      # 部品は3コマに分けて見て回るので、その間に動く分
-var list: Array = []; var twin := {}; var count := -1; var turn := 0; var next := 0; var on := {}
+var list: Array = []; var twin := {}; var count := -1; var turn := 0; var next := 0; var on := {}; var belts: Array = []      # belts: 上に乗るベルト。乗っている間と越えた後は抜かない(抜くと、板の裏と戻りの板が黒く見える)。下をくぐる間だけ抜く
 ## 見張る部品を集め直す。まとめ描き(MultiMesh)と同じ材質を使う物は、まとめ描きの方を、いつも抜ける写しにする
 func gather(roots: Array) -> void:
-    list.clear(); var many := []
+    list.clear(); belts.clear(); var many := []
     for r in roots:
         if r == null or not is_instance_valid(r): continue
         for q in r.find_children("*", "GeometryInstance3D", true, false):
@@ -20,6 +20,7 @@ func gather(roots: Array) -> void:
     for q in many:
         var m: ShaderMaterial = Kit.real(q.material_override)
         if list.any(func(e): return Kit.real(e.material_override) == m): q.material_override = other(m); on[q] = true
+        if q.has_meta("over"): belts.append(q)
 ## 抜かない版に替える。替えられない材質(核、作業ロボ、傷跡)は false
 static func full(m: ShaderMaterial) -> bool:
     for k in ["OUT", "ROOM", "GUARD"]:
@@ -43,6 +44,10 @@ func step(eye: Vector3, me: Vector3, face: Vector3, live: bool, roots: Array) ->
         if live and (q.global_transform * q.mesh.get_aabb()).intersects(r): hit = inside(q, eye, me, face if float(m.get_shader_parameter("solid") if m.get_shader_parameter("solid") != null else 0.0) < 0.5 else Vector3.INF)
         if hit: q.material_override = other(m); on[q] = true
         elif on.has(q): q.material_override = m; on.erase(q)
+    for q in belts:
+        if not is_instance_valid(q): continue
+        var o: Array = q.get_meta("over"); var v: Vector3 = q.global_transform.affine_inverse() * me - (o[0] as Vector3); var m: ShaderMaterial = Kit.real(q.material_override)
+        var under: bool = v.dot(o[2]) < -0.6 and v.dot(o[1]) > -2.0 and v.dot(o[1]) < float(o[3]) + 1.5; q.material_override = other(m) if under else m; if under: on[q] = true
     var done := {}
     for q in on.keys():
         if not is_instance_valid(q): on.erase(q); continue

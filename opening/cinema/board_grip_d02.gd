@@ -53,11 +53,7 @@ func sample(q:float,hand:Node3D)->void:
     mesh_node.mesh=poses[bucket]
 
 func _pose(q:float)->ArrayMesh:
-    var src:Array=neutral.surface_get_arrays(0)
-    var vertices:PackedVector3Array=src[Mesh.ARRAY_VERTEX]
-    var normals:PackedVector3Array=src[Mesh.ARRAY_NORMAL]
-    var base:=mesh_node.transform
-    var inverse:=base.affine_inverse()
+    var folds:=H.straight()
     var at:=0
     for digit:int in 5:
         var local:=Transform3D.IDENTITY
@@ -71,15 +67,8 @@ func _pose(q:float)->ArrayMesh:
                 pos=[Vector3(.128,-.010,side),Vector3(.179 if outer else .187,-.008,side),Vector3(.209 if outer else .218,-.030,side)][shell]
             var basis:=Basis(TAKE.rotation_track_interpolate(track_indices[at],q))
             local=local*Transform3D(basis,pos-basis*pos)
-            var tr:=inverse*local*base
-            for k:int in islands[at]:
-                vertices[k]=tr*vertices[k]
-                normals[k]=(tr.basis*normals[k]).normalized()
+            folds[at]=local
             at+=1
-    src[Mesh.ARRAY_VERTEX]=vertices
-    src[Mesh.ARRAY_NORMAL]=normals
-    var result:=ArrayMesh.new()
-    result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,src)
-    result.surface_set_material(0,neutral.surface_get_material(0))
+    var result:=H.bend(neutral,islands,folds,mesh_node.transform)
     result.set_meta(&"d02_board_grip",true)
     return result

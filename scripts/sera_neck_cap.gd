@@ -23,7 +23,7 @@ const DROP := {
     "LNX": {"BAN": 32, "BLD": 22, "D02": 38, "DME": 46, "DOM": 60, "FIN": 40, "FUJ": 8, "HKG": 48, "HWK": 34, "IVR": 56, "MAR": 40, "OBS": 44, "PAK": 14, "R07": 60, "RAI": 2, "RBG": 4, "RBH": 18, "RIN": 62, "RNG": 7, "S04": 1, "SHR": 38, "SND": 62, "SOH": 12, "SWF": 34, "TAR": 2, "TWN": 38, "VAL": 58, "VSP": 16, "WHL": 26, "WHT": 38},
     "MAK": {"MAR": 12, "TWN": 2, "WHL": 8},
     "MNO": {"BAN": 30, "DME": 46, "DOM": 60, "FIN": 8, "GRN": 2, "HKG": 50, "HWK": 34, "IVR": 56, "KAM": 8, "MAR": 8, "OBS": 44, "R07": 98, "RBG": 4, "RIN": 52, "S04": 18, "SHR": 38, "SND": 52, "SOH": 12, "SWF": 36, "TWN": 36, "VAL": 26},
-    "NEON": {"BAN": 30, "DME": 42, "DOM": 56, "FIN": 8, "HKG": 50, "HWK": 34, "IVR": 56, "MAR": 10, "OBS": 44, "RBG": 4, "RIN": 62, "SHR": 38, "SND": 54, "SOH": 8, "SWF": 2, "TWN": 36, "VAL": 24},
+    "NEON": {"BAN": 30, "DME": 46, "DOM": 56, "FIN": 14, "HKG": 50, "HWK": 34, "IVR": 56, "MAR": 18, "OBS": 42, "PAK": 4, "R07": 74, "RBG": 4, "RIN": 62, "SHR": 38, "SND": 54, "SOH": 8, "SWF": 20, "TWN": 36, "VAL": 40, "WHL": 1},
     "OBS": {"IVR": 4, "RIN": 6, "TWN": 26, "VAL": 2},
     "ORG": {"TWN": 26},
     "PAK": {"IVR": 2, "TWN": 26},

@@ -45,3 +45,9 @@ func opening() -> float:
     return 0.0
 func reach() -> float: return 7.0
 func hittable() -> bool: return m.lift < 1.6
+
+## 変形後の隙で、真後ろにいると後ろ蹴りが来る。真後ろにいるか(避け方を知っている人は、斜めから近づく)
+func shy(me: Vector3) -> bool:
+    if m.phase != "attack" or not m.id in m.TAILED or not m._m.has("open") or m.clip_time > float(m._m.open[1]) or m.clip_time < float(m._m.open[0]) - 0.6: return false
+    var off := Vector3(me.x - m._root.global_position.x, 0.0, me.z - m._root.global_position.z)
+    return off.length() < m.TAIL_REACH + 1.6 and off.normalized().dot(-m._forward()) > m.TAIL_CONE - 0.06

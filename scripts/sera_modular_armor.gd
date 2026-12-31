@@ -365,7 +365,7 @@ const S04_SHOULDER_BIND := {
     "UpperArm_R": Vector3(0.0636048, -0.03048846, 0.00159783),
 }
 const SOURCES := {
-    NeonArmor.SET: "res://models/modular/neon_r16.glb",
+    NeonArmor.SET: "res://models/modular/neon_r19.glb",
     S04: "res://models/modular/s04_r5.glb",
     "WHT": "res://models/modular/white_r9.glb",
     "D02": "res://models/modular/white_d02.glb",
@@ -373,7 +373,7 @@ const SOURCES := {
     S13: "res://models/modular/s13_heavy_r06.glb",
     FIN: "res://models/modular/fin_r14.glb",
     R07: "res://models/modular/heavy_white_r24.glb",
-    ORG: "res://models/modular/orange_r05.glb",
+    ORG: "res://models/modular/orange_r06.glb",
     PAK: "res://models/modular/pak_r02.glb",
     TIN: "res://models/modular/tin_r02.glb",
     KRG: "res://models/modular/krg_r04.glb",
@@ -621,7 +621,7 @@ static func fit_shoulder_covers(parts: Array, arms: String, torso: String, was: 
 
 
 ## ハイモデル版だけで着る、100万最適化版の形。型式、塗装、装備の記録は通常の形と共通。
-## 関節から見た仕上がりの寸法で作ってあるので、体つきと頭の大きさの変形は掛けない。オープニングと冒頭の戦いは通常の形のまま。
+## 関節から見た仕上がりの寸法で作ってあるので、体つきと頭の大きさの変形は掛けない。オープニングと冒頭の戦いは、始める時に選んだ方の形（sera_opening_screening.gd）。
 const HIGH_SOURCES := {
     "WHT": "res://models/modular/white_hi.glb",
     "D02": "res://models/modular/white_d02_hi.glb",
@@ -634,8 +634,7 @@ static func is_high(set_id: String, rig: Node = null) -> bool:
         return false
     if _catalog == null:
         _catalog = load("res://scripts/sera_prototype_catalog.gd")
-    return _catalog.high_models_only and (
-        rig == null or not bool(rig.get_meta("sera_screening_only", false)))
+    return _catalog.high_models_only
 
 
 static func _load_scene(path: String) -> Node3D:
@@ -693,6 +692,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
         # The masters' separate elbow/knee links were merged into the next part.
         result = SplitJoints.divide(set_id, result)
         BodyShape.bend(set_id, result)
+        preload("res://scripts/sera_groove_width.gd").widen(set_id, result)
     _templates[key_id] = result
     return result
 

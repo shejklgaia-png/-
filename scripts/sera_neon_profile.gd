@@ -71,10 +71,14 @@ const AUX_AXES := {
 }
 ## 透過する外装の材質。この名で終わる部品だけに、内側の壁と色付きの殻を重ねる。
 const OPTICAL_MATERIALS := ["_Rose", "_Cyan"]
+## 中が見えない、厚い色ガラスの部品。奥の壁は要らず、不透明の1枚で描く。
+const SOLID_GLASS := ["_RoseLit", "_CyanLit"]
+## 艶のある骨格と金具。バイザーは奥の光を持つ別の描き方。
+const ENAMEL := ["_Frame", "_Ink", "_Iron", "_Steel", "_Lemon", "_Amber", "_Brass", "_Visor"]
 ## 殻の濃さの例外。髪の板は原画で明るい桃なので濃くする。1.0 は奥の壁を殻と同じ面に置く
 ## （かかとの殻は後ろが開いていて、斜めから背景が抜けるため）。
-const SHELL_DENSITY := {"Scale": 0.58, "Vane": 0.58, "Crest": 0.58, "Counter": 1.0, "Breastplate": 0.37,
-    "Pelvis": 0.41, "ThighShell": 0.33}
+const SHELL_DENSITY := {"Scale": 0.72, "Vane": 0.72, "Crest": 0.72, "Counter": 1.0, "Breastplate": 0.48,
+    "Pelvis": 0.52, "ThighShell": 0.50, "ShinShell": 0.50, "Dome": 0.58}
 ## 内部骨格の材質と、前後の明るさを測らない向き（長い骨の長さの向き）。
 const BONE_MATERIALS := ["_BoneRose", "_BoneCyan"]
 const BONE_ACROSS := {

@@ -6,6 +6,7 @@ const RELEASE_PATH := "res://opening/cinema/screening_release.gd"
 const Startup := "res://scenes/sera_startup_mode.tscn"
 const FONT_PATH := "res://assets/fonts/UDEVGothic-Regular.ttf"
 const Score := preload("res://opening/cinema/score.gd")
+const Catalog := preload("res://scripts/sera_prototype_catalog.gd")
 const CUTS_PER_PAGE := 8
 const SECTIONS := [
     ["01A", "荒野を歩くセラ"],
@@ -32,6 +33,8 @@ var _skip: Button
 var _back: Button
 var _cuts: Button
 var _scenes: Button
+var _looks: Button
+var _models_before := false
 var _replay: Button
 var _choices: VBoxContainer
 var _cut_menu: VBoxContainer
@@ -51,6 +54,7 @@ func _ready() -> void:
     # Use raw Android touch for the entire scene, including menu buttons.
     # Emulated mouse events must never replay a button press as an attack.
     _previous_touch_mouse = Input.emulate_mouse_from_touch
+    _models_before = Catalog.high_models_only
     Input.emulate_mouse_from_touch = false
     var canvas := CanvasLayer.new()
     canvas.layer = 100
@@ -81,6 +85,8 @@ func _ready() -> void:
     _watch = _button(column, "映像だけ見る", _start.bind(false))
     _scenes = _button(column, "場面を選ぶ", _choose_menu.bind(true))
     _cuts = _button(column, "カットを選ぶ", _choose_menu.bind(false))
+    _looks = _button(column, "", _switch_models)
+    _name_models()
     for section: Array in SECTIONS:
         var found := -1
         for i in range(Score.SHOTS.size()):
@@ -123,6 +129,18 @@ func _button(parent: Node, caption: String, action: Callable, width := 450.0) ->
     button.pressed.connect(action)
     parent.add_child(button)
     return button
+
+## 映像と冒頭の戦いに出る機体の形。直前に選んだモードから始まり、ここで切り替えられる。
+## 上映中の機体は作り直さないので、選べるのは一覧の画面だけ。出る時に元へ戻す。
+func _switch_models() -> void:
+    if _returning or _state not in [State.CHOICE, State.FINISHED, State.PROBLEM]:
+        return
+    _discard_session()
+    Catalog.high_models_only = not Catalog.high_models_only
+    _name_models()
+
+func _name_models() -> void:
+    _looks.text = "モデル：ハイモデル版" if Catalog.high_models_only else "モデル：通常"
 
 func _build_cut_menu(center: CenterContainer) -> void:
     _cut_menu = VBoxContainer.new()
@@ -225,6 +243,7 @@ func _open_cut(index: int, end_index := -1) -> void:
     _play.hide()
     _watch.hide()
     _cuts.hide()
+    _looks.hide()
     _scenes.hide()
     _retry.hide()
     _description.text = "カットを準備中…"
@@ -289,7 +308,7 @@ func _input(event: InputEvent) -> void:
         return
     var touch := event as InputEventScreenTouch
     if touch.pressed:
-        var buttons: Array[Button] = [_back, _skip, _retry, _play, _watch, _cuts, _scenes, _prev_page, _next_page, _replay]
+        var buttons: Array[Button] = [_back, _skip, _retry, _play, _watch, _cuts, _scenes, _looks, _prev_page, _next_page, _replay]
         if _state == State.CUTS:
             buttons.append_array(_cut_buttons)
         for button: Button in buttons:
@@ -314,6 +333,7 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
     Input.emulate_mouse_from_touch = _previous_touch_mouse
+    Catalog.high_models_only = _models_before
 
 func _start(with_battle: bool) -> void:
     if _returning or _state not in [State.CHOICE, State.FINISHED, State.PROBLEM]:
@@ -329,6 +349,7 @@ func _start(with_battle: bool) -> void:
     _play.hide()
     _watch.hide()
     _cuts.hide()
+    _looks.hide()
     _scenes.hide()
     _retry.hide()
     _skip.hide()
@@ -470,6 +491,7 @@ func _show_choices(message: String) -> void:
     _play.show()
     _watch.show()
     _cuts.show()
+    _looks.show()
     _scenes.show()
     _retry.hide()
     _skip.hide()

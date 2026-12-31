@@ -3748,7 +3748,8 @@ func _nexus_set_room_mark_visible(value: bool) -> void:
 # Outline geometry is derived from the actual visible 3D display/model meshes,
 # not approximate hand-authored screen-space hexagons or extra GPU geometry.
 
-var nexus_diag_button: Panel
+## 検査画面。入口は、設定の「軽量化」にある「検査画面」の行だけ(開発版)。
+## 画面の上に入口のボタンを置くと、ほかのボタンと重なって押し間違えるので、置かない。
 var nexus_diag_panel: Panel
 var nexus_diag_text: Label
 var nexus_diag_full_report: String = ""
@@ -3756,8 +3757,6 @@ var nexus_diag_copy: Panel
 var nexus_diag_close: Panel
 
 func _install_nexus_diag() -> void:
-    nexus_diag_button = _placement_launcher_panel("診断 / DIAG", "NexusDiagnostic")
-    nexus_diag_button.z_index = 20
     nexus_diag_panel = Panel.new()
     nexus_diag_panel.z_index = 21
     nexus_diag_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3781,11 +3780,9 @@ func _set_nexus_diag_visible(active: bool) -> void:
     nexus_diag_close.visible = active
 
 func _layout_nexus_diag() -> void:
-    if not is_instance_valid(nexus_diag_button):
+    if not is_instance_valid(nexus_diag_panel):
         return
     var view: Vector2 = hud.size
-    nexus_diag_button.size = Vector2(116, 44)
-    nexus_diag_button.position = Vector2(view.x - 132, 42)
     nexus_diag_panel.position = Vector2(16, view.y * 0.12)
     nexus_diag_panel.size = Vector2(view.x - 32, view.y * 0.72)
     nexus_diag_text.position = Vector2(12, 12)
@@ -3837,7 +3834,7 @@ func _nexus_diag_report() -> String:
     return "\n".join(lines)
 
 func _route_nexus_diag(event: InputEvent) -> bool:
-    if not is_instance_valid(nexus_diag_button):
+    if not is_instance_valid(nexus_diag_panel) or not nexus_diag_panel.visible:
         return false
     var pressed: bool = false
     var point: Vector2 = Vector2.ZERO
@@ -3847,18 +3844,19 @@ func _route_nexus_diag(event: InputEvent) -> bool:
     elif event is InputEventMouseButton:
         pressed = event.pressed and event.button_index == MOUSE_BUTTON_LEFT
         point = event.position
-    if nexus_diag_panel.visible:
-        if pressed and nexus_diag_close.get_global_rect().has_point(point):
-            _set_nexus_diag_visible(false)
-        elif pressed and nexus_diag_copy.get_global_rect().has_point(point):
-            DisplayServer.clipboard_set(nexus_diag_full_report)
-        return true
-    if pressed and nexus_diag_button.get_global_rect().has_point(point):
-        nexus_diag_full_report = _nexus_diag_report()
-        nexus_diag_text.text = nexus_diag_full_report.split("--- ENGINE LOG (local) ---")[0] + "\nCOPY: full engine log"
-        _set_nexus_diag_visible(true)
-        return true
-    return false
+    if pressed and nexus_diag_close.get_global_rect().has_point(point):
+        _set_nexus_diag_visible(false)
+    elif pressed and nexus_diag_copy.get_global_rect().has_point(point):
+        DisplayServer.clipboard_set(nexus_diag_full_report)
+    return true
+
+
+func _open_nexus_diag() -> void:
+    if not is_instance_valid(nexus_diag_panel):
+        return
+    nexus_diag_full_report = _nexus_diag_report()
+    nexus_diag_text.text = nexus_diag_full_report.split("--- ENGINE LOG (local) ---")[0] + "\nCOPY: full engine log"
+    _set_nexus_diag_visible(true)
 
 
 func _hud() -> void:
@@ -5388,10 +5386,13 @@ func _create_fps_option_controls() -> void:
         {"scope": "freeze_base_background", "title": "BASE背景静止", "group": 2},
         {"scope": "compact_ui_atlas", "title": "装備アイコン統合", "group": 2},
         {"scope": "dev_stats", "title": "開発用の数字", "group": 2},
+        {"scope": "nexus_diag", "title": "検査画面", "group": 2},
         {"scope": "bgm", "title": "BGM 音量", "group": SOUND_TAB},
         {"scope": "se", "title": "効果音（SE）", "group": SOUND_TAB},
         {"scope": "audition", "title": "重機戦の試聴", "group": SOUND_TAB},
     ]:
+        if spec["scope"] == "nexus_diag" and not Edition.dev():
+            continue
         var panel := Panel.new()
         panel.name = "FPSRow_" + str(spec["scope"])
         panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -5609,6 +5610,8 @@ func _refresh_fps_option_controls() -> void:
                     "selected" if caption.text == value.text else "normal"))
         elif scope == "audition":
             value.text = ""
+        elif scope == "nexus_diag":
+            value.text = "開く  >"
         elif scope == "battle_fov":
             var fov := DisplayProfile.get_battle_fov()
             value.text = "%d°" % fov
@@ -5722,6 +5725,9 @@ func _tap_fps_option_control(point: Vector2) -> void:
                 _refresh_fps_option_controls()
             else:
                 system_fps_note.text = "グラフィック設定の保存に失敗しました。"
+            return
+        if scope == "nexus_diag":
+            _open_nexus_diag()
             return
         if scope == "display":
             var next_mode: String = (DisplayProfile.MODE_CLASSIC if
@@ -9244,7 +9250,6 @@ func _overview_arrived() -> void:
     if focused_target == "CUSTOMIZE":
         if is_instance_valid(nexus_room_motion):
             nexus_room_motion.set_customize_scan_parked(false)
-        _layout_nexus_diag()
     focused_target = ""
     _nexus_set_room_mark_visible(true)
     outline.set("hide_customize_preview_outline", false)

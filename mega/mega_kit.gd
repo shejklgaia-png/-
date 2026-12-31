@@ -157,7 +157,9 @@ static func swap(parts: Dictionary, path: String) -> void:
             if i == "0": m_.set_meta("hit", b.mesh); b.mesh = m_
             else:
                 var c := MeshInstance3D.new(); c.name = "xf_" + k; c.mesh = m_; c.set_meta("cell", true); c.material_override = b.material_override; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; b.add_child(c)
-        else: print("INFO 前に無い部品 ", k)
+        else:      # 作り直した時に増えた部品。親は機体の根元。置き場所と見せ方は boss_show が決める
+            var root: Node = parts.get("root"); if root == null: print("INFO 前に無い部品 ", k); continue
+            var c := MeshInstance3D.new(); c.name = k; c.mesh = m_; c.visible = false; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(c); parts[k] = c
 ## 形の入れ物(SGM1): 部品の名前 → [ゲームがそのまま渡せる縮めた頂点と、離れた時の粗い面, 影だけに使う形]。組み立て直しが無いので、読み込みが速い
 static func meshes(b: PackedByteArray, have := {}) -> Dictionary:
     var o := {}; var got := {}; for k: String in have: got[k.get_slice("__p", 0)] = true

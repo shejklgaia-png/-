@@ -96,6 +96,11 @@ func set_automatic(on: bool) -> void:
     _queue.clear()
 
 
+## 当たる攻撃がこの後に残っているか。攻撃の後に歩いた間の払いを、回避にする合図
+func menacing() -> bool:
+    return phase == "attack" and clip_time < FIRE_TO
+
+
 static func _floor(p: Vector3) -> Vector3:
     return Vector3(p.x, 0.0, p.z)
 

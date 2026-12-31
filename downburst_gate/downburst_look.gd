@@ -28,6 +28,12 @@ var _joints: Array[Node3D] = []
 var _boxes: Array[AABB] = []
 var _rows := PackedVector4Array()
 var _line := ShaderMaterial.new()
+## 組ごとの x 灯り、y 斬られた時の赤み、z 焦げ。組は 0 胴、1 左の送風機、2 右の送風機、3 巨大送風機
+var _now := PackedVector4Array([Vector4(1, 0, 0, 0), Vector4(1, 0, 0, 0), Vector4(1, 0, 0, 0), Vector4(1, 0, 0, 0)])
+var _gone := {}
+var _names: Array[String] = []
+const NACELLE := ["Nac_", "Fan_", "Shield_", "Vec_", "Petal"]
+const FAN := ["Big", "BigFan", "BigFan2", "Yoke", "Fin_L", "Fin_R"]
 
 
 ## 機体に付ける。形の決まりは、GLBの Joined の extras に入っている。読めなければ null。
@@ -51,8 +57,16 @@ func _init() -> void:
 func _build(model: Node3D, whole: MeshInstance3D, ink: MeshInstance3D, info: Dictionary) -> void:
 	_draw = whole
 	_ink = ink
+	var kin := PackedFloat32Array()
 	for joint: String in info.joints:
 		_joints.append(model.find_child(joint, true, false))
+		_names.append(joint)
+		var group := 3.0 if joint in FAN else 0.0
+		for key: String in NACELLE:
+			if joint.begins_with(key):
+				group = 1.0 if joint.ends_with("_L") else 2.0
+		kin.append(group)
+	kin.resize(96)
 	for box: Array in info.boxes:
 		var low := Vector3(box[0][0], box[0][1], box[0][2])
 		_boxes.append(AABB(low, Vector3(box[1][0], box[1][1], box[1][2]) - low))
@@ -66,6 +80,8 @@ func _build(model: Node3D, whole: MeshInstance3D, ink: MeshInstance3D, info: Dic
 	paint.shader = PAINT
 	paint.set_shader_parameter("tones", tones)
 	paint.set_shader_parameter("lamps", lamps)
+	paint.set_shader_parameter("kin", kin)
+	paint.set_shader_parameter("now", _now)
 	_line.shader = INK
 	_draw.name = "ViewJoined"
 	_draw.material_override = paint
@@ -83,10 +99,33 @@ func _build(model: Node3D, whole: MeshInstance3D, ink: MeshInstance3D, info: Dic
 			_eye(glass, info.eye, side)
 
 
+## 組の明るさ、赤み、焦げ
+func mood(group: int, axis: int, level: float) -> void:
+	if absf(_now[group][axis] - level) > 0.004:
+		_now[group][axis] = level
+		paint.set_shader_parameter("now", _now)
+
+
+func eye(key: String, level: float) -> void:
+	for lens in eyes:
+		lens.set_shader_parameter(key, level)
+
+
+## 吹き飛んだ部品を描かない(塗りも輪郭線も)
+func lose(joints: Array) -> void:
+	for joint: String in joints:
+		_gone[_names.find(joint)] = true
+
+
 func _process(_delta: float) -> void:
 	var back := _draw.global_transform.affine_inverse()
 	var whole := AABB()
 	for i in _joints.size():
+		if _gone.has(i):
+			_rows[i * 3] = Vector4.ZERO
+			_rows[i * 3 + 1] = Vector4.ZERO
+			_rows[i * 3 + 2] = Vector4.ZERO
+			continue
 		var at := back * _joints[i].global_transform
 		var x := at.basis.x
 		var y := at.basis.y

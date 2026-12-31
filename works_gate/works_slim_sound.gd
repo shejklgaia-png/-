@@ -34,18 +34,23 @@ func _ready() -> void:
     if include_boss:
         loops.append_array(BOSS_LOOPS)
         hits.append_array(BOSS_HITS)
+    _prepare_bank(ROOT, loops, hits)
+
+
+## カイトも同じ読み込みと再生枠を使う。音源と同時発音枠は機体ごとに独立。
+func _prepare_bank(folder: String, loops: Array, hits: Array) -> void:
     for key: String in loops + hits:
-        var data := FileAccess.get_file_as_bytes(ROOT + key + ".snd")
+        var data := FileAccess.get_file_as_bytes(folder + key + ".snd")
         var clip := AudioStreamOggVorbis.load_from_buffer(data)
         if clip == null:
-            push_error("White Works SE: " + key)
+            push_error("SE: " + folder + key)
             continue
         clip.loop = key in loops
         _bank[key] = clip
     for i in VOICES:
         _pool.append(_channel("Hit%d" % i))
     for key: String in loops:
-        if key != "beam" and key != "jet": # 砲とノズルは親のフェードを使う
+        if _bank.has(key) and key != "beam" and key != "jet": # 砲とノズルは親のフェードを使う
             _motors[key] = channel(key, -80.0)
             _gain[key] = 0.0
 
@@ -93,7 +98,7 @@ func one(key: String, db: float = -10.0, pitch: float = 1.0) -> void:
 
 ## 始動と停止だけで再生を切り替え、継続中は同じ音の回転とゲインを追従させる。
 func looping(key: String, moving: bool, db: float, pitch: float, delta: float) -> void:
-    if not active:
+    if not active or not _motors.has(key):
         return
     var p: AudioStreamPlayer = _motors[key]
     var level: float = _gain[key]
