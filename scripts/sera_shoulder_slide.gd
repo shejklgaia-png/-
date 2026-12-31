@@ -36,6 +36,7 @@ const EASE := Vector3(0.45, 0.6, 1.0) # 前へ出しやすく、横と上は控�
 const FULL := 0.9985 # 腕の届く長さに対する、伸ばす上限(ひじの曲がり約6度)
 const SOFT := 0.015 # 伸び切る手前のこの長さ(m)から、なだらかに出始める
 const HILT := Vector2(-0.385, 0.0) # 剣から見た、手を置く所の範囲(m)。柄頭の球を握らない
+const REACH_TOP := 0.02 # 伸び切っていた腕を縮めない連撃では、腕の向きの上限(sera_arm_limits.gd の ENDS)が手を置く所までを、柄として扱う
 const STEP := 1.5 # 付け根の速さの上限(m/秒)。1コマで2.5cmまで
 const REGRIP := 0.9 # 握り直す分が変わる速さの上限(m/秒)。1コマで1.5cmまで
 const NEAR := Vector2(0.085, 0.13) # 柄が手のひらから、ここまで離れていたら握り直す。ここから先は、離した手
@@ -75,20 +76,20 @@ static func spot(arms: String, side: String) -> Vector3:
     return Vector3(float(row[k]) * s, row[k + 1], 0.0)
 
 ## 手のひらから柄までのずれ(全体の座標)と、握っている重さ
-static func gap(hand: Transform3D, sword: Transform3D, hold: Vector3) -> Array:
+static func gap(hand: Transform3D, sword: Transform3D, hold: Vector3, top := HILT.y) -> Array:
     var way := sword.basis.z.normalized()
     var palm := hand * hold
     var along := (palm - sword.origin).dot(way)
     var off := sword.origin + way * along - palm
-    var mine := (1.0 - smoothstep(NEAR.x, NEAR.y, off.length())) * (1.0 - smoothstep(0.05, 0.12, maxf(HILT.x - along, along - HILT.y)))
-    off += way * (clampf(along, HILT.x, HILT.y) - along)
+    var mine := (1.0 - smoothstep(NEAR.x, NEAR.y, off.length())) * (1.0 - smoothstep(0.05, 0.12, maxf(HILT.x - along, along - top)))
+    off += way * (clampf(along, HILT.x, top) - along)
     return [off, mine]
 
 static func _soft(x: float) -> float:
     # x が負なら0、正なら x に近づく、角の無い線
     return 0.0 if x <= -SOFT else x if x >= SOFT else (x + SOFT) * (x + SOFT) / (4.0 * SOFT)
 
-func apply(nodes: Dictionary, source: Dictionary, arms: String, torso: String, held: Array, share: float) -> void:
+func apply(nodes: Dictionary, source: Dictionary, arms: String, torso: String, held: Array, share: float, reach := false) -> void:
     drawn = arms in DRAWN and torso in DRAWN and full(torso) and (arms == torso or not (arms in LINKED or torso in LINKED))
     _source = source
     out = {"R": Vector3.ZERO, "L": Vector3.ZERO}
@@ -103,13 +104,13 @@ func apply(nodes: Dictionary, source: Dictionary, arms: String, torso: String, h
     var sword := held[0] as Node3D if not held.is_empty() else null
     var kept := sword.global_transform if sword != null else Transform3D.IDENTITY
     for side: String in ["R", "L"]:
-        _one(nodes, source, side, arms, sword, kept)
+        _one(nodes, source, side, arms, sword, kept, reach)
     if sword != null:
         if not source.has(sword):
             source[sword] = sword.transform
         sword.global_transform = Transform3D(kept.basis, kept.origin + (nodes["Chest"] as Node3D).global_basis.orthonormalized() * _lead)
 
-func _one(nodes: Dictionary, source: Dictionary, side: String, arms: String, sword: Node3D, kept: Transform3D) -> void:
+func _one(nodes: Dictionary, source: Dictionary, side: String, arms: String, sword: Node3D, kept: Transform3D, reach: bool) -> void:
     var s := 1.0 if side == "R" else -1.0
     var shoulder: Node3D = nodes["Shoulder_" + side]
     var upper: Node3D = nodes["UpperArm_" + side]
@@ -126,7 +127,7 @@ func _one(nodes: Dictionary, source: Dictionary, side: String, arms: String, swo
         return
     var goal := H.origin
     if sword != null:
-        var to := gap(chest * H, kept, spot(arms, side))
+        var to := gap(chest * H, kept, spot(arms, side), REACH_TOP if reach else HILT.y)
         # 直す分は手から見た向きで持ち、少しずつ変える。手を離す技で、離れていく剣を手が追わない
         var turn := (chest.basis * H.basis).orthonormalized()
         var fix: Vector3 = turn.inverse() * (to[0] as Vector3) * float(to[1])

@@ -64,7 +64,17 @@ func note() -> void:
     for s in ["R","L"]:
         var u: Node3D = rig.find_child("UpperArm_"+s,true,false); var o: Vector3 = chest.affine_inverse()*((u.get_parent() as Node3D).global_transform*gear.split_joints.source(u)).origin
         spots.append([snappedf(o.x,1e-4),snappedf(o.y,1e-4),snappedf(o.z,1e-4)])
-    row.append(spots); log.append(row)
+    row.append(spots)
+    # 胸から見た頭
+    var top := chest.orthonormalized().affine_inverse()*(rig.find_child("Head",true,false) as Node3D).global_transform.orthonormalized()
+    row.append([q(top.basis),[snappedf(top.origin.x,1e-4),snappedf(top.origin.y,1e-4),snappedf(top.origin.z,1e-4)]]); log.append(row)
+## 部品と、骨から見た部品の置き方
+func pieces(bone: Node3D, slot: String, but: Node3D = null) -> Array:
+    var out := []
+    for m: MeshInstance3D in rig.find_children("*","MeshInstance3D",true,false):
+        if m.mesh != null and m.is_visible_in_tree() and str(m.get_meta("sera_equipment_slot",""))==slot and bone.is_ancestor_of(m) and (but==null or not but.is_ancestor_of(m)):
+            out.append([m, bone.global_transform.orthonormalized().affine_inverse()*m.global_transform])
+    return out
 func play(n: int) -> void:
     for i in n: rig._process(DT); note()
 func until_done(limit := 200) -> void:
@@ -122,5 +132,18 @@ func _initialize() -> void:
             if m.mesh != null and m.is_visible_in_tree() and str(m.get_meta("sera_equipment_slot",""))=="torso" and bone.is_ancestor_of(m) and String(m.get_parent().name).ends_with("Chest"):
                 var x := bone.global_transform.affine_inverse()*m.global_transform
                 for p in m.mesh.get_faces(): var v := x*p*1000.0; tri.append_array([roundi(v.x),roundi(v.y),roundi(v.z)])
-        out[s]={"worn":gear.current_for("weapon_r"),"seq":seqs,"chest":tri}
+        # 頭の三角形(mm)と、腕の外側の点（右の骨から見た座標(m)。軸に沿った3cmごと、まわりを8つに分けて、一番外）
+        var neck: Vector3 = rig.find_child("Neck",true,false).position; var head := []; var skin := {}
+        for one in pieces(rig.find_child("Head",true,false),"head"):
+            for p in one[0].mesh.get_faces(): var v: Vector3 = one[1]*p*1000.0; head.append_array([roundi(v.x),roundi(v.y),roundi(v.z)])
+        for k in [["UpperArm_R","Forearm_R"],["Forearm_R","Hand_R"],["Hand_R",""]]:
+            var far := {}
+            for one in pieces(rig.find_child(k[0],true,false),"arms",rig.find_child(k[1],true,false) if k[1]!="" else null):
+                for p in one[0].mesh.get_faces():
+                    var v: Vector3 = one[1]*p; var i := Vector2i(floori(v.x/0.03), floori((atan2(v.z,v.y)/TAU+0.5)*7.999))
+                    if not far.has(i) or Vector2(v.y,v.z).length()>Vector2(far[i].y,far[i].z).length(): far[i]=v
+            var list := []
+            for v: Vector3 in far.values(): list.append([snappedf(v.x,1e-3),snappedf(v.y,1e-3),snappedf(v.z,1e-3)])
+            skin[k[0].get_slice("_",0)]=list
+        out[s]={"worn":gear.current_for("weapon_r"),"seq":seqs,"chest":tri,"head":head,"skin":skin,"neck":[neck.x,neck.y,neck.z]}
     FileAccess.open(a[0],FileAccess.WRITE).store_string(JSON.stringify(out)); print("OK ",a[1]); quit()

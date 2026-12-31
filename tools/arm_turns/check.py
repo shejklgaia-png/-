@@ -26,8 +26,8 @@ def one(job):
         table = {k: np.reshape(v, (-1, 4)) if k != 'hold' else v for k, v in {**shared[combo][left], **own.get(arms, {}).get(combo, [{}, {}])[left]}.items()}
         stand = stands[arms].get(combo)
         for rows in data.values():
-            now = None
-            for r in rows:
+            now, frames = None, [B.bones(r[2+left], left, grips[arms], combo == 'ROYAL') for r in rows]
+            for r, frame in zip(rows, B.drag(frames) if combo == 'ROYAL' else frames):
                 clip = B.label(r[0])
                 if clip in table and clip != 'hold':
                     t = table[clip]
@@ -36,7 +36,7 @@ def one(job):
                 else:
                     goal = np.r_[stand[left][1 if r[0].startswith('run') else 2 if r[0].startswith('Boost') else 0] if stand else table['hold'], 1.]
                 now = goal if now is None else now+(goal-now)*PULL
-                frame, axis = B.bones(r[2+left], left, grips[arms]), B.hilt(r[2+left], left, grips[arms])[0]
+                axis = B.hilt(r[2+left], left, grips[arms])[0]
                 E, W, H, _ = B.pose(frame, axis, now[:3])
                 E0 = frame[0][:, 0]*frame[3]
                 a, b = B.angles(E0, E0+frame[1][:, 0]*frame[4], frame[2])[0], B.angles(E, W, H)[0]

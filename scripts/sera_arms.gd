@@ -811,12 +811,30 @@ func fit_grasp(amount: float) -> void:
     var short := (at - root).limit_length(limit) - (at - root)
     if short.length_squared() > 0.000001:
         var wanted := r.origin + short
-        if kind == "GREAT" and combo_name() != "ROYAL": # ロイヤルは作り直していないので、右手の寄せ方も前のまま
-            wanted = _swing_in(r.origin, r.origin + root - at, limit)
+        if kind == "GREAT": # 右ひじを曲げずに、腕ごと内へ回す
+            var share := _swing_share()
+            var pivot: Vector3 = (joints.Shoulder_R.transform * joints.UpperArm_R.transform).origin
+            var raised := r.origin
+            if combo_name() == "ROYAL": # 胸や前腕の太い組は、肩から腕ごと少し上げて、左の前腕を腰と腿から離す
+                raised = pivot + Basis(Vector3.RIGHT, ROYAL_LIFT * share * smoothstep(0.0, 0.03, short.length())) * (r.origin - pivot)
+            wanted = wanted.lerp(_swing_in(raised, r.origin + root - at, limit), share)
         _reach("R", wanted, amount * hold)
         var now: Transform3D = joints.Shoulder_R.transform * joints.UpperArm_R.transform * joints.Forearm_R.transform * joints.Hand_R.transform
         at += now.origin - r.origin
     _reach("L", at, amount * hold)
+
+const ROYAL_LIFT := deg_to_rad(8.0)
+## 柄を左手へ寄せる時に、右腕を伸ばしたまま回す割合。ロイヤルは3段目だけ(1段目と2段目は、右手ごと寄せたまま)
+func _swing_share() -> float:
+    if combo_name() != "ROYAL":
+        return 1.0
+    var row := a / float(Bank.STRIDE) + weight
+    for label: String in ["ROYAL_3", "ROYAL_3L", "ROYAL_3R"]:
+        var info: Dictionary = Bank.CLIPS[label]
+        var at := row - float(info.start)
+        if at >= 0.0 and at <= float(info.total):
+            return smoothstep(0.0, 14.0, at) * (1.0 - smoothstep(float(info.length), float(info.total), at))
+    return 0.0
 
 ## 大剣を左手だけで持って終わった技から、右手で持つ動きへ移る間、剣を左手から右手へ渡す。
 ## 切り替わりのコマで持つ手を替えると、離れた右手まで剣が1コマで跳ぶ
