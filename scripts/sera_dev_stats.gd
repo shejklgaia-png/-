@@ -40,6 +40,15 @@ func _exit_tree() -> void:
             RenderingServer.viewport_set_measure_render_time(v.get_viewport_rid(), false)
 
 
+## アプリを裏に回していた間は、描いていないので数えない。戻った後は、次のコマから測り直す。
+## ゲームが本当に止まっていた時間は、前と同じく「最も長い」と「遅い所」に出る。
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_RESUMED:
+        last = 0
+        gaps.clear()
+        heavy = [0.0, 0.0, 0.0, 0.0, 0]
+
+
 func _find() -> void:
     var now: Array[Viewport] = [get_tree().root]
     for v in get_tree().root.find_children("*", "SubViewport", true, false):
