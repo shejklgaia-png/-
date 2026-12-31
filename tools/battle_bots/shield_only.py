@@ -3,7 +3,7 @@ python3 tools/battle_bots/shield_only.py --game 写し [--only kite,renso] [--n 
 --spill: 「盾が割れたら、受け切れなかった威力が体に入る」を全ボスの決まりにした場合。写しの scripts/main.gd に試し用の spill_test を足した時だけ効く(本編には無い)。"""
 import argparse, json, os, re, subprocess, tempfile, shutil, statistics as st
 from concurrent.futures import ThreadPoolExecutor
-LEVELS = {'bittaran_battle': 'res://scripts/bittaran_tuning.gd', 'kite_battle': 'res://kite_gate/kite_tuning.gd', 'renso_battle': 'res://renso_gate/renso_tuning.gd', 'downburst_battle': 'res://downburst_gate/downburst_tuning.gd'}
+LEVELS = {'bittaran_battle': 'res://scripts/bittaran_tuning.gd', 'kite_battle': 'res://kite_gate/kite_tuning.gd', 'renso_battle': 'res://renso_gate/renso_tuning.gd', 'downburst_battle': 'res://downburst_gate/downburst_tuning.gd', 'quadtwin_battle': 'res://quadtwin_gate/quadtwin_tuning.gd'}
 def run(a, k, fights):
     d = tempfile.mkdtemp(prefix='shield'); job = {'fights': fights, 'limit': a.limit, **({'spill': True} if a.spill else {})}; json.dump(job, open(d+'/job.json', 'w'))
     env = dict(os.environ, HOME=d, XDG_DATA_HOME=d, XDG_CONFIG_HOME=d, XDG_CACHE_HOME=d)
