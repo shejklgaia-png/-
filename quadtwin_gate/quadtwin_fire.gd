@@ -19,6 +19,7 @@ const GRAVITY := 22.0
 ## 床を打つ当たりの大きさごとの、衝撃波の係。[届く半径, 打つ物の半径, 数]
 const WAVES := {"lob": [1.35, 0.40, 4], "shell": [1.7, 0.45, 2], "big": [2.6, 0.80, 2], "huge": [4.4, 1.40, 1]}
 
+var home := Vector3.ZERO             # 機体の居る所。飛ばす向きは、いつも機体から見て外側
 var hits: Array[Dictionary] = []     # このコマに自機へ当たった物
 var jolts: Array[Array] = []         # 縦揺れ [所, 強さ]
 var _streaks: MultiMesh
@@ -295,7 +296,7 @@ func advance(dt: float, player: Vector3) -> void:
 		w.age = float(w.age) + dt
 		var off := Vector3(player.x - w.at.x, 0.0, player.z - w.at.z)
 		if player.y < 0.5 and off.length() <= float(w.reach) * clampf(float(w.age) / 0.13, 0.0, 1.0) + RADIUS:
-			hit(w.damage, off, w.blow, w.tag)
+			hit(w.damage, player - home, w.blow, w.tag)
 			_waves.remove_at(i)
 		elif float(w.age) > 0.17:
 			_waves.remove_at(i)

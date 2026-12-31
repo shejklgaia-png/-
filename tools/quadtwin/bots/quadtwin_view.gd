@@ -12,7 +12,8 @@ const ANSWERS := {
 	"stomp": [{"act": "step", "lead": 0.22, "way": "off"}, {"act": "step", "lead": 0.20, "way": "side"}],
 	"pile": [{"act": "step", "lead": 0.22, "way": "off"}],
 	"lob": [{"act": "step", "lead": 0.20, "way": "side"}, {"act": "run", "lead": 0.60, "way": "off", "for": 0.6}],
-	"leap": [{"act": "run", "lead": 1.15, "way": "off", "for": 1.2}],
+	"blast": [{"act": "step", "lead": 0.24, "way": "off"}, {"act": "step", "lead": 0.24, "way": "side"}, {"act": "run", "lead": 0.70, "way": "off", "for": 0.7}],   # 砲口の先の床から外れる
+	"leap": [{"act": "run", "lead": 1.40, "way": "off", "for": 1.4}],
 }
 
 func setup(world: Node) -> void:
@@ -29,6 +30,7 @@ func threat() -> Dictionary:
 		if a.kind == "lob" and Vector2(me.x - a.at.x, me.z - a.at.z).length() > 2.9: continue
 		if a.kind == "spin" and Vector2(me.x - b.target.global_position.x, me.z - b.target.global_position.z).length() > 7.5: continue
 		if a.kind == "leap" and Vector2(me.x - a.at.x, me.z - a.at.z).length() > 6.5: continue
+		if a.kind == "blast" and Vector2(me.x - a.at.x, me.z - a.at.z).length() > 3.6: continue
 		if a.kind in ["stomp", "pile"] and m._gap(me) > 5.0: continue
 		_now = a
 		return {"key": a.key, "eta": a.eta, "chained": a.kind in ["pile"], "answers": ANSWERS[a.kind], "guard": true}
@@ -38,7 +40,7 @@ func threat() -> Dictionary:
 func way(name: String) -> Vector3:
 	if name == "against": return (_now.way as Vector3).normalized() if _now.get("way") is Vector3 else Vector3.RIGHT
 	if name == "off" and _now.has("at"):
-		var from: Vector3 = _now.at if _now.kind in ["lob", "pile", "leap"] else b.target.global_position
+		var from: Vector3 = _now.at if _now.kind in ["lob", "pile", "leap", "blast"] else b.target.global_position
 		var d: Vector3 = b.player.global_position - from; d.y = 0
 		return d.normalized() if d.length() > 0.05 else Vector3.RIGHT
 	return Vector3.ZERO
