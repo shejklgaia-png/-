@@ -42,10 +42,6 @@ const GRADE := """
         shaded *= exposure * opening_scene_tone;
     }
 """
-## Close-ups turn the armour's cut lines away from the key light, where one wall
-## of a painted-in groove flashed as a white stick. In the film a groove keeps
-## its dark floor but not its tilted walls. Plates without grooves are untouched.
-const GROOVE := "flat_normal = groove.xyz;"
 var _shaders:Dictionary={}
 var _materials:Dictionary={}
 var _native_textures:Dictionary={}
@@ -96,7 +92,7 @@ func _variant(original:ShaderMaterial,clad:MeshInstance3D=null,rolling:MultiMesh
             declarations=declarations.replace("uniform vec3 yard_low;","").replace("uniform vec3 yard_high;","")
             declarations=declarations.replace("yard_low","panel_lower.xyz").replace("yard_high","panel_upper.xyz")
             declarations=declarations.replace("yard_body.x*mineral","yard_body.x*panel_tint.w*mineral")
-        local.code=code.replace("void fragment() {",declarations+"void fragment() {").replace(OUTPUT,(Patina.BODY if iron else "")+GRADE+OUTPUT).replace(GROOVE,"")
+        local.code=code.replace("void fragment() {",declarations+"void fragment() {").replace(OUTPUT,(Patina.BODY if iron else "")+GRADE+OUTPUT)
         _shaders[program]=local
     var derived:Shader=_shaders[program]
     if not derived:return null
@@ -109,6 +105,8 @@ func _variant(original:ShaderMaterial,clad:MeshInstance3D=null,rolling:MultiMesh
         var value:Variant=original.get_shader_parameter(key)
         if value!=null:copy.set_shader_parameter(key,value)
     if iron:Patina.coat(copy,clad)
+    # The cut lines are widened to read at fighting distance; close-ups get them back at the width they were carved.
+    copy.set_shader_parameter("groove_close",1.0)
     copy.set_shader_parameter("opening_iron",clad!=null or rolling!=null)
     copy.set_shader_parameter("opening_scene_tone",_scene_tone)
     _materials[coat_key]=copy

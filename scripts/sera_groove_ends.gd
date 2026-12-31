@@ -13,6 +13,10 @@ const SHORT := {
     "BLD/legs__Thigh_L__Armor": [36, -212, -131, -62, -109, -54],
     "BLD/legs__Thigh_R__Armor": [-36, -212, -131, 62, -109, -54],
     "CRW/torso__Chest__paint": [81, 290, 187, -81, 290, 187],
+    "D02@hi/legs__Foot_L__Ceramic_and_Frame": [-66, -124, -262, 66, -124, -262],
+    "D02@hi/legs__Foot_R__Ceramic_and_Frame": [66, -124, -262, -66, -124, -262],
+    "D02@hi/legs__LowerLeg_L__Ceramic_and_Frame": [-63, -263, 142, 63, -265, 143],
+    "D02@hi/legs__LowerLeg_R__Ceramic_and_Frame": [63, -263, 142, -63, -265, 143],
     "DME/arms__Forearm_L__Armor": [-97, 122, 14, -184, 99, -84],
     "DME/arms__Forearm_R__Armor": [97, 122, 14, 184, 99, -84],
     "DME/arms__ShoulderArmor_L__Armor": [186, 81, -27, 185, 81, 40],
@@ -194,6 +198,10 @@ const SHORT := {
     "WHL/legs__Thigh_L__Armor": [-7, -107, -149, 8, -218, 22],
     "WHL/legs__Thigh_R__Armor": [7, -107, -149, -8, -218, 22],
     "WHL/torso__Chest__Armor": [-120, 157, -109, 118, 155, -114],
+    "WHT@hi/legs__Foot_L__Ceramic_and_Frame": [-66, -124, -262, 66, -124, -262],
+    "WHT@hi/legs__Foot_R__Ceramic_and_Frame": [66, -124, -262, -66, -124, -262],
+    "WHT@hi/legs__LowerLeg_L__Ceramic_and_Frame": [-63, -263, 142, 63, -265, 143],
+    "WHT@hi/legs__LowerLeg_R__Ceramic_and_Frame": [63, -263, 142, -63, -265, 143],
 }
 ## 細かい線が集まって模様に見える所で、閉じて減らす線
 const GONE := {

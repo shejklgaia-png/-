@@ -19,10 +19,18 @@ uniform float groove_dark : hint_range(0.0, 1.0) = 0.55;
 // 1 = 白い板の影を温かい灰へ寄せる（ふつうの機体）。0 = 原画どおりの灰色（sera_fullbody_material_preview.gd の GREY_GROOVES）。
 uniform float groove_warm : hint_range(0.0, 1.0) = 1.0;
 
+// 寄りで線を細く戻す強さ。0 = 戻さない（戦闘、カスタマイズ）、1 = 戻す（オープニングの映像。opening/cinema/light_pass.gd）。
+uniform float groove_close : hint_range(0.0, 1.0) = 0.0;
+
 // 溝の中の場所ごとの、影の強さ（x、0〜1）と、縁に乗る光（y、0〜1）。
 // 遠くで細い時は、溝の絵の断面をそのまま使って1本の線として読ませる。
 // 近くで大きく見える時（帯が5画素より広い）は、光の側の壁を濃い影、反対側の壁と縁を明るくして、描いた線でなく彫った溝に見せる。
 vec2 sera_groove_cut(vec3 normal, vec3 right, vec3 up, float band_x, float band_y, float band, vec3 light) {
+    // 帯は遊ぶ距離で見える幅まで広げてある（scripts/sera_groove_width.gd）。映像の寄りでは、彫った時の幅（約0.56倍）へ戻す
+    float slim = mix(1.0, 1.78, groove_close * smoothstep(6.0, 14.0, 1.0 / max(length(vec2(band_x, band_y)), 1e-4)));
+    band = clamp((band - 1.5) * slim + 1.5, 1.0, 2.0);
+    band_x *= slim;
+    band_y *= slim;
     float line = (1.0 - texture(groove_map, vec2(band - 1.0, 0.5)).a) / 0.86;
     float near = smoothstep(5.0, 8.0, 1.0 / max(length(vec2(band_x, band_y)), 1e-4));
     if (near <= 0.0) {
