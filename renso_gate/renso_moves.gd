@@ -96,8 +96,8 @@ var _hug := 0.0
 var _astern := 0.0               # 横や後ろに居られた秒
 const TAIL := 140.0              # 後ろ足の払いは、相手がこの向きより後ろに来るまで尻を回す
 const CLING := 3.5               # 横や後ろに貼り付かれてこの秒を過ぎたら、次は必ず背中の相手への技(16〜18)を出す
-const ORBIT := 95.0              # 同じ向きに、これだけ(度)回り続けられたら、回る先を狙う
-var _orbit := 0.0                # 相手が機体のまわりを回った角度(度)。4秒ほどで薄れる
+const ORBIT := Vector2(35.0, 75.0)  # 同じ向きに、これだけ(度)回り続けられたら、先回りを始める。右の値で全力
+var _orbit := 0.0                # 相手が機体のまわりを回った角度(度)。8秒ほどで薄れるので、切り返せばすぐ消える
 var _cling := 0.0                # 横や後ろに、近いまま居られた秒
 var _fury_due := false
 var _recent: Array[int] = []
@@ -519,7 +519,7 @@ func _finish() -> void:
 	if last == 13:
 		_astern = 0.0
 	if last in [16, 17, 18]:
-		_cling = 0.0
+		_cling = CLING - 1.2 if last == 18 and _down_for <= 0.0 else 0.0      # 払いを避けられたら、向き直らないうちに次を出す
 	if last in [9, 14, 15] or last == 16 and _down_for > 0.0:
 		_volley = 0
 		if _gap(_player) > 2.6 and _chain():
@@ -844,7 +844,7 @@ func _m_lob() -> void:
 # 4 子機展開 / 12 全機展開 -------------------------------------------------------
 ## 落とす所。同じ向きに回り続ける相手には、そのまま回れば着く所(弧の先)へ、2発目から落とす
 func _lob_spot(i: int) -> Vector3:
-	if absf(_orbit) <= ORBIT or i == 0:
+	if _circled() < 0.3 or i == 0:
 		return _player + _run * [0.0, 0.7, 1.25, 0.3][i]
 	var hub := _flat(_root.global_position)
 	var arm := _flat(_player) - hub
@@ -1198,7 +1198,7 @@ func _sweep_contact(player: Vector3) -> void:
 ## 胴を片側へひねり、反対側へ掃く。ひねった側の逆へステップすれば、掃き終わりの外へ抜けられる
 func _m_strafe() -> void:
 	var way := 1.0 if _rng.randf() < 0.5 else -1.0
-	if absf(_orbit) > ORBIT:
+	if _circled() > 0.3:
 		way = -signf(_orbit)                  # 走る向きと同じ向きへ掃く。逆へ切り返せば抜けられる
 	_track = {}
 	_face(50.0, 0.55)
@@ -1758,7 +1758,7 @@ func _m_tail() -> void:
 		_at_late(0.46, func() -> void: _to("roll", 2.0 * s, 0.40))
 		fire.sound("sweep", 2.0, 0.85))
 	_will(1.32, 1.56, "tail", {"side": _side, "way": -s})
-	_at(1.62, func() -> void: _open(1.05, 1.2))
+	_at(1.62, func() -> void: _open(0.55, 1.2))
 	_at(1.86, func() -> void:
 		_step(k, _home(k, ground()), Actor.home_yaw(k) + _root.rotation.y, 0.50, 0.7, 0.0, _stepped.bind(k))
 		_actor.look.lamp("Fore_" + _side, 1.0)
@@ -1896,10 +1896,11 @@ func _choices() -> Array:
 	if both and off < 40.0 and gap >= 3.4:
 		out.append([8, 1.2, ""])
 	_favour_guns(out, off, gap, gun_free, near_gun, any)
-	if absf(_orbit) > ORBIT and gap > 1.4 and gap < 13.0 and off < 75.0:
-		out.append([8, 1.8, ""])                        # 回り続ける相手を、後ろから掃いて追う
+	var round_and := _circled()
+	if round_and > 0.0 and gap > 1.4 and gap < 13.0 and off < 75.0:
+		out.append([8, 1.8 * round_and, ""])            # 回り続ける相手を、後ろから掃いて追う
 		if gun_free:
-			out.append([3, 1.6, ""])                    # 回る先へ落として、道をふさぐ
+			out.append([3, 1.6 * round_and, ""])        # 回る先へ落として、道をふさぐ
 	if _sprung <= 0.0 and gap < 3.0 and off < 80.0:
 		# 貼り付かれている時間が長いほど、体当たりか飛び退きで間を空ける
 		var eager := 0.5 + 0.9 * minf(_since_far, 5.0)
@@ -1936,10 +1937,15 @@ func _rear_choices(turn: float, k: String, both: bool, any: bool) -> Array:
 	if not any and drones.cool <= 4.0 and not _fury_due:
 		out.append([17, 1.2, side])
 	if absf(turn) > 97.0 and _spade[k]:
-		out.append([18, 3.2, side])
+		out.append([18, 2.2, side])
 	elif absf(turn) > 155.0 and _spade["r" if k == "l" else "l"]:
 		out.append([18, 3.0, "R" if side == "L" else "L"])      # その側の鋤が折れていれば、反対の足で尻の後ろを横切る
 	return out
+
+
+## 同じ向きに回り続けられている強さ(0〜1)
+func _circled() -> float:
+	return clampf((absf(_orbit) - ORBIT.x) / (ORBIT.y - ORBIT.x), 0.0, 1.0)
 
 
 func _within_spade(k: String) -> bool:
@@ -2228,7 +2234,7 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 		var was := _flat(_player_last - _root.global_position)
 		if was.length() > 1.0 and _slide.is_empty() and _ram.is_empty():
 			_orbit += rad_to_deg(was.signed_angle_to(_flat(player - _root.global_position), Vector3.UP))
-		_orbit *= exp(-dt / 4.0)
+		_orbit *= exp(-dt / 8.0)
 	_player_last = player
 	_player = player
 	_hug = _hug + dt if _gap(player) < 1.3 else maxf(0.0, _hug - dt * 2.0)
@@ -2309,7 +2315,10 @@ func _think(dt: float, stunned: bool) -> void:
 		want *= 0.35
 	_velocity = _velocity.move_toward(_ahead() * want, dt * 1.6)
 	# 鋤を1本失うごとに、向き直りも遅くなる
-	var rate := deg_to_rad(TURN * (1.15 if furious else 1.0) * (1.0 - 0.2 * _lost()))
+	# 同じ向きに回り続ける相手には、先回りして向く。切り返されると、置いて行かれる
+	var led := _circled()
+	var rate := deg_to_rad(TURN * (1.15 if furious else 1.0) * (1.0 - 0.2 * _lost()) * (1.0 + 0.9 * led))
+	turn += 14.0 * led * signf(_orbit)
 	var spin := clampf(deg_to_rad(turn) * 1.6, -rate, rate) if absf(turn) > 5.0 else 0.0
 	if drones.guarding():                 # 背中は子機に任せ、本体は向き直らない
 		spin = 0.0
