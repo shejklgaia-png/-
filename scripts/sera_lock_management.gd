@@ -10,28 +10,49 @@ static func select_auto_part(parts: Node3D,
         "select_actor_parallel_lines_part", actor_origin, target_center))
 
 
-## クアッド、ダウンバースト、ドレッドノート専用。現在地で部位を選べる時は
-## その判断を優先。接近と維持にも各敵の判定を使い、破壊済みの部位を除外する。
+## クアッド、ダウンバースト、ドレッドノート。各機の選択範囲を進路上でも調べる。
+## lead は先読み距離。攻撃の距離と当たり判定には使わない。
 static func approach_part(parts: Node3D, origin: Vector3, center: Vector3,
         motion: Vector3, previous: String, current: String, lead: float) -> String:
-    if not current.is_empty():
-        return current
-    if not motion.is_zero_approx():
+    var moving := not motion.is_zero_approx()
+    if moving:
         var ahead := select_auto_part(parts, origin + motion * lead, center)
-        if not ahead.is_empty() and ahead != previous:
+        if not ahead.is_empty() and ahead != current:
             var aim: Vector3 = parts.call("get_part_aim_world", ahead)
             var body: Vector3 = parts.call("get_part_aim_world", "")
             var toward := (aim - origin).slide(Vector3.UP)
-            if toward.normalized().dot(motion) > 0.92 and (
-                    toward.length() + 0.15 < (body - origin).slide(Vector3.UP).length()):
-                return ahead
-    if not previous.is_empty() and bool(parts.call("is_targetable", previous)):
-        var old_aim: Vector3 = parts.call("get_part_aim_world", previous)
-        var inward := (old_aim - origin).slide(Vector3.UP).normalized()
-        # 停止した瞬間に胴へ戻さない。離れる入力があれば早めに放す。
-        var margin := 0.22 if inward.dot(motion) < -0.45 else lead + 0.05
-        if select_auto_part(parts, origin + inward * margin, center) == previous:
-            return previous
+            var core := (body - origin).slide(Vector3.UP)
+            var alignment := toward.normalized().dot(motion)
+            # 胴の正面からは、胴より進路に近いか、手前に突き出した部位だけ。
+            var center_path := core.dot(motion) > 0.0 and core.cross(motion).length() < 0.65
+            var nearer := toward.length() + 0.15 < core.length()
+            var clearer := alignment > core.normalized().dot(motion) + 0.12
+            var on_path := not center_path or toward.cross(motion).length() < 1.0
+            if on_path and alignment > 0.85 and (nearer or (clearer and toward.length() < core.length() + 0.4)):
+                if current.is_empty():
+                    return ahead
+                var here: Vector3 = parts.call("get_part_aim_world", current)
+                var facing := (here - origin).slide(Vector3.UP).normalized().dot(motion)
+                if alignment > facing + 0.20:
+                    return ahead
+
+    if previous.is_empty() or previous == current or not bool(parts.call("is_targetable", previous)):
+        return current
+    var old_aim: Vector3 = parts.call("get_part_aim_world", previous)
+    var offset := (old_aim - origin).slide(Vector3.UP)
+    if not current.is_empty():
+        # 指を離して攻撃に移る時、隣の部位との小さな距離差では切り替えない。
+        if not moving:
+            var other: Vector3 = parts.call("get_part_aim_world", current)
+            if offset.length() <= (other - origin).slide(Vector3.UP).length() + 0.35:
+                return previous
+        return current
+    var inward := offset.normalized()
+    var margin := lead + 0.05
+    if moving and inward.dot(motion) < 0.35:
+        margin = 0.22
+    if select_auto_part(parts, origin + inward * margin, center) == previous:
+        return previous
     return current
 
 

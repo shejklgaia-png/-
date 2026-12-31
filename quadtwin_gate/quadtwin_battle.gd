@@ -482,7 +482,7 @@ func _move_player_swept(motion: Vector3, slide_on_wall: bool) -> void:
 
 
 func _acquire_stable_camera_part(delta: float, current_broken: bool) -> void:
-	if current_broken:
+	if current_broken and not auto_lock_enabled:
 		locked_target_part_id = ""
 		auto_lock_initialized = true
 		auto_lock_pending_part = ""
@@ -494,7 +494,7 @@ func _acquire_stable_camera_part(delta: float, current_broken: bool) -> void:
 		return
 	locked_target_part_id = LOCK_MANAGEMENT.approach_part(target_parts,
 		player.global_position, target.global_position, _auto_lock_move_direction(),
-		previous, locked_target_part_id, 0.45)
+		previous, locked_target_part_id, 0.95)
 
 
 func _switch_lock_screen_direction(direction: int) -> void:

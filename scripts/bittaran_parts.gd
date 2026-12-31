@@ -741,29 +741,46 @@ func select_stable_actor_parallel_lines_part(origin: Vector3,
 ## 手前と奥の脚の境界には、左右の判定とは別に両側25cmの維持幅を持たせる。
 func approach_shin_or_hull(origin: Vector3, motion: Vector3,
         previous: String, current: String) -> String:
-    if not installed or current not in LEG_IDS or down_lock_enabled:
+    if not installed or down_lock_enabled or (current not in LEG_IDS and current != BODY_MANUAL_LOCK_ID):
         return current
     if not motion.is_zero_approx():
         var to_body := (get_part_aim_world(BODY_MANUAL_LOCK_ID) - origin).slide(Vector3.UP)
         if to_body.dot(motion) > 0.0 and to_body.cross(motion).length() < 0.7 \
                 and to_body.length() < 4.1 and _hull_is_nearest(origin + motion * 0.45, false):
             return BODY_MANUAL_LOCK_ID
+        # 胴や別の脚を狙っていても、進路上の手前のすねに移れるようにする。
+        # 脚が重なる時は奥を選ばない。破損したすねも引き続き斬れる。
+        var directed := ""
+        var nearest := 4.2
+        for id: String in LEG_IDS:
+            var toward := (get_shin_selection_box(id).get_center() - origin).slide(Vector3.UP)
+            var gap := toward.length()
+            var score := gap - (0.18 if id == previous else 0.0)
+            if gap > 4.2 or score >= nearest or toward.normalized().dot(motion) < 0.85 \
+                    or toward.cross(motion).length() > 0.95:
+                continue
+            if gap > to_body.length() and to_body.normalized().dot(motion) > 0.85:
+                continue
+            directed = id
+            nearest = score
+        if not directed.is_empty():
+            return directed
+    elif previous in LEG_IDS and current == BODY_MANUAL_LOCK_ID:
+        # 胴の維持幅を外れた直後に指を離しても、近くのすねを取り落とさない。
+        var shin := (get_shin_selection_box(previous).get_center() - origin).slide(Vector3.UP)
+        if shin.length() < 3.2 and not _hull_is_nearest(origin + shin.normalized() * 0.35, false):
+            return previous
+    if current == BODY_MANUAL_LOCK_ID:
+        return current
 
-    var best := current
-    var least := (get_shin_selection_box(current).get_center() - origin).slide(Vector3.UP).length()
-    for id: String in LEG_IDS:
-        if id == current:
-            continue
-        var offset := (get_shin_selection_box(id).get_center() - origin).slide(Vector3.UP)
-        var distance := offset.length()
-        if distance > 3.8 or distance + 0.35 >= least:
-            continue
-        if id == previous or (offset.normalized().dot(motion) > 0.90 \
-                and offset.cross(motion).length() < 0.8):
-            least = distance
-            best = id
-    if best != current or previous not in LEG_IDS:
-        return best
+    if previous not in LEG_IDS or previous == current:
+        return current
+    var old_gap := (get_shin_selection_box(previous).get_center() - origin).slide(Vector3.UP).length()
+    var new_gap := (get_shin_selection_box(current).get_center() - origin).slide(Vector3.UP).length()
+    if old_gap <= 3.8 and old_gap + 0.35 < new_gap:
+        return previous
+    if motion.is_zero_approx() and old_gap < 3.2 and old_gap <= new_gap + 0.3:
+        return previous
     if current.begins_with("leg_f") != previous.begins_with("leg_f"):
         var mids := _current_front_rear_lock_mids()
         var axis := (mids[0] - mids[1]).slide(Vector3.UP).normalized()

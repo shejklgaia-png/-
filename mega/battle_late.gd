@@ -146,7 +146,8 @@ func aims() -> void:
         for k in foes:
             var q: Dictionary = foes[k]
             if q.hp <= 0.0 or not (q.surf == surf or surf in q.get("see", [])) or (q.has("when") and q.when.is_valid() and not q.when.call()): continue
-            var d: Vector3 = (q.aim.call() - W()) * Vector3(1, 0, 1); if d.dot(f) < -1.5 and k != "warden": continue
+            var d: Vector3 = (q.aim.call() - W()) * Vector3(1, 0, 1)
+            if k != "warden" and _past_lock_point(k, d, f, was): continue
             var l := d.length() - (1.5 if k == was else 0.0); if l < best: best = l; foe = k
     lock_on = foe != "" and not show.up_; lock = foes[foe].aim if foe != "" else goal; cam_at = goal
 func can_reach() -> bool:

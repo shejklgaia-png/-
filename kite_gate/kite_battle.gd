@@ -816,6 +816,8 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
         target_hp = maxi(ceili(Tuning.boss_hp * Tuning.floor_hp * 0.5), target_hp - roundi(burst))
         _refresh_hp_bar()
         _tear(str(result.part))
+        # 破壊した打撃の処理が終わった時点で、連撃中でも次の有効な狙いに移る。
+        locked_target_part_id = _sockets.allowed(locked_target_part_id, player.global_position)
     if target_hp <= 0:
         _finish_sortie("カイト   /   撃破", true)
     elif broken or (stagger_remaining > 0.0 and before <= 0.0 and not _moves.reeling()):
@@ -1024,32 +1026,24 @@ func _player_slammed() -> void:
 
 func _acquire_stable_camera_part(delta: float, current_broken: bool) -> void:
     # main.gd calls this only after the last buffered hit/link window.
-    if current_broken:
+    if auto_lock_enabled and player != null and _sockets.stage() == 1:
+        locked_target_part_id = _sockets.near_wing(player.global_position, _auto_lock_move_direction())
+    elif current_broken:
         locked_target_part_id = _sockets.allowed("?", player.global_position)
-        auto_lock_initialized = true
-        auto_lock_pending_part = ""
-        auto_lock_pending_elapsed = 0.0
+    else:
+        super._acquire_stable_camera_part(delta, false)
         return
-    super._acquire_stable_camera_part(delta, false)
+    auto_lock_initialized = true
+    auto_lock_pending_part = ""
+    auto_lock_pending_elapsed = 0.0
 
 func _switch_lock_screen_direction(direction: int) -> void:
     if direction == 0 or auto_lock_enabled or camera == null or not _live:
         return
     if _combo_lock_retention_active() or training_ko_remaining > 0.0:
         return
-    # 画面の左から並べる。本体と下半身は上下に重なるので、高い方を先にする
-    var order: Array[String] = []
-    var place := {}
-    for id in _sockets.targets():
-        var aim := _sockets.get_part_aim_world(id)
-        if camera.is_position_behind(aim):
-            continue
-        var spot := camera.unproject_position(aim)
-        place[id] = spot.x + spot.y * 0.001 if _sockets.stage() == 1 else spot.y
-        var index := 0
-        while index < order.size() and place[order[index]] <= place[id]:
-            index += 1
-        order.insert(index, id)
+    # 候補が2つの時は必ず左右の翼。片方が画面端を越えていても切り替えられる。
+    var order := _sockets.targets()
     if order.is_empty():
         return
     var current := order.find(locked_target_part_id)

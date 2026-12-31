@@ -110,11 +110,23 @@ func keep() -> void:
     var a := Map.xz(P); var q: Vector2 = map.fit(surf, a); var e: Vector2 = map.fit(surf, q, blocks()); var d := e - q
     if d.length() > 0.12: e = q + d.normalized() * maxf(0.12, d.length() * 0.25)
     P = Vector3(e.x, map.height(surf, e), e.y)
+## 同じ足場で目標の横をかすめた時だけ、背後でも近ければ狙える。
+## 少し離れるまでは保持する。次の足場に見えている砲台は従来どおり。
+func _past_lock_point(id: String, offset: Vector3, forward: Vector3, previous: String) -> bool:
+    if offset.dot(forward) >= -1.5:
+        return false
+    var radius := 2.65 if id == previous else 2.35
+    return foes[id].surf != surf or offset.length_squared() > radius * radius
+
 ## 狙う所と、カメラが向く所
 func aims() -> void:
+    var previous := foe
     foe = ""
     for k in foes: if foes[k].hp > 0.0 and not (k == "sg9" and foes.track.hp > 0.0) and (foes[k].surf == surf or (k == "sg9" and surf in ["ground", "E", "C", "A"])): foe = k
-    if foe != "" and (foes[foe].aim.call() - W()).dot(Vector3(sin(cyaw), 0, cos(cyaw))) < -1.5: foe = ""
+    if foe != "":
+        var offset: Vector3 = foes[foe].aim.call() - W()
+        if _past_lock_point(foe, offset.slide(Vector3.UP), Vector3(sin(cyaw), 0, cos(cyaw)), previous):
+            foe = ""
     lock_on = foe != ""; lock = foes[foe].aim if foe != "" else goal; cam_at = goal
 func can_hit(id: String) -> bool: return can_reach() or (id != "" and foes.has(id) and foes[id].surf == surf and (id != "head" or hd == "stuck"))
 func can_reach() -> bool: return foe != "" and foes[foe].surf == surf and (foe != "head" or hd == "stuck")

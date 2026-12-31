@@ -1,9 +1,8 @@
 extends "res://scripts/target_parts.gd"
 ## 壊す順番と、狙える所。ロックは必ず、今削れる所だけに乗る。
-##  0 下半身が無傷     : 本体と下半身。翼は狙えない。本体を斬っても、上体を支える下半身に傷みが回る(STRAIN)
-##  1 下半身が壊れた   : 無傷の翼だけ。どこを斬っても、狙っている翼に入る。本体の体力は、翼が折れた時にだけ減る
-##  2 両翼も壊れた     : 胸の炉がむき出しの本体だけ
-## The rig remains animated after a part has been shed, so an existing combo can continue to aim at its socket.
+##  0 下半身だけ。手動でも胴体は両翼が壊れるまで選ばせない。
+##  1 未破壊の翼だけ。傷ついた翼からも反対へ移れる。胴体の体力は翼の破壊時だけ減る。
+##  2 両翼破壊後は胸の炉だけ。
 const LOWER := "lower"
 const LEFT := "wing_l"
 const RIGHT := "wing_r"
@@ -122,7 +121,7 @@ func is_targetable(id: String) -> bool:
 func targets() -> Array[String]:
     var ids: Array[String] = []
     match stage():
-        0: ids = ["", LOWER]
+        0: ids = [LOWER]
         1:
             for id: String in WINGS:
                 if is_intact(id):
@@ -137,22 +136,22 @@ func allowed(id: String, from: Vector3) -> String:
         return id
     return LOWER if stage() == 0 else near_wing(from) if stage() == 1 else ""
 
-## 近い方の翼。いま狙っている方が少し遠くても、そのまま狙い続ける。傷を付けた後は、折れるまで移さない(2枚が同時に折れて、片翼の戦いが飛ばないように)
-func near_wing(from: Vector3) -> String:
-    if _wing_pick != "" and is_intact(_wing_pick) and share(_wing_pick) < 1.0:
+## 翼の残り耐久は左右の選択に使わない。位置が近い時は踏み込む側を優先し、
+## 指を離しても距離差が SWAP 以内なら同じ翼を保つ。
+func near_wing(from: Vector3, motion: Vector3 = Vector3.ZERO) -> String:
+    if not is_intact(LEFT) or not is_intact(RIGHT):
+        _wing_pick = LEFT if is_intact(LEFT) else RIGHT if is_intact(RIGHT) else ""
         return _wing_pick
-    var best := ""
-    var least := INF
-    for id: String in WINGS:
-        if not is_intact(id):
-            continue
-        var at := get_part_center(id)
-        var far := Vector2(at.x - from.x, at.z - from.z).length() - (SWAP if id == _wing_pick else 0.0)
-        if far < least:
-            least = far
-            best = id
-    _wing_pick = best
-    return best
+    var left := (get_part_center(LEFT) - from).slide(Vector3.UP)
+    var right := (get_part_center(RIGHT) - from).slide(Vector3.UP)
+    var side := (left - right).normalized().dot(motion)
+    var gap := left.length() - right.length()
+    # 翼が画面の左右で入れ替わっても、実際の翼を結ぶ方向で判断する。
+    if minf(left.length(), right.length()) < 5.5 and absf(side) > 0.2:
+        gap -= signf(side) * 1.15 * smoothstep(0.2, 0.75, absf(side))
+    if _wing_pick.is_empty() or absf(gap) > SWAP:
+        _wing_pick = LEFT if gap <= 0.0 else RIGHT
+    return _wing_pick
 
 func get_visible_part_ids(_origin: Vector3, _core_box: AABB) -> Array[String]:
     var ids: Array[String] = []
@@ -161,8 +160,8 @@ func get_visible_part_ids(_origin: Vector3, _core_box: AABB) -> Array[String]:
             ids.append(id)
     return ids
 
-func select_camera_front_part(_view_camera: Camera3D, current: String) -> String:
-    return current if is_intact(current) else ""
+func select_camera_front_part(view_camera: Camera3D, current: String) -> String:
+    return allowed(current, view_camera.global_position)
 
 func _camera_lock_body_volume_distance(a: Vector3, b: Vector3) -> float:
     return _camera_lock_part_volume_distance(a, b, "")
