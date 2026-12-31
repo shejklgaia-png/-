@@ -30,7 +30,7 @@ func decide(p: RefCounted, dt: float) -> bool:
     clock += dt
     if _strip and clock > 6.5 and world._moves.phase != "entry":
         _strip = false
-        for id in ["wing_l", "wing_r"]:
+        for id in ["lower", "wing_l", "wing_r"]:
             world.locked_target_part_id = id; world._apply_target_part_damage("melee", 1, 999.0, 0.0, 0.0)
         world.locked_target_part_id = ""
     var out: Vector3 = (p.me() - p.boss()).normalized()

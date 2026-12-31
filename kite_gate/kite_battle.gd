@@ -10,6 +10,7 @@ var _kite_se: KiteSound
 const MUSIC := "res://assets/neural_flow_loop.ogg"
 const SOLID_HALF := 0.67
 const Tuning = preload("res://kite_gate/kite_tuning.gd")
+const Wreck = preload("res://kite_gate/kite_wreck.gd")
 ## 強い着地の縦揺れ(RULES_EFFECTS_ja.md の値)
 const JOLT_SCREEN := 0.036
 const JOLT_BOUNCES := 7.5
@@ -26,6 +27,20 @@ var _flight_settling := false
 var _airborne_last := false
 var _visual_dt := 0.0
 var _sockets := KiteParts.new()
+var _wreck := Wreck.new()
+## 下半身の傷み具合の合図。1 火花が漏れる / 2 腰の板が落ち、火花と煙が続く
+const WORN := [0.62, 0.28]
+var _worn := 0
+## 両翼が折れてから、胸の板が床で剥がれるまで(動作の中の秒)
+const PEEL := 0.47
+var _peeled := false
+## ロックが移る時、印を今の所から次の所へ滑らせる
+const GLIDE_LOCK := 0.20
+var _mark_id := "?"
+var _mark_from := Vector3.ZERO
+var _mark_at := Vector3.ZERO
+var _mark_t := 1.0
+var _marking := false
 var _corners := PackedVector3Array()
 var _shared_ready := false
 var _live := false
@@ -57,10 +72,8 @@ var _sparks := 0
 const SHOVE := 3.2
 const SHOVES := [3, 5, 6, 7, 8, 9, 13, 16]
 var _shove := Vector3.ZERO
-## 盾で続けて受けるほど、盾の減り(倍)と、盾を抜けて体力へ届く割合が増える。たまに受ける分には0
+## 盾で続けて受けるほど、盾の減り(倍)が増える。割れたら忘れる
 const GUARD_WEAR := 0.12
-const GUARD_LEAK := 0.09
-const GUARD_LEAK_MOST := 0.4
 var _held_gap := Vector3.ZERO
 var _held_time := 0.0
 var _held_way := Vector3.BACK
@@ -112,7 +125,7 @@ func _ready() -> void:
     BittaranTuning.begin(false)
     Tuning.begin()
     set_meta(&"sera_tiled_ink", true)      # 輪郭線を、機体の近くの升目だけで塗る(sera_combat_ink.gd)
-    BittaranTuning.guard_cost = Tuning.guard_cost
+    _shield_rules()
     super._ready()
     _kite_se = KiteSound.new()
     _kite_se.name = "KiteSE"
@@ -209,12 +222,14 @@ func _build_target() -> void:
         feet, knees, _actor.tips)
     for node in _actor.model.find_children("*", "MeshInstance3D", true, false):
         _sockets.register_mesh(node as MeshInstance3D)
+    _wreck.learn([_actor.joints.Pelvis, _actor.joints.Wing_L, _actor.joints.Wing_R, _actor.joints.Collar])
     _actor.dress(fine)
     _sockets.look = _actor.look
     var ink := OUTLINE_SCRIPT.new()
     ink.name = "ViewEdges"
     _actor.model.add_child(ink)
     _moves.setup(self, target, _actor, Vector3(player.position.x,0,player.position.z))
+    add_child(_wreck)
     _trails = KiteTrails.new()
     _trails.name = "KiteMotionTrails"
     add_child(_trails)
@@ -287,7 +302,7 @@ func _refresh_labels() -> void:
         return
     var action := _moves.title()
     if part_break_remaining > 0.0:
-        action = "翼破壊"
+        action = "部位破壊"
     elif stagger_remaining > 0.0:
         action = "よろけ"
     if action != _last_action or _caption.text.is_empty():
@@ -300,13 +315,13 @@ func _refresh_integrity() -> void:
     var status := _sockets.status_line()
     if _last_status != status:
         _last_status = status
-        _integrity.text = "WING     " + status
+        _integrity.text = status
 
 func _sample_kite() -> void:
     if not _moves.dirty:
         return
     _actor.apply_pose(_moves.clip, _moves.clip_time, _moves.link)
-    _actor.apply_lift(_moves.lift)
+    _actor.apply_lift(_moves.lift + _moves.drop)
     _actor.apply_shift(_moves.shift)
     _actor.lean(_moves.sway())
     _actor.lamp(_moves.lamp)
@@ -316,10 +331,11 @@ func _sample_kite() -> void:
 
 func _advance_target_motion(delta: float) -> void:
     _pending_contact = {}
+    _keep_lock_valid()
     _visual_dt = 0.0
     if not _live or _returning_to_nexus or hit_stop_remaining > 0.0:
         return
-    _moves.health = float(target_hp) / maxf(1.0, Tuning.boss_hp)
+    _moves.legs = _sockets.is_intact(KiteParts.LOWER)
     if _shove.length_squared() > 0.0004 and not _held:
         var slide := _shove * (1.0 - exp(-9.0 * delta))
         _shove -= slide
@@ -345,6 +361,8 @@ func _finalize_target_pose(delta: float) -> void:
     _sample_kite()
     if _live and not _returning_to_nexus:
         _kite_audio(delta)
+    if hit_stop_remaining <= 0.0:
+        _advance_wreck(delta)
     _advance_move_fx()
     if _moves.passing:
         if target_collider.collision_layer != 0:
@@ -414,7 +432,7 @@ func _update_enemy_fire_eligibility() -> void:
     var power := float(hit.damage) / float(ENEMY_ATTACK_HP_DAMAGE[2])
     var shielded := guard_active
     # 盾は、続けて受けるほど1回の減りが大きくなる。たまに受ける分には軽く、受けるだけで待つと割れる
-    BittaranTuning.guard_cost = Tuning.guard_cost * (1.0 + GUARD_WEAR * _moves.worn())
+    _shield_rules(power)
     if int(hit.id) == KiteMoves.PIERCE and not shielded:
         _bore(hit.direction)
         return
@@ -425,13 +443,25 @@ func _update_enemy_fire_eligibility() -> void:
     incoming_blow = false
     # 当たった瞬間の軽い揺れ。盾で受けた時は半分
     _moves.jolts.append([player.global_position, clampf(float(hit.damage) / 130.0, 0.22, 0.62) * (0.5 if shielded else 1.0)])
+    if not shielded and _moves.chase.on and guard_break_remaining > 0.0:
+        _moves.crack(guard_break_remaining)      # 倒れている間にもう一度当たった。動けるようになる時に合わせ直す
     if shielded:
-        var leak := clampf((_moves.worn() - 0.9) * GUARD_LEAK, 0.0, GUARD_LEAK_MOST)
-        if leak > 0.0:
-            _take_test_damage(float(hit.damage) * leak)
         _moves.blocked()
+        if guard_break_remaining > 0.0 and shield <= 0.0:
+            _moves.crack(guard_break_remaining)
+            _moves.forget()
+            _kite_se.one("arc_fault", -9.0, 0.8)
         if guard_active and int(hit.id) in SHOVES:
             _shove = (hit.direction as Vector3) * SHOVE
+
+## 盾の決まり。割れた盾は少し戻るまで構えられず、構えている間は戻らない。満タンの盾は、どんな重い一撃も1回は受け止める
+func _shield_rules(power := 0.0) -> void:
+    BittaranTuning.guard_back = Tuning.guard_back
+    BittaranTuning.guard_regen = Tuning.guard_regen
+    BittaranTuning.guard_cost = Tuning.guard_cost * (1.0 + (GUARD_WEAR * _moves.worn() if power > 0.0 else 0.0))
+    if power > 0.0 and shield > TEST_SH_MAX - 0.5:
+        var full := float(ENEMY_ATTACK_SHIELD_COST[2]) * power * float(part_stats.get("guard_cost_mult", 1.0)) / maxf(0.2, float(part_stats.get("guard_defense_mult", 1.0)))
+        BittaranTuning.guard_cost = minf(BittaranTuning.guard_cost, Tuning.guard_most / maxf(full, 0.01))
 
 # --- 天鉤・反転落とし ----------------------------------------------------
 
@@ -497,14 +527,14 @@ func _advance_bore(delta: float) -> void:
         # 揺らさない。当たりは、機体と自機がそろって止まることだけで見せる
         _moves.halt(KiteMoves.BORE_STOP if _bore_hits < KiteMoves.BORE_HITS else KiteMoves.BORE_LAST)
         if _bore_hits < KiteMoves.BORE_HITS:
-            _take_test_damage(float(move.tick) * Tuning.power)
+            _take_test_damage(float(move.tick) * _moves.might())
             if player_hp <= 0.0 or _finished:
                 return
         else:
             var way := _held_way
             _release_grab()
             incoming_blow = true
-            _on_enemy_projectile_hit(player.global_position, way, false, 2, false, float(move.last) * Tuning.power / float(ENEMY_ATTACK_HP_DAMAGE[2]))
+            _on_enemy_projectile_hit(player.global_position, way, false, 2, false, float(move.last) * _moves.might() / float(ENEMY_ATTACK_HP_DAMAGE[2]))
             incoming_blow = false
 
 ## 空へ昇ってから叩きつけるまで、体は手と一緒に回る
@@ -562,7 +592,7 @@ func _advance_damage_knockback(delta: float) -> void:
         _roll = 0.0
         player.global_position.y = 0.0
         _on_enemy_projectile_hit(player.global_position, push, false, 2, false,
-            float(_moves.throw_damage()) * Tuning.power / float(ENEMY_ATTACK_HP_DAMAGE[2]))
+            float(_moves.throw_damage()) * _moves.might() / float(ENEMY_ATTACK_HP_DAMAGE[2]))
     if _pinned and _held and (_moves.clip_time >= RELEASE_AT or down_remaining > 0.0):
         _release_grab()
         if down_remaining <= 0.0:
@@ -607,6 +637,7 @@ func _physics_process(delta: float) -> void:
             _moves.advance(delta, player.global_position,
                 _sockets.is_intact(KiteParts.LEFT), _sockets.is_intact(KiteParts.RIGHT), false)
             _sample_kite()
+            _advance_wreck(delta)
             _kite_audio(delta)
             _place_shade()
         return
@@ -755,22 +786,113 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
             if Tuning.heavy_stun > 0.0 and strike_index >= 2 and before <= 0.0 and now >= stagger_rest_until:
                 stagger_remaining = Tuning.heavy_stun
                 stagger_rest_until = now + Tuning.heavy_rest
+    # 狙いは、今の段で削れる所だけに乗せる。壊れた部位を狙ったままの連続技も、ここで次の部位へ移る
+    locked_target_part_id = _sockets.allowed(locked_target_part_id, player.global_position)
+    var at := _sockets.stage()
+    # 両翼が残っている間に倒し切れないように、体力の底を残す。倒すのは、炉が見えてから
+    _sockets.room = INF if at == 2 else target_hp - Tuning.boss_hp * Tuning.floor_hp
     var result := super._apply_target_part_damage(kind, roundi(raw_attack * rate), raw_break * rate, weak_stagger, extension)
+    if at == 1:
+        result["applied_damage"] = ceili(float(result.get("part_damage", 0.0)))      # 画面の数字は、翼を削った量
     _refresh_integrity()
     _kite_se.armor(result, stagger_remaining > 0.0 and before <= 0.0)
-    if bool(result.get("broken",false)):
-        target_hp = maxi(0, target_hp - roundi(Tuning.wing_burst))
+    var broken := bool(result.get("broken", false))
+    if broken:
+        var burst := Tuning.lower_burst if result.kind == "lower" else Tuning.wing_burst
+        target_hp = maxi(ceili(Tuning.boss_hp * Tuning.floor_hp * 0.5), target_hp - roundi(burst))
         _refresh_hp_bar()
-        _actor.set_broken_wings(not _sockets.is_intact(KiteParts.LEFT),not _sockets.is_intact(KiteParts.RIGHT))
-        _moves.dirty = true
+        _tear(str(result.part))
     if target_hp <= 0:
         _finish_sortie("カイト   /   撃破", true)
-    elif bool(result.get("broken", false)) or (stagger_remaining > 0.0 and before <= 0.0):
+    elif broken or (stagger_remaining > 0.0 and before <= 0.0 and not _moves.reeling()):
         _pending_contact = {}
         _end_move_fx()
+        _moves.legs = _sockets.is_intact(KiteParts.LOWER)
         _moves.interrupt(_sockets.is_intact(KiteParts.LEFT), _sockets.is_intact(KiteParts.RIGHT))
         _refresh_labels()
     return result
+
+# --- 壊れる ---------------------------------------------------------------
+
+## 部位が外れる瞬間。一瞬止まり、断面が白く光って火花が吹き、部品が落ちて転がる
+func _tear(part: String) -> void:
+    var ahead := Vector3.BACK.rotated(Vector3.UP, target.rotation.y)
+    var left := Vector3.UP.cross(ahead)
+    var away := _flat(target.global_position - player.global_position).normalized()
+    var spot := _joint_at("Waist_B" if part == KiteParts.LOWER else "Wing_L" if part == KiteParts.LEFT else "Wing_R")
+    var j: Dictionary = _actor.joints
+    if part == KiteParts.LOWER:
+        (j.Stump_P as Node3D).visible = true
+        _wreck.shed(_actor.look, j.Pelvis, away * 3.4 + Vector3.UP * 1.6, left * away.dot(ahead) * 1.9 + ahead * 0.5)
+        _wreck.spray(spot, Vector3.DOWN * 0.4 + away * 0.5, 30, 6.5)
+        _kite_se.one("arc_fault", -8.0)
+    else:
+        var side := 1.0 if part == KiteParts.LEFT else -1.0
+        _wreck.shed(_actor.look, j["Wing_L" if side > 0.0 else "Wing_R"], (left * side * 2.8 + away * 1.0) + Vector3.UP * 3.6, ahead * side * -3.4 + left * 2.0)
+        _wreck.spray(spot, left * side + Vector3.UP * 0.5, 22, 6.0)
+    _actor.tear(part)
+    if _sockets.stage() == 2:
+        _peeled = false
+    hit_stop_remaining = maxf(hit_stop_remaining, Tuning.tear_stop)
+    hit_burst.start_burst(spot + (camera.global_position - spot).normalized() * 0.7, camera.global_basis.x)
+    _moves.jolts.append([target.global_position, 1.35 if part == KiteParts.LOWER else 1.0])
+    _white = 1.0
+    _moves.dirty = true
+    _refresh_integrity()
+
+static func _flat(v: Vector3) -> Vector3:
+    return Vector3(v.x, 0.0, v.z)
+
+func _joint_at(key: String) -> Vector3:
+    return (_actor.joints[key] as Node3D).global_position
+
+## 傷みの合図と、落ちた部品と、断面から漏れる火花
+func _advance_wreck(delta: float) -> void:
+    var level := 0
+    if _sockets.stage() == 0:
+        for line: float in WORN:
+            level += int(_sockets.share(KiteParts.LOWER) <= line)
+    var waist := Vector3.ZERO
+    if level > _worn:
+        waist = _joint_at("Pelvis")
+        _wreck.spray(waist, Vector3.UP * 0.2 + _flat(player.global_position - waist).normalized(), 12, 4.5)
+        _kite_se.one("arc_fault", -13.0, 0.95)
+        if level == 2:
+            for key: String in ["Skirt_L", "Skirt_R"]:
+                var plate: Node3D = _actor.joints[key]
+                var out := _flat(plate.global_position - waist).normalized()
+                _wreck.shed(_actor.look, plate, out * 2.4 + Vector3.UP * 2.6, Vector3.UP.cross(out) * 6.0)
+                plate.visible = false
+    _worn = level
+    if level > 0:
+        waist = _joint_at("Pelvis")
+        # 自機と機体に隠れないよう、画面で見て腰の両脇から漏らす
+        var side := _flat(camera.global_basis.x).normalized() * (1.0 if _wreck.turn() else -1.0)
+        if _wreck.leak("lower", waist + side * 0.34, side + Vector3.UP * 0.5, 0.8 if level == 1 else 0.26, delta, 1.6 if level == 1 else 2.2):
+            _moves.smoke(waist + side * 0.55, 0.7 if level == 1 else 1.3)
+    if _sockets.stage() > 0 and not _finished:
+        _wreck.leak("waist", _joint_at("Stump_W") - (_actor.joints.Stump_W as Node3D).global_basis.y * 0.42, Vector3.DOWN, 0.85, delta)
+        for side: String in ["L", "R"]:
+            if not _sockets.is_intact("wing_" + side.to_lower()):
+                _wreck.leak("wing" + side, _joint_at("Stump_" + side), _joint_at("Stump_" + side) - _joint_at("Shell"), 1.5, delta)
+    if not _peeled and _sockets.stage() == 2 and (_moves.clip != KiteMoves.BARE or _moves.clip_time >= PEEL):
+        # 顔から床へ落ちて、胸の板が剥がれる。起き上がると炉が見える
+        _peeled = true
+        var chest := _joint_at("Collar")
+        var out := Vector3.BACK.rotated(Vector3.UP, target.rotation.y)
+        _wreck.shed(_actor.look, _actor.joints.Collar, out * 3.0 + Vector3.UP * 3.0, Vector3.UP.cross(out) * 7.0)
+        _wreck.spray(chest, out + Vector3.UP * 0.4, 16, 5.0)
+        _actor.tear("chest")
+        _kite_se.one("tear", -11.0, 1.2)
+    _wreck.advance(delta, 0.0)
+    for hit: Array in _wreck.landed:
+        _moves.smoke(hit[0], 0.9 * float(hit[1]))
+        _moves.jolts.append([hit[0], 0.35 * float(hit[1])])
+        _kite_se.one("crash", -17.0 + 7.0 * float(hit[1]), 1.12)
+    _wreck.landed.clear()
+    for at: Vector3 in _wreck.gone:
+        _moves.smoke(Vector3(at.x, 0.05, at.z), 1.1)
+    _wreck.gone.clear()
 
 func _tick_target_respawn(_delta: float) -> void:
     # A sortie has one boss life. The next deployment instantiates a new rig.
@@ -804,7 +926,7 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
         _moves.stand_down()
     _pending_contact = {}
     _caption.text = message
-    _integrity.text = "WING     " + _sockets.status_line()
+    _integrity.text = _sockets.status_line()
     set_process_input(false)
     set_process_unhandled_key_input(false)
     # 撃破は、灯が消えて翼が垂れ、静まるまで見せる。敗北は、機体が動作を終えるまで
@@ -812,9 +934,17 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
     if is_inside_tree() and not _returning_to_nexus:
         _request_return_to_nexus()
 
+## 部位が外れた瞬間だけ、灯りと断面が白く飛ぶ。1 から 0 へ
+var _white := 0.0
+
 func _process(delta: float) -> void:
     super._process(delta)
     _last_sparks()
+    if _white > 0.0:
+        _actor.look.whiten(_white)
+        _white = maxf(0.0, _white - delta / 0.16)
+        if _white <= 0.0:
+            _actor.look.whiten(0.0)
     _lean_rig()
     _shake(delta)
     if camera != null:
@@ -822,7 +952,7 @@ func _process(delta: float) -> void:
 
 ## 撃破で崩れる間、体のあちこちから火花が出る
 func _last_sparks() -> void:
-    if not _finished or target_hp > 0 or _sparks >= KiteMoves.LAST_SPARKS.size() or _moves.clip != "Down":
+    if not _finished or target_hp > 0 or _sparks >= KiteMoves.LAST_SPARKS.size() or _moves.clip != KiteMoves.DEAD:
         return
     var next: Array = KiteMoves.LAST_SPARKS[_sparks]
     if _moves.clip_time >= float(next[0]):
@@ -830,6 +960,7 @@ func _last_sparks() -> void:
         _kite_se.one("arc_fault", -14.0, 0.86 + 0.08 * (_sparks % 4))
         var at: Vector3 = (_actor.joints[next[1]] as Node3D).global_position
         hit_burst.start_burst(at + (camera.global_position - at).normalized() * 0.7, camera.global_basis.x)
+        _wreck.spray(at, Vector3.UP * 0.6, 9, 4.5)
 
 ## 強い着地で、画面が一度沈んで上下に弾む。自機から離れた着地ほど弱い
 func _shake(delta: float) -> void:
@@ -868,9 +999,8 @@ func _player_slammed() -> void:
 
 func _acquire_stable_camera_part(delta: float, current_broken: bool) -> void:
     # main.gd calls this only after the last buffered hit/link window.
-    # Reacquisition goes through BODY once, even in MANUAL mode.
     if current_broken:
-        locked_target_part_id = ""
+        locked_target_part_id = _sockets.allowed("?", player.global_position)
         auto_lock_initialized = true
         auto_lock_pending_part = ""
         auto_lock_pending_elapsed = 0.0
@@ -882,34 +1012,50 @@ func _switch_lock_screen_direction(direction: int) -> void:
         return
     if _combo_lock_retention_active() or training_ko_remaining > 0.0:
         return
-    # Shared manual selection uses "" as its no-result sentinel. KITE needs
-    # BODY as an explicit selectable entry between the two wing roots.
-    var order: Array[String] = [""]
-    var screen_x := {"": camera.unproject_position(_sockets.get_part_aim_world("")).x}
-    for id in KiteParts.WINGS:
-        if not _sockets.is_intact(id):
-            continue
+    # 画面の左から並べる。本体と下半身は上下に重なるので、高い方を先にする
+    var order: Array[String] = []
+    var place := {}
+    for id in _sockets.targets():
         var aim := _sockets.get_part_aim_world(id)
         if camera.is_position_behind(aim):
             continue
-        var x := camera.unproject_position(aim).x
+        var spot := camera.unproject_position(aim)
+        place[id] = spot.x + spot.y * 0.001 if _sockets.stage() == 1 else spot.y
         var index := 0
-        while index < order.size() and screen_x[order[index]] <= x:
+        while index < order.size() and place[order[index]] <= place[id]:
             index += 1
         order.insert(index, id)
-        screen_x[id] = x
+    if order.is_empty():
+        return
     var current := order.find(locked_target_part_id)
-    if current < 0:
-        locked_target_part_id = ""
-    else:
-        locked_target_part_id = order[posmod(current + signi(direction), order.size())]
+    locked_target_part_id = order[0] if current < 0 else order[posmod(current + signi(direction), order.size())]
     manual_part_lock_active = true
     auto_lock_pending_part = ""
     auto_lock_pending_elapsed = 0.0
     _update_target_marker_projection()
 
+## 手動で選んだ部位が壊れたり、段が変わったりしたら、次に狙える所へ移す
+func _keep_lock_valid() -> void:
+    if _live and not _combo_lock_retention_active():
+        locked_target_part_id = _sockets.allowed(locked_target_part_id, player.global_position)
+
 func _current_lock_aim_world() -> Vector3:
+    if _marking and _mark_t < 1.0:
+        return camera_target_render_position + _mark_at
     return camera_target_render_position + _sockets.get_part_local_aim(locked_target_part_id)
+
+## 印は、ロックが移ると短い間に滑って移る。攻撃の向きは、滑らせずに次の部位を見る
+func _update_target_marker_projection() -> void:
+    var goal := _sockets.get_part_local_aim(locked_target_part_id)
+    if _mark_id != locked_target_part_id:
+        _mark_from = _mark_at if _mark_id != "?" else goal
+        _mark_t = 0.0 if _mark_id != "?" else 1.0
+        _mark_id = locked_target_part_id
+    _mark_t = minf(1.0, _mark_t + get_process_delta_time() / GLIDE_LOCK)
+    _mark_at = _mark_from.lerp(goal, smoothstep(0.0, 1.0, _mark_t))
+    _marking = true
+    super._update_target_marker_projection()
+    _marking = false
 
 func _target_hit_aabb() -> AABB:
     return _sockets.get_part_aabb("")

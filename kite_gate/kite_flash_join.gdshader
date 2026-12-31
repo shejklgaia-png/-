@@ -10,6 +10,7 @@ void vertex() {
     int i = int((fine ? COLOR.a * 255.0 : CUSTOM0.w) + 0.5);
     vec4 at = vec4(VERTEX, 1.0);
     VERTEX = shown[i] * vec3(dot(joint_rows[i * 3], at), dot(joint_rows[i * 3 + 1], at), dot(joint_rows[i * 3 + 2], at));
+    VERTEX.z += 0.012 * shown[i];      // カメラの側へわずかに浮かせ、下の面とまだらに混ざらないようにする
 }
 
 void fragment() {

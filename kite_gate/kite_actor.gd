@@ -8,7 +8,8 @@ const BANK := "res://kite_gate/kite_motion_bank.res"
 const HZ := 60.0
 ## 傾ける中心の高さ(的の原点から)。宙に浮く時は腰を中心に傾く
 const WAIST := 1.35
-const CLIPS := ["浮遊待機", "Idle", "Walk", "Turn", "Hit", "Hit_Ground", "Down", "Transform_Back", "登場", "点火", "翼折れ", "翼折れ・右",
+const CLIPS := ["浮遊待機", "Hit", "Transform_Back", "登場", "下半身破壊", "半身・浮遊", "半身・片翼", "半身・片翼・右", "半身・軽", "のけぞり・半身",
+    "片翼折れ", "片翼折れ・右", "両翼折れ", "撃破・半身", "よろけ・前", "よろけ・横", "よろけ・横・右", "よろけ・着地", "平手落とし", "床払い",
     "翼薙ぎ", "翼薙ぎ・右", "杭落とし", "二段蹴り", "通過斬り", "弧斬り", "弧斬り・右", "返し斬り", "逆落とし", "天鉤", "天鉤・空振り",
     "後ろ蹴り", "爪の連打", "低い突進", "離脱", "錐揉み・昇", "錐揉み・穿", "錐揉み・連", "錐揉み・穿・返", "錐揉み・連・返"]
 var model: Node3D
@@ -155,16 +156,24 @@ func lean(tilt: Vector2) -> void:
 ## 関節の部品を、まとめた1枚で描く見た目に替える
 func dress(fine: bool = false) -> void:
     look = Look.dress(model, model, "hi" if fine or Look.fine else "low")
-    set_broken_wings(false, false)
+    for spare: String in ["Stump_L", "Stump_R", "Stump_W", "Stump_P", "Core"]:
+        (joints[spare] as Node3D).visible = false
 
 ## 発光部の明るさ。1 が元のまま、0 で消える
 func lamp(level: float) -> void:
     if look != null:
         look.lamp(level)
 
-func set_broken_wings(left: bool, right: bool) -> void:
-    (joints.Wing_L as Node3D).visible = not left
-    (joints.Wing_R as Node3D).visible = not right
-    # 折れた後は、裂けた付け根が肩を支えて見える(tools/kite/stump.py)
-    (joints.Stump_L as Node3D).visible = left
-    (joints.Stump_R as Node3D).visible = right
+## 外れた部品を隠し、裂けた断面を見せる(形は tools/kite/stump.py)。外れた部品そのものは kite_wreck.gd が落とす
+func tear(what: String) -> void:
+    match what:
+        "lower":
+            (joints.Stump_W as Node3D).visible = true
+            (joints.Pelvis as Node3D).visible = false
+        "wing_l", "wing_r":
+            var side := "L" if what == "wing_l" else "R"
+            (joints["Wing_" + side] as Node3D).visible = false
+            (joints["Stump_" + side] as Node3D).visible = true
+        "chest":
+            (joints.Collar as Node3D).visible = false
+            (joints.Core as Node3D).visible = true

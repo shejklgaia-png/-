@@ -17,6 +17,7 @@ var _lamp_paint: ShaderMaterial
 var _flash := ShaderMaterial.new()
 var _lit := {}          # 光らせる部品の番号
 var _flashing := false
+var _pale := false
 
 
 ## body = 関節の部品が付いた機体。key = 形の版。2戦目からは、作った形を使い回す
@@ -140,6 +141,22 @@ func flash_paint() -> ShaderMaterial:
     return _flash
 
 
+## 外れた部品の置き場所を、機体の関節から holder の下の印へ付け替える。描く形も回数も同じまま、表の行だけが変わる
+func cast_off(nodes: Array, holder: Node3D) -> void:
+    var marks := {}
+    for i in _parts.size():
+        var part: Node3D = _parts[i]
+        if not part in nodes:
+            continue
+        if not marks.has(part):
+            var mark := Node3D.new()
+            holder.add_child(mark)
+            mark.global_transform = part.global_transform
+            marks[part] = mark
+        _parts[i] = marks[part]
+    _own.clear()
+
+
 func lamp(level: float) -> void:
     _lamp_paint.set_shader_parameter("power", level)
 
@@ -159,8 +176,27 @@ func flash(hit: Array) -> void:
             (_groups[g].material_overlay as ShaderMaterial).set_shader_parameter("fine", (_groups[g].material_override as ShaderMaterial).shader == FINE)
 
 
+## 部位が外れた瞬間の、全身の白い光。1 が一番強く、0 で消す
+func whiten(level: float) -> void:
+    if level <= 0.0:
+        if _pale and not _flashing:
+            for whole in _groups:
+                whole.material_overlay = null
+        _pale = false
+        return
+    if not _pale or _groups[0].material_overlay == null:
+        var every: Array = []
+        for part in _parts:
+            every.append(part)
+        flash(every)
+        _flashing = false
+    _pale = true
+    for whole in _groups:
+        (whole.material_overlay as ShaderMaterial).set_shader_parameter("tint", Color(1.0, 1.0, 1.0, 0.85 * level))
+
+
 func _process(delta: float) -> void:
     super._process(delta)
-    if _flashing:
+    if _flashing or _pale and _groups[0].material_overlay != null:
         for whole in _groups:
             (whole.material_overlay as ShaderMaterial).set_shader_parameter("joint_rows", (whole.material_override as ShaderMaterial).get_shader_parameter("joint_rows"))

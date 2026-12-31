@@ -23,11 +23,13 @@ func _run() -> void:
     var view: RefCounted = load(job.view).new(); view.setup(w); pilot = Pilot.new(); pilot.setup(w, view, "expert", "free", 1)
     load(job.tuning).set("feint", 0.0); m.automatic = false; w.player_hp = 1000000.0; w.part_stats["max_hp"] = 1000000.0
     if str(job.get("lost", "")) != "":
-        for side in str(job.lost):
-            w.locked_target_part_id = "wing_" + side; w._apply_target_part_damage("melee", 1, 999.0, 0.0, 0.0)
-        for i in 700:
-            await physics_frame
-            if m.phase == "idle" and i > 60: break
+        for side in str(job.lost):          # b 下半身、l r 左右の翼。この順に壊す
+            w.locked_target_part_id = "lower" if side == "b" else "wing_" + side
+            w._apply_target_part_damage("melee", 1, 999.0, 0.0, 0.0)
+            for i in 700:
+                await physics_frame
+                if m.phase == "idle" and i > 60: break
+            m._wait = 99.0
     for n in job.moves:
         for d in job.dists[str(int(n))]:
             var line := "%-8s %4.1fm " % [m.MOVES[int(n)].clip, d]

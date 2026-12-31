@@ -90,7 +90,7 @@ func _fight(f: Dictionary) -> Dictionary:
             dealt["open" if view.opening() > 0.0 else "other"] += d
             if off.normalized().dot(ahead) < -0.2: dealt.back += d
             bhp = world.target_hp
-        for id in ["wing_l", "wing_r"]:
+        for id in ["lower", "wing_l", "wing_r"]:
             if not world.target_parts.is_intact(id) and not stage_at.has(id): stage_at[id] = snappedf(t, 0.1); broke.append([id, snappedf(t, 0.1)])
         # 間合い: 近(2.2m以内、剣が届く) 中(6.5mまで) 遠。行き来は、0.7秒より長く続いた時だけ数える
         var d: float = pilot.gap() if m.lift < 6.0 and not m.get("_afar") else 12.0

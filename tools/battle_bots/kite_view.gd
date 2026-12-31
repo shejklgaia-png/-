@@ -41,7 +41,8 @@ func threat() -> Dictionary:
 
 func opening() -> float:
     if b.stagger_remaining > 0.0 or b.part_break_remaining > 0.0 or m.phase in ["hurt"]: return maxf(maxf(b.stagger_remaining, b.part_break_remaining), 0.4)
-    if m.phase == "attack" and threat().is_empty(): return m._actor.clip_length(m.clip) - m.clip_time
+    if m.phase == "reel": return m._actor.clip_length(m.clip) - m.clip_time      # 攻撃の後のよろけ
+    if m.phase == "attack" and threat().is_empty(): return (float(m._m.trip[0]) if m._m.has("trip") and not m.legs else m._actor.clip_length(m.clip)) - m.clip_time + (1.0 if m._m.has("trip") and not m.legs else 0.0)
     return 0.0
 func reach() -> float: return 7.0
 func hittable() -> bool: return m.lift < 1.6

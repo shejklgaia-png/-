@@ -19,6 +19,12 @@ func dust(at: Vector3, size: float, way: Vector3) -> void:
         var stray := Vector3(_dice.randf_range(-0.4, 0.4), 0.0, _dice.randf_range(-0.4, 0.4)) * size
         _puff(middle + stray, way * _dice.randf_range(0.8, 2.6) + stray * 2.2, 0.15, _dice.randf_range(0.22, 0.46) * (0.6 + 0.5 * size), _dice.randf_range(0.34, 0.66))
 
+## 壊れた所から立ちのぼる煙
+func smoke(at: Vector3, size: float) -> void:
+    for i in ceili(3.0 * size):
+        var stray := Vector3(_dice.randf_range(-0.2, 0.2), _dice.randf_range(-0.1, 0.1), _dice.randf_range(-0.2, 0.2)) * size
+        _puff(at + stray, Vector3.UP * _dice.randf_range(0.7, 1.6) + stray * 1.5, 0.15, _dice.randf_range(0.18, 0.34) * (0.6 + 0.5 * size), _dice.randf_range(0.5, 0.9))
+
 func sweep(at: Vector3) -> void:
     _trace_sweep(at)
 
