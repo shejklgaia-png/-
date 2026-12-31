@@ -5375,7 +5375,7 @@ func _check_arms_contact() -> void:
 
 func _register_arms_hit(info: Dictionary, index: int) -> void:
     var part := locked_target_part_id
-    # 大剣のヘヴィとフロウは、もともとの3段と別の威力(combo_damage)を持つ
+    # 大剣のヘヴィとフロウ、刀のイアイとヘビィは、もともとの3段と別の威力(combo_damage)を持つ
     var base: Array = part_stats.get("combo_damage", part_stats.get("attack_damage", STRIKE_DAMAGE))
     var whole := maxf(1.0, float(base[0]) + float(base[1]) + float(base[2]))
     # 表の威力は標準の剣(12+12+26)が基準。武器の攻撃力・破壊力・よろめきの合計に合わせて伸ばす

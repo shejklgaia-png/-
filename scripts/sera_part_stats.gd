@@ -128,16 +128,15 @@ const PROFILES = {
             "break_damage": [22, 22, 46],
             "stagger_gain": [18.0, 18.0, 35.0],
             "stagger_extend": 0.07},
-        # Katana K retains the established A combat baseline until authored
-        # per-strike Katana balancing is approved; mass is provisional.
-        "K": {"weight_pct": 135.0, "attack_damage": [12, 12, 26],
+        # 刀は、もともとの3段(attack_damage)が片手剣の4割増し、イアイとヘビィ(combo_damage)が3割弱増し。部位を壊す力とよろけは片手剣と同じ。
+        "K": {"weight_pct": 135.0, "attack_damage": [17, 17, 36], "combo_damage": [15, 15, 33],
             "break_damage": [14, 14, 32], "stagger_gain": [10.0, 10.0, 24.0],
             "stagger_extend": 0.18},
         # WR69 and WR70 share the WR03 values.
-        "KTA": {"weight_pct": 135.0, "attack_damage": [12, 12, 26],
+        "KTA": {"weight_pct": 135.0, "attack_damage": [17, 17, 36], "combo_damage": [15, 15, 33],
             "break_damage": [14, 14, 32], "stagger_gain": [10.0, 10.0, 24.0],
             "stagger_extend": 0.18},
-        "KTB": {"weight_pct": 135.0, "attack_damage": [12, 12, 26],
+        "KTB": {"weight_pct": 135.0, "attack_damage": [17, 17, 36], "combo_damage": [15, 15, 33],
             "break_damage": [14, 14, 32], "stagger_gain": [10.0, 10.0, 24.0],
             "stagger_extend": 0.18},
         # パイルバンカー(WR75〜WR80)。杭の威力(attack_damage)のほかは片手剣と同じ。
