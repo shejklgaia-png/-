@@ -2,7 +2,7 @@ extends "res://scripts/bittaran_battle.gd"
 ## 白色工廠のビットタラン戦。見た目だけを、多い面数で作り直した物に替える。
 ## 動き、技、当たり、ダメージ、調整の数値は、全部 bittaran_battle.gd のまま。元の部品は描かずに残し、計算はそちらを使う。
 const START_ZOOM := 2.0        ## 初めから寄って戦う
-## 装備は決め打ち。保存した装備は読まず、書きもしない。
+## 旧白色工廠版と100万版だけの固定装備。ハイは自機の装備を変更しない。
 const LOADOUT := {"head": "WHT", "torso": "WHT", "arms": "WHT", "legs": "WHT", "booster": "WHT", "weapon_r": "WR04", "weapon_l": "WL03"}
 
 
@@ -82,8 +82,8 @@ func _ready() -> void:
     _shadow.add_caster(rig)
     _shadow.add_caster(bittaran_visual_r5)
     preload("res://works_gate/works_optics.gd").run(self, _skin)
-    preload("res://works_gate/works_floor_glow.gd").run(self, _works.get("_floor_look"), _skin)
-    preload("res://works_gate/works_warmup.gd").run(camera, [hit_burst, bittaran_dirt_fx, bittaran_railgun, boss_death_particles, rig.find_child("WHT_Nozzle_L", true, false)])
+    var jet := preload("res://works_gate/works_floor_glow.gd").run(self, _works.get("_floor_look"), _skin)
+    preload("res://works_gate/works_warmup.gd").run(camera, [hit_burst, bittaran_dirt_fx, bittaran_railgun, boss_death_particles, jet])
 
 
 func _new_shadow() -> MultiMeshInstance3D:

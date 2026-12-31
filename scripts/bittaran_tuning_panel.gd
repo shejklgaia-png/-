@@ -7,6 +7,7 @@ const DefaultTuning = preload("res://scripts/bittaran_tuning.gd")
 var tuning: Variant = DefaultTuning
 var groups: Array = DefaultTuning.ITEMS
 var heading := ""
+var bittaran_name := "ビットタラン"
 var opener: Button
 var battle: Node
 const Look = preload("res://scripts/sera_labo_round_skin.gd")
@@ -233,7 +234,8 @@ func _pressed(key: String) -> void:
             if _save():
                 _note = "初期値に戻しました。"
         "copy":
-            DisplayServer.clipboard_set(tuning.as_text() + ("\n" + last_fight if last_fight != "" else ""))
+            var values: String = DefaultTuning.as_text(bittaran_name) if tuning == DefaultTuning else tuning.as_text()
+            DisplayServer.clipboard_set(values + ("\n" + last_fight if last_fight != "" else ""))
             _note = "コピーしました。"
 
 
@@ -298,7 +300,7 @@ func _draw() -> void:
     # 上の帯は、一覧の上に重ねて描く
     draw_rect(Rect2(0.0, 0.0, size.x, HEAD), Color(BACK, 1.0))
     draw_rect(Rect2(0.0, HEAD - 1.0, size.x, 1.0), Color("#3a6272"))
-    var caption := heading if heading != "" else "ビットタラン戦の調整（%s）" % DefaultTuning.level_name()
+    var caption := heading if heading != "" else "%s戦の調整（%s）" % [bittaran_name, DefaultTuning.level_name()]
     _text(font, Vector2(EDGE, 48.0), caption, 30, INK, wide)
     var hint := last_fight if last_fight != "" else "変えた値は、次の戦いから全部そろって効きます。"
     _text(small, Vector2(EDGE, 78.0), _note if _note != "" else hint, 20, AMBER if _note != "" else SUB, wide)

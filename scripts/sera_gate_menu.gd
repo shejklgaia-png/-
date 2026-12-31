@@ -12,13 +12,11 @@ const Areas = preload("res://scripts/sera_battle_areas.gd")
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
 ## 難しさを選べるボス。場面と、選んだ難しさを覚えて戦闘に渡す台本(picked と pick を持つ)
 const LEVELS := {"res://scenes/bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),
-    "res://works_gate/works_bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),
+    "res://works_gate/works_slim_bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),
     "res://downburst_gate/downburst_battle.tscn": preload("res://downburst_gate/downburst_tuning.gd"),
     "res://quadtwin_gate/quadtwin_battle.tscn": preload("res://quadtwin_gate/quadtwin_tuning.gd"),
     "res://kite_gate/kite_battle.tscn": preload("res://kite_gate/kite_tuning.gd"),
     "res://kite_gate/kite_fine_battle.tscn": preload("res://kite_gate/kite_tuning.gd"),
-    "res://works_gate/works_million_bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),
-    "res://works_gate/works_slim_bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),
     "res://renso_gate/renso_battle.tscn": preload("res://renso_gate/renso_tuning.gd")}
 const LEVEL_CARDS := [["normal", "ノーマル", "NORMAL", "標準の強さ"], ["hard", "ハード", "HARD", "一撃が重い。体力も少ない"]]
 const EDGE := 16.0         ## 枠の左右の余白

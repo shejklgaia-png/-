@@ -14,6 +14,10 @@ var status: Label
 var content_box: VBoxContainer
 var _pointer: int = -2
 var _mouse_down: bool = false
+var _boss_title: String
+
+func _init(boss_title: String) -> void:
+    _boss_title = boss_title
 
 func _ready() -> void:
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -32,7 +36,7 @@ func _ready() -> void:
     margin.add_child(outer)
     _label(outer,"SERA   /   MISSION RESULT",20,MUTED)
     _label(outer,"討伐成功",48,ACCENT)
-    _label(outer,"BITTARAN   /   ビットタラン",25,TEXT)
+    _label(outer,_boss_title,25,TEXT)
     status = _label(outer,"報酬を保存しています",22,MUTED)
     status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     var scroll := ScrollContainer.new()

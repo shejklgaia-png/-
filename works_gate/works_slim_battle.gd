@@ -1,5 +1,5 @@
 extends "res://works_gate/works_million_battle.gd"
-## 100万最適化版。100万版の戦闘処理を引き継ぎ、形・描画・戦闘音をこの版だけ替える。
+## ビットタラン ハイ（旧100万最適化版）。白色工廠の戦闘を引き継ぎ、自機は通常の出撃装備を使う。
 ## 決め方: 幅1440の画面で、1画素 = 0.46mm × カメラからの距離(m)。輪郭のずれは半画素まで。
 
 
@@ -23,8 +23,8 @@ func _acquire_stable_camera_part(delta: float, current_broken: bool) -> void:
 
 
 func _dress_player_rig() -> void:
-    rig.set_meta("sera_fixed_loadout", LOADOUT)
-    rig.ready.connect(func() -> void: preload("res://works_gate/works_slim_player_look.gd").dress(rig, self), CONNECT_ONE_SHOT)
+    # 親の固定装備と外見の置き換えを行わず、SeraRig が現在の装備と塗装を復元する。
+    pass
 
 
 func _make_battle_stage() -> Node3D:
@@ -46,6 +46,8 @@ func _dress_railgun() -> void:
 
 
 func _ready() -> void:
+    _bittaran_name = "ビットタラン ハイ"
+    _bittaran_code = "BITTARAN HIGH"
     _se.include_boss = true
     super._ready()
     var blade: Node3D = preload("res://works_gate/works_slim_slash.gd").attach(sword_trail)

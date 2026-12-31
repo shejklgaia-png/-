@@ -60,17 +60,13 @@ const BOSSES: Dictionary = {
     "res://walker_gate/rampart_battle.tscn": "front",
     "res://walker_gate/longbow_battle.tscn": "front",
     "res://bulwark_gate/bulwark_battle.tscn": "front",
-    "res://taran_gate/arsenal_battle.tscn": "front",
     "res://orblance_gate/orblance_battle.tscn": "works",
-    "res://works_gate/works_bittaran_battle.tscn": "works",
-    "res://works_gate/works_million_bittaran_battle.tscn": "works",
     "res://works_gate/works_slim_bittaran_battle.tscn": "works",
     "res://kite_gate/kite_battle.tscn": "skyway",
     "res://kite_gate/kite_fine_battle.tscn": "skyway",
     "res://walker_gate/gale_battle.tscn": "skyway",
     "res://gheli_gate/gheli_battle.tscn": "skyway",
     "res://bikeman_gate/bikeman_battle.tscn": "skyway",
-    "res://taran_gate/hover_battle.tscn": "skyway",
     "res://stingray_gate/stingray_battle.tscn": "skyway",
     "res://downburst_gate/downburst_battle.tscn": "skyway",
     "res://quadtwin_gate/quadtwin_battle.tscn": "skyway",
@@ -82,10 +78,9 @@ const BOSSES: Dictionary = {
     "res://rabbit_gate/blade_rabbit_battle.tscn": "mist",
     "res://walker_gate/nox_battle.tscn": "mist",
     "res://basilisk_gate/basilisk_battle.tscn": "mist",
-    "res://taran_gate/serpent_battle.tscn": "mist",
 }
-## 消したボスが使っていた番号の数。残ったボスの遠景の並びを、消す前と同じに保つ。
-const RETIRED_ORDERS: Dictionary = {"works": 4}
+## 出撃先から外したボスの遠景番号を飛ばし、同じ地域の他の戦いの景色を保つ。
+const RETIRED_ORDERS: Dictionary = {"front": [7], "works": [0, 1, 2, 3, 5, 6], "skyway": [5], "mist": [4]}
 
 
 static func area(id: String) -> Dictionary:
@@ -107,10 +102,15 @@ static func scene_of(node: Node) -> String:
 
 ## その地域の中で何番目のボスか。遠景の並びを変えるのに使う。
 static func order_of(scene: String) -> int:
-    var index: int = RETIRED_ORDERS.get(BOSSES.get(scene, ""), 0)
+    var area_id: String = BOSSES.get(scene, "")
+    var retired: Array = RETIRED_ORDERS.get(area_id, [])
+    var index := 0
     for other in BOSSES:
+        if BOSSES[other] != area_id:
+            continue
+        while index in retired:
+            index += 1
         if other == scene:
             return index
-        if BOSSES[other] == BOSSES.get(scene, ""):
-            index += 1
+        index += 1
     return 0

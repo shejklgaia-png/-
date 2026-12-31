@@ -28,16 +28,31 @@ func add_caster(root: Node3D) -> void:
     if root == null or _groups.has(root):
         return
     _groups.append(root)
-    var found := root.find_children(NAME + "*", "Node3D", true, false)
+    var bounds := {}
     var longest := 0.0
-    for part in found:
-        longest = maxf(longest, (part.get_meta(&"works_box") as AABB).get_longest_axis_size())
-    for part in found:
+    for part: Node3D in root.find_children(NAME + "*", "Node3D", true, false):
         var box: AABB = part.get_meta(&"works_box")
+        bounds[part] = box
+        longest = maxf(longest, box.get_longest_axis_size())
+    # ハイの自機には工廠用の印がない。出撃時に装備中のメッシュだけを拾い、
+    # 大剣や長柄の長さで頭や手足の影が省かれないよう、機体の部品を基準にする。
+    if bounds.is_empty() and root.has_method("get_equipment_visible_meshes"):
+        for slot: String in preload("res://scripts/sera_equipment.gd").SLOTS:
+            for piece: MeshInstance3D in root.call("get_equipment_visible_meshes", slot):
+                if piece.mesh == null or piece.layers == 0:
+                    continue
+                var box := piece.mesh.get_aabb()
+                bounds[piece] = box
+                if slot in ["head", "torso", "arms", "legs"]:
+                    longest = maxf(longest, box.get_longest_axis_size())
+    for part: Node3D in bounds:
+        var box: AABB = bounds[part]
         if box.get_longest_axis_size() < longest * SMALL:
             continue
         _parts.append(part)
         _boxes.append(Transform3D(Basis.from_scale(box.size * 0.5), box.get_center()))
+    if bounds.is_empty():
+        return
     var many := MultiMesh.new()
     many.transform_format = MultiMesh.TRANSFORM_3D
     many.mesh = _solid()

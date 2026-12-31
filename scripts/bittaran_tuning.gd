@@ -201,8 +201,8 @@ static func shown(item: Array) -> String:
     return ("%.2f" if step < 0.1 else ("%.1f" if step < 1.0 else "%.0f")) % value(item[0]) + str(item[5])
 
 
-static func as_text() -> String:
-    var lines: Array[String] = ["ビットタラン戦 " + (level_name() + " 調整した値" if on else "元の値")]
+static func as_text(boss_name: String = "ビットタラン") -> String:
+    var lines: Array[String] = [boss_name + "戦 " + (level_name() + " 調整した値" if on else "元の値")]
     for group in ITEMS:
         for item in group[1]:
             lines.append("%s %s%s" % [item[1], shown(item), "" if is_equal_approx(value(item[0]), default_of(item[0])) else "（変更）"])

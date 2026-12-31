@@ -22,7 +22,6 @@ const BittaranSweepLoopData = preload("res://assets/bittaran_sweep_loop_data.gd"
 const BittaranRailgun = preload("res://scripts/bittaran_railgun.gd")
 const BittaranSweepFXTrack = preload("res://scripts/bittaran_sweep_fx_track.gd")
 const DOWN_CLEARANCE = preload("res://scripts/bittaran_down_clearance.gd")
-const NAME_TEXT: String = "BITTARAN  /  ビットタラン"
 # Developer-only controls scoped to this boss scene.
 const DEBUG_LEG_BUTTONS_ENABLED: bool = true
 const DEBUG_LEG_ORDER: Array[String] = [
@@ -156,6 +155,8 @@ var bittaran_foot_ik: RefCounted
 var bittaran_motion: String = "Idle"
 # Attack immediately when an actual foot can reach SERA.
 # Safety/attack-recovery locks still apply; no gait-step quota.
+var _bittaran_name := "ビットタラン"
+var _bittaran_code := "BITTARAN"
 var boss_name_label: Label
 var victory_label: Label
 var _validation_broken_parts: Array = []
@@ -315,12 +316,13 @@ func _ready() -> void:
     layer.layer = 30
     add_child(layer)
     # Below the locked-part meter (151 + 8 + 7), with room for both titles.
-    boss_name_label = _make_boss_label(layer, NAME_TEXT, 186.0, 20)
+    boss_name_label = _make_boss_label(layer, "BittaranName", 186.0, 20)
     # Device-side witness: labels the ACTUALLY attached renderer, not just
     # the repository version. Absence means the pre-R5 scene is still open.
     _show_boss_name()
     print("SERA_BITTARAN_RENDERER: ", "R5" if bittaran_visual_r5 != null else "fallback")
-    victory_label = _make_boss_label(layer, "BITTARAN DEFEATED", 230.0, 26)
+    victory_label = _make_boss_label(layer, "BittaranVictory", 230.0, 26)
+    victory_label.text = _bittaran_code + " DEFEATED"
     victory_label.visible = false
     _build_bittaran_attack_cue(layer)
     if _debug_controls_shown():
@@ -336,9 +338,12 @@ func _ready() -> void:
     _update_bittaran_lock_permissions()
 
 
+func _bittaran_title() -> String:
+    return _bittaran_code + "  /  " + _bittaran_name
+
 
 func _show_boss_name() -> void:
-    boss_name_label.text = NAME_TEXT + ("  HARD" if BittaranTuning.on and BittaranTuning.level == "hard" else "")
+    boss_name_label.text = _bittaran_title() + ("  HARD" if BittaranTuning.on and BittaranTuning.level == "hard" else "")
     if Edition.dev():
         boss_name_label.text += "  [R5]" if bittaran_visual_r5 != null \
             else "  [R5 読込エラー: " + bittaran_r5_load_stage + "]"
@@ -352,6 +357,7 @@ func _build_tuning(layer: CanvasLayer) -> void:
     add_child(front)
     tuning_panel = TuningPanel.new()
     tuning_panel.name = "BittaranTuningPanel"
+    tuning_panel.set("bittaran_name", _bittaran_name)
     front.add_child(tuning_panel)
     tuning_panel.connect("restart_requested", _restart_fight)
 
@@ -730,11 +736,10 @@ func _verify_neural_flow_bgm() -> void:
             + "but AudioStreamPlayer did not start")
 
 
-func _make_boss_label(parent: CanvasLayer, caption: String,
+func _make_boss_label(parent: CanvasLayer, node_name: String,
         y: float, font_size: int) -> Label:
     var label := Label.new()
-    label.name = "BittaranName" if caption == NAME_TEXT else "BittaranVictory"
-    label.text = caption
+    label.name = node_name
     label.set_anchors_preset(Control.PRESET_TOP_WIDE)
     label.offset_top = y
     label.offset_bottom = y + 34.0
@@ -3548,7 +3553,7 @@ func _show_validation_result() -> void:
     layer.layer = 90
     add_child(layer)
     _stop_player_audio()
-    _validation_result = ValidationResult.new()
+    _validation_result = ValidationResult.new(_bittaran_title())
     layer.add_child(_validation_result)
     _validation_result.connect("action_requested",_on_validation_result_action)
     _validation_result.call("present",_validation_receipt,_validation_victory_awarded)

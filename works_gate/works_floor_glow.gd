@@ -10,29 +10,40 @@ var _floor: ShaderMaterial
 var _battle: Node3D
 var _eye: Node3D
 var _jet: Node3D
+var _integrated: RefCounted
 var _gun: Node3D
 var _splash: Node3D
 var _look: RefCounted
 
 
-static func run(battle: Node3D, floor_look: ShaderMaterial, look: RefCounted) -> void:
+## 初回描画の準備にも、床の光と同じ噴射口を使う。
+static func run(battle: Node3D, floor_look: ShaderMaterial, look: RefCounted) -> Node3D:
     var own: Node = new()
     own.name = "WorksFloorGlow"
     own._battle = battle
     own._floor = floor_look
     own._look = look
+    own._bind_jet(battle.get("rig"))
     own.process_priority = 100
     battle.add_child(own)
+    return own._jet
+
+
+func _bind_jet(rig: Node3D) -> void:
+    var gear: RefCounted = rig.get("equipment_handler")
+    if gear == null:
+        return
+    var booster := str(gear.call("current_for", "booster"))
+    var jets: Array = gear.get("back_thruster_effects").get(booster, [])
+    if booster == preload("res://scripts/sera_hand_equipment_rules.gd").UNAVAILABLE:
+        _integrated = gear.get("integrated_thrusters")
+        jets = _integrated.get("emitters")
+    if not jets.is_empty():
+        _jet = jets[0]
 
 
 func _ready() -> void:
     _eye = (_battle.get("bittaran_visual_r5") as Node).find_child("EyePivot__Eye", true, false)
-    for node: Node in (_battle.get("rig") as Node).find_children("*", "Node3D", true, false):
-        if node.get("current_strength") != null and str(node.get_parent().get_parent().name).begins_with("WHT_Nozzle"):
-            _jet = node
-            break
-    if _jet == null:
-        push_warning("works: no jet for the floor glow")
     _gun = _battle.get("bittaran_railgun")
     _splash = _gun.find_child("BeamSplash", true, false) as Node3D
 
@@ -51,9 +62,10 @@ func _process(_delta: float) -> void:
             var flat := Vector2(spot.x - from.x, spot.z - from.z)
             var mirror := Vector2(from.x, from.z) + flat * (from.y / (from.y + spot.y))
             _put(at, tone, 0, mirror, flat.normalized(), 4.4, 0.75, EYE * minf(power, 1.3) * 0.26)
-    if _jet != null and _jet.visible:
-        var push := clampf(float(_jet.get("current_strength")), 0.0, 1.5)
-        var spot := (_jet.get_parent() as Node3D).get_global_transform_interpolated().origin
+    if is_instance_valid(_jet) and _jet.is_visible_in_tree():
+        var thrust: float = _integrated.get("strength") if _integrated != null else _jet.get("current_strength")
+        var push := clampf(thrust, 0.0, 1.5)
+        var spot := _jet.get_global_transform_interpolated().origin
         _put(at, tone, 1, Vector2(spot.x, spot.z), Vector2.RIGHT, 2.3, 2.3, JET * push * 0.40 * clampf(1.4 - spot.y * 0.25, 0.0, 1.0))
     var near_at := Vector3.ZERO
     var near := Vector3.ZERO
