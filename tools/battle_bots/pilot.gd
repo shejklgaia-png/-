@@ -15,6 +15,7 @@ var _seen := ""
 var _seen_at := 0.0
 var _plan := {}
 var _next_tap := 0.0
+var _wary := {}
 var _mood := true
 var _mood_until := 0.0
 var _guard_until := -1.0
@@ -132,6 +133,12 @@ func _fight(threat: Dictionary, out: Vector3, ahead: Vector3, facing: float) -> 
         if now >= _next_tap: _next_tap = now + float(skill.tap); tap()
         return
     if now >= _mood_until: _mood_until = now + dice.randf_range(0.6, 1.4); _mood = dice.randf() < float(skill.patience)
+    # 居てはいけない場所を知っている人は、そこを外れてから近づく。気づくかどうかは、技1回ごとに read で決まる
+    if view.has_method("shy"):
+        if view.shy(me()):
+            if not _wary.get("on", false): _wary = {"on": true, "yes": dice.randf() < float(skill.read)}
+            if _wary.yes and b.combat_state == 0: run(flat(b.target.global_transform.basis.x) * (1.0 if (me() - boss()).dot(flat(b.target.global_transform.basis.x)) >= 0.0 else -1.0) + (-out if d > 2.2 else Vector3.ZERO) * 0.6); return
+        else: _wary = {}
     var known: bool = _plan.get("known", false) and not _plan.get("done", false)
     var room := float(threat.get("eta", 9.0)) - float(_plan.get("lead", 0.0)) if known else 9.0
     var swinging: bool = b.combat_state != 0
