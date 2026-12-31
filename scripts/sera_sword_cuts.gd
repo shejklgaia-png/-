@@ -32,6 +32,10 @@ const MAX_SPARKS := 48
 ## 弧は、刃が本当に通った道の上に出す。道は動かさず、カメラへも向けない。
 ## 体を回り込む長い振りは、正面を通る所を中心に、この角度の分だけを使う。全部出すと、真後ろのカメラから体を囲む輪に見える。
 const MAX_SWEEP := deg_to_rad(150.0)
+## 大剣と長剣は、表の道を、実際の刃へ毎コマ寄せる。体の大きい機体や、肩を引き出す機体でも、弧が刃から離れない。
+const FOLLOWS := ["GREAT", "LONG"]
+const CORE := 0.86 # 刃の根元から先のどこを、弧の芯が通るか(make_paths.py の FORM と同じ)
+const FOLLOW_STEP := 0.004 # これより小さいずれ(m)では、弧を組み直さない
 const HEAD_AT: Array[float] = [0.02, 0.30, 0.52, 0.78, 0.98] # 1〜5枚目の先が、道のどこまで届くか(make_paths.py の HEAD と同じ)
 ## 帯を真横から見ると線になって消えるので、弧の中ほどで、面と視線の角度がこれより小さい時だけ、足りない分を道を軸に傾ける。中心線は動かない。
 const MIN_VIEW := deg_to_rad(26.0)
@@ -133,6 +137,8 @@ func track(key: String, f: float, lines: Dictionary) -> void:
             slot.time = lerpf(HEAD[step], HEAD[step + 1], inverse_lerp(head[step], head[step + 1], f)) \
                 if f < float(head[4]) else float(HEAD[4]) + (f - float(head[4])) / 60.0
             _place(slot)
+            if f < float(head[4]) and _follow(slot, remap(f, head[step], head[step + 1], HEAD_AT[step], HEAD_AT[step + 1]), lines):
+                _ink(slot, _lay(slot, slot.eye, slot.over))
 
 
 ## 弧がまだ見えているか。
@@ -187,11 +193,35 @@ func _launch(cut: Dictionary, lines: Dictionary) -> void:
             over = -1.0
     else:
         edge = _roll(path, edge, eye)
-    slot.path = path
-    slot.edge = edge
+    slot.merge({"path": path.duplicate(), "drawn": path, "edge": edge, "eye": eye, "over": over, "off": Vector3.ZERO}, true)
+    _follow(slot, 0.0, lines)
     var bend := _lay(slot, eye, over)
     bend.merge({"tint": form.color, "form": Vector4(form.wide, form.tail, form.tip, form.peak)})
     _ink(slot, bend)
+
+
+## 刃がまだ通っていない点を、今の刃のずれの分だけ動かす。通った点は、その時の刃の場所に残す。動かした時に true。
+func _follow(slot: Dictionary, at: float, lines: Dictionary) -> bool:
+    var line := int(slot.cut.get("line", 0)) * 2
+    var blade: PackedVector3Array = lines.get(slot.cut.side, PackedVector3Array())
+    if slot.cut.form not in FOLLOWS or blade.size() <= line + 1:
+        return false
+    var core := (slot.root as Node3D).to_local(blade[line].lerp(blade[line + 1], CORE))
+    var drawn: PackedVector3Array = slot.drawn
+    var near := core - _curve(drawn, at)
+    for k in range(-6, 7): # 表の時刻とのわずかなずれは、道の上で一番近い所と比べて除く
+        var off := core - _curve(drawn, clampf(at + k * 0.02, 0.0, 1.0))
+        if off.length_squared() < near.length_squared():
+            near = off
+    if near.distance_to(slot.off) < FOLLOW_STEP:
+        return false
+    slot.off = near
+    var path: PackedVector3Array = slot.path
+    for i in POINTS:
+        if float(i + 1) / (POINTS - 1) >= at: # 刃のすぐ後ろの点も。無いと、刃の所が前の点へ引かれる
+            path[i] = drawn[i] + near
+    slot.path = path
+    return true
 
 
 func _ink(slot: Dictionary, values: Dictionary) -> void:
@@ -383,6 +413,8 @@ func advance(delta: float, paused: bool) -> void:
             slot.live = false
             slot.root.visible = false
             continue
+        if paused and not slot.loose and slot.time < float(HEAD[4]):
+            _place(slot) # 当たって止まっている間に体が押されても、弧は刃と一緒に動く
         slot.root.visible = true
         var frame: int = trail._frame_index(slot.time)
         if frame != slot.shown:

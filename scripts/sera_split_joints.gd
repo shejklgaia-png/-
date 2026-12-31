@@ -853,7 +853,7 @@ func _hinge_shoulders() -> void:
                 continue
             for kind in ["Pauldron_", SHOULDER_ARMOR_LINK]:
                 _hinge(side, shoulder.get_node_or_null("SPLIT_%s_%s%s" % [arms, kind, side]) as Node3D, arms, gone)
-    shoulder_link.present(_nodes, String(equipment.call("current_for", "torso")), arms if _new_shoulders else "", shoulder_slide.out)
+    shoulder_link.present(_nodes, String(equipment.call("current_for", "torso")), arms if _new_shoulders and ShoulderSlide.full(arms) else "", shoulder_slide.out)
 
 func apply() -> void:
     if hold or not is_instance_valid(rig):

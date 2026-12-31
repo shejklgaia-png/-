@@ -9,15 +9,17 @@ const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 
 ## 肩アーマーを軸に付ける角度。腕を下ろした時に外側が下がる量(度)。動いている間は変わらない。
-## 新しい機体は、頭と胸に当たらない角度を決めてから足す。まだ無い機体: ORG・LPS・GRN・LNX・RBG(直してから入れる)
+## 新しい機体は、頭と胸に当たらない角度を決めてから足す。まだ無い機体: ORG(上腕と頭に当たるので、前の肩のまま)、LPS(張り出した形を保って直す)
 const ROLL := {
     "WHT": 30.0, "R07": 55.0, "AST": 31.0, "BAN": 0.0, "BEN": 26.0, "BLD": 57.0, "CRW": 0.0, "DME": 36.0, "DOM": 59.0, "FIN": 10.0, "FLR": 36.0, "GAI": 36.0,
     "HKG": 56.0, "HWK": 59.0, "IVR": 36.0, "KRG": 36.0, "MAR": 36.0, "MNO": 29.72, "NEON": 37.5, "OBS": 59.0, "PAK": 62.0, "RBA": 33.0, "RBC": 28.5, "RBH": 19.5,
     "RIN": 39.0, "RNG": 37.48, "S04": 25.0, "S13": 35.0, "SHR": 36.0, "SND": 39.0, "SOH": 56.0, "SPK": 54.0, "SUI": 56.0, "SWF": 39.0, "TIN": 10.0, "VAL": 39.0,
     "WHL": 40.01, "TAL": 55.0, "RBD": 22.5, "TWN": 36.0, "KAM": 36.0, "MAK": 56.0, "RAI": 31.7, "TAR": 27.3, "FUJ": 29.5, "D02": 25.0,
-    "VSP": 0.0,
+    "VSP": 0.0, "GRN": 25.0, "LNX": 50.0, "RBG": 28.0,
 }
-const NUDGE := {"RBD": 0.012} # 頭に当たる機体だけ、軸の上で外へ寄せる量(m)
+const LIGHT := {"WHT": 15.0, "D02": 15.0} # 通常版は肩の形がハイモデル版と違うので、角度も別。引き出しは、黒い関節の寸法が合わないので行わない
+const NUDGE := {"RBD": 0.012, "GRN": 0.015, "LNX": 0.015, "RBG": 0.015} # 頭や胸、上腕に当たる機体だけ、軸の上で外へ寄せる量(m)
+const FACE := {"RBG": 7.0} # 腕の軸のまわりに、付ける向きをずらす角度(度)。動いている間は変わらない
 const PIVOT := {"VSP": Vector3(0.0257, 0.0614, -0.0403)} # 胸の受けの軸で回す機体の、肩の骨から見た軸の場所（右、m）。受けが胸から離れない
 const WHOLE := ["WHT", "D02", "FIN", "BAN", "TIN", "S04", "VSP"] # 肩の部品が1つで、肩ごと回す機体
 
@@ -51,11 +53,15 @@ var _delta := 1.0
 var _lead := Vector3.ZERO # 胸の座標
 var _source := {}
 
-## この腕の肩を、新しい決まりで動かすか。セラホワイトと破損外装は、測ったハイモデル版の形だけ
+## この腕の肩を、新しい決まりで動かすか
 static func moves(arms: String) -> bool:
-    return enabled and ROLL.has(arms) and _measured(arms)
+    return enabled and ROLL.has(arms)
 
-static func _measured(id: String) -> bool:
+static func roll_of(arms: String) -> float:
+    return float(ROLL[arms]) if full(arms) else float(LIGHT[arms])
+
+## 引き出しまで行う形か。セラホワイトと破損外装は、測ったハイモデル版だけ
+static func full(id: String) -> bool:
     return not ModularArmor.HIGH_SOURCES.has(id) or ModularArmor.is_high(id)
 
 const SPOTS := {"WHT": [0.112, -0.061], "R07": [0.1445, -0.066]}
@@ -82,7 +88,7 @@ static func _soft(x: float) -> float:
     return 0.0 if x <= -SOFT else x if x >= SOFT else (x + SOFT) * (x + SOFT) / (4.0 * SOFT)
 
 func apply(nodes: Dictionary, source: Dictionary, arms: String, torso: String, held: Array, share: float) -> void:
-    drawn = arms in DRAWN and torso in DRAWN and _measured(torso) and (arms == torso or not (arms in LINKED or torso in LINKED))
+    drawn = arms in DRAWN and torso in DRAWN and full(torso) and (arms == torso or not (arms in LINKED or torso in LINKED))
     _source = source
     out = {"R": Vector3.ZERO, "L": Vector3.ZERO}
     # 同じコマで何度呼ばれても、前のコマから数える
@@ -189,7 +195,8 @@ func _one(nodes: Dictionary, source: Dictionary, side: String, arms: String, swo
 static func _fit(move: Vector3, s: float) -> Vector3:
     return Vector3(clampf(move.x * s, LEAST.x, MOST.x) * s, clampf(move.y, LEAST.y, MOST.y), -clampf(-move.z, LEAST.z, MOST.z))
 
-const STOP := deg_to_rad(45.0) # ここで緩く止める。先は上腕だけが動く
+const STOP := 45.0 # ここで緩く止める(度)。先は上腕だけが動く
+const STOPS := {"LNX": 90.0, "RBG": 35.0} # 90度は、45度で止めると上腕が肩アーマーを突き抜ける機体。35度は、構えた時に肩の裏が前から見える機体
 const FREE := 0.45 # 止まる角度のこの割合までは、上腕とぴったり同じに回る
 const TURN := deg_to_rad(22.0) # 上腕を追う角度の、1コマの上限
 const STOP_TURN := deg_to_rad(12.0) # 止めた後の角度の、1コマの上限
@@ -201,12 +208,12 @@ var _turn_was := {}
 var _turn_tick := -9
 
 ## 角の無い止め。手前から効き始め、止まる角度を超えない
-static func ease_stop(angle: float) -> float:
-    var free := STOP * FREE
+static func ease_stop(angle: float, stop: float) -> float:
+    var free := stop * FREE
     var past := absf(angle) - free
     if past <= 0.0:
         return angle
-    return signf(angle) * (STOP - (STOP - free) * exp(-past / (STOP - free)))
+    return signf(angle) * (stop - (stop - free) * exp(-past / (stop - free)))
 
 func hinge_pad(nodes: Dictionary, side: String, pad: Node3D, arms: String) -> void:
     if pad == null:
@@ -245,7 +252,7 @@ func hinge_pad(nodes: Dictionary, side: String, pad: Node3D, arms: String) -> vo
     now = wrapf(now, -PI * 0.75, PI * 1.25) # 真上は前から回した扱い。後ろへは下げた腕の135度まで
     _turn_next[side] = now
     # 止めた後の角度も、1コマの回りを抑える。腕が真上から後ろへ抜けた時に、前の止めから後ろの止めへ跳ばない
-    var turned := ease_stop(now)
+    var turned := ease_stop(now, deg_to_rad(float(STOPS.get(arms, STOP))))
     if _turn_was.has(side + "stop") and _delta < 0.2:
         var last: float = _turn_was[side + "stop"]
         turned = last + clampf(turned - last, -STOP_TURN, STOP_TURN)
@@ -253,7 +260,7 @@ func hinge_pad(nodes: Dictionary, side: String, pad: Node3D, arms: String) -> vo
     stopped[side] = turned
     var clear := 0.020 if arms in ["WHT", "D02"] else float(NUDGE.get(arms, 0.0))
     var at := upper.global_position + chest * Vector3(s * clear, 0.0, 0.0)
-    var way := chest * Basis(Vector3.RIGHT, turned) * Basis(Vector3.BACK, -s * deg_to_rad(float(ROLL[arms])))
+    var way := chest * Basis(Vector3.RIGHT, turned) * Basis(Vector3.BACK, -s * deg_to_rad(roll_of(arms))) * Basis(Vector3.RIGHT, deg_to_rad(float(FACE.get(arms, 0.0))))
     if PIVOT.has(arms):
         var hub := (PIVOT[arms] as Vector3) * Vector3(s, 1.0, 1.0)
         pad.global_transform = Transform3D(way, (nodes["Shoulder_" + side] as Node3D).global_transform.orthonormalized() * hub - way * hub)
