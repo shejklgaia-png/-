@@ -977,7 +977,15 @@ func _drag(index: int, point: Vector2) -> bool:
             return true
         _moved = true
         _let_go()
-    if _zone == "stage":
+        var reel: Tiles.Reel = pages[here].reel
+        if _zone == "list" and reel != null and reel.last_column > 0 and reel.get_global_rect().has_point(_from):
+            var travel := point - _from
+            if absf(travel.x) > absf(travel.y):
+                _zone = "series"
+                step = travel
+    if _zone == "series":
+        pages[here].reel.slide(step.x)
+    elif _zone == "stage":
         host._rotate_customization_preview(step)
     elif pages[here].reel != null and pages[here].reel.get_global_rect().has_point(_from):
         pages[here].reel.scroll_to(pages[here].reel.scroll - step.y)
@@ -993,6 +1001,8 @@ func _release(index: int, point: Vector2, canceled: bool) -> bool:
     var zone := _zone
     var moved := _moved
     var tile: Tiles.Tile = _held if is_instance_valid(_held) else null
+    if zone == "series":
+        _last = _from if canceled else point
     _drop_touch()
     if canceled or zone == "dial":
         return true
@@ -1028,6 +1038,10 @@ func _let_go() -> void:
 
 func _drop_touch() -> void:
     _let_go()
+    if _zone == "series":
+        var reel: Tiles.Reel = pages[here].reel
+        if reel != null and reel.last_column > 0:
+            reel.settle(_last.x - _from.x)
     if _zone == "dial":
         pages[here].let_go()
     _finger = NO_FINGER

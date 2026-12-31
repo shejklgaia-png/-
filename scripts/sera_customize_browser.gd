@@ -149,6 +149,8 @@ func hint() -> String:
     if not _menu.is_empty():
         return "条件を選ぶと、候補の一覧に戻ります"
     if _current < 0:
+        if reel.last_column > 0:
+            return "左右にスワイプで別シリーズ  ・  タップで試着"
         return ""
     if _comparing:
         return "現在の装備を表示中です。「試着に戻る」で候補を確認できます"
@@ -165,6 +167,7 @@ func reset_browser(part := "") -> void:
     catalog.reset(part)
     search = ""
     _offset = 0
+    reel.column = 0
     _filled.clear()
 
 
@@ -219,6 +222,8 @@ func lay() -> void:
     if _filled == [room, search, _menu, _current, _piece, _details, _zoom, _comparing]:
         return
     if not _filled.is_empty() and can_search():
+        if _filled[1] != search:
+            reel.column = 0
         _offset = 0 if _filled[1] != search else reel.scroll
     _filled = [room, search, _menu, _current, _piece, _details, _zoom, _comparing]
     reel.speed = 0.0
@@ -262,6 +267,9 @@ func _list() -> void:
             reel.finish(maxf(reel.size.y, y + 84.0))
         reel.scroll_to(0)
         return
+    if not catalog.armed and not Catalog.Edition.demo() and catalog.slot.is_empty():
+        _series_grid()
+        return
     var columns := maxi(3, floori(room.size.x / 222.0))
     var width := (room.size.x - (columns - 1) * GAP) / columns
     for i in range(_results.size()):
@@ -269,6 +277,51 @@ func _list() -> void:
         reel.add("product", {"i": i}, Rect2((i % columns) * (width + GAP), row * (CARD_H + GAP), width, CARD_H))
     reel.finish(ceilf(float(_results.size()) / columns) * (CARD_H + GAP))
     reel.scroll_to(_offset)
+
+
+# 一式の id と各部位の set は同じ型式。倉庫の同型品も列から外さない。
+func _series_grid() -> void:
+    var groups: Dictionary = {}
+    var present: Dictionary = {}
+    for i in range(_results.size()):
+        var item := _results[i]
+        var slot: String = item["slot"]
+        var series: String = item["id"] if slot == "set" else item["set"]
+        if not groups.has(series):
+            groups[series] = {}
+        if not groups[series].has(slot):
+            groups[series][slot] = []
+        groups[series][slot].append(i)
+        present[slot] = true
+    var ids := groups.keys()
+    if catalog.order == 0:
+        var first: Array = []
+        for id: String in ["WHT", "FIN", "KRG"]:
+            if groups.has(id):
+                ids.erase(id)
+                first.append(id)
+        ids = first + ids
+    var rows: Array = []
+    for slot: String in ["set"] + Parts.BODY:
+        if present.has(slot):
+            rows.append(slot)
+    var pitch := (room.size.x + GAP) / 3.0
+    var heights: Array[float] = []
+    for col in range(ids.size()):
+        var cells: Dictionary = groups[ids[col]]
+        var extra := rows.size()
+        for row in range(rows.size()):
+            var matches: Array = cells.get(rows[row], [])
+            for n in range(matches.size()):
+                var y := row if n == 0 else extra
+                reel.add("product", {"i": matches[n]}, Rect2(col * pitch, y * (CARD_H + GAP), pitch - GAP, CARD_H))
+                if n > 0:
+                    extra += 1
+        heights.append(extra * (CARD_H + GAP))
+    reel.column_heights = heights
+    reel.pitch = pitch
+    reel.scroll = _offset
+    reel.set_column(reel.column)
 
 
 func _bind(card: Product, data: Dictionary) -> void:
@@ -293,6 +346,7 @@ func _set_slot(part: String) -> void:
     if part == "set" and catalog.mark == 2:
         catalog.mark = 0
     _offset = 0
+    reel.column = 0
     _refresh()
 
 
@@ -339,6 +393,7 @@ func _filter(i: int) -> void:
                 catalog.slot = ""
     _menu = ""
     _offset = 0
+    reel.column = 0
     _refresh()
 
 

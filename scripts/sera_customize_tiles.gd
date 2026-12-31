@@ -338,6 +338,10 @@ class Reel extends Control:
     var canvas: Control
     var spots: Array[Dictionary] = [] # {"kind", "item", "area"}
     var content := 0.0
+    var column := 0
+    var column_heights: Array[float] = []
+    var last_column := 0
+    var pitch := 0.0
     var scroll := 0.0
     var speed := 0.0
     var _cards: Dictionary = {} # 種類 → カードの配列
@@ -361,6 +365,10 @@ class Reel extends Control:
             node.queue_free()
         _fixed.clear()
         spots.clear()
+        column_heights.clear()
+        last_column = 0
+        pitch = 0.0
+        canvas.position.x = 0.0
         for kind: String in _cards:
             for card: Tile in _cards[kind]:
                 card.set_meta("spot", -1)
@@ -376,6 +384,23 @@ class Reel extends Control:
     func add(kind: String, item: Dictionary, area: Rect2) -> void:
         spots.append({"kind": kind, "item": item, "area": area})
 
+    func set_column(index: int) -> void:
+        last_column = maxi(0, column_heights.size() - 3)
+        column = clampi(index, 0, last_column)
+        canvas.position.x = -roundf(column * pitch)
+        # 表示中の列だけで下端を決め、ほかの列の倉庫品の数で空白を作らない。
+        finish(column_heights.slice(column, column + 3).max())
+
+    func slide(distance: float) -> void:
+        canvas.position.x = clampf(canvas.position.x + distance, -last_column * pitch, 0.0)
+        scroll_to(scroll)
+
+    func settle(distance: float) -> void:
+        var steps := roundi(-distance / pitch)
+        if steps == 0 and absf(distance) > pitch * 0.2:
+            steps = -signi(roundi(distance))
+        set_column(column + steps)
+
     func finish(height: float) -> void:
         content = height
         scroll_to(scroll)
@@ -389,6 +414,8 @@ class Reel extends Control:
         var wanted: Dictionary = {}
         for i in range(spots.size()):
             var area: Rect2 = spots[i]["area"]
+            if last_column > 0 and (area.end.x + canvas.position.x <= 0 or area.position.x + canvas.position.x >= size.x - 9):
+                continue
             if area.end.y > scroll - 80.0 and area.position.y < scroll + size.y + 80.0:
                 wanted[i] = true
         var idle: Dictionary = {}
