@@ -2,8 +2,8 @@ import sys,glob,subprocess,os
 from PIL import Image,ImageDraw,ImageFont
 sys.path.insert(0,'/home/claude'); from clips import M,D
 F='/home/claude/g/assets/fonts/UDEVGothic-Bold.ttf'; big=ImageFont.truetype(F,40); small=ImageFont.truetype(F,22)
-NOTE={1:'狙われた車輪の外側へ避ける',2:'前を持ち上げて首を振るのが合図。2回来て、最後は長い隙',3:'貼り付いた相手をはがす',4:'背後の相手を轢いて離れる',5:'着弾の列が往復する',6:'杭を4拍で打ってから撃つ',7:'装填し直して、もう1発',8:'踏みつけの後、同じ足の杭がもっと広く割る',9:'落ちる間も本体は動ける',10:'後半だけ。外すと杭が抜けない'}
-order=[10]+list(range(10))+[11]; out=sys.argv[1]
+NOTE={1:'狙われた車輪の外側へ避ける',2:'前を持ち上げて首を振るのが合図。2回来て、最後は長い隙',3:'貼り付いた相手をはがす',4:'背後の相手を轢いて離れる',5:'着弾の列が往復する',6:'杭を4拍で打ってから撃つ',7:'装填し直して、もう1発',8:'踏みつけの後、同じ足の杭がもっと広く割る',9:'落ちる間も本体は動ける',10:'後半だけ。外すと杭が抜けない',11:'張り付かれた時、独楽回り2回の次に必ず出す。続けて機銃か主砲'}
+order=[11]+list(range(11))+[12]; out=sys.argv[1]
 p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s','720x1280','-r','30','-i','-','-c:v','libx264','-crf','23','-preset','medium','-pix_fmt','yuv420p','-movflags','+faststart',out],stdin=subprocess.PIPE)
 n=0
 for i in order:

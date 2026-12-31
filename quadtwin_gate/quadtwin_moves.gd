@@ -44,6 +44,7 @@ var alerts: Array[Dictionary] = []
 var slack := 0.0                 # 隙の残り秒
 var slack_rate := 1.0
 var leaps := 0                   # 大きく離れた回数(試行の集計)
+var rise := 0.0                  # カメラへ: これから、または今、どれだけ高く上がるか。溜めの間に先に引いておく
 var speed := 0.0                 # 転がる速さ(前が+)
 
 var _root: Node3D
@@ -654,6 +655,7 @@ func _begin(n: int, side := "") -> void:
 
 
 func _finish() -> void:
+	var sprang := id == 11
 	_recent.push_front(id)
 	if _recent.size() > 3:
 		_recent.pop_back()
@@ -662,7 +664,7 @@ func _finish() -> void:
 		_near = 0.0
 	_rest(0.55)
 	if _chain > 0:
-		if id == 11 and _gap(_player) > 1.6 or mode == "stand" and _away() > 5.5 and absf(_bearing(_player)) < 60.0:
+		if sprang or mode == "stand" and _away() > 5.5 and absf(_bearing(_player)) < 60.0:
 			_wait = 0.02
 		else:
 			_chain = 0
@@ -1533,8 +1535,8 @@ func _blast_off() -> void:
 	jolts.append([_flat(m.origin), 0.8])
 	_at_late(0.05, func() -> void:
 		leaps += 1
-		speed = -12.5
-		_speed(-12.5, 60.0)
+		speed = -11.5
+		_speed(-11.5, 60.0)
 		_turn_to(0.0, 30.0)
 		_bound = {"t": 0.0, "dur": 0.66, "peak": 1.75}
 		_to("pitch", 17.0, 0.20, "out")           # 前が先に持ち上がり、尻から流れて飛ぶ
@@ -1574,7 +1576,7 @@ func _come_down() -> void:
 	_touch_down()
 	_touch_down()
 	_speed(0.0, 15.0)
-	speed = -9.5
+	speed = -8.0
 	_crush = {"way": -1.0, "damage": 20.0, "hit": false, "fade": 0.40}
 	_to("pitch", -9.0, 0.14, "out")
 	_at_late(0.15, func() -> void: _to("pitch", 6.0, 0.26))
@@ -1794,7 +1796,7 @@ func menacing() -> bool:
 
 ## 速く大きく動いていて、カメラを引いておきたい間
 func lunging() -> bool:
-	return phase in ["wait", "entry", "fall"] or phase == "attack" and id in [1, 2, 3, 4, 10, 11] or mode in ["tuck", "spread"]
+	return phase in ["wait", "entry", "fall"] or phase == "attack" and (id in [1, 2, 3, 4, 10] or id == 11 and _chain == 0) or mode in ["tuck", "spread"]
 
 
 func open_rate(from: Vector3) -> float:
@@ -2042,6 +2044,12 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 	_advance_shove(dt)
 	if phase == "attack":
 		_advance_return()
+	var up := 0.0
+	if phase == "attack" and id == 10 and clip_time > 0.15 and (_strikes.is_empty() or clip_time < float(_strikes[0].t) - 0.25):
+		up = 2.1
+	elif phase == "attack" and id == 11 and (_strikes.is_empty() or clip_time > float(_strikes[0].t) - 0.25) and _chain == 0:
+		up = 1.3
+	rise = move_toward(rise, up, (5.0 if up > rise else 2.5) * dt)
 	_advance_case(dt)
 	_pose()
 	if phase != "fall":

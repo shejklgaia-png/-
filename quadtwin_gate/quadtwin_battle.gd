@@ -509,6 +509,15 @@ func _stable_shoulder_camera_yaw(player_bearing: float, delta: float) -> float:
 	return _adaptive_camera_yaw(player_bearing, delta)
 
 
+## 向きと、跳び上がる分を入れた、機体を囲む点
+func _zoom_points() -> PackedVector3Array:
+	var points := PackedVector3Array()
+	var turn := Basis(Vector3.UP, target.rotation.y)
+	for offset in _corners:
+		points.append(camera_target_render_position + turn * offset + Vector3.UP * (_moves.rise if offset.y > 0.0 else 0.0))
+	return points
+
+
 func _minimum_boost_camera_radius() -> float:
 	var safe := super._minimum_boost_camera_radius()
 	var area := get_viewport().get_visible_rect().size
@@ -525,7 +534,7 @@ func _minimum_boost_camera_radius() -> float:
 	var focus := Vector3(camera_focus_follow_xz.x, TARGET_BASE_HEIGHT - CAMERA_FOCUS_DROP, camera_focus_follow_xz.y)
 	var turn := Basis(Vector3.UP, target.rotation.y)
 	for offset in _corners:
-		safe = maxf(safe, _camera_radius_for_safe_point(camera_target_render_position + turn * offset, focus,
+		safe = maxf(safe, _camera_radius_for_safe_point(camera_target_render_position + turn * offset + Vector3.UP * (_moves.rise if offset.y > 0.0 else 0.0), focus,
 			camera.global_basis.x.normalized(), camera.global_basis.y.normalized(), radial / scale_factor,
 			scale_factor, tan_h, tan_v, 0.02, 0.17, TARGET_FRAME_BOTTOM))
 	return safe
@@ -534,7 +543,7 @@ func _minimum_boost_camera_radius() -> float:
 ## 離れるほど寄せるカメラの、この戦闘の値(共通の処理が読む。処理の無い版では使われない)。
 ## 突っ込んで来る技、跳ぶ技、登場、撃破の間は寄せない
 func _camera_zoom() -> Dictionary:
-	return {"near": 5.0, "far": 12.0, "most": 1.45, "room": 0.0 if _moves.lunging() else 1.0}
+	return {"near": 5.0, "far": 10.0, "most": 1.9, "room": 0.0 if _moves.lunging() else 1.0, "calm": 24.0, "side": 0.045, "top": 0.195, "lift": 1.0}
 
 
 # --- 技デバッグ ----------------------------------------------------------------

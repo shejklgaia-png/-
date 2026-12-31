@@ -34,6 +34,7 @@ func _load(r: Dictionary) -> void:
 var _eye := Transform3D.IDENTITY
 var _mid := Vector3.INF
 var _spare: Camera3D
+var _far := 1.0
 func _shot(path: String) -> void:
     var side: bool = job.get("side", false)
     if side: _from_side()
@@ -49,15 +50,16 @@ func _from_side() -> void:
     var a: Vector3 = w.target.global_position * Vector3(1, 0, 1); var b: Vector3 = w.player.global_position * Vector3(1, 0, 1); var goal := a.lerp(b, 0.42)
     if not _mid.is_finite():
         var way := (b - a).normalized(); _mid = goal; _eye.origin = Vector3.UP.cross(way) * float(job.get("away", 21.0)) + way * 3.0 + Vector3.UP * 5.0
-    _mid = _mid.lerp(goal, 0.10)
-    _spare.global_transform = Transform3D(Basis.IDENTITY, _mid + _eye.origin).looking_at(_mid + Vector3.UP * 2.3)
+    _mid = _mid.lerp(goal, 0.15)
+    _far = lerpf(_far, clampf(a.distance_to(b) / 11.0, 1.0, 1.6), 0.08)
+    _spare.global_transform = Transform3D(Basis.IDENTITY, _mid + _eye.origin * _far).looking_at(_mid + Vector3.UP * 2.3)
     _spare.make_current()
 
 func _run() -> void:
     clock = Clock.new(60.0)
     for r: Dictionary in job.runs:
         await _load(r)
-        _mid = Vector3.INF
+        _mid = Vector3.INF; _far = 1.0
         if job.get("side", false):
             for v: Node in root.find_children("*", "CanvasLayer", true, false): v.visible = false
         var m: Object = w._moves; var kind: String = str(r.move); var pilot: RefCounted = null; var t := 0.0; var k := 0
@@ -102,6 +104,10 @@ func _run() -> void:
             await process_frame                       # 撮ったコマの後も、必ず1コマ進める(進めないと、動画が遅く写る)
             t += 1.0 / 60.0
             if pilot != null and not w._finished: pilot.tick(1.0 / 60.0)
+            if r.has("chain"):                    # 決まってつながる技まで、続けて撮る
+                if m._chain > 0: m._chain = int(r.chain); m.automatic = true
+                elif m.id == int(r.chain): m.automatic = false
+            if pilot != null: pass
             elif go.has(r.get("player", "stand")): w.gesture_active = true; w.gesture_max_travel = 300.0; w.direction_input = go[r.player]; w.pointer_origin = Vector2(200, 900); w.pointer_location = w.pointer_origin + go[r.player] * 90.0
             elif str(r.get("player", "")).begins_with("step") and t >= float(r.get("when", 0.5)) and not r.has("done"): r["done"] = true; w._start_omni_step({"L": Vector2(-1, 0), "R": Vector2(1, 0), "B": Vector2(0, 1), "F": Vector2(0, -1)}[str(r.player).right(1)])
         print("RUN ", kind, " t ", snappedf(t, 0.01), " hp ", w.player_hp if is_instance_valid(w) else -1, " boss ", w.target_hp if is_instance_valid(w) else -1)
