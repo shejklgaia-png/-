@@ -3118,6 +3118,15 @@ func _remember_neon_race_support(sole_heights: Dictionary) -> void:
         _neon_race_last_ankles[side]=foot.global_position
 
 
+## ネオンの後ろ走り。腰を進む線へ寄せる割合、足の幅（前と横の片側82mmに掛ける）、斜めで足す幅、斜めで振る足を外へ回す量
+const NEON_BACK_SQUARE := 0.85
+const NEON_BACK_LANE := 1.6
+const NEON_DIAGONAL_LANE := 2.2
+const NEON_DIAGONAL_ARC := 4.5
+const NEON_HIP_RATE := 14.0 # 腰と胸の向きが回る速さの上限（ラジアン/秒）
+var _neon_hip_yaw := NAN
+var _neon_chest_yaw := 0.0
+var _neon_hip_tick := -9
 func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool:
     var walker: Node3D = get_parent_node_3d()
     if walker == null:
@@ -3125,15 +3134,43 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
     var travel := Vector3(v107.velocity.x,0.0,v107.velocity.z).normalized()
     if travel.length_squared() < 0.95:
         return false
+    var angle:=rad_to_deg(atan2(run_direction_smoothed.x,run_direction_smoothed.y))
     var transverse := travel.cross(Vector3.UP).normalized()
     var waist: Node3D = bones[RUN_ROOT_BONE_UUID]
     var original: Transform3D = waist.global_transform
+    # 足の左右は、進む向きではなく腰の左右で決める。後ろへ走る時は腰が敵を向いたままなので、
+    # 進む向きで決めると左右の足が入れ替わって交差する。前と横は、腰が進む向きを向くので元のまま。
+    var hip_right := Vector3(original.basis.x.x,0.0,original.basis.x.z).normalized()
+    var facing_side := hip_right.dot(transverse)
+    var backing := 1.0-smoothstep(-0.35,0.35,facing_side)
+    # 腰の向きを先に決める。前と横は元のまま、進む向きへ少しひねる。
+    # 後ろへ走る時は逆に、腰の背中側を進む向きへ寄せる。腰が横を向いたまま後ろへ踏むと、膝が内へ入って脚が重なる。
+    var forward := Vector3(-original.basis.z.x,0.0,-original.basis.z.z).normalized()
+    var toward := clampf(forward.signed_angle_to(travel,Vector3.UP)*0.45,deg_to_rad(-14.0),deg_to_rad(14.0))*weight*(1.0-backing)
+    var square := clampf(forward.signed_angle_to(-travel,Vector3.UP)*NEON_BACK_SQUARE,deg_to_rad(-50.0),deg_to_rad(50.0))*backing*weight
+    # 前走りと後ろ走りの境をまたぐ時に、腰を1コマで裏返さない。回す速さに上限を付ける。
+    var enemy_way := -walker.global_basis.z
+    var hip_goal := Vector3(enemy_way.x,0.0,enemy_way.z).normalized().signed_angle_to(forward,Vector3.UP)+toward+square
+    var tick := Engine.get_process_frames()
+    var fresh := not is_finite(_neon_hip_yaw) or tick-_neon_hip_tick>1
+    if fresh:
+        _neon_hip_yaw=hip_goal
+    _neon_hip_yaw=wrapf(_neon_hip_yaw+clampf(wrapf(hip_goal-_neon_hip_yaw,-PI,PI),-NEON_HIP_RATE*delta,NEON_HIP_RATE*delta),-PI,PI)
+    _neon_hip_tick=tick
+    var late := wrapf(_neon_hip_yaw-hip_goal,-PI,PI)
+    var hip_turn := Basis(Vector3.UP,toward+square+late)
+    hip_right=hip_turn*hip_right
+    facing_side=hip_right.dot(transverse)
+    var lateral := clampf(facing_side/0.5,-1.0,1.0)
+    var lanes := transverse*lateral+travel*signf(hip_right.dot(travel))*sqrt(maxf(0.0,1.0-lateral*lateral))
+    # 後ろ走りは靴が斜めを向くぶん横に広い。すれ違う時に重ならない幅まで離す。
+    # 斜め後ろは、振る足が横へも動くので、そのぶんさらに離す。
+    lanes *= lerpf(1.0,NEON_BACK_LANE+NEON_DIAGONAL_LANE*absf(sin(deg_to_rad(angle))),backing)
     var goals: Array[Transform3D] = [Transform3D.IDENTITY,Transform3D.IDENTITY]
     var feet: Array[Node3D] = [null,null]
     # R17.6 left/right support centers are at .83/.32. Put the center of
     # .23 seconds of contact at the same phase before blending directions.
     var phase := clip_time+0.288
-    var angle:=rad_to_deg(atan2(run_direction_smoothed.x,run_direction_smoothed.y))
     var outer:=NeonHighGait.blend(angle)
     var old_period:=V107Motion.Run176.cycle_length(angle)
     var new_period:=NeonRace.CYCLE
@@ -3149,8 +3186,11 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
         var side := 0 if foot.name == &"Foot_L" else 1
         feet[side]=foot
         var g := foot.global_transform
+        g.basis=Basis(Vector3.UP,square+late)*g.basis
         var step := NeonHighGait.flight(phase,side,ratio,angle)
-        var mark := global_position+transverse*step.x-travel*(step.z-fore)
+        # 斜め後ろで足がすれ違う時は、振る足を外へ回して通す
+        var swing_out := maxf(0.0,absf(step.x)-0.082)*signf(step.x)*NEON_DIAGONAL_ARC*absf(sin(deg_to_rad(angle)))*backing
+        var mark := global_position+lanes*step.x+lanes.normalized()*swing_out-travel*(step.z-fore)
         mark.y = floors[side]+step.y
         var legacy := g.origin
         legacy.y = v107.standard_stride_y(legacy.y,floors[side])
@@ -3189,9 +3229,16 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
     var gaze := head.global_basis
     # Same authored pitch and roll. Reduce yaw sway only. The pelvis and
     # ankle lanes agree, so the leg approaches center from the hip.
-    var forward := Vector3(-original.basis.z.x,0.0,-original.basis.z.z).normalized()
-    var yaw := clampf(forward.signed_angle_to(travel,Vector3.UP)*0.45,deg_to_rad(-14.0),deg_to_rad(14.0))
-    desired.basis=Basis(Vector3.UP,yaw*weight)*original.basis
+    desired.basis=hip_turn*original.basis
+    # 後ろ走りで腰を寄せた分は、胸と腕の構えへ伝えない。
+    var torso_kept: Node3D = bones[RUN_TORSO_BONE_UUID]
+    var chest_hold := Basis(Vector3.UP,toward)*torso_kept.global_basis
+    var chest_goal := atan2(-chest_hold.z.x,-chest_hold.z.z)-walker.global_rotation.y
+    if fresh:
+        _neon_chest_yaw=chest_goal
+    _neon_chest_yaw=wrapf(_neon_chest_yaw+clampf(wrapf(chest_goal-_neon_chest_yaw,-PI,PI),-NEON_HIP_RATE*delta,NEON_HIP_RATE*delta),-PI,PI)
+    var chest_late := wrapf(_neon_chest_yaw-chest_goal,-PI,PI)
+    chest_hold=Basis(Vector3.UP,chest_late)*chest_hold
     if outer*weight>0.005:
         # A true planted boot has first priority at the ends of the new
         # short contact rail. A free shoe may pick up instead of lowering
@@ -3217,6 +3264,8 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
                 goals[side]=goal
         desired.origin.y=highest
     waist.global_transform=desired
+    if backing*weight>0.0001 or absf(late)+absf(chest_late)>0.0001:
+        torso_kept.global_basis=chest_hold
     # Retain the already solved target gaze, not a head dip or sideways aim.
     head.global_basis=gaze
     for side in 2:
