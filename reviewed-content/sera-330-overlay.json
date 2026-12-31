@@ -1,0 +1,146 @@
+{
+  "base": 707,
+  "base_pck_sha256": "2b17745ea9de8b05c9027afd7a451c9172182ca24e1292539d787cd77bc22a4a",
+  "base_entries": 975,
+  "merged_entries": 978,
+  "version": 330,
+  "game_commit": "5d01b371271ab8c768c8656a96797048af6fa397",
+  "changed": [
+    {
+      "path": "downburst_gate/downburst_battle.gdc",
+      "before": "d63743befe358a7b52de797f5dd0f90084b0ebb39a8cb574ba2a0ee1af4e51e4",
+      "sha256": "0d641cb5f6569e416a75a2ce403c6fcacabb20d4fed51d6463bf4818f1667ffb"
+    },
+    {
+      "path": "kite_gate/KITE.glb",
+      "before": "3f080bbc60cb7f422a0a2a63011e59b9f121941320edcdbc4e6afbe66af86ba7",
+      "sha256": "7a1cef0d05a795ae78f3a3cfb816169431bb65daf4a759563b414b73a0a7a608"
+    },
+    {
+      "path": "kite_gate/kite_actor.gdc",
+      "before": "fea2b9d127bd45068140873e7b28d3db92cea275b46868f8a76eff772f0e07cf",
+      "sha256": "8991cffb945221892005dca4ffd492e14bf71be0a415872b6932ca220920eefc"
+    },
+    {
+      "path": "kite_gate/kite_battle.gdc",
+      "before": "418d07dceac5a31ce1b8eae9e258d1af7c14d89ab1ace5c7587f59fdf0ece477",
+      "sha256": "7a64aa9d69a7565db3c65013cc7c6324c8d2dd8500c5395142814865334af8f5"
+    },
+    {
+      "path": "kite_gate/kite_hi.res",
+      "before": "a6bf79ff1c8a375b20a4b5f72984f72565fcb0a8502dc8d6f6d0c25ade244578",
+      "sha256": "18755058231b705cdea2da5e37b4234bebdb76395d92e8ef33e540f7ab0e880e"
+    },
+    {
+      "path": "kite_gate/kite_look.gdc",
+      "before": "05bc8786f8c41e570f824719abfd541b168817b1b12f3acd641ca29cee318aef",
+      "sha256": "fb2ad088064529f340fc57d9cdd2a2b9a59cd93c70d51a426ab9a387cc819e14"
+    },
+    {
+      "path": "kite_gate/kite_motion_bank.res",
+      "before": "96fe0d84e219e90d2e8be63747e0084ada0dcdb5973692ebf45a85885409654e",
+      "sha256": "8745c1d2de0d12555bb32201b62c665e3d285f557e39cab98fe93571ad5713d3"
+    },
+    {
+      "path": "kite_gate/kite_motion_trails.gdc",
+      "before": "d0d8636c890c68b95b70f3e953394a763ab991872a8af29da1b51d4331877f8c",
+      "sha256": "0d1a6ffce234b7c9a42c0f07ea43d62db550761597bc79b6e22865935bc4cf22"
+    },
+    {
+      "path": "kite_gate/kite_moves.gdc",
+      "before": "24e8360a28e15498d152a390b4fee89bda33aeb01310ce6d67760870d95b5bfa",
+      "sha256": "b8f09bb0d08b21cb12cbd131d330c0caabb7cd0484b55e9fa258ce33f7708197"
+    },
+    {
+      "path": "kite_gate/kite_parts.gdc",
+      "before": "5709bdf6b96ef83bafcd1ad7d3a8b0f6ce4b4a92b1a08966abd08d8a9e15e58c",
+      "sha256": "125c1350baf9e236584a4d33e49c1d80c88c4212b1429de45a0520f5e5ce51fb"
+    },
+    {
+      "path": "kite_gate/kite_smoke.gd.remap",
+      "before": null,
+      "sha256": "61bad9cf1005db05755b98d44f87d6184706227370b80b07593b8c7c3fc76929"
+    },
+    {
+      "path": "kite_gate/kite_smoke.gdc",
+      "before": null,
+      "sha256": "943e5289494d2551f4c23d5ffec6216ed300e56586da195bbcaaedf17f68d04a"
+    },
+    {
+      "path": "kite_gate/kite_smoke.gdshader",
+      "before": null,
+      "sha256": "8b53420c63b76e856f3de3e5cb3a24ac25ced96df43faac7f477cf8a9184d00b"
+    },
+    {
+      "path": "kite_gate/kite_sound.gdc",
+      "before": "0a6cf450c809a70441d67a2c0af8d42151a5763874bfc4dd9f150f8b360e9a45",
+      "sha256": "288d35033bbb084940b8aa422b9048e2a57d9838a08b7525b0ed16ea837119cb"
+    },
+    {
+      "path": "kite_gate/kite_tuning.gdc",
+      "before": "7da72f966690eafea542d8d11c439fb0042f9ffba6a1b1d265d5b88b990c1fe3",
+      "sha256": "6e36e237d3071bf2eade3ba1317e079be92660ef047fbcfb96814734563c535b"
+    },
+    {
+      "path": "kite_gate/kite_wreck.gdc",
+      "before": "45cd80632fecdb53121aaf6f622af862d0ad23da83a967817a3b101998d8e3d1",
+      "sha256": "adedde646af0d1bcc0aef78b7c81c067cdab1812a5b65cb36d79838fdcf37701"
+    },
+    {
+      "path": "mega/battle_climb.gdc",
+      "before": "d128125ea2b8d498a090be3e5691080fb4b62ebe74ef8f7fa5e826df15680237",
+      "sha256": "a92c181a9e82a53eb5fa3d574ab8423c240108936d7fb08237ebf8510f469ad0"
+    },
+    {
+      "path": "mega/battle_late.gdc",
+      "before": "08e580e8214bf5db52607bfd3240191049ef8b3e53be8bccc15738c2eec8c545",
+      "sha256": "661172a3e61c0bae6d9253b024dcd5fc5d22991c13981ea25006d90d45c51604"
+    },
+    {
+      "path": "quadtwin_gate/quadtwin_battle.gdc",
+      "before": "b02410f015632ba45177d9e2f1bc655a6559b8775a53c8179dc82a1bdcebb646",
+      "sha256": "c386d2433a6ad27a5d744e1a66bdeceb2dcab7440ace3b83aee4014461cd682a"
+    },
+    {
+      "path": "renso_gate/renso_actor.gdc",
+      "before": "9b6e45cf1e2796ca1836355b8db7df59ab214732915da2e3a1ad474f9d488b39",
+      "sha256": "566c0e29ea1da4712f5e6a57d1194a15ca366e5eaec45955b8002f99e047135d"
+    },
+    {
+      "path": "renso_gate/renso_battle.gdc",
+      "before": "8751cbd6642a5bf233265de87c1396b5cba3d243b4d5a9aa6723e41fafa9f22e",
+      "sha256": "ba4e5b56c0ea03195d7afb59f62a013b98aa5d2640f2f5448da494ce88822630"
+    },
+    {
+      "path": "renso_gate/renso_fire.gdc",
+      "before": "a303f5136212445b1a53fc4e1f08b46229ce4fc26e1e3ce607a491ebc0f4196d",
+      "sha256": "059c8fa812d9f4ecb2bb5fd04fe51514c5c3f10f19c811578c2410103a5c10c4"
+    },
+    {
+      "path": "renso_gate/renso_joined.gdc",
+      "before": "63e25b04e7913c9cdcd53b243ffe4bc5b1d3e0eedb7cfb518e0657843b1fa4b5",
+      "sha256": "30d21e9213ff26faff64862280a7df079f5118a5051ea789e911d4d251e2315a"
+    },
+    {
+      "path": "renso_gate/renso_moves.gdc",
+      "before": "6ad866a65bee3692cda0e9332122ffc28f2627fb3cfedcfccd2db8e96fcc1363",
+      "sha256": "90b408a87928a584be4756bea44918727d3969a9b96cc778c40cc42875fb47ca"
+    },
+    {
+      "path": "renso_gate/renso_wound.gdc",
+      "before": "b85dbe898ba5889e25263a6510288f404d83ea4ef6a559570ba3cc0e3681801a",
+      "sha256": "157db285bb47d1e3ccbed1158cad457ed30034038a4056511252715370cc6c56"
+    },
+    {
+      "path": "scripts/bittaran_parts.gdc",
+      "before": "b82e27a15d09c5fc73c695fbc4e16b754e71fac44253fd17980e8a6bb11de51c",
+      "sha256": "ce62feea7ecc973d5071c7f3834d357e142eea1606bace8642bd9452d6e76270"
+    },
+    {
+      "path": "scripts/sera_lock_management.gdc",
+      "before": "cbbac9bbffaf3c38ad15de296dbf2033774f10f24c851ee635919195c7cd2309",
+      "sha256": "85ab310dcea9e62c05d0f3d7e5a0a12b8a2d34ec24363b62895fb72ab4b3a0fd"
+    }
+  ],
+  "removed": []
+}
