@@ -3,8 +3,8 @@ extends RefCounted
 ## 値は、腕前を固定した仮想プレイヤー(tools/battle_bots/players.gd)の勝率と時間の目標に合わせて決める。1つだけ変えると釣り合いが崩れる。
 ## 自機の回避・EN・盾の手触りは、ビットタラン戦と同じ物(bittaran_tuning.gd)を借りる。
 const SETTINGS := "user://renso_tuning.cfg"
-const NORMAL := {"sera_hp": 800.0, "guard_cost": 0.6, "guard_heavy": 2.0, "boss_hp": 2000.0, "power": 1.35, "rest": 1.0, "feint": 0.12, "tempo": 1.0}
-const HARD := {"sera_hp": 600.0, "guard_cost": 0.6, "guard_heavy": 2.1, "boss_hp": 2200.0, "power": 1.54, "rest": 0.95, "feint": 0.24, "tempo": 1.06}
+const NORMAL := {"sera_hp": 800.0, "guard_cost": 0.6, "guard_heavy": 2.0, "boss_hp": 2000.0, "power": 1.35, "rest": 1.0, "feint": 0.12, "tempo": 1.0, "turn": 1.0, "aim": 1.0, "follow": false, "foresee": 0.0}
+const HARD := {"sera_hp": 600.0, "guard_cost": 0.6, "guard_heavy": 2.1, "boss_hp": 2200.0, "power": 1.54, "rest": 0.95, "feint": 0.24, "tempo": 1.08, "turn": 1.15, "aim": 1.4, "follow": true, "foresee": 1.0}
 static var level := "normal"
 static var force := ""             # 試行の道具だけが使う。入っていれば、選んだ難しさより先に効く
 static var sera_hp := 800.0        # 標準機(320)の体力。ほかの機体は比で変わる
@@ -24,6 +24,10 @@ static var power := 2.1            # 攻撃の威力
 static var rest := 1.0             # 技と技の間の長さ
 static var feint := 0.12           # 溜めを伸ばす最大の秒数
 static var tempo := 1.0            # 技の速さ
+static var turn := 1.0             # 向き直りの速さ。歩いている間も、技の出だしも
+static var aim := 1.0              # 砲が相手へ合う速さと、相手の走りを読む速さ
+static var follow := false         # 溜めを伸ばして待つ間も、砲で相手を追い続ける
+static var foresee := 0.0          # 同じ向きに回り続ける相手へ、撃つ瞬間に居る所まで体ごと先に向く割合
 static var fury := 0.5             # 全機展開する体力の割合
 static var fury_tempo := 1.06
 static var fury_rest := 0.8
