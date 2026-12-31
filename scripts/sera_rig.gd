@@ -4031,7 +4031,7 @@ func _present_first_stride(delta: float) -> void:
         _first_stride.clear()
         return
     _first_stride.clock += maxf(delta, 0.0)
-    var pace: float = equipment_handler.part_tuning.ratio("start", "time") * v107.start_pace
+    var pace: float = equipment_handler.part_tuning.ratio("start", "time") * V107Motion.START_PACE
     var elapsed: float = _first_stride.clock - V107Motion.START_TOE_OFF*pace
     # START rolls its phase in from before the chosen sample.
     var ahead: float = maxf(0.0, V107Motion.START_SECONDS*pace - float(_first_stride.clock))
@@ -5334,7 +5334,7 @@ func _process(delta: float) -> void:
         elif _v107_run():
             # START/STOP retain the authored transition behavior.
             playback_rate *= 0.65 + 0.35 * v107.speed_ratio
-            if v107.transition == 1 and v107.start_pace < 1.0:
+            if v107.transition == 1:
                 # 短い走り出しでは、歩幅もその間に合わせ始める
                 run_gait_ratio = lerpf(run_gait_ratio, run_gait_target, 1.0 - exp(-maxf(delta, 0.0) / 0.04))
         else:
