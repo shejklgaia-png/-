@@ -538,6 +538,129 @@ func _arm_roll(arm: Array[Transform3D]) -> Array:
     return [(frames[0].inverse()*u.basis).get_rotation_quaternion(),(frames[1].inverse()*e.basis).get_rotation_quaternion()]
 
 
+## 3段目を左へ振り抜いた後、すぐ1段目へつなぐ時の持ち替え。
+## 体が回る間に、左手が持ったままの剣を顔の前で立て、右手が柄を迎えに行き、そのまま背中側へ担いで1段目を振り出す。
+## 腕は、肩から手首までを毎コマ解き直す。関節の向きを混ぜるだけだと、ひじが裏返り、前腕が1コマで一周する。
+## 形と、頭・胸とのすき間は tools/flow_motion/remake/shoulder/pickup.py で決めた
+const PICKUP_SECONDS := 0.24
+const PICKUP_AIM := 0.2167 # この間は、1段目の振り出しの形(この時刻の姿勢)を目標にする。前半の振りかぶりは通らない
+const PICKUP_LATE := 0.53 # 3段目の戻りがここまで進んだら、剣はもう両手の前にあるので、今までのつなぎを使う
+const PICKUP_BLADE := Vector3(0.25, 0.93, 0.10) # 途中で剣を立てた時の、刃の向き(胸から見て。上へ、少し右)
+const PICKUP_BACK := Vector3(0.30, -0.10, 0.95) # その時の、剣のY軸の向き。左手の手のひらが前を向く
+const PICKUP_WRIST := Vector3(-0.12, 0.34, -0.32) # その時の、左の手首の場所(胸から見た m)
+const PICKUP_BOW := Vector3(0.05, 0.02, -0.17) # 右手は胸の前をふくらんで通る。まっすぐ運ぶと、ひじが畳まれる
+const PICKUP_ELBOW := {"L": Vector3(-0.75, -0.25, -0.6), "R": Vector3(0.75, -0.25, -0.6)} # 腕を前へ上げている間、ひじが張り出す向き
+var _pick := {}
+var jet_frame := -1.0 # 噴射の時計。姿勢を先の行から読む間も、噴射は本当の時刻で出す(-1は姿勢と同じ)
+var _pick_shown := false # このコマの腕と剣は、持ち替えで置いた。後の処理で握り直さない
+
+func _arm_in_chest(side: String) -> Array[Transform3D]:
+    var out: Array[Transform3D] = [joints["Shoulder_"+side].transform]
+    for part: String in ["UpperArm_", "Forearm_", "Hand_"]:
+        out.append(joints[part+side].transform)
+    return out
+
+func _wrist(arm: Array[Transform3D]) -> Transform3D:
+    return arm[0]*arm[1]*arm[2]*arm[3]
+
+## つなぎの始まり。見えている腕と剣を覚える
+func begin_pickup() -> void:
+    var chest: Transform3D = joints.Shoulder_R.get_parent_node_3d().global_transform
+    _pick = {"L": _arm_in_chest("L"), "R": _arm_in_chest("R"),
+        "sword": chest.affine_inverse()*sword.global_transform}
+
+## 目標(1段目の姿勢)の腕と剣を、体を混ぜる前に覚える
+func aim_pickup() -> void:
+    var chest: Transform3D = joints.Shoulder_R.get_parent_node_3d().global_transform
+    _pick["L1"] = _arm_in_chest("L")
+    _pick["R1"] = _arm_in_chest("R")
+    _pick["sword1"] = chest.affine_inverse()*sword.global_transform
+
+## 2つの向きの間。w は0より前や1より先へも伸ばせる
+static func _turn_between(a: Quaternion, b: Quaternion, w: float) -> Quaternion:
+    var q := (a.inverse()*b).normalized()
+    if q.w < 0.0:
+        q = -q
+    return a if absf(q.w) > 0.999999 else a*Quaternion(q.get_axis(),q.get_angle()*w)
+
+## 始め、途中、終わりの3つを、止まらずに通る割合。x は前半の線の上、y は後半の線の上、z は後半へ移った割合
+static func _pickup_shares(u: float) -> Vector3:
+    var w := clampf((u-0.22)/0.56,0.0,1.0)
+    return Vector3(u*2.0,u*2.0-1.0,w*w*w*(w*(6.0*w-15.0)+10.0))
+
+## 体を混ぜた後に、剣と両腕を置く。u は0から1
+func present_pickup(u: float) -> void:
+    var chest: Transform3D = joints.Shoulder_R.get_parent_node_3d().global_transform
+    var from: Transform3D = _pick.sword
+    var to: Transform3D = _pick.sword1
+    var way := _pickup_shares(u)
+    var blade := PICKUP_BLADE.normalized()
+    var back := PICKUP_BACK.slide(blade).normalized()
+    var q0 := from.basis.get_rotation_quaternion()
+    var q1 := Basis(back.cross(blade),back,blade).get_rotation_quaternion()
+    var q2 := to.basis.get_rotation_quaternion()
+    var turn := _turn_between(_turn_between(q0,q1,way.x),_turn_between(q1,q2,way.y),way.z)
+    # 左手はずっと柄を持ち、握る所だけ少しずつ柄頭の側へ滑る。左の手首の道から、剣の場所を決める
+    var hold := (from.affine_inverse()*_wrist(_pick.L)).interpolate_with(to.affine_inverse()*_wrist(_pick.L1),smoothstep(0.15,0.95,u))
+    var a := _wrist(_pick.L).origin
+    var b := _wrist(_pick.L1).origin
+    var wrist := a.lerp(PICKUP_WRIST,way.x).lerp(PICKUP_WRIST.lerp(b,way.y),way.z)
+    # 腕の短い機体では、届く所まで寄せる
+    var root: Vector3 = (joints.Shoulder_L.transform*(_pick.L[1] as Transform3D)).origin
+    wrist = root+(wrist-root).limit_length(joints.Forearm_L.position.length()+joints.Hand_L.position.length()-0.002)
+    var goal := Transform3D(Basis(turn),wrist-Basis(turn)*hold.origin)
+    # 右手は、体が回る間に柄へ寄っていく
+    var near := smoothstep(0.0,0.72,u)
+    var right := goal*(to.affine_inverse()*_wrist(_pick.R1))
+    right.origin = _wrist(_pick.R).origin.lerp(right.origin,near)+PICKUP_BOW*sin(PI*near)
+    _pose_arm("L",goal*hold,u,1.0)
+    _pose_arm("R",right,u,near)
+    sword.global_transform = Transform3D(chest.basis.orthonormalized()*goal.basis,chest*goal.origin)
+    _pick_shown = true
+
+func _elbow_side(arm: Array[Transform3D]) -> Vector3:
+    var a := arm[0]*arm[1]
+    var b := a*arm[2]
+    var c := b*arm[3]
+    return (b.origin-a.origin).slide((c.origin-a.origin).normalized()).normalized()
+
+## held は、手が柄を握っている割合。握る前の手は、前腕に対する向きを保つ
+func _pose_arm(side: String, wrist: Transform3D, u: float, held: float) -> void:
+    var shoulder: Node3D = joints["Shoulder_"+side]
+    var arm: Node3D = joints["UpperArm_"+side]
+    var fore: Node3D = joints["Forearm_"+side]
+    var hand: Node3D = joints["Hand_"+side]
+    var old: Array[Transform3D] = _pick[side]
+    var new: Array[Transform3D] = _pick[side+"1"]
+    var root := (shoulder.transform*arm.transform).origin
+    var l1 := fore.position.length()
+    var l2 := hand.position.length()
+    var axis := wrist.origin-root
+    var d := clampf(axis.length(),absf(l1-l2)+0.001,l1+l2-0.0005)
+    var n := axis.normalized()
+    var pole := _elbow_side(old).lerp((PICKUP_ELBOW[side] as Vector3).normalized(),smoothstep(0.0,0.35,u)).lerp(_elbow_side(new),smoothstep(0.6,1.0,u)).slide(n)
+    if pole.length_squared() < 0.0001:
+        pole = _elbow_side(new).slide(n)
+    var x := (d*d+l1*l1-l2*l2)/(2.0*d)
+    var elbow := root+n*x+pole.normalized()*sqrt(maxf(0.0,l1*l1-x*x))
+    var a := _arm_roll(old)
+    var b := _arm_roll(new)
+    if a.is_empty() or b.is_empty():
+        return
+    var frames := _arm_frames(root,elbow,root+n*d)
+    var ub: Basis = frames[0]*Basis((a[0] as Quaternion).slerp(b[0],u))
+    var eb: Basis = frames[1]*Basis((a[1] as Quaternion).slerp(b[1],u))
+    arm.quaternion = (shoulder.basis.orthonormalized().inverse()*ub).get_rotation_quaternion()
+    fore.quaternion = (ub.inverse()*eb).get_rotation_quaternion()
+    var grasp := (eb.inverse()*wrist.basis.orthonormalized()).get_rotation_quaternion()
+    # 目標の向きは動き続ける。前のコマの続きの側を回り、途中で反対側へ入れ替えない
+    var free := old[3].basis.get_rotation_quaternion()
+    if grasp.dot(_pick.get("grasp"+side,free)) < 0.0:
+        grasp = -grasp
+    _pick["grasp"+side] = grasp
+    hand.quaternion = free.slerpni(grasp,held).normalized() if held < 0.9999 else grasp
+
+
 # Recover the rendered blade in parent space, not its raw thrust/roll keys.
 # The hand stays its parent. Fitting only intervenes before the authored hit.
 func fit_transition(goal: Transform3D) -> void:
@@ -552,6 +675,8 @@ func fit_transition(goal: Transform3D) -> void:
 
 
 func sample(f: float) -> void:
+    _pick_shown = false
+    jet_frame = -1.0
     return_progress = -1.0
     landing_mix = -1.0
     _upper = -1.0
@@ -806,7 +931,7 @@ func right_released() -> float:
     return smoothstep(RELEASED.x,RELEASED.y,_grasp_sample(0).distance_to(RIGHT))
 
 func fit_grasp(amount: float) -> void:
-    if amount <= 0.0:
+    if amount <= 0.0 or _pick_shown:
         return
     var release := offhand_grasp_weight()
     if release <= 0.0:
@@ -862,7 +987,7 @@ func present_jets(stage: int) -> void:
     if stage < 0 or sword != blades.get(HandRules.GREATSWORD):
         stop_jets()
         return
-    var offset := frame - float(HIT[stage])
+    var offset := (jet_frame if jet_frame >= 0.0 else frame) - float(HIT[stage])
     var strength := smoothstep(-8.0, -3.0, offset) * (1.0 - smoothstep(-1.0, 4.0, offset))
     if strength <= 0.0:
         stop_jets()

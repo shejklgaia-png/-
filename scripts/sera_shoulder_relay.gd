@@ -7,6 +7,14 @@ const DRAWN := 0.08 # 形を描いた時の、肩を外へ出した長さ(m)
 
 const BodyShape = preload("res://scripts/sera_body_shape.gd") # 体つきを変えた胴では、胴に残る点を胴と一緒に動かす
 
+## ハイモデル版だけ形の違う胴。中継ぎの形は同じまま、部品ごとの色を新しい絵の升から取る。[材質, 升の左上, 升の幅]
+const HIGH := {
+    "WHT": [["Ceramic_and_Frame", Vector2(0.4584, 0.0039), 0.0], ["Ceramic_and_Frame", Vector2(0.4584, 0.0039), 0.0], ["Ceramic_and_Frame", Vector2(0.4584, 0.0195), 0.0],
+        ["Amber_Core", Vector2(0.4584, 0.0430), 0.0], ["Ceramic_and_Frame", Vector2(0.4584, 0.1055), 0.0]],
+    "D02": [["Ceramic_and_Frame", Vector2(0.4077, 0.1460), 0.0273], ["Ceramic_and_Frame", Vector2(0.4077, 0.1460), 0.0273], ["Ceramic_and_Frame", Vector2(0.6577, 0.1460), 0.0273],
+        ["Ceramic_and_Frame", Vector2(0.2832, 0.2100), 0.0273], ["Ceramic_and_Frame", Vector2(0.4082, 0.2100), 0.0273], ["Ceramic_and_Frame", Vector2(0.0332, 0.2100), 0.0273]],
+}
+
 static var _book: Dictionary = {}
 static var _bytes: PackedByteArray
 static var _start := 0
@@ -48,7 +56,8 @@ func fit(chest: Node3D, torso: String, arms: String, donors: Array) -> void:
         return
     var room: Dictionary = _book[torso]
     var side := clampf(float(room.arms[arms][0]) + move.x - 0.004 - float(room.face), float(room.least), float(room.most))
-    for group: Array in _shape(torso, Vector3(side, move.y, 0.0)):
+    var high: bool = donors.any(func(piece: MeshInstance3D) -> bool: return piece.has_meta("sera_high_model"))
+    for group: Array in _shape(torso, Vector3(side, move.y, 0.0), high):
         var donor: MeshInstance3D = null
         for piece: MeshInstance3D in donors:
             if String(piece.name).ends_with("_torso__Chest__" + str(group[0])) or String(piece.name) == str(group[0]):
@@ -86,8 +95,15 @@ func sync(shown: bool) -> void:
                 plate.set(item.name, donor.get(item.name))
 
 
-static func _shape(torso: String, step: Vector3) -> Array:
-    var key := "%s/%.4f/%.4f" % [torso, step.x, step.y]
+## 升の中の、三角ごとに決まる所へ置く
+static func _high_uv(cell: Array, old: Vector2, face: int) -> Vector2:
+    var wide: float = cell[2]
+    var spread := Vector2(fposmod(face * 0.137 + old.x * 6.0, 1.0), fposmod(face * 0.219 + old.y * 6.0, 1.0)) * 0.6
+    return cell[1] + spread * wide + Vector2(fposmod(old.x * 40.0, 1.0), fposmod(old.y * 40.0, 1.0)) * wide * 0.3
+
+
+static func _shape(torso: String, step: Vector3, high := false) -> Array:
+    var key := "%s/%.4f/%.4f/%d" % [torso, step.x, step.y, int(high)]
     if _meshes.has(key):
         return _meshes[key]
     var room: Dictionary = _book[torso]
@@ -111,6 +127,8 @@ static func _shape(torso: String, step: Vector3) -> Array:
                 p[k] += step * w + BodyShape.on_chest(torso, p[k]) * (1.0 - w)
                 var t := Vector2(raw.decode_u16(o + 8), raw.decode_u16(o + 10)) / 65535.0
                 at[i + 2 - k] = p[k]
+                if high:
+                    t = _high_uv(HIGH[torso][out.size()], t, i)
                 uv[i + 2 - k] = t
                 at[count + i + k] = Vector3(-p[k].x, p[k].y, p[k].z)
                 uv[count + i + k] = t
@@ -127,7 +145,7 @@ static func _shape(torso: String, step: Vector3) -> Array:
         made[Mesh.ARRAY_TEX_UV] = uv
         var mesh := ArrayMesh.new()
         mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, made)
-        out.append([group[0], mesh])
+        out.append([HIGH[torso][out.size()][0] if high else group[0], mesh])
     if _meshes.size() > 12:
         _meshes.clear()
     _meshes[key] = out

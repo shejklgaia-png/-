@@ -14,6 +14,8 @@ const ANSWERS := {
 	"strafe": [{"act": "step", "lead": 0.24, "way": "against"}, {"act": "run", "lead": 0.70, "way": "against", "for": 1.2}],
 	"blast": [{"act": "step", "lead": 0.24, "way": "off"}],
 	"ram": [{"act": "step", "lead": 0.26, "way": "side"}],
+	"turn_ram": [{"act": "step", "lead": 0.30, "way": "out"}, {"act": "run", "lead": 0.75, "way": "out", "for": 0.8}],
+	"tail": [{"act": "step", "lead": 0.14, "way": "out"}],
 	"heat": [{"act": "step", "lead": 0.24, "way": "out"}],
 	"lob": [{"act": "step", "lead": 0.20, "way": "side"}, {"act": "run", "lead": 0.60, "way": "off", "for": 0.6}],
 	"shot": [{"act": "run", "lead": 0.34, "way": "cross", "for": 0.45}, {"act": "run", "lead": 0.30, "way": "cross", "for": 0.4}, {"act": "step", "lead": 0.12, "way": "cross"}],

@@ -117,7 +117,7 @@ const PROFILE_LABELS: Dictionary = {
     "step_time_mult": "ステップ動作", "melee_boost_speed": "近接ブースト速度",
     "melee_boost_duration": "近接ブースト持続",
     "attack_damage": "ダメージ", "break_damage": "破壊",
-    "stagger_gain": "怯み", "attack_energy": "攻撃EN消費",
+    "stagger_gain": "怯み",
     "stagger_extend": "怯み延長", "guard_cost_mult": "ガードEN消費",
     "guard_transition": "ガード移行", "bash_damage": "バッシュダメージ",
     "bash_break": "バッシュ破壊", "energy_shield": "エネルギーシールド"
@@ -156,8 +156,6 @@ static func complete_profile_text(blueprint: String) -> String:
             if is_zero_approx(mean):
                 continue
             printed = "%.1f" % mean
-            if key == "attack_energy":
-                printed += "EN"
         elif raw is float or raw is int:
             var value: float = float(raw)
             if is_zero_approx(value):

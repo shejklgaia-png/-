@@ -2,6 +2,9 @@ extends Node
 ## 起動画面の、更新の操作。ボタンと確認の板は sera_startup_mode.gd が出す。
 ## アプリを起動した時は、押さなくても1回だけ最新版を見に行く。新しい更新がある時だけ、確認の板を出す。
 
+const Fetch := preload("res://scripts/sera_update_fetch.gd")
+const Config := preload("res://scripts/sera_update_config.gd")
+
 static var _auto_checked := false   # ゲームから起動画面へ戻った時は、もう見に行かない
 
 var menu: Control
@@ -13,9 +16,15 @@ func setup(owner_menu: Control, manager: Node) -> void:
     controller = manager
     manager.news.connect(_on_news)
     manager.offered.connect(_on_offered)
+    # 落としている途中で起動画面へ戻って来た時は、続きの知らせを受け取る
+    var going: Node = manager.get_node_or_null(Fetch.NAME)
+    if going != null:
+        going.news.connect(_say)
 
 func check() -> void:
     _quiet = false
+    if controller.has_node(Fetch.NAME):
+        return                       # 落としている途中。進み具合は、もう出ている
     if controller.busy:
         _say("最新版を確認中…")   # 自動の確認の途中で押された時は、その結果を出す
         return
@@ -44,7 +53,18 @@ func _say(value: String) -> void:
     menu.say(value)
 
 func _confirm_download(ver: int) -> void:
-    menu.ask("新しい更新データ %d があります。\nダウンロードしますか？" % ver, "ダウンロード", "あとで", func() -> void: controller.download())
+    menu.ask("新しい更新データ %d があります。\nダウンロードしますか？" % ver, "ダウンロード", "あとで", _download)
+
+## 時間切れの無い、続きから始められる落とし方で落とす
+func _download() -> void:
+    if controller.has_node(Fetch.NAME):
+        return
+    var fetch := Fetch.new()
+    fetch.name = Fetch.NAME
+    controller.add_child(fetch)      # 途中で遊び始めても、裏で続ける
+    fetch.news.connect(_say)
+    fetch.screen = menu
+    fetch.start(controller, Config.FEED)
 
 func confirm_disable() -> void:
     menu.ask("ダウンロードした更新だけを無効にします。\nセーブは残ります。", "無効にする", "やめる", func() -> void:

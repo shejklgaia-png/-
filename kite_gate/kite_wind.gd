@@ -46,6 +46,34 @@ var _flying := false
 var _flight_has_previous := false
 var _flight_previous := Vector3.ZERO
 
+## 錐揉みの前に、床の大きい板もその場で鳴る
+var _calm: Array[Transform3D] = []
+var _shiver := -1.0
+var _shiver_for := 1.0
+
+func shiver(seconds: float) -> void:
+	end_flight()
+	_calm.clear()
+	for p in _pieces:
+		_calm.append(p.transform)
+	_shiver = 0.0
+	_shiver_for = seconds
+
+func tremble(delta: float) -> void:
+	if _shiver < 0.0:
+		return
+	_shiver += delta
+	var u := _shiver / _shiver_for
+	var amount := smoothstep(0.0, 0.35, u) * (1.0 - smoothstep(0.92, 1.0, u))
+	for i in _pieces.size():
+		var beat := _shiver * (46.0 + 9.0 * i) + i * 2.0
+		var pose := _calm[i]
+		pose.basis = Basis(Vector3.RIGHT.rotated(Vector3.UP, i * 1.9), 0.20 * amount * sin(beat)) * pose.basis
+		pose.origin.y += 0.17 * amount * absf(sin(beat))
+		_pieces[i].transform = pose
+	if u >= 1.0:
+		_shiver = -1.0
+
 func begin_flight() -> void:
 	end_flight()
 	if _pieces.is_empty():

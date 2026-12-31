@@ -18,7 +18,8 @@ const LENSES := {
 }
 ## ヤタの目と、装甲の光る窓。材質名ごとに塗りを替える。目の位置と向きは頭の関節から見た値。
 const CRW_EYE := {"at": Vector3(0.06271, 0.11193, -0.07913), "along": Vector3(0.69405, 0.51503, 0.50302), "up": Vector3(-0.39897, 0.85677, -0.32674), "face": Vector3(0.59926, -0.02609, -0.80013)}
-const CRW_GLASS := {"crw_lens": preload("res://shaders/sera_crw_lens.gdshader"), "crw_window": preload("res://shaders/sera_crw_window.gdshader")}
+const CRW_GLASS := {"crw_lens": preload("res://shaders/sera_crw_lens.gdshader"), "crw_window": preload("res://shaders/sera_crw_window.gdshader"),
+    "white_hi_visor": preload("res://shaders/sera_white_visor.gdshader"), "white_d02_hi_visor": preload("res://shaders/sera_white_visor.gdshader")}
 static var _made: Dictionary = {}
 
 
@@ -40,6 +41,7 @@ static func dress(set_id: String, source: Material, label: String = "") -> Mater
             if plain.resource_name == "crw_lens":
                 for key: String in CRW_EYE:
                     crow.set_shader_parameter(key, CRW_EYE[key])
+            crow.set_shader_parameter("broken", 1.0 if plain.resource_name == "white_d02_hi_visor" else 0.0)
             _made[plain.resource_name] = crow
         return _made[plain.resource_name]
     if plain != null and FlatGlass.SHAPES.has(plain.resource_name):

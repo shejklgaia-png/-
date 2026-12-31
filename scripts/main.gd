@@ -14,6 +14,7 @@ const CombatReturnTransition = preload("res://scripts/sera_combat_return_transit
 const LaboTypography = preload("res://scripts/sera_labo_round_skin.gd")
 const RENDER_ORDER = preload("res://scripts/render_order_policy.gd")
 const CombatVitals = preload("res://scripts/combat_vitals.gd")
+const CAMERA_ZOOM = preload("res://scripts/sera_camera_zoom.gd")
 const CAMERA_MATH = preload("res://scripts/sera_camera_math.gd")
 const CAMERA_FRAMING = preload("res://scripts/sera_camera_framing.gd")
 const INPUT_GESTURES = preload("res://scripts/sera_input_gestures.gd")
@@ -631,6 +632,7 @@ var camera_lateral_follow_weight: float = 0.0
 var camera_radius: float = CAMERA_BASE_RADIUS * CAMERA_DISTANCE_SCALE
 var camera_follow_radius: float = CAMERA_BASE_RADIUS * CAMERA_DISTANCE_SCALE
 var camera_fit_radius_floor: float = 0.0
+var camera_zoom := CAMERA_ZOOM.new()
 var camera_last_separation: float = -1.0
 var camera_filtered_closing_speed: float = 0.0
 var camera_dolly_in_speed: float = 0.0
@@ -4827,8 +4829,9 @@ func _launch_arms() -> bool:
         _finish_strike_and_release_queued_kick()
         _start_attack()
         return true
-    # 派生は STEP と同じ EN を使う。足りなければ出さない
-    if _arms().clip_info(found[0]).has("derive") and not _spend_energy(15.0 * float(part_stats.get("energy_cost_mult", 1.0)) / maxf(0.01, float(part_stats.get("movement_en_efficiency", 1.0)))):
+    # 武器の攻撃はENを使わない(2026-12-31 ユーザー指示)。斬らずに避けるだけの派生は、STEP と同じ EN を使い、足りなければ出さない
+    var branch: Dictionary = _arms().clip_info(found[0])
+    if branch.has("derive") and (branch.hits as Array).is_empty() and not _spend_energy(15.0 * float(part_stats.get("energy_cost_mult", 1.0)) / maxf(0.01, float(part_stats.get("movement_en_efficiency", 1.0)))):
         _warn_flick_out_of_energy()
         return false
     arms_go = found[0]
@@ -5260,12 +5263,6 @@ func _start_strike(stage: int = 0) -> void:
     if not _has_usable_right_weapon():
         return
     var next_stage: int = clampi(stage, 0, _strike_stage_count() - 1)
-    var costs: Array = part_stats.get("attack_energy", [0.0, 0.0, 0.0])
-    var goes := str((_arms().combo().stages as Array)[0]) if arms_go.is_empty() and _arms_equipped() else arms_go
-    var free_start: bool = not goes.is_empty() and (_arms().clip_info(goes).has("derive") or str(_arms().clip_info(goes).get("charge", "")) == "tap") # 溜め始めはENを使わない。斬る時に使う
-    if not free_start and not _spend_energy(float(costs[mini(next_stage, costs.size() - 1)])):
-        _cancel_attack()
-        return
     if next_stage == 1 and _katana_equipped():
         katana_drop_y = maxf(player.position.y, 0.0)
     strike_index = next_stage
@@ -6109,6 +6106,7 @@ func _process(delta: float) -> void:
         camera_player_render_position.z - camera_target_render_position.z
     )
     var separation: float = radial.length()
+    camera_zoom.advance(camera, _camera_zoom(), separation, _zoom_feet(), delta)
     # Auto-approach is camera movement, not idle recentering.
     var running: bool = (direction_input.length_squared() > 0.000001
         or combat_state == CombatState.DASH
@@ -6431,7 +6429,7 @@ func _desired_camera_follow_focus_xz() -> Vector2:
 # cap is reached, translation matches SERA frame-for-frame with no
 # accumulating spring momentum, oscillation, or long catch-up delay.
 func _advance_camera_follow_focus(delta: float) -> void:
-    var desired: Vector2 = _desired_camera_follow_focus_xz()
+    var desired: Vector2 = _far_focus(_desired_camera_follow_focus_xz())
     camera_focus_follow_xz = CAMERA_MATH.advance_follow_focus(
         camera_focus_follow_xz, desired, delta,
         lerpf(CAMERA_PLAYER_FOCUS_FOLLOW_RATE, CAMERA_MELEE_FOCUS_PEAK_RATE,
@@ -6474,7 +6472,7 @@ func _adaptive_camera_yaw(player_bearing: float, delta: float) -> float:
     camera_lateral_follow_weight = lerpf(camera_lateral_follow_weight,
         lateral_fraction, 1.0 - exp(-8.0 * maxf(delta, 0.0)))
     var side_room: float = (CAMERA_NORMAL_SIDE_ROOM_DEGREES
-        * camera_lateral_follow_weight * (1.0 - camera_melee_follow_weight))
+        * camera_lateral_follow_weight * (1.0 - camera_melee_follow_weight) * camera_zoom.shoulder())
     var follow_rate: float = lerpf(
         CAMERA_PLAYER_YAW_FOLLOW_RATE, CAMERA_MELEE_YAW_PEAK_RATE,
         camera_melee_follow_weight)
@@ -6488,7 +6486,7 @@ func _adaptive_camera_yaw(player_bearing: float, delta: float) -> float:
             CAMERA_STEP_RECOVERY_TOTAL_SECONDS)
     return CAMERA_MATH.follow_yaw_with_side_room(
         camera_yaw, player_bearing, delta,
-        CAMERA_COMBAT_SHOULDER_DEGREES * camera_shoulder_mirror,
+        CAMERA_COMBAT_SHOULDER_DEGREES * camera_shoulder_mirror * camera_zoom.shoulder(),
         follow_rate * response, side_room,
         CAMERA_YAW_SMOOTH_MAX_TURN_DEGREES_PER_SECOND)
 
@@ -6498,7 +6496,7 @@ func _adaptive_camera_yaw(player_bearing: float, delta: float) -> float:
 func _stable_shoulder_camera_yaw(player_bearing: float, delta: float) -> float:
     return CAMERA_MATH.stable_shoulder_yaw(
         camera_yaw, player_bearing, delta,
-        CAMERA_COMBAT_SHOULDER_DEGREES * camera_shoulder_mirror,
+        CAMERA_COMBAT_SHOULDER_DEGREES * camera_shoulder_mirror * camera_zoom.shoulder(),
         CAMERA_PLAYER_YAW_FOLLOW_RATE, CAMERA_PLAYER_YAW_MAX_LAG_DEGREES)
 
 func _close_step_target_relative_yaw(player_bearing: float, easing: float, delta: float) -> float:
@@ -6642,6 +6640,99 @@ func _camera_target_frame_center() -> Vector3:
         camera_target_render_position.z)
 
 
+## 離れた時に、どこから、どれだけ寄せるか。戦闘ごとに変える時は、ここを置き換える(sera_camera_zoom.gd)
+func _camera_zoom() -> Dictionary:
+    return CAMERA_ZOOM.PLAIN
+
+
+## 相手の形を囲む点(世界の座標)。これが画面に入る所まで引く
+func _zoom_points() -> PackedVector3Array:
+    var points := PackedVector3Array()
+    var own: Variant = get("_corners")
+    if own is PackedVector3Array and not own.is_empty():
+        for offset: Vector3 in own:
+            points.append(camera_target_render_position + offset)
+        return points
+    var tall := TARGET_FRAME_HALF_HEIGHT + TARGET_CAMERA_BOB_ENVELOPE
+    for x: float in [-TARGET_FRAME_HALF_WIDTH, TARGET_FRAME_HALF_WIDTH]:
+        for y: float in [-tall, tall]:
+            for z: float in [-TARGET_FRAME_HALF_DEPTH, TARGET_FRAME_HALF_DEPTH]:
+                points.append(_camera_target_frame_center() + Vector3(x, y, z))
+    return points
+
+
+## 画面の下へ切れてはいけない足元(自機と、相手のカメラに近い側)
+func _zoom_feet() -> Array:
+    var feet := [Vector3(camera_player_render_position.x, minf(camera_player_render_position.y, 0.0), camera_player_render_position.z)]
+    var near := Vector3.ZERO
+    var best := INF
+    for at in _zoom_points():
+        var depth := (at - camera.global_position).dot(-camera.global_basis.z)
+        if depth < best:
+            best = depth
+            near = at
+    if best < INF:
+        feet.append(Vector3(near.x, minf(near.y, 0.0), near.z))
+    return feet
+
+
+## 離れて左右に分かれた時は、2機の真ん中を映す。奥行きの向きは、これまでどおり
+func _far_focus(plain: Vector2) -> Vector2:
+    var weight := camera_zoom.weight
+    if weight <= 0.0:
+        return plain
+    var side := Vector2(cos(camera_yaw), -sin(camera_yaw))
+    var middle := Vector2(camera_target_render_position.x, camera_target_render_position.z).lerp(
+        Vector2(camera_player_render_position.x, camera_player_render_position.z), camera_zoom.toward)
+    return plain + side * (middle - plain).dot(side) * weight
+
+
+## 画面に収めるのに要る距離。近い時はこれまでの収め方、離れるほど、機体の形だけを収める新しい収め方
+func _fit_radius() -> float:
+    var values := _camera_zoom()
+    var weight := camera_zoom.weight
+    camera_zoom.fits = weight > 0.0 or camera_zoom.lift > 0.01
+    if not camera_zoom.fits:
+        return camera_zoom.keep(_minimum_boost_camera_radius())
+    var area: Vector2 = get_viewport().get_visible_rect().size
+    if area.x <= 1.0 or area.y <= 1.0:
+        return camera_radius
+    var aspect := area.x / area.y
+    var tan_v := tan(deg_to_rad(camera.fov) * 0.5)
+    var tan_h := tan_v * aspect
+    if camera.keep_aspect == Camera3D.KEEP_WIDTH:
+        tan_h = tan_v
+        tan_v = tan_h / aspect
+    var right := camera.global_basis.x.normalized()
+    var up := camera.global_basis.y.normalized()
+    var outward := Vector3(sin(camera_yaw), CAMERA_ELEVATION_RATIO, cos(camera_yaw))
+    var scale_factor := outward.length()
+    outward /= scale_factor
+    var focus := Vector3(camera_focus_follow_xz.x, TARGET_BASE_HEIGHT - CAMERA_FOCUS_DROP + camera_zoom.lift, camera_focus_follow_xz.y)
+    # 自機は、体の幅と、頭から足まで。いつも画面の中に入れる
+    var safe := 0.0
+    var body := camera_player_render_position + Vector3.UP * 1.05
+    for x: float in [-CAMERA_BODY_HALF_WIDTH, CAMERA_BODY_HALF_WIDTH]:
+        safe = maxf(safe, _camera_radius_for_safe_point(body + right * x, focus, right, up, outward, scale_factor, tan_h, tan_v, 0.04, 0.0, 1.0))
+    for y: float in [CAMERA_HEAD_HEIGHT, 0.08]:
+        safe = maxf(safe, _camera_radius_for_safe_point(camera_player_render_position + Vector3.UP * y, focus, right, up, outward, scale_factor, tan_h, tan_v, 0.0, SCREEN_MARGIN_TOP, SCREEN_MARGIN_BOTTOM))
+    # 相手は、wish がきれいに収まる距離、must が画面から出ない距離。急に跳んだ時は、引くのを少し待つ
+    var side := float(values.get("side", CAMERA_ZOOM.PLAIN.side))
+    var top := float(values.get("top", CAMERA_ZOOM.PLAIN.top))
+    var wide := float(values.get("calm", CAMERA_ZOOM.PLAIN.calm)) * 1.25
+    var wish := 0.0
+    var must := 0.0
+    for at in _zoom_points():
+        var across := right * (at - focus).dot(right)
+        wish = maxf(wish, _camera_radius_for_safe_point(at - across, focus, right, up, outward, scale_factor, tan_h, tan_v, 0.0, top, TARGET_FRAME_BOTTOM))
+        wish = maxf(wish, minf(wide, _camera_radius_for_safe_point(at, focus, right, up, outward, scale_factor, tan_h, tan_v, side, 0.0, 1.0)))
+        must = maxf(must, _camera_radius_for_safe_point(at, focus, right, up, outward, scale_factor, tan_h, tan_v, side * 0.5, top * 0.55, 0.80))
+    var fresh := maxf(safe, camera_zoom.ease_fit(wish, must))
+    if weight >= 1.0:
+        return fresh
+    return lerpf(_minimum_boost_camera_radius(), fresh, weight)
+
+
 func _minimum_boost_camera_radius() -> float:
     var viewport_size: Vector2 = get_viewport().get_visible_rect().size
     if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
@@ -6694,12 +6785,12 @@ func _camera_fit_release_speed() -> float:
     # This does not relax a minimum frame-safe radius.
     return maxf(CAMERA_FIT_RELAX_SPEED, maxf(
         camera_dolly_in_speed * camera_near_dolly_weight,
-        (camera_fit_radius_floor - _minimum_boost_camera_radius()
-            - CAMERA_FIT_RADIUS_RESERVE) * CAMERA_ZOOM_RECOVERY_RATE))
+        (camera_fit_radius_floor - _fit_radius()
+            - CAMERA_FIT_RADIUS_RESERVE) * CAMERA_ZOOM_RECOVERY_RATE)) * camera_zoom.approach()
 
 
 func _fit_boost_frame_analytically(delta: float) -> void:
-    var safe_radius: float = (_minimum_boost_camera_radius()
+    var safe_radius: float = (_fit_radius()
         + CAMERA_FIT_RADIUS_RESERVE)
     # Only shrink when safely ABOVE the newly required radius. The old
     # _relax_camera_fit_radius could shrink below a margin and force the next
@@ -6719,7 +6810,7 @@ func _fit_full_frame() -> void:
     # normal movement repeatedly crosses a one-pixel crop boundary and
     # alternates sudden zoom-out with release zoom-in (camera judder).
     var safe_floor: float = (
-        _minimum_boost_camera_radius() + CAMERA_FIT_RADIUS_RESERVE)
+        _fit_radius() + CAMERA_FIT_RADIUS_RESERVE)
     camera_fit_radius_floor = maxf(camera_fit_radius_floor, safe_floor)
     camera_radius = maxf(camera_follow_radius, camera_fit_radius_floor)
     _place_camera()
@@ -6762,7 +6853,7 @@ func _relax_camera_fit_radius(delta: float) -> void:
     # Never release below the analytic frame-safe radius; otherwise the
     # next render frame expands it again and creates a visible sawtooth.
     var safe_floor: float = (
-        _minimum_boost_camera_radius() + CAMERA_FIT_RADIUS_RESERVE)
+        _fit_radius() + CAMERA_FIT_RADIUS_RESERVE)
     candidate_floor = maxf(candidate_floor, safe_floor)
     var candidate_radius: float = maxf(camera_follow_radius, candidate_floor)
     if candidate_radius >= camera_radius:
@@ -6832,7 +6923,7 @@ func _place_camera() -> void:
     # Fixed vertical reference avoids idle-bob camera shake. Elevation is
     # unchanged (the previous overhead adjustment stays removed).
     var focus: Vector3 = Vector3(
-        camera_focus_follow_xz.x, TARGET_BASE_HEIGHT - CAMERA_FOCUS_DROP,
+        camera_focus_follow_xz.x, TARGET_BASE_HEIGHT - CAMERA_FOCUS_DROP + camera_zoom.lift,
         camera_focus_follow_xz.y)
     camera.position = focus + Vector3(
         sin(camera_yaw) * camera_radius,
@@ -6886,7 +6977,7 @@ func _target_fully_in_frame() -> bool:
 
 
 func _full_frame_safe() -> bool:
-    if not _horizontal_safe() or not _target_fully_in_frame():
+    if not _horizontal_safe() or not (camera_zoom.fits or _target_fully_in_frame()):
         return false
     var size: Vector2 = get_viewport().get_visible_rect().size
     if size.y <= 0.0:

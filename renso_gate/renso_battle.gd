@@ -327,15 +327,16 @@ func _update_enemy_fire_eligibility() -> void:
 			BittaranTuning.guard_cost = Tuning.guard_cost * (Tuning.guard_heavy if hit.blow else 1.0)
 			_on_enemy_projectile_hit(player.global_position, hit.direction, false, 2, bool(hit.light) and damage_reaction_active,
 				float(hit.damage) * Tuning.power / float(ENEMY_ATTACK_HP_DAMAGE[2]))
-			if hit.tag == "体当たり" and damage_reaction_active and damage_blow == Blowback.BLOW:
+			if hit.tag in RAMS and damage_reaction_active and damage_blow == Blowback.BLOW:
 				_moves.blown(_damage_knockback_seconds())
 			incoming_blow = false
 			BittaranTuning.guard_cost = Tuning.guard_cost
 	_pending.clear()
 
+const RAMS := ["体当たり", "振り向き体当たり"]
 ## 体当たりだけは、砲の間合いまで大きく飛ばす
 func _damage_knockback_distance() -> float:
-	return super._damage_knockback_distance() * (2.6 if last_blow_tag == "体当たり" and damage_blow == Blowback.BLOW else 1.0)
+	return super._damage_knockback_distance() * (2.6 if last_blow_tag in RAMS and damage_blow == Blowback.BLOW else 1.0)
 
 
 ## 最後に受けた技の名前(試行の集計)
@@ -505,6 +506,14 @@ func _adaptive_camera_yaw(player_bearing: float, delta: float) -> float:
 
 func _stable_shoulder_camera_yaw(player_bearing: float, delta: float) -> float:
 	return _adaptive_camera_yaw(player_bearing, delta)
+
+
+func _zoom_points() -> PackedVector3Array:
+	var points := PackedVector3Array()
+	var turn := Basis(Vector3.UP, target.rotation.y)
+	for offset in _corners:
+		points.append(camera_target_render_position + turn * offset)
+	return points
 
 
 func _minimum_boost_camera_radius() -> float:

@@ -12,7 +12,8 @@ CONFIG = "scripts/sera_update_config.gd"   # 土台の番号と受け取り先�
 APPS = {700: "9f1ff6b98d6d3621b61752a13680b29ef1492c93", 701: "4a8063bf44d7362597d6c9bed28f5d741b8bb8e5",
     702: "29d9b32a4243d67e80700601fa472cc5c749dd17", 703: "f98374bf835c4f235c95f2d00a7330a7d061d7ea",
     704: "70d37958af3314a4d7110a8a7526cdaad95e4761",
-    705: "08354af672f57f32d4d24879e6ef4fff0bde6451", 706: "92a0240cb32be38e334f2ed47a4f60c79ceaf1ad"}
+    705: "08354af672f57f32d4d24879e6ef4fff0bde6451", 706: "92a0240cb32be38e334f2ed47a4f60c79ceaf1ad",
+    707: "42cdcd0d8afdb2192cb1744af6026755a8449575"}
 OLD = 587   # 2026-12-26 までのアプリ。引っ越しの更新を最後に、もう配らない
 APPS[OLD] = "16aba0851c63c8e23ac7e889dd6c35ed2a11441c"
 OLD_OWN = re.compile(r"scripts/sera_(in_app_update|update_\w+|save_transfer)\.gd")   # 587のアプリの中だけにあった物。mainの物で替えない
@@ -36,6 +37,14 @@ def tree(ref):
     for line in git("ls-tree", "-r", "-z", ref, raw=True).decode().split("\0"):
         if line: meta, path = line.split("\t", 1); out[path] = meta.split()[2]
     return out
+
+
+def shipped(ref, files):
+    """土台のAPKに本当に入っていた物。土台の時に .gdignore や除外の一覧で外れていた物は、後で使い始めても中身が変わらないので、比べるだけでは気付けない。"""
+    off = tuple(p[:-9] for p in files if p.endswith("/.gdignore"))
+    rule = re.findall(r'(?m)^exclude_filter="([^"]*)"', git("show", f"{ref}:export_presets.cfg"))[0].split(",")
+    out = re.compile("|".join(re.escape(x).replace(r"\*", ".*").replace(r"\?", ".") for x in rule if x) or r"(?!)")
+    return {p: h for p, h in files.items() if not p.startswith(off) and not out.fullmatch(p.removesuffix(".import"))}
 
 
 def export(godot, ref, work):
@@ -108,7 +117,7 @@ def main():
     note = f"reviewed-content/sera-{prev}-overlay.json"   # 土台ができた直後の、空の更新には無い
     last = json.loads(git("show", f"{signer}:{note}")).get("game_commit") if git("ls-tree", signer, note) else None
 
-    then, now = tree(BASE), tree(commit)
+    then, now = shipped(BASE, tree(BASE)), tree(commit)
     # 起動時に読み終わる設定は、更新では替わらない。変わっていたら、アプリの入れ直しが要る
     settings = lambda ref: re.sub(r'(?m)^config/name=.*$' + (r'|^SeraInAppUpdate=.*\n' if app == OLD else ""), "", git("show", f"{ref}:project.godot"))
     if settings(BASE) != settings(commit): sys.exit("project.godot の設定が土台と違う。アプリ内の更新では届かない。設定を使わない形に直す")

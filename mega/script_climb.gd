@@ -624,8 +624,8 @@ func S8() -> void:
     c.snd("winch", 0.8); await thrash(0.80, func(_t): return Vector3(146, 26.0, 23.0), Vector3(16, 9, 14), Vector3(4.2, 4.0, 4.2), 0.45)
     await go_limp(); b.soft = false
     b.tweens = b.tweens.filter(func(q): return not q.k in ["neck", "pitch", "jaw", "nyaw", "nroll"]); b.gaze = null; b.heat("eye", 0.0); b.burning.append(["arm", 0.05, Vector3(0, 1.4, 5), 0.7])
-    # 倒れた後は、少しの間まったく動かない。それから引きつけが始まる
-    await c.wait(0.45); down_cam(-6.5 * b.face, 15.5, 0.0); await c.wait(0.35); b.fit_t = b.T; b.tw("agony", 1.0, 0.05); await c.wait(1.9)      # 動けなくなっても、目はついたまま、体だけが引きつける
+    # 倒れた後は、まったく動かない。目だけがついたまま、近くから見せて終わる
+    b.limp = true; await c.wait(0.45); down_cam(-6.5 * b.face, 15.5, 0.0); await c.wait(1.1)
 ## 左上で力が抜け、首ごと落ちてくる。床で弾み、その拍子に床が抜ける。落ちてきた勢いのまま横へ流れ、穴の横で二度目に小さく弾み、少し滑って止まる
 ## 高さは重さだけで決まる(G)。横と前後の速さは、床に触れるたびに減る。頭は首に遅れて振られ、床に触れた所で向きが返る
 const G := 27.0; const HIT_AT := Vector3(178.5, 24.6, 10.3)      # 床に触れる時の手首
@@ -661,7 +661,7 @@ const REST_NECK := Vector3(198, 31.5, 3.4); const REST_PITCH := 22.0; const HELD
 func hitp(p: Vector3, s := 2.2) -> void: boom(b.W(p), s, 1.1); fx.shards(b.W(p), 20, 0.6, 11.0); c.snd("slam", 1.0); c.snd("clank", 0.8)
 func ruins() -> void:
     for q in ["stack", "bridge", "bw_R0", "bw_R1"]: b.parts[q].visible = false; broke[q] = true
-    b.open_hole(true); b.s.merge({"free": 0.0, "watch": 0.0, "neck": HELD_NECK, "pitch": HELD_PITCH, "jaw": 24.0, "bite": 0.50, "agony": 1.0}, true)
+    b.open_hole(true); b.s.merge({"free": 0.0, "watch": 0.0, "neck": HELD_NECK, "pitch": HELD_PITCH, "jaw": 24.0, "bite": 0.50}, true); b.limp = true
     for i in 3: b.apply(0.0)
 
 # ------------------------------------------------------------ 11 内部
@@ -705,14 +705,14 @@ func jet(z: float) -> void:
         await c.ticked
 
 # ------------------------------------------------------------ 12 ガーディアン → 13 核
-## 外の、倒れた頭。引きつけていた目がふっと消え、支えていた最後の力が抜けて、頭・あご・裂けた装甲が沈む。重機の意識が、中の本体へ移る
+## 外の、倒れた頭。ついていた目がふっと消え、支えていた最後の力が抜けて、頭・あご・裂けた装甲が沈む。重機の意識が、中の本体へ移る
 func down_cam(side: float, far: float, sink: float) -> void:
     b.apply(0.0); var f: Transform3D = b.xf("eye"); var z := f.basis.z; z.y = 0.0; z = z.normalized(); var x := Vector3.UP.cross(z); var e: Vector3 = f * Vector3(0.0, 0.8, 7.1)
     c.film(func(t): return [b.W(e + z * (far - t * 0.35) + x * (side - t * 0.2) + Vector3.UP * 3.4), b.W(e + Vector3.DOWN * (1.5 + sink * smoothstep(0.9, 1.7, t)) - z), 50.0], 99.0)
 func head_dies() -> void:
-    var room: AABB = c.room; c.room = AABB(); indoors(false); b.parts.bed.visible = true; c.key = Vector3(-0.66, 0.62, -0.43); var ui: bool = c.show_ui; c.show_ui = false; c.player.visible = false; g.get_parent().visible = false; b.s.slump = 0.0; b.s.agony = 1.0; b.lost = 0.0
+    var room: AABB = c.room; c.room = AABB(); indoors(false); b.parts.bed.visible = true; c.key = Vector3(-0.66, 0.62, -0.43); var ui: bool = c.show_ui; c.show_ui = false; c.player.visible = false; g.get_parent().visible = false; b.s.slump = 0.0; b.limp = true; b.lost = 0.0
     down_cam(-5.0 * b.face, 15.0, 0.0); await c.wait(0.80)
-    b.tw("agony", 0.0, 0.10); c.snd("steam", 0.5)
+    c.snd("steam", 0.5)
     for v in [0.75, 0.35, 0.90, 1.0]: b.lost = v; await c.wait(0.07)
     await c.wait(0.16)
     b.tw("neck", REST_NECK, 0.62, "in"); b.tw("pitch", REST_PITCH, 0.66, "in"); b.tw("jaw", 11.0, 0.72, "in"); b.tw("bite", 0.68, 0.72, "in"); b.tw("slump", 1.0, 0.95, "in"); c.snd("creak", 0.9); await c.wait(0.62)
@@ -726,7 +726,7 @@ func seat_guard(again: bool) -> void:
     else: g.position = g.DOCK; g.pose("dock", 100.0); g.s.merge({"clamp": 1.0, "power": 0.0, "chest": 0.0, "visor": 0.0, "slack": 0.3}, true)
     g.yaw = PI; g.rotation.y = PI; g.plant()
 func call_guard() -> void:
-    var hold := Node3D.new(); hold.name = "GuardianHold"; c.world.add_child(hold); hold.transform = b.transform; g = Guardian.new(); hold.add_child(g); g.setup(); g.wire(); c.warden = g; c.sun_map.cast(hold)
+    var hold := Node3D.new(); hold.name = "GuardianHold"; c.world.add_child(hold); hold.transform = b.transform; g = Guardian.new(); hold.add_child(g); g.setup(); g.wire(); c.warden = g; c.sun_map.cast(hold); c.sun_map.watch(["torso", "foreL", "foreR"].map(func(k): return g.parts.get(k)))
     if c.opt.get("seen", "0") == "1": load("res://mega/mega_kit.gd").only_seen(g.parts, "res://mega/guardian_seen.glb")
     for k in g.mats: for q in [["haze_color", Color("#171e23")], ["haze_range", Vector2(14, 60)], ["haze_max", 0.16], ["dim", 0.60], ["lamp", Vector4(b.wat("kcore").x, b.wat("kcore").y, b.wat("kcore").z, 40.0)]]: g.mats[k].set_shader_parameter(q[0], q[1])
 func gface(p: Vector3, sec := 0.4) -> void:      # 体を p へ向ける
@@ -822,10 +822,8 @@ func wake() -> void:
     c.air.background_color = Color("081218")      # 壁の隙間から、外の空の色を見せない
     indoors(true); c.room = AABB(Vector3(-7.9, 5.3, -9.2), Vector3(15.8, 13.0, 22.4)); seat_guard(false)
     c.scene("12", "壁が、目を覚ます", "")
-    # 奥の壁に組み込まれた人型。核の光が床を走って、壁へ流れ込む
-    c.aim_lock(g.chest_at, "", 1.0, false); c.film(func(t): return [b.W(Vector3(1.9 - t * 0.10, 6.1 + t * 0.03, -6.6 + t * 0.45)), b.W(Vector3(0.0, 11.2 + 0.25 * t, 14.0)), 58.0], 99.0)
-    if demo(): c.run([Vector3(-0.35, 5.0, -7.0), Vector3(-0.2, 5.0, -2.4)], true)
-    await c.wait(1.0)
+    # 最初のカットは、外で倒れた大きな頭。目の明かりが消えてから、中の本体へ移る
+    c.aim_lock(g.chest_at, "", 1.0, false); if demo(): c.run([Vector3(-0.35, 5.0, -7.0), Vector3(-0.2, 5.0, -2.4)], true)
     c.clean = true; await head_dies()
     # 胸のライト。電球が温まるように、にじんでから強く
     c.film(func(t): return [b.W(Vector3(1.5 - t * 0.10, 14.0 + t * 0.10, 9.3 + t * 0.12)), b.W(Vector3(0.0, 15.25 + 0.12 * smoothstep(1.0, 2.6, t), 13.4)), 44.0], 99.0); await c.wait(0.45)

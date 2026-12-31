@@ -21,11 +21,17 @@ var _hands: Dictionary = {} # 腕 → {側: [{node, base}]}
 var _state: Dictionary = {}
 var _clock := 0
 
+## ハイモデル版だけ形の違う腕は、表の行も別
+static func look(arms: String) -> String:
+    return arms+"_HI" if ModularArmor.is_high(arms) else arms
+
 ## 片手剣の柄を、手のひらへ触れて指が回る所へ寄せる量（右手の座標、m）
 static func seat(arms: String) -> Vector3:
+    arms = look(arms)
     return (Data.HANDS.get(arms, {}) as Dictionary).get("seat", Vector3(0, OLD_SEATS.get(arms, 0.0), 0))
 
 func update(rig: Node3D, arms: String, pieces: Array, weapon_r: String, weapon_l: String, drawn: bool, empty_hands: bool) -> void:
+    arms = look(arms)
     if not Data.HANDS.has(arms) or bool(rig.get_meta("sera_screening_only", false)):
         return
     if not _hands.has(arms):
@@ -64,13 +70,15 @@ func _find(arms: String, pieces: Array) -> Dictionary:
 func _goal(rig: Node3D, side: String, weapon_r: String, weapon_l: String, drawn: bool, empty_hands: bool) -> String:
     if empty_hands:
         return "bare"
+    if weapon_r in HandRules.HAMMERS:
+        return "haft" # 槌は、いつも両手で握る
     var great := HandRules.swings_greatsword(weapon_r)
     if side == "R":
         if weapon_r in ["NONE", HandRules.UNAVAILABLE] or (HandRules.is_katana(weapon_r) and not drawn): return "bare"
         if great: return "great"
         return "sword" if weapon_r in ModularArmor.AMBER_SOCKET else "fist"
     if great:
-        return "great" if _left_on_hilt(rig) else "bare"
+        return "great_l" if _left_on_hilt(rig) else "bare"
     return "bare" if weapon_l == "NONE" else "fist"
 
 func _left_on_hilt(rig: Node3D) -> bool:
@@ -85,7 +93,7 @@ func _shape(arms: String, side: String, base: Mesh, from: String, to: String, k:
     var key := "%d/%s/%s/%d" % [base.get_instance_id(), from, to, k]
     if not _built.has(key):
         var poses: Dictionary = Data.HANDS[arms].poses
-        var a: Array = poses[from]; var b: Array = poses[to]; var angles := PackedFloat32Array()
+        var a: Array = poses.get(from, poses.great); var b: Array = poses.get(to, poses.great); var angles := PackedFloat32Array()
         var t := smoothstep(0.0, 1.0, float(k)/STEPS)
         for i in a.size():
             angles.append(lerpf(a[i], b[i], t))

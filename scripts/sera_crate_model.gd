@@ -706,6 +706,9 @@ static func _create_legacy_model() -> Node3D:
 # The body is R3 (2026-12-28, from the approved three-view). The R2_ names stay:
 # the film and the bases read them. Bones, Drive and LightBar are as in R2.
 const R2_RAW_PATH := "res://assets/crate/crate_r3.bin"
+# ハイモデル版だけで使う細かい形。骨、Drive、LightBar の名前と大きさは R3 と同じ。
+const HI_RAW_PATH := "res://assets/crate/crate_hi.bin"
+const PrototypeCatalog = preload("res://scripts/sera_prototype_catalog.gd")
 const R2_SCALE := 2.25
 # Length of the tread pitch line, measured on the Drive track.
 const R2_TREAD_LOOP_METERS := 1.30893
@@ -716,6 +719,8 @@ const R2_JOINTS := [
     "ClawUpperAR", "ClawUpperBR", "ClawLowerR",
 ]
 static var _r2_runtime_scene: PackedScene
+static var _hi_runtime_scene: PackedScene
+static var _hi_glass: ShaderMaterial
 
 
 static func _control(parent: Node3D, label: String) -> Node3D:
@@ -731,10 +736,11 @@ static func _own_descendants(root: Node, parent: Node) -> void:
         _own_descendants(root, child)
 
 
-static func _instantiate_r2() -> Node3D:
-    if _r2_runtime_scene != null:
-        return _r2_runtime_scene.instantiate() as Node3D
-    var data := FileAccess.get_file_as_bytes(R2_RAW_PATH)
+static func _instantiate_r2(high: bool = false) -> Node3D:
+    var ready_scene := _hi_runtime_scene if high else _r2_runtime_scene
+    if ready_scene != null:
+        return ready_scene.instantiate() as Node3D
+    var data := FileAccess.get_file_as_bytes(HI_RAW_PATH if high else R2_RAW_PATH)
     if data.is_empty():
         return null
     var document := GLTFDocument.new()
@@ -760,7 +766,10 @@ static func _instantiate_r2() -> Node3D:
     _own_descendants(model, model)
     var packed := PackedScene.new()
     if packed.pack(model) == OK:
-        _r2_runtime_scene = packed
+        if high:
+            _hi_runtime_scene = packed
+        else:
+            _r2_runtime_scene = packed
     return model
 
 
@@ -794,12 +803,30 @@ static func _yard_shell(model: Node3D) -> void:
     local_mesh.custom_aabb = source.get_aabb()
     shell.mesh = local_mesh
 
-static func create_model(outdoor: bool = false) -> Node3D:
+# ハイ版の灯りと顔のガラス。1つの面で両方を描く。
+static func _style_high_glass(model: Node3D) -> void:
+    var shell := model.find_child("CRATE_Shell", true, false) as MeshInstance3D
+    if shell == null or shell.mesh.get_surface_count() < 2:
+        return
+    if _hi_glass == null:
+        var source := shell.mesh.surface_get_material(1) as StandardMaterial3D
+        if source == null or source.albedo_texture == null:
+            return
+        _hi_glass = ShaderMaterial.new()
+        _hi_glass.resource_name = "CRATE_Lamp"
+        _hi_glass.shader = load("res://shaders/sera_crate_glass.gdshader") as Shader
+        _hi_glass.set_shader_parameter("source_texture", source.albedo_texture)
+    shell.set_surface_override_material(1, _hi_glass)
+
+
+## allow_high: ハイモデル版の時に細かい形を使ってよい場所。オープニングは、汚れの絵と壊れた胴が前の形用なので、まだ渡さない。
+static func create_model(outdoor: bool = false, allow_high: bool = false) -> Node3D:
     var robot := Node3D.new()
     robot.name = "CRATE"
     robot.set_meta("sera_outline_role", "crate")
     robot.set_meta("sera_graphics_outline_category", "character")
-    robot.set_meta("sera_crate_model_version", "R3")
+    var high: bool = allow_high and PrototypeCatalog.high_models_only
+    robot.set_meta("sera_crate_model_version", "HI" if high else "R3")
     # These controls are consumed by the existing facility gestures.
     _control(robot, "HeadPivot")
     var left := _control(robot, "LeftArmPivot")
@@ -812,7 +839,10 @@ static func create_model(outdoor: bool = false) -> Node3D:
     visual.rotation.y = PI
     visual.scale = Vector3.ONE * R2_SCALE
     robot.add_child(visual)
-    var model := _instantiate_r2()
+    var model := _instantiate_r2(high)
+    if model == null and high:
+        high = false
+        model = _instantiate_r2()
     if model == null:
         push_error("CRATE original asset unavailable")
         var notice := Label3D.new()
@@ -821,7 +851,7 @@ static func create_model(outdoor: bool = false) -> Node3D:
         notice.billboard = BaseMaterial3D.BILLBOARD_ENABLED
         robot.add_child(notice)
         return robot
-    if outdoor:
+    if outdoor and not high:
         _yard_shell(model)
     visual.add_child(model)
     for mesh in model.find_children("*", "MeshInstance3D", true, false):
@@ -831,6 +861,9 @@ static func create_model(outdoor: bool = false) -> Node3D:
     # Keep the original skinned GLB and LightBar; override opaque surfaces only.
     for mesh in model.find_children("*", "MeshInstance3D", true, false):
         CharacterCelShading.apply_imported_character_surfaces(mesh as MeshInstance3D)
+
+    if high:
+        _style_high_glass(model)
 
     var rig := model.find_child("Skeleton3D", true, false) as Skeleton3D
     var joints := {}
@@ -847,10 +880,10 @@ static func create_model(outdoor: bool = false) -> Node3D:
 
 
 static func _drive_joint(rig: Skeleton3D, joints: Dictionary, label: String,
-        axis: Vector3, degrees: float) -> void:
+        axis: Vector3, degrees: float, stance := Quaternion.IDENTITY) -> void:
     var bone: int = joints[label]
     var rest := rig.get_bone_rest(bone).basis.get_rotation_quaternion()
-    rig.set_bone_pose_rotation(bone, rest * Quaternion(axis, deg_to_rad(degrees)))
+    rig.set_bone_pose_rotation(bone, rest * stance * Quaternion(axis, deg_to_rad(degrees)))
 
 
 static func apply_work_pose(robot: Node3D) -> void:
@@ -866,8 +899,9 @@ static func apply_work_pose(robot: Node3D) -> void:
     _drive_joint(rig, joints, "NeckPitch", Vector3.RIGHT,
         clampf(rad_to_deg(-head.rotation.x), -9.0, 9.0))
     # The 180-degree visual conversion maps game left to source R.
-    _pose_arm(rig, joints, left, "R", -8.0)
-    _pose_arm(rig, joints, right, "L", 8.0)
+    var pose := _pose_arm_high if str(robot.get_meta("sera_crate_model_version", "")) == "HI" else _pose_arm
+    pose.call(rig, joints, left, "R", -8.0)
+    pose.call(rig, joints, right, "L", 8.0)
 
 
 static func _pose_arm(rig: Skeleton3D, joints: Dictionary, control: Node3D,
@@ -881,6 +915,22 @@ static func _pose_arm(rig: Skeleton3D, joints: Dictionary, control: Node3D,
     _drive_joint(rig, joints, "ElbowJoint" + side, Vector3.RIGHT, elbow)
     _drive_joint(rig, joints, "WristJoint" + side, Vector3.BACK,
         clampf(rest_wrist - rad_to_deg(wrist.rotation.z), -90.0, 90.0))
+
+
+# ハイ版の待機。三面図の正面のように、腕を外へ6度開き、爪を下へ向ける。
+# 肩とひじの動く幅は _pose_arm と同じ。手首は、爪がキャタピラへ入らない外側へだけ回す。
+static func _pose_arm_high(rig: Skeleton3D, joints: Dictionary, control: Node3D,
+        side: String, _rest_wrist: float) -> void:
+    var out := 1.0 if side == "R" else -1.0
+    var shoulder := clampf(-rad_to_deg(control.rotation.x), -14.0, 8.0)
+    var elbow := minf(15.0, -shoulder)
+    var wrist := control.get_node("WristPivot") as Node3D
+    _drive_joint(rig, joints, "ShoulderJoint" + side, Vector3.RIGHT, shoulder,
+        Quaternion(Vector3.UP, deg_to_rad(6.0 * out)))
+    _drive_joint(rig, joints, "ElbowJoint" + side, Vector3.RIGHT, elbow - 6.0)
+    _drive_joint(rig, joints, "WristJoint" + side, Vector3.BACK,
+        (90.0 - minf(absf(rad_to_deg(wrist.rotation.z)), 70.0)) * out,
+        Quaternion(Vector3.RIGHT, deg_to_rad(45.0)))
 
 
 static func advance_treads(robot: Node3D, motion: Vector3) -> void:

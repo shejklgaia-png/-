@@ -683,7 +683,7 @@ func _create_player() -> void:
 
 func _create_crate() -> void:
     # The outdoor shell shares the LABO rig, materials and drive animation.
-    crate = CrateModel.create_model(true)
+    crate = CrateModel.create_model(true, true)
     crate.set_meta("sera_graphics_outline_category", "character")
     crate.position = Vector3(3.30, 0.06, 2.40)
     crate.rotation.y = -0.5

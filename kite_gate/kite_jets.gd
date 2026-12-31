@@ -1,5 +1,5 @@
 extends Node3D
-## 足裏の噴射口から出る炎。構えの終わりに細く灯り、出る瞬間に開く。
+## 噴射口から出る炎。足裏は、構えの終わりに細く灯り、出る瞬間に開く。背中の口は、体力が半分を切って点火した後だけ燃え続け、動いた向きの後ろへなびく。
 ## 強さは戦闘の物理コマで決め、置く場所は描くたびに、画面に見えている足から取る
 const Shots = preload("res://quartet_gate/quartet_shots.gd")
 const CORE := Color(0.90, 0.98, 1.0)
@@ -12,10 +12,20 @@ var power := 0.0
 var _feet: Array[Node3D] = []
 var _flames: Array[Node3D] = []
 var _flicker := 1.0
+var _mouth := MOUTH
+var _free := false            # true = 部品の向きによらず、上と後ろへなびく
+var _lean := Vector3.UP
+var _last := Vector3.ZERO
+var _wide := WIDE
+var _long := LONG
 
 
-func _init(feet: Array[Node3D]) -> void:
+func _init(feet: Array[Node3D], mouth := MOUTH, free := false, wide := WIDE, long := LONG) -> void:
     name = "KiteJets"
+    _mouth = mouth
+    _free = free
+    _wide = wide
+    _long = long
     top_level = true
     _feet = feet
     for foot in feet:
@@ -47,18 +57,26 @@ static func _cone(tint: Color, wide: float, long: float) -> MeshInstance3D:
 func advance(want: float, dt: float) -> void:
     power = lerpf(power, want, 1.0 - exp(-dt * (30.0 if want > power else 8.0)))
     _flicker = randf_range(0.86, 1.14)
-    for flame in _flames:
-        flame.visible = power > 0.02
+    if _free:
+        var at := _feet[0].global_position
+        var drift := ((at - _last).slide(Vector3.UP) / maxf(dt, 0.001)).limit_length(20.0)
+        _last = at
+        _lean = _lean.lerp((Vector3.UP - _feet[0].global_basis.z.slide(Vector3.UP).normalized() * 0.55 - drift * 0.35).normalized(), 1.0 - exp(-dt * 14.0))
+    for i in _flames.size():
+        _flames[i].visible = power > 0.02 and _feet[i].is_visible_in_tree()
 
 
 func _process(_dt: float) -> void:
     if power <= 0.02:
         return
-    var wide := WIDE * (0.70 + 0.30 * power)
-    var size := Vector3(wide, LONG * power * _flicker, wide)
+    var wide := _wide * (0.70 + 0.30 * power)
+    var size := Vector3(wide, _long * power * _flicker, wide)
     for i in _flames.size():
         var at := _feet[i].get_global_transform_interpolated()
-        _flames[i].global_transform = Transform3D(at.basis.orthonormalized().scaled_local(size), at * MOUTH)
+        var way := at.basis.orthonormalized()
+        if _free:
+            way = Basis(Quaternion(Vector3.DOWN, _lean.normalized())) if _lean.y > -0.99 else Basis.IDENTITY
+        _flames[i].global_transform = Transform3D(way.scaled_local(size), at * _mouth)
 
 
 func quiet() -> void:

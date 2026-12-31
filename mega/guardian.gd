@@ -62,6 +62,7 @@ func wire() -> void:
     mats["clamp"] = body.duplicate()
     for i in 6:
         var n := MeshInstance3D.new(); n.mesh = parts.clamp.mesh; n.material_override = mats.clamp; hold.add_child(n); clamps.append(n)
+    for q in find_children("*", "GeometryInstance3D", true, false): q.lod_bias = 2.0      # いつも見ている相手なので、部屋より細かい形で描く(ずれは1.5画素まで)
 func cut_spine(v: Vector3) -> void: tail = hub_in(); tail_v = v; s.cut = 1.0
 func hub_in() -> Vector3: return (get_parent() as Node3D).global_transform.affine_inverse() * parts.hub.global_position
 func _spine(dt: float) -> void:

@@ -405,6 +405,7 @@ const BOSS_ENTRIES = [
     {"name": "クアッド type_2  /  QUAD TYPE 2", "scene": "res://quad_gate/quad_type2_battle.tscn"},
     {"name": "ドレッドノート  /  DREADNOUGHT", "scene": "res://renso_gate/renso_battle.tscn"},
     {"name": "カイト  /  KITE", "scene": "res://kite_gate/kite_battle.tscn"},
+    {"name": "カイト ハイ版  /  KITE HIGH DETAIL", "scene": "res://kite_gate/kite_fine_battle.tscn"},
     {"name": "バイシクルスター  /  BICYCLE STAR", "scene": "res://bikeman_gate/bikeman_battle.tscn"},
     {"name": "キラービー  /  KILLER BEE", "scene": "res://gheli_gate/gheli_battle.tscn"},
     {"name": "トラッキー  /  TRUCKY", "scene": "res://tusker_gate/tusker_battle.tscn"},
@@ -6553,7 +6554,7 @@ func _archive_view_load_selected(request: int, kind: int, id: String) -> void:
     if id == "CRATE":
         var crate_script: Script = load("res://scripts/sera_crate_model.gd") as Script
         if crate_script != null and crate_script.can_instantiate():
-            archive_view_model = crate_script.call("create_model") as Node3D
+            archive_view_model = crate_script.call("create_model", false, true) as Node3D
     elif id == "BITTARAN":
         # Match the live R5, not the hidden legacy -Z motion driver.
         archive_view_model = _archive_view_new_model("res://scripts/bittaran_r5_visual.gd")

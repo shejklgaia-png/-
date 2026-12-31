@@ -967,7 +967,7 @@
       "png_sha256": "b4043c0b4a5d51066d2c0647477b7a7b1711703f0aa6d541fa88ab5eb61d16ad"
     },
     "H08": {
-      "name": "破損シタホワイト外装 頭部",
+      "name": "破損セラホワイト 頭部",
       "slot": "head",
       "rig_set": "D02",
       "source_model": "models/modular/white_d02.glb",
@@ -1055,7 +1055,7 @@
       }
     },
     "T06": {
-      "name": "破損シタホワイト外装 胴部",
+      "name": "破損セラホワイト 胴部",
       "slot": "torso",
       "rig_set": "D02",
       "source_model": "models/modular/white_d02.glb",
@@ -1143,7 +1143,7 @@
       }
     },
     "A06": {
-      "name": "破損シタホワイト外装 腕部",
+      "name": "破損セラホワイト 腕部",
       "slot": "arms",
       "rig_set": "D02",
       "source_model": "models/modular/white_d02.glb",
@@ -1187,7 +1187,7 @@
       }
     },
     "L07": {
-      "name": "破損シタホワイト外装 脚部",
+      "name": "破損セラホワイト 脚部",
       "slot": "legs",
       "rig_set": "D02",
       "source_model": "models/modular/white_d02.glb",
@@ -1231,7 +1231,7 @@
       }
     },
     "B07": {
-      "name": "破損シタホワイト外装 ブースター",
+      "name": "破損セラホワイト ブースター",
       "slot": "booster",
       "rig_set": "D02",
       "source_model": "models/modular/b07_d02.glb",
@@ -3022,42 +3022,42 @@
       "slot": "weapon_r",
       "rig_set": "GSC",
       "source_model": "models/modular/GSC_Blade.glb",
-      "source_sha256": "900c6551f1f55ef5041e2745b6826339df173ff0b82da26ac843d4c9e6d879ac",
+      "source_sha256": "b0c956d1c6041a5ab693dbbfac6c9e95f7b54ee6d228b45b1c3b33bcd3d163d1",
       "capture": "GSC two-handed sword game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: WR05 axes, roll 45 deg, tip up right",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR43.png",
           "size": 82,
-          "png_sha256": "e5b8e51555b3eedf4c14ed3c63b924d9076b300edbab46e47f69a5231cff93ae"
+          "png_sha256": "1defdff8f81d5a59acd1606bd090f3f996c5a8cc0305e2904dfe4e60e39bbf10"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR43.png",
           "size": 96,
-          "png_sha256": "12ec94a79692f73888d0a52a428eb69d02a804eb91df4f9adab9d2559216be3a"
+          "png_sha256": "53115545e99b529eff8d494b6d8e9af30758f5d79a4200b1fba22fa0c4b18f22"
         }
       },
-      "png_sha256": "8a2a637970b18bf5d05fbb70314a524557f433abfe2de2faf5583ec13acf1afc"
+      "png_sha256": "e8d327443d3c3a3cb86b82ad56dae6b88ba437872ab7164ff5e9b57b287e420b"
     },
     "WR44": {
       "name": "ジェットハンマー",
       "slot": "weapon_r",
       "rig_set": "HMA",
       "source_model": "models/modular/HMA_Blade.glb",
-      "source_sha256": "cac5744d985f2037b4118a9565fa786b1812cc708957e5db5553e353cb8c3f67",
+      "source_sha256": "98cfd892c71c88678b545fef7c8187ecf8ee5882b6536e827fdcbe7afcaa5b1d",
       "capture": "HMA two-handed hammer game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd pipeline), article view: WR05 axes, roll 45 deg, tip up right, turned 28 deg about the handle to show the two nozzles",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/WR44.png",
           "size": 82,
-          "png_sha256": "7618999342809ec035d02a6c36bdd996557fdf0309016e370ceebc6fd302d5d9"
+          "png_sha256": "451a696f5d7bb96c4b63a3758a0f9e38f8661e27734b57c1b68e6ecc8e439e8b"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/WR44.png",
           "size": 96,
-          "png_sha256": "4c756d49f56efeee1febe862c376bcb393a6adb877eda7155c38642edf2ab661"
+          "png_sha256": "d9d3c3ae17c55940a9c76084427028388f2fd19ae04c8ac078d3bb723a37184a"
         }
       },
-      "png_sha256": "7f34697238d25b971d7836dac2f4034ac4ec1244353b9f7c5015850136c89d59"
+      "png_sha256": "1e3077f02ff12b2f695538cbe5a45108c9ddbb9e824e49fa772c3f7bdfbf3e5c"
     },
     "WR45": {
       "name": "ストレートブレード",
@@ -7243,105 +7243,105 @@
       "slot": "head",
       "rig_set": "LNX",
       "source_model": "models/modular/lnx_r01.glb",
-      "source_sha256": "8185dd476abc5ecd1076a6e1dea37100ac74a4d2744a1e6a04a3497807826767",
+      "source_sha256": "16480af6066a2d8805a21312aefed652910474b8e4e1d234a601cfd8732980e8",
       "capture": "LNX R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/H56.png",
           "size": 82,
-          "png_sha256": "12b62564d0a7e21b558076e40750514bb66e3baccfaf98533a7e5f38c0cdc2b0"
+          "png_sha256": "89c2a099d3c4595dfa9b88da80338b638903a39009e6d103306f4cedb9927174"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/H56.png",
           "size": 96,
-          "png_sha256": "dc5594abe4979b93e122ae0a14ab25d696b0b8563b9b58763bfefe1e08df3fc9"
+          "png_sha256": "f8bea707895a6a723cdf2674a689c4eb583b87a4feef494a50c6fa24962f5fce"
         }
       },
-      "png_sha256": "af53f9c5edefcf4c5ef0adf511ad8e6aa9b9ca33931aa7ccf3fc78b456ee3d7d"
+      "png_sha256": "3db01bb17a9de0f6e6ccd02eec135c71f2c38ed977fc9e1f10cb9f9b23339f94"
     },
     "T54": {
       "name": "リンクス 胴部",
       "slot": "torso",
       "rig_set": "LNX",
       "source_model": "models/modular/lnx_r01.glb",
-      "source_sha256": "8185dd476abc5ecd1076a6e1dea37100ac74a4d2744a1e6a04a3497807826767",
+      "source_sha256": "16480af6066a2d8805a21312aefed652910474b8e4e1d234a601cfd8732980e8",
       "capture": "LNX R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/T54.png",
           "size": 82,
-          "png_sha256": "bee9a6566985327dfca1a2f7f95c43f7baff25c7ec55444cfc2b94a97b6ba8fa"
+          "png_sha256": "5d5ddc5bb1e317c52ba28e1c06ba4acf856e0be29a583e57a0a39f12cdcad8ef"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/T54.png",
           "size": 96,
-          "png_sha256": "26c4889e917016233e7d9786d6d1f486764165f3c3f428d092be1b2c7abadbe0"
+          "png_sha256": "96ee49b9e683141ccc11d4fc21a596e02330eef55744f7f20887eb6f1d22e781"
         }
       },
-      "png_sha256": "a95a11de531102f1a87a4e2c020294896d5157ac6ba952e27e8ce2d3943dd044"
+      "png_sha256": "931c2c32dcf804368ae2dfce6c3cb5c2cddb9ed532d02b62d40a8532c3b56b41"
     },
     "A54": {
       "name": "リンクス 腕部",
       "slot": "arms",
       "rig_set": "LNX",
       "source_model": "models/modular/lnx_r01.glb",
-      "source_sha256": "8185dd476abc5ecd1076a6e1dea37100ac74a4d2744a1e6a04a3497807826767",
+      "source_sha256": "16480af6066a2d8805a21312aefed652910474b8e4e1d234a601cfd8732980e8",
       "capture": "LNX R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/A54.png",
           "size": 82,
-          "png_sha256": "37ae26f3c66ae2ccc81c3bf13530409a09214eb465dff9c052d15aabd18083cb"
+          "png_sha256": "90d7d9f4c45faa81c13ca324b6db02d5d5324d5442ec67ba903f3eee93afbab1"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/A54.png",
           "size": 96,
-          "png_sha256": "298d13d75061dce918bb4f22765d5e0a62e5beb94f0fe3168bf743b31ab62eda"
+          "png_sha256": "3e475eaa9ce931925b31a866965cb956b64639bd09888b7f7d8fecebc1b9a526"
         }
       },
-      "png_sha256": "db6210e1d4cdc89bf315fb280e09778f8ad3c6734a7c592683b7c2bbb3d03722"
+      "png_sha256": "a82b5f0b869a0c4b15c2a80dfbfe9452fa671ee0ab57108cef6eaaa687b99beb"
     },
     "L55": {
       "name": "リンクス 脚部",
       "slot": "legs",
       "rig_set": "LNX",
       "source_model": "models/modular/lnx_r01.glb",
-      "source_sha256": "8185dd476abc5ecd1076a6e1dea37100ac74a4d2744a1e6a04a3497807826767",
+      "source_sha256": "16480af6066a2d8805a21312aefed652910474b8e4e1d234a601cfd8732980e8",
       "capture": "LNX R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/L55.png",
           "size": 82,
-          "png_sha256": "a3c2007f26f0d731435155b32b2595fede4961422d2ab45b8ac8cc6476ea1d28"
+          "png_sha256": "1e0b71bf30802b5ba0593d203614bd450adfef98b66ac589accd6733b5b5b6e6"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/L55.png",
           "size": 96,
-          "png_sha256": "e648b09529a03c543230aa693d4b17b6aef0662e015813b848299b9a916fe829"
+          "png_sha256": "8236807921388c0b0505e8edc9fa295e56fae5080a7355b59f15270c6d455898"
         }
       },
-      "png_sha256": "5b4f2e222e14e48f7b28f0c2316b9a9c7d0590ec445a09c678ba0af32d098754"
+      "png_sha256": "a6f9e5df504ae77ccb5578c5aaa304a4b7178eb95a98bc806a6991b153285ff9"
     },
     "B33": {
       "name": "リンクス ブースター",
       "slot": "booster",
       "rig_set": "LNX",
       "source_model": "models/modular/lnx_r01.glb",
-      "source_sha256": "8185dd476abc5ecd1076a6e1dea37100ac74a4d2744a1e6a04a3497807826767",
+      "source_sha256": "16480af6066a2d8805a21312aefed652910474b8e4e1d234a601cfd8732980e8",
       "capture": "LNX R01 game mesh, Godot GL Compatibility native SubViewport (tools/icon_studio/sera_all_native_capture.gd), NEXUS_pose, H02 camera",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/B33.png",
           "size": 82,
-          "png_sha256": "63a65b1988106736126debfeef4532743fdad229a89544e6313a1eb43b270896"
+          "png_sha256": "c4cd5b2d4cd147ed02443ad5baf0dd89115b5bc984830d34ff863697b3e8c00f"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/B33.png",
           "size": 96,
-          "png_sha256": "726ed78841fb69dd40f976476b4cacac4045d8fb87d396053dbfa6d04676cd0e"
+          "png_sha256": "5a22944120426d8c1e8e89005463741da5e06554ec26731a7beb50701a0cdf18"
         }
       },
-      "png_sha256": "8e03ecf903f071cdebdf6a72e7793393e08c8d44500e54892e7391b4dd608dc1"
+      "png_sha256": "7d5cb0e838f1d4bf361404b81d40a2fc87f6f1e63d36243e32424464d40abeb2"
     },
     "H58": {
       "name": "フレア 頭部",

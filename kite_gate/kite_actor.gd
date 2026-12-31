@@ -1,5 +1,5 @@
 extends Node3D
-## One manual mixer for KITE's performances: its own basics and the 14 attacks. +Z is authored forward and the
+## One manual mixer for KITE's performances: its own basics and the attacks. +Z is authored forward and the
 ## floor is Y=0. The host owns world motion; clips move only the machine itself and carry their path alongside
 ## ("ride": left, up, ahead in metres, "turn": left turn in radians).
 const GlbFile = preload("res://boss_motion/glb_file.gd")
@@ -8,10 +8,9 @@ const BANK := "res://kite_gate/kite_motion_bank.res"
 const HZ := 60.0
 ## 傾ける中心の高さ(的の原点から)。宙に浮く時は腰を中心に傾く
 const WAIST := 1.35
-const CLIPS := ["浮遊待機", "Idle", "Walk", "Turn", "Hit", "Hit_Ground", "Down", "Transform_Back",
-    "浮遊・斜閃", "浮遊・銀弧", "浮遊・交差双閃", "前方着地打ち", "変形発進", "低空直線通過", "二方向の折り返し",
-    "着地払い", "よろけ着地", "地上突進", "キリモミ・銀鷹", "螺旋上昇から低空突入", "サイドスライド",
-    "天鉤・反転落とし", "天鉤・空振り"]
+const CLIPS := ["浮遊待機", "Idle", "Walk", "Turn", "Hit", "Hit_Ground", "Down", "Transform_Back", "登場", "点火", "翼折れ", "翼折れ・右",
+    "翼薙ぎ", "翼薙ぎ・右", "杭落とし", "二段蹴り", "通過斬り", "弧斬り", "弧斬り・右", "返し斬り", "逆落とし", "天鉤", "天鉤・空振り",
+    "後ろ蹴り", "爪の連打", "低い突進", "離脱", "錐揉み・昇", "錐揉み・穿", "錐揉み・連", "錐揉み・穿・返", "錐揉み・連・返"]
 var model: Node3D
 var joints := {}
 var tips := {}
@@ -27,7 +26,8 @@ var _linked_last := false
 var _blended := 0.0
 var _floor_y := 0.0
 var _lift := 0.0
-var _lamps: Array[StandardMaterial3D] = []
+const Look = preload("res://kite_gate/kite_look.gd")
+var look: Look
 
 func load_model(anchor_height: float) -> bool:
     if model != null:
@@ -84,7 +84,6 @@ func load_model(anchor_height: float) -> bool:
         (joints[part_name] as Node3D).add_child(anchor)
         anchor.position = tips[part_name]
         markers.append(anchor)
-    _own_lamps()
     _player = AnimationPlayer.new()
     _player.name = "KiteMotion"
     _player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -144,32 +143,28 @@ func apply_lift(lift: float) -> void:
         _lift = lift
         model.position.y = _floor_y + lift
 
+## 登場の間だけ、機体を的の場所から離して見せる
+func apply_shift(shift: Vector3) -> void:
+    model.position = Vector3(shift.x, model.position.y, shift.z)
+
 ## 移動の加減速で機体を傾ける。x 前へ、y 機体の右へ(ラジアン)
 func lean(tilt: Vector2) -> void:
     basis = Basis.from_euler(Vector3(tilt.x, 0.0, tilt.y))
     position = Vector3.UP * WAIST - basis * (Vector3.UP * WAIST)
 
-## 発光部の材質を機体ごとに持ち、明るさだけを変えられるようにする
-func _own_lamps() -> void:
-    var own := {}
-    for part in _parts:
-        var mesh := part as MeshInstance3D
-        if mesh == null or mesh.mesh == null:
-            continue
-        for i in mesh.mesh.get_surface_count():
-            var source := mesh.get_active_material(i) as StandardMaterial3D
-            if source == null or not source.emission_enabled:
-                continue
-            if not own.has(source):
-                own[source] = source.duplicate()
-                _lamps.append(own[source])
-            mesh.set_surface_override_material(i, own[source])
+## 関節の部品を、まとめた1枚で描く見た目に替える
+func dress(fine: bool = false) -> void:
+    look = Look.dress(model, model, "hi" if fine or Look.fine else "low")
+    set_broken_wings(false, false)
 
 ## 発光部の明るさ。1 が元のまま、0 で消える
 func lamp(level: float) -> void:
-    for material in _lamps:
-        material.emission_energy_multiplier = level
+    if look != null:
+        look.lamp(level)
 
 func set_broken_wings(left: bool, right: bool) -> void:
     (joints.Wing_L as Node3D).visible = not left
     (joints.Wing_R as Node3D).visible = not right
+    # 折れた後は、裂けた付け根が肩を支えて見える(tools/kite/stump.py)
+    (joints.Stump_L as Node3D).visible = left
+    (joints.Stump_R as Node3D).visible = right

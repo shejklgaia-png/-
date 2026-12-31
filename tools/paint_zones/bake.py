@@ -196,6 +196,9 @@ MATERIALS = {
     "SPK": dict(GlowLine=K),  # 体の光る線が、この機体の差し色
     "WHT": dict(Amber_Core=K),  # 正面の橙の灯りが、この機体の差し色
     "D02": {"D02 exposed fracture layers": AS, "Amber_Core": K},
+    # ハイモデル版だけの形。絵の付いた面は ready.json
+    "WHT_HI": dict(Amber_Core=K),
+    "D02_HI": dict(Amber_Core=K, FracturedMount=FS),
 }
 # H05は材質名を持たず、部位の名前だけがある。先に当たった行を使う。
 PARTS = {"E": [("AuxLightFrame|OpticBezel", K), ("MonoLens|AuxLight", X), ("Neck|Bearing|Axle", J),

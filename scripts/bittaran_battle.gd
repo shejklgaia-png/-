@@ -2760,6 +2760,11 @@ func _bittaran_camera_bounds_corners() -> Array[Vector3]:
     return corners
 
 
+## 広げた脚が、離れていても画面の幅いっぱいまである。寄せると脚が切れるか、自機が小さくなるので、寄せない
+func _camera_zoom() -> Dictionary:
+    return CAMERA_ZOOM.OFF
+
+
 ## A boss this large has to stay in the picture: look at a point halfway
 ## between the usual one beside SERA and its own middle.
 func _desired_camera_follow_focus_xz() -> Vector2:

@@ -34,6 +34,6 @@
 - 直す前の本編コミット：993f0b7（v839）。
 - 未登録：ポータル、スタジオ、アプリ。配信の了承：なし。
 - 配信済み：ポータル（2026-12-30。機体名鑑、Create_Tool 18fbc10）
-- まとめ配信待ち：モーションスタジオ（枝 `claude/register-ten` に用意済み。画面の検査の後に公開）｜リンクス（LNXの頭・胴・腕・脚・背）｜新規。3か所とも、`TEXCOORD_1` の印（丸い所は x、溝は y）と、目のガラス（材質 `lnx_lens`）の描き方が要る
+- **モーションスタジオ：登録済み（2026-12-30、`sera-motion` main `75ffed0`）。** リンクス（LNXの頭・胴・腕・脚・背）。全44組の画面の検査に合格した版（記録は `sera-motion` のコミット）。
 - 配信済み：APK 土台706（v864、2026-12-30。`app-706.md`）
 - 参照した SERA_knowledge：`modeling_reference/09-game-fit-and-compatibility.md`、`08-detail-intent.md`

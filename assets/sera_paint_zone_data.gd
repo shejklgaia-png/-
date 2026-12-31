@@ -4,6 +4,8 @@ extends RefCounted
 
 ## 1枚の絵に区分が混ざる機体の区分図 {セット: {部位(空は共通): [assets/paint_zones/の名前, 区分0〜7の明るさの基準]}}
 const MAPS := {
+    "WHT_HI": {"": ["wht_hi", 1.0, 0.933, 0.898, 0.29, 0.31, 1.0, 0.471, 0.443], "booster": ["wht_hi", 1.0, 0.929, 0.925, 0.22, 0.173, 1.0, 0.529, 1.0]},
+    "D02_HI": {"": ["d02_hi", 1.0, 0.867, 0.843, 0.282, 0.278, 1.0, 0.624, 0.239], "booster": ["d02_hi_booster", 1.0, 0.859, 0.871, 0.243, 0.294, 1.0, 0.776, 0.075]},
     "D": {"": ["d", 1.0, 0.769, 1.0, 0.216, 0.376, 1.0, 0.678, 1.0]},
     "WHT": {"": ["wht", 1.0, 0.965, 0.863, 0.306, 0.404, 0.937, 0.122, 1.0], "booster": ["wht_booster", 1.0, 0.965, 0.863, 0.306, 1.0, 1.0, 1.0, 1.0]},
     "D02": {"": ["d02", 1.0, 0.886, 0.796, 0.29, 0.431, 0.482, 0.114, 0.337], "booster": ["d02_booster", 1.0, 0.576, 1.0, 0.165, 1.0, 1.0, 1.0, 1.0]},
@@ -14,7 +16,7 @@ const MAPS := {
     "FIN": {"": ["fin", 1.0, 0.69, 0.259, 0.161, 0.357, 1.0, 1.0, 1.0]},
     "TIN": {"": ["tin", 1.0, 0.914, 0.894, 0.557, 0.286, 0.608, 0.855, 1.0]},
     "PAK": {"": ["pak", 1.0, 0.818, 0.818, 0.658, 0.74, 0.947, 0.857, 0.752]},
-    "LNX": {"": ["lnx", 1.0, 0.933, 0.937, 0.22, 0.553, 0.922, 0.42, 1.0]},
+    "LNX": {"": ["lnx", 1.0, 0.871, 0.867, 0.263, 0.635, 0.871, 0.439, 1.0]},
     "CRW": {"": ["crw", 1.0, 0.141, 0.133, 0.051, 0.322, 1.0, 1.0, 1.0]},
     "ORG": {"": ["org", 1.0, 0.945, 0.847, 0.298, 0.486, 0.906, 1.0, 0.122]},
     "AST": {"": ["ast", 1.0, 0.875, 0.812, 0.349, 0.6, 0.839, 1.0, 1.0]},
@@ -35,6 +37,8 @@ const MAPS := {
 }
 ## 1つの材質が1つの区分になるもの {セット: {材質名: 区分}}
 const MATERIALS := {
+    "WHT_HI": {"Amber_Core": 5},
+    "D02_HI": {"Amber_Core": 5, "FracturedMount": 4},
     "AST": {"ast_visor_lens": 6},
     "GRN": {"grn_accent": 2, "grn_armor": 1, "grn_core": 7, "grn_frame": 3, "grn_framesub": 4, "grn_glow": 6, "grn_lens": 6},
     "C": {"R02_frame": 7, "R02_steel": 4, "core": 3, "emitter": 6, "inner_shingle": 2, "joint": 7, "oblique_dark": 3, "oblique_trim": 5, "plate": 1, "rear_lap": 2, "secondary": 2, "steel": 4, "underlap": 4},
@@ -68,7 +72,7 @@ const MATERIALS := {
     "TIN": {"tin_eye_lens": 6, "tin_lamp_lens": 6},
 }
 ## 上のうち絵の付いた材質の明るさの基準 {セット/材質名: 明るさ}
-const BRIGHT := {"D02/D02 exposed fracture layers": 0.412, "KRG/armorDark": 0.541, "KRG/armorMain": 0.671, "KRG/bronze": 0.78, "KRG/frame": 0.2, "KRG/connector": 0.6, "RAI/rai_glass": 0.102, "RAI/rai_core": 0.949, "RAI/rai_face": 0.102, "RAI/rai_frame": 0.8, "RAI/rai_armor": 0.984, "RAI/rai_framesub": 0.847, "TAR/tar_glass": 0.91, "TAR/tar_core": 0.722, "TAR/tar_face": 0.114, "TAR/tar_frame": 0.788, "TAR/tar_framesub": 0.565, "TAR/tar_accent": 0.953, "TAR/tar_armor": 0.973, "FUJ/fuj_glass": 0.129, "FUJ/fuj_face": 0.129, "FUJ/fuj_framesub": 0.843, "FUJ/fuj_accent": 0.949, "FUJ/fuj_armor": 0.988, "FUJ/fuj_armorsub": 0.91, "FUJ/fuj_frame": 0.831, "FUJ/fuj_core": 0.788, "IVR/ivr_armor": 0.988, "IVR/ivr_core": 0.882, "IVR/ivr_frame": 0.906, "IVR/ivr_framesub": 0.925, "IVR/ivr_deeplamp": 0.988, "IVR/ivr_metal": 0.882, "IVR/ivr_accent": 1.0, "LPS/lps_armor": 0.949, "LPS/lps_deepdome": 0.953, "LPS/lps_frame": 0.729, "LPS/lps_framesub": 0.953, "LPS/lps_metal": 0.808, "LPS/lps_void": 0.976, "LPS/lps_deepgem": 0.945, "LPS/lps_window": 0.992, "R07/heavy_armor": 0.784, "R07/heavy_frame": 0.239, "R07/heavy_framesub": 0.298, "R07/heavy_armorsub": 0.784, "RBA/rba_armor": 0.882, "RBA/rba_frame": 0.757, "RBA/rba_framesub": 0.843, "RBA/rba_metal": 0.937, "RBA/rba_accent": 0.953, "RBA/rba_armorsub": 0.859, "RBA/rba_accentsub": 0.949, "RBA/rba_face": 1.0, "RBA/rba_link": 1.0, "RBC/rbc_frame": 0.769, "RBC/rbc_framesub": 0.878, "RBC/rbc_metal": 0.906, "RBC/rbc_armor": 0.894, "RBC/rbc_core": 0.906, "RBC/rbc_accent": 0.886, "RBC/rbc_accentsub": 0.914, "RBC/rbc_link": 1.0, "RBD/rbd_frame": 0.557, "RBD/rbd_framesub": 0.745, "RBD/rbd_metal": 0.784, "RBD/rbd_armor": 0.769, "RBD/rbd_core": 0.8, "RBD/rbd_accent": 0.78, "RBD/rbd_shell": 0.91, "RBD/rbd_link": 1.0, "RBG/rbg_armor": 0.922, "RBG/rbg_frame": 0.816, "RBG/rbg_framesub": 0.812, "RBG/rbg_metal": 0.933, "RBG/rbg_accentsub": 0.886, "RBG/rbg_accent": 0.741, "RBG/rbg_link": 1.0, "RBH/rbh_frame": 0.78, "RBH/rbh_framesub": 0.867, "RBH/rbh_metal": 0.894, "RBH/rbh_armor": 0.922, "RBH/rbh_armorsub": 0.929, "RBH/rbh_accent": 0.922, "RBH/rbh_accentsub": 0.882, "RBH/rbh_face": 1.0, "RBH/rbh_link": 1.0, "SUI/sui_teal": 0.69, "SUI/sui_teallight": 0.525, "SUI/sui_pearl": 0.808, "SUI/sui_dark": 0.184, "SUI/sui_gun": 0.314, "SUI/sui_void": 0.059, "SUI/sui_steel": 0.573, "SUI/sui_navymid": 0.282, "SUI/sui_bronze": 0.576, "SUI/sui_navydark": 0.212, "SUI/sui_navy": 0.38, "MAR/mar_armor": 0.898, "MAR/mar_frame": 0.77, "MAR/mar_framesub": 0.799, "MAR/mar_armorsub": 0.832, "MAR/mar_core": 0.804, "MAR/mar_steel": 0.638, "MAR/mar_visor": 0.998, "TWN/twn_armor": 0.899, "TWN/twn_frame": 0.73, "TWN/twn_framesub": 0.78, "TWN/twn_steel": 0.648, "TWN/twn_core": 0.784, "TWN/twn_blade": 0.666, "TWN/twn_edge": 0.934, "TWN/twn_armorsub": 0.766, "TWN/twn_visor": 0.998, "DME/Frame": 0.711, "DME/KeyColor": 0.762, "DME/Armor": 0.878, "DME/ArmorSub": 0.907, "DME/FrameSub": 0.732, "DME/Visor": 0.998, "DME/FrameLink": 0.824, "SOH/Frame": 0.707, "SOH/FrameSub": 0.761, "SOH/Armor": 0.871, "SOH/KeyColor": 0.813, "SOH/ArmorSub": 0.904}
+const BRIGHT := {"D02_HI/FracturedMount": 0.45, "D02/D02 exposed fracture layers": 0.412, "KRG/armorDark": 0.541, "KRG/armorMain": 0.671, "KRG/bronze": 0.78, "KRG/frame": 0.2, "KRG/connector": 0.6, "RAI/rai_glass": 0.102, "RAI/rai_core": 0.949, "RAI/rai_face": 0.102, "RAI/rai_frame": 0.8, "RAI/rai_armor": 0.984, "RAI/rai_framesub": 0.847, "TAR/tar_glass": 0.91, "TAR/tar_core": 0.722, "TAR/tar_face": 0.114, "TAR/tar_frame": 0.788, "TAR/tar_framesub": 0.565, "TAR/tar_accent": 0.953, "TAR/tar_armor": 0.973, "FUJ/fuj_glass": 0.129, "FUJ/fuj_face": 0.129, "FUJ/fuj_framesub": 0.843, "FUJ/fuj_accent": 0.949, "FUJ/fuj_armor": 0.988, "FUJ/fuj_armorsub": 0.91, "FUJ/fuj_frame": 0.831, "FUJ/fuj_core": 0.788, "IVR/ivr_armor": 0.988, "IVR/ivr_core": 0.882, "IVR/ivr_frame": 0.906, "IVR/ivr_framesub": 0.925, "IVR/ivr_deeplamp": 0.988, "IVR/ivr_metal": 0.882, "IVR/ivr_accent": 1.0, "LPS/lps_armor": 0.949, "LPS/lps_deepdome": 0.953, "LPS/lps_frame": 0.729, "LPS/lps_framesub": 0.953, "LPS/lps_metal": 0.808, "LPS/lps_void": 0.976, "LPS/lps_deepgem": 0.945, "LPS/lps_window": 0.992, "R07/heavy_armor": 0.784, "R07/heavy_frame": 0.239, "R07/heavy_framesub": 0.298, "R07/heavy_armorsub": 0.784, "RBA/rba_armor": 0.882, "RBA/rba_frame": 0.757, "RBA/rba_framesub": 0.843, "RBA/rba_metal": 0.937, "RBA/rba_accent": 0.953, "RBA/rba_armorsub": 0.859, "RBA/rba_accentsub": 0.949, "RBA/rba_face": 1.0, "RBA/rba_link": 1.0, "RBC/rbc_frame": 0.769, "RBC/rbc_framesub": 0.878, "RBC/rbc_metal": 0.906, "RBC/rbc_armor": 0.894, "RBC/rbc_core": 0.906, "RBC/rbc_accent": 0.886, "RBC/rbc_accentsub": 0.914, "RBC/rbc_link": 1.0, "RBD/rbd_frame": 0.557, "RBD/rbd_framesub": 0.745, "RBD/rbd_metal": 0.784, "RBD/rbd_armor": 0.769, "RBD/rbd_core": 0.8, "RBD/rbd_accent": 0.78, "RBD/rbd_shell": 0.91, "RBD/rbd_link": 1.0, "RBG/rbg_armor": 0.922, "RBG/rbg_frame": 0.816, "RBG/rbg_framesub": 0.812, "RBG/rbg_metal": 0.933, "RBG/rbg_accentsub": 0.886, "RBG/rbg_accent": 0.741, "RBG/rbg_link": 1.0, "RBH/rbh_frame": 0.78, "RBH/rbh_framesub": 0.867, "RBH/rbh_metal": 0.894, "RBH/rbh_armor": 0.922, "RBH/rbh_armorsub": 0.929, "RBH/rbh_accent": 0.922, "RBH/rbh_accentsub": 0.882, "RBH/rbh_face": 1.0, "RBH/rbh_link": 1.0, "SUI/sui_teal": 0.69, "SUI/sui_teallight": 0.525, "SUI/sui_pearl": 0.808, "SUI/sui_dark": 0.184, "SUI/sui_gun": 0.314, "SUI/sui_void": 0.059, "SUI/sui_steel": 0.573, "SUI/sui_navymid": 0.282, "SUI/sui_bronze": 0.576, "SUI/sui_navydark": 0.212, "SUI/sui_navy": 0.38, "MAR/mar_armor": 0.898, "MAR/mar_frame": 0.77, "MAR/mar_framesub": 0.799, "MAR/mar_armorsub": 0.832, "MAR/mar_core": 0.804, "MAR/mar_steel": 0.638, "MAR/mar_visor": 0.998, "TWN/twn_armor": 0.899, "TWN/twn_frame": 0.73, "TWN/twn_framesub": 0.78, "TWN/twn_steel": 0.648, "TWN/twn_core": 0.784, "TWN/twn_blade": 0.666, "TWN/twn_edge": 0.934, "TWN/twn_armorsub": 0.766, "TWN/twn_visor": 0.998, "DME/Frame": 0.711, "DME/KeyColor": 0.762, "DME/Armor": 0.878, "DME/ArmorSub": 0.907, "DME/FrameSub": 0.732, "DME/Visor": 0.998, "DME/FrameLink": 0.824, "SOH/Frame": 0.707, "SOH/FrameSub": 0.761, "SOH/Armor": 0.871, "SOH/KeyColor": 0.813, "SOH/ArmorSub": 0.904}
 ## 材質名の無い機体。部位の名前に先に当たった行を使う。
 const PARTS := {
     "E": [["AuxLightFrame|OpticBezel", 5], ["MonoLens|AuxLight", 6], ["Neck|Bearing|Axle", 7], ["ArmorMount|Cooling", 4], ["ArmorChin|CheekBridge|TempleInfill", 2], ["Armor", 1], ["", 3]],
@@ -78,6 +82,20 @@ const CELLS := {
 }
 ## 元の色 {セット: {部位: {区分: 色}}}。無い区分は、その部位に塗る所が無い。
 const NATIVE := {
+    "WHT_HI": {
+        "arms": {1: "e5e7ed", 3: "3a3d44", 4: "7f858e", 5: "ffce61", 6: "774a1f", 7: "373a41"},
+        "booster": {1: "e5e7ed", 2: "e2e4ea", 3: "303338", 4: "24262b", 5: "ffce61", 6: "825022"},
+        "head": {1: "e2e4e9", 2: "d0d2d7", 3: "34373e", 6: "11161f", 7: "292b31"},
+        "legs": {1: "dee0e5", 2: "dfe1e7", 3: "3f4249", 4: "32353d", 6: "573617", 7: "464a52"},
+        "torso": {1: "c5c7cc", 2: "c0c2c7", 3: "383c42", 4: "23262b", 5: "ffce61", 6: "794b20", 7: "6a6f77"},
+    },
+    "D02_HI": {
+        "arms": {1: "ddd6cd", 2: "5e4f43", 3: "434342", 4: "817e78", 5: "ffce61", 6: "955d1c", 7: "353535"},
+        "booster": {1: "d1c8bf", 2: "bcb4ab", 3: "363331", 4: "494846", 6: "ab6d22", 7: "0e0e12"},
+        "head": {1: "ccc5bd", 2: "bbb5ae", 3: "3e3d3c", 6: "11161f", 7: "2f2e30"},
+        "legs": {1: "d2cac2", 2: "bab3ac", 3: "484746", 4: "3f3f3d", 6: "915c1b", 7: "474645"},
+        "torso": {1: "c5bfb7", 2: "b8b3ac", 3: "444444", 4: "383836", 5: "ffce61", 6: "9e651e", 7: "4c4b49"},
+    },
     "D": {
         "head": {1: "b8bec4", 3: "353637", 4: "5d5f60", 6: "2b8dad"},
     },
@@ -338,11 +356,11 @@ const NATIVE := {
         "torso": {1: "0c0f13", 2: "0f1216", 3: "0c0c0c", 4: "3d3b38", 5: "b0e814"},
     },
     "LNX": {
-        "arms": {1: "e5e4ea", 2: "e3e2e8", 3: "2f2d38", 5: "c27e29", 6: "84deff", 7: "2f2d38"},
-        "booster": {1: "e6e4eb", 2: "eae8ee", 3: "2c2a35", 4: "676573", 6: "aeecf8"},
-        "head": {1: "e6e5eb", 3: "2e2c37", 4: "6788a9", 6: "4085e6", 7: "2a2c38"},
-        "legs": {1: "e4e3e9", 2: "e4e3ea", 3: "2b2934", 5: "e2e1e7", 6: "7abce9", 7: "2f2d38"},
-        "torso": {1: "d4d4de", 3: "27262f", 4: "737080", 5: "b38b58", 6: "71b2e4"},
+        "arms": {1: "d9d7dd", 2: "d1cfd6", 3: "2f303f", 4: "565171", 5: "cd862e", 6: "84deff", 7: "242430"},
+        "booster": {1: "d9d6dd", 2: "d7d4db", 3: "2f2e3c", 4: "6c6a78", 6: "aeeafa"},
+        "head": {1: "d3d3db", 3: "15151f", 4: "9997a6", 6: "4f90e4", 7: "191923"},
+        "legs": {1: "d2d1d7", 2: "d9d7dd", 3: "302f3e", 5: "d7d5db", 6: "98d3f4", 7: "353444"},
+        "torso": {1: "d7d5db", 3: "292937", 4: "827f8f", 6: "6bade3"},
     },
     "SHR": {
         "arms": {1: "383a40", 2: "53565e", 3: "2f3032", 4: "6a6c70", 5: "9b9ea7", 7: "1c1d1e"},

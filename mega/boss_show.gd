@@ -15,7 +15,7 @@ var T := 0.0; var hy := 0.0; var hp := 0.0      # 目で追う向き(頭の左�
 var drive := 0.0; var advance_z := 0.0
 var jar := 0.0      # いまの揺れの大きさ。s.shake を3コマほどで追いかけ、最初の1コマで画面と機体が跳ばないようにする
 var s := {"tilt": 0.0, "shake": 0.0, "jib": -23.6, "swing": 0.0, "bed": 0.0, "bar": 0.0, "belt": 1.0, "hook": Vector3(23, 20, 28), "hookyaw": 90.0, "hooktop": 31.0, "hookspin": 0.0, "roll": 0.0, "hooktip": Vector3(14.5, 38.0, 9.6), "tipw": 0.0, "bite": 0.0, "wild": 0.0,
-    "neck": DOCK, "pitch": 0.0, "nyaw": 0.0, "jaw": 8.0, "cowl": 0.0, "watch": 1.0, "sway": 1.0, "free": 0.0, "gunyaw": 0.0, "gunpitch": -8.0, "t1yaw": 14.0, "t1pitch": -6.0, "t1roll": 0.0, "t0yaw": 60.0, "t0pitch": -4.0, "radar": 0.0, "snap": 0.0, "brk": 0.0, "jawroll": 0.0, "jawdrop": 0.0, "nroll": 0.0, "agony": 0.0, "slump": 0.0, "sink": 0.0, "lamp": 44.0, "sag": 0.0, "gate": 0.0, "gem": 1.0, "gem_spin": 1.0}
+    "neck": DOCK, "pitch": 0.0, "nyaw": 0.0, "jaw": 8.0, "cowl": 0.0, "watch": 1.0, "sway": 1.0, "free": 0.0, "gunyaw": 0.0, "gunpitch": -8.0, "t1yaw": 14.0, "t1pitch": -6.0, "t1roll": 0.0, "t0yaw": 60.0, "t0pitch": -4.0, "radar": 0.0, "snap": 0.0, "brk": 0.0, "jawroll": 0.0, "jawdrop": 0.0, "nroll": 0.0, "slump": 0.0, "sink": 0.0, "lamp": 44.0, "sag": 0.0, "gate": 0.0, "gem": 1.0, "gem_spin": 1.0}
 var tweens: Array = []
 var gem_yaw := 0.0; var gem_t := 0.0      # 核の回り。斬られると止まる
 const INNER := ["in_shaft", "in_keel", "in_core", "kcore", "in_heart", "in_gateL", "in_gateR"]; const CRANE := ["in_arm0", "in_arm1", "in_claw", "in_talon", "in_hook", "in_link", "in_perch"]; const LIT := ["in_cap", "in_shaft", "in_keel", "in_gear", "in_core", "in_heart", "in_gateL", "in_gateR", "in_lung", "in_rods", "in_rotor"]; var gears: Array = []; var organs := {}; var mill_a := 0.0; var mill_t := 0.0
@@ -256,11 +256,17 @@ func rooms() -> void:
     parts.in_core.visible = not high and v.z < 20.0; parts.in_keel.visible = not high and v.z < 4.0; var heart_: bool = not high and (in_ or s.gate > 0.004); parts.in_heart.visible = heart_; parts.kcore.visible = heart_ and s.gem > 0.0
     for k in ["in_gateL", "in_gateR"]: parts[k].visible = not high
     for k in organs: for q in organs[k]: q.visible = not high and not in_
-func _exit_tree() -> void: if RenderingServer.frame_pre_draw.is_connected(rooms): RenderingServer.frame_pre_draw.disconnect(rooms)
+## 形のずれが画面の3画素を超えない範囲で、粗い形へ替える(初めの設定は1画素)。絵はほぼ同じで、描く三角が3割から4割減る。この戦いの間だけ
+const ROUGH := 3.0; var view: Viewport; var rough_was := 1.0
+func _enter_tree() -> void: view = get_viewport(); rough_was = view.mesh_lod_threshold; view.mesh_lod_threshold = ROUGH
+func _exit_tree() -> void:
+    if view != null: view.mesh_lod_threshold = rough_was; view = null
+    if RenderingServer.frame_pre_draw.is_connected(rooms): RenderingServer.frame_pre_draw.disconnect(rooms)
 func setup() -> void:
     if not RenderingServer.frame_pre_draw.is_connected(rooms): RenderingServer.frame_pre_draw.connect(rooms)
     if not Engine.has_meta("mega_me"): Engine.set_meta("mega_me", true); RenderingServer.global_shader_parameter_add("mega_room", RenderingServer.GLOBAL_VAR_TYPE_MAT4, Projection()); RenderingServer.global_shader_parameter_add("mega_me", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO); RenderingServer.global_shader_parameter_add("mega_face", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
     var m := Kit.load_model(); model = m.root; shared = m.shared; parts = m.parts; add_child(model); _bones(); _trim()
+    for k: String in parts: if k.begins_with("in_"): for q in [parts[k]] + parts[k].find_children("*", "GeometryInstance3D", true, false): q.lod_bias = 0.5      # 内部の壁は暗く、手前の物に隠れる。6画素まで粗くてよい
     conv = JSON.parse_string(FileAccess.get_file_as_string("res://mega/conv.json"))
     for k in INNER + CRANE + ["in_cap", "in_gear", "in_lung", "in_rods", "in_rotor", "head_x", "eye_x", "horn_x"]: parts[k].position.z -= 490.0 if k in CRANE or k in ["in_gear", "in_lung", "in_rods", "in_rotor"] else 400.0; parts[k].visible = false
     for k in parts: rest[k] = parts[k].transform
@@ -359,27 +365,12 @@ func tw(key: String, to, sec: float, ease_ := "io", delay := 0.0) -> void:
     tweens.append({"k": key, "a": null, "b": to, "t": -delay, "d": maxf(sec, 0.001), "e": ease_})
 
 func flash(k: String) -> void: flashes[k] = 0.09
-## 倒れた頭の引きつけ。目はつきっぱなしで、残った油圧が勝手に締まる。1回の発作は、まず体を固めて細かく震え(0.4秒)、
-## それから、がくん、がくんと打つ。打つ間は少しずつ延び、力も抜けていき、しばらく静まって、忘れた頃に1〜2回だけ小さく跳ねる。発作は回を追うごとに弱く、間が空く。
-## 引くのは首で、頭、あご、裂けた装甲の順に少しずつ遅れて付いてくる(late 秒)。x=締まる強さ(0〜1。戻りで少しだけ負), y=震え
-var fit_t := 0.0; var fit := {"a": -1.0, "l": 0.0, "n": 0, "k": 0.0, "ev": []}
-func _seize(t: float) -> void:
-    if t < fit.a or fit.a < 0.0 or t > fit.a + fit.l + 3.0: fit = {"a": t, "l": 0.0, "n": 0, "k": 0.0, "ev": []}
-    while t >= fit.a + fit.l:
-        var n: int = fit.n; var r := func(i: float) -> float: return absf(fmod(sin((n + 1) * 12.9898 + i * 78.233) * 43758.5, 1.0))
-        var ev := []; var u := 0.42; var gap: float = 0.125 + 0.03 * r.call(1.0); var k := maxf(0.5, 1.0 - 0.14 * n); var p := 1.0
-        for i in 5 + int(r.call(2.0) * 3.0): ev.append([u, p * (0.80 + 0.20 * r.call(10.0 + i))]); u += gap; gap *= 1.20 + 0.10 * r.call(20.0 + i); p *= 0.88
-        u += 0.75 + 0.5 * r.call(3.0); ev.append([u, 0.34]); if r.call(4.0) > 0.45: ev.append([u + 0.17, 0.22])
-        fit = {"a": fit.a + fit.l, "l": u + 0.9 + 0.8 * r.call(5.0) + 0.25 * minf(n, 5), "n": n + 1, "k": k, "ev": ev}
-func spasm(late := 0.0) -> Vector2:
-    if s.agony <= 0.0: return Vector2.ZERO
-    _seize(T - fit_t); var t: float = T - fit_t - late - fit.a; var a := 0.0; var hold := smoothstep(0.0, 0.09, t) * (1.0 - smoothstep(0.36, 0.46, t))
-    for e in fit.ev: var u: float = t - e[0]; if u > 0.0 and u < 0.6: a += e[1] * (smoothstep(0.0, 0.065, u) * exp(-u / 0.075) * 1.5 - 0.16 * smoothstep(0.08, 0.16, u) * exp(-(u - 0.08) / 0.09))
-    return Vector2(clampf(a + 0.42 * hold, -0.2, 1.1), hold * (sin(t * 74.0) * 0.6 + sin(t * 47.0 + 1.3) * 0.4)) * s.agony * float(fit.k)
+## 倒れて動かなくなった頭。目の明かりだけがついている
+var limp := false
 var lost := 0.0      # 目の明かりが消えた割合
 func _dying() -> void:
-    if s.agony <= 0.0 and lost <= 0.0: return
-    var q := spasm(); var dim_ := 1.0 - 0.55 * smoothstep(0.35, 0.9, q.x) * (0.5 + 0.5 * sin(T * 83.0)); _lamp("power", dim_ * (1.0 - lost)); _lamp("heat", 0.25 * q.x * (1.0 - lost))
+    if lost <= 0.0: return
+    _lamp("power", 1.0 - lost)
 ## 目のライト。ガーディアンの胸と同じ作りで、ガラスの奥を視線に合わせて計算する(eye.gdshader)。形は model/face.py の eyes() と同じ寸法
 var lamp_m: Array = []; var lamp_n: Array = []; var lamp_dead := false
 func lamps() -> void:
@@ -603,9 +594,8 @@ func _neck(nk: Vector3, _dt: float, fix := false) -> void:
     var be := acos(clampf((289.0 + d * d - 400.0) / (34.0 * d), -1, 1))
     var r0 := rig.ring(2.7, 4.2); var r1 := rig.ring(3.9, 5.0, 0.03)      # 止まった時の、根元と肘の揺れ
     parts.slew.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(nk.x + 0.5 * r0)), rest.slew.origin)
-    var pull := spasm() if s.agony > 0.0 else Vector2.ZERO      # 引きつけの元。首が縮んで、頭を少しだけ引き起こす
-    parts.boom.transform = Transform3D(Basis(Vector3.RIGHT, -(phi + al) + deg_to_rad(0.55 * r1 - 0.22 * pull.x)), rest.boom.origin)
-    parts.arm.transform = Transform3D(Basis(Vector3.RIGHT, al + be - deg_to_rad(0.9 * r1 + 0.55 * pull.x + 0.10 * pull.y)), rest.arm.origin)
+    parts.boom.transform = Transform3D(Basis(Vector3.RIGHT, -(phi + al) + deg_to_rad(0.55 * r1)), rest.boom.origin)
+    parts.arm.transform = Transform3D(Basis(Vector3.RIGHT, al + be - deg_to_rad(0.9 * r1)), rest.arm.origin)
     # 顔: 首の向きから、曲げられる範囲で目標を見る
     var yaw := deg_to_rad(s.nyaw); var pit := deg_to_rad(s.pitch) + (phi - be)
     if s.watch > 0.0:
@@ -633,11 +623,9 @@ func _neck(nk: Vector3, _dt: float, fix := false) -> void:
         var via := hq.slerp(Quaternion.IDENTITY, 0.6 * smoothstep(0.6, 1.3, turn))      # 大きく回る時は、首の正面の側を通って、腕に当たらずに反対側へ抜ける
         hq = hq_was.slerp(via, minf(1.0, hq_lim / maxf(hq_was.angle_to(via), 0.001))); parts.head.transform.basis = Basis(hq)
     hq_now = hq; hq_on = true
-    mill_t += _dt; mill_a = fmod(mill_a + _dt * (1.2 + 0.16 * maxf(0.0, s.jaw - 8.0)) * ((0.15 if fmod(mill_t, 1.7) < 0.5 else 1.5) if wrecked else 1.0) * (1.0 - s.slump), TAU * 60.0); parts.mill.transform = Transform3D(Basis(Vector3.BACK, -0.09 * face if wrecked else 0.0) * Basis(Vector3.RIGHT, mill_a), rest.mill.origin)      # 口の奥の破砕ローラー。口を開くほど速い
-    var hc := spasm(0.035); var tc := spasm(0.075); var wc := spasm(0.12)      # 頭は首を引きつける向き、あごは閉じる向きへ跳ねる。荷台へは押し込まない
-    if s.agony > 0.0: parts.head.transform.basis = parts.head.transform.basis * Basis.from_euler(Vector3(deg_to_rad(-2.4 * hc.x + 0.25 * hc.y), deg_to_rad(0.35 * hc.y), deg_to_rad(-1.3 * droop * hc.x + 0.35 * hc.y)))
-    parts.jaw.transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(s.jawroll + 2.2 * droop * tc.x + 0.8 * tc.y + 5.0 * s.slump * droop)) * Basis(Vector3.RIGHT, deg_to_rad(s.jaw - 10.0 * tc.x + 1.6 * tc.y + 4.5 * rig.ring(5.1, 5.5, 0.10))), rest.jaw.origin + Vector3(-0.3 * droop, -1.0, 0) * s.jawdrop + Vector3(0, -0.22, 0) * s.slump)
-    parts.horn.transform = Transform3D(rest.horn.basis * Basis.from_euler(Vector3(deg_to_rad(-7.0 * s.slump), 0, deg_to_rad(-4.0 * face * s.slump + 2.6 * wc.x + 0.8 * wc.y + 1.3 * rig.ring(7.3, 6.0, 0.08)))), rest.horn.origin + Vector3(0, -0.16 * s.slump, 0))      # 裂けた装甲も、支えを失ってずり落ちる
+    mill_t += _dt; mill_a = fmod(mill_a + _dt * (1.2 + 0.16 * maxf(0.0, s.jaw - 8.0)) * ((0.15 if fmod(mill_t, 1.7) < 0.5 else 1.5) if wrecked else 1.0) * (0.0 if limp else 1.0), TAU * 60.0); parts.mill.transform = Transform3D(Basis(Vector3.BACK, -0.09 * face if wrecked else 0.0) * Basis(Vector3.RIGHT, mill_a), rest.mill.origin)      # 口の奥の破砕ローラー。口を開くほど速い
+    parts.jaw.transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(s.jawroll + 5.0 * s.slump * droop)) * Basis(Vector3.RIGHT, deg_to_rad(s.jaw + 4.5 * rig.ring(5.1, 5.5, 0.10))), rest.jaw.origin + Vector3(-0.3 * droop, -1.0, 0) * s.jawdrop + Vector3(0, -0.22, 0) * s.slump)
+    parts.horn.transform = Transform3D(rest.horn.basis * Basis.from_euler(Vector3(deg_to_rad(-7.0 * s.slump), 0, deg_to_rad(-4.0 * face * s.slump + 1.3 * rig.ring(7.3, 6.0, 0.08)))), rest.horn.origin + Vector3(0, -0.16 * s.slump, 0))      # 裂けた装甲も、支えを失ってずり落ちる
     _dying()
 
 ## 手首(頭の付け根)を機体の座標 w へ置く首の値

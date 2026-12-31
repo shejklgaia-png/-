@@ -75,7 +75,7 @@ const DOCK_STAND_DISTANCE := 1.16
 
 func _build_crate() -> void:
     # Exact same factory and mesh as the roaming robot in the base.
-    crate = CrateModel.create_model()
+    crate = CrateModel.create_model(false, true)
     crate_route = Node3D.new()
     crate_route.name = "CrateRoute"
     add_child(crate_route)
