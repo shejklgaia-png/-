@@ -6,3 +6,8 @@
 - NEXUSに出撃ゲートへのボタンを設置。BASE、訓練、データアーカイブへの入口を閉じ、システムとカスタマイズを残す。ゲートからビットタラン100万最適化版、カイト ハイ、クアッド・アウトリガー、ダウンバースト、ドレッドノート、超巨大重機の6戦へ。先頭5戦は難易度を選べる。
 - SERA_knowledge の game_settings/current.md（sera-game-settings-current）から現行の出撃先とセーブの区分を参照。旧設定集の機体数は使わず、本体のBOSS_ENTRIESとPROTOTYPESで場面・部位・両手武器を照合。機体や戦闘の原本はそのまま。選択範囲を制限し、共用素材を削除しない。
 - ソースと差分を確認。ゲームの実行、実機での操作は未確認。体験版の署名と受け渡しは別途記録。
+
+### 体験版の作成結果
+
+- 2026-12-31 20:07 JST、main `64d9412b8843e46e3b77fa00e28d95b31f44d39c`（v955）で作成。sera-android-signer `896da3e2917b04606442545c04a7710db9127b3f`、[実行 52952077600](https://github.com/shejklgaia-png/-/actions/runs/52952077600) で書き出しと署名が完了。通常のAPKへの配信なし。
+- SERA-game-public-demo-955.apk は409,566,292バイト。SHA-256 `3ae40a0f386dd67c892c6afd02dde1c5a3ad740c15266a89839e08dee32e9c04`。署名済み成果物を取得し、ZIPとAPKのハッシュを照合。署名v2・v3、既存の証明書、app.seragame.sera.demo、版955、sera_public・sera_demo、6戦の場面参照、3機のカードと塗装UIの収録を確認。Android実機でのプレイは未確認。
