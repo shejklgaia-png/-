@@ -82,6 +82,8 @@ func _run() -> void:
             await process_frame                       # 撮ったコマの後も、必ず1コマ進める(進めないと、動画が遅く写る)
             t += 1.0 / 60.0
             if pilot != null and not w._finished: pilot.tick(1.0 / 60.0)
+            if r.has("zig"): r.player = "left" if fposmod(t, 2.0 * float(r.zig)) < float(r.zig) else "right"      # 走る向きを、決めた秒ごとに返す
+            if pilot != null: pass
             elif go.has(r.get("player", "stand")): w.gesture_active = true; w.gesture_max_travel = 300.0; w.direction_input = go[r.player]; w.pointer_origin = Vector2(200, 900); w.pointer_location = w.pointer_origin + go[r.player] * 90.0
             elif str(r.get("player", "")).begins_with("step") and t >= float(r.get("when", 0.5)) and not r.has("done"): r["done"] = true; w._start_omni_step({"L": Vector2(-1, 0), "R": Vector2(1, 0), "B": Vector2(0, 1), "F": Vector2(0, -1)}[str(r.player).right(1)])
         print("RUN ", kind, " tag ", w.last_blow_tag, " guard ", w.guard_active, " shield ", w.shield, " me ", m.ground().affine_inverse() * w.player.global_position, " t ", snappedf(t, 0.01), " hp ", w.player_hp if is_instance_valid(w) else -1, " boss ", w.target_hp if is_instance_valid(w) else -1)

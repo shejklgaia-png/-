@@ -5,7 +5,7 @@ uniform vec4 column[3];         // 渦の x z、始まってからの秒、崩�
 uniform vec3 shake;             // 震える所の x z と強さ
 uniform float clock = 0.0;
 const float GATHER = 1.16;      // 送風機が一回りして、風を投げるまで
-const float TALL = 4.5;
+const float TALL = 3.5;
 varying mediump vec3 paint;
 varying mediump vec3 norm;
 
@@ -97,6 +97,7 @@ void vertex() {
 	}
 	vec3 shape = vec3(0.75 + 0.75 * h2, 1.0, 0.70 + 0.75 * h);
 	// 渦の根元にいる間は小さく見せ、足元を細く締める
+	if (own >= 0) slim *= mix(1.0, 0.62, smoothstep(0.7, 1.1, size));      // 大きい片は、渦の中では絞る
 	vec3 grown = local * shape * size * slim;
 #ifdef RIM
 	// 縁取り。渦に入った鉄片だけ、外へ太らせて裏側を暗く塗る
@@ -114,9 +115,9 @@ void vertex() {
 	}
 	VERTEX = at + pose * grown * max(seen, 0.001);
 	norm = pose * (face / shape);
-	// 錆の橙、明るい鋼、暗い鋼をまぜ、切り口の縁は明るく光らせる。床に寝ている間は、少し沈んだ色
+	// 暗い鉄。黒い鉄、灰色の鉄、赤黒い錆の3色で、送風機の橙とは離す。床では切り口も沈め、渦の中だけ切り口を光らせる
 	float kind = fract(h2 * 9.7 + h * 2.3);
-	vec3 tint = kind < 0.42 ? vec3(0.78, 0.43, 0.22) : (kind < 0.72 ? vec3(0.76, 0.80, 0.82) : vec3(0.36, 0.40, 0.45));
+	vec3 tint = kind < 0.16 ? vec3(0.36, 0.25, 0.21) : (kind < 0.52 ? vec3(0.44, 0.48, 0.52) : vec3(0.28, 0.31, 0.35));
 	float cut = 1.0 - smoothstep(0.3, 0.7, abs(face.y));
-	paint = mix(tint * (0.82 + 0.30 * h), vec3(0.93, 0.92, 0.88), cut * 0.75) * (own < 0 ? 0.74 : 1.0);
+	paint = own < 0 ? mix(tint * (0.72 + 0.30 * h), vec3(0.55, 0.58, 0.60), cut * 0.55) : mix(tint * (1.45 + 0.50 * h), vec3(0.95, 0.97, 0.97), cut * 0.80);
 }

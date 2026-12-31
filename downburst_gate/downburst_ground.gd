@@ -88,6 +88,15 @@ func collapse(at: Vector3, half: Vector2) -> void:
 	emit_body_fall(at, half, 1.0)
 
 
+## 弾が床を叩いて、砂が細く跳ね上がる
+func spurt(at: Vector3) -> void:
+	for i in 2:
+		var stray := Vector3(_dice.randf_range(-0.10, 0.10), 0.0, _dice.randf_range(-0.10, 0.10))
+		_puff(at + stray + Vector3.UP * (0.10 + 0.16 * i), stray * 9.0 + Vector3.UP * _dice.randf_range(1.6, 4.6), 0.0, _dice.randf_range(0.16, 0.30), _dice.randf_range(0.24, 0.46))
+	if _dice.randf() < 0.35:
+		_chip(at, Vector3(_dice.randfn() * 1.4, _dice.randf_range(2.5, 5.0), _dice.randfn() * 1.4), _dice.randf_range(0.05, 0.11))
+
+
 ## 風にさらわれる土ぼこり。低く、風の向きへ長く流れる
 func drift(at: Vector3, way: Vector3, size: float, life: float, late := 0.0) -> void:
 	_puff(at, way, 0.10, size, life, late)

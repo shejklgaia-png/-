@@ -3,6 +3,7 @@ extends Node3D
 ## 床に範囲は描かない。風は筋と土ぼこりで向きと強さを見せ、当たるのは、見えている噴流、弾、衝撃波、渦だけ。
 const Ground = preload("res://downburst_gate/downburst_ground.gd")
 const Scrap = preload("res://downburst_gate/downburst_scrap.gd")
+const Flags = preload("res://downburst_gate/downburst_flags.gd")
 const Order = preload("res://scripts/render_order_policy.gd")
 const STREAK := preload("res://downburst_gate/downburst_streak.gdshader")
 const SHADE := preload("res://downburst_gate/downburst_shade.gdshader")
@@ -15,14 +16,16 @@ const SOUNDS := {"cannon": -1.0, "gun": -13.0, "blast": -4.0, "stomp": -3.0, "bu
 const LOOPS := {"hover": -17.0, "intake": -9.0, "scrap": -13.0}
 const VOICES := 12
 const RADIUS := 0.29            # 自機の体
-const STREAKS := 48
+const STREAKS := 128
 const SHELLS := 6
+const SPARKS := 84
 const SHADES := 8
 const RIBBONS := 54
 const WHIRLS := 3
 const COILS := 6               # 鉄片のすき間に見える、細い風の筋
 const AMBER := Color(1.0, 0.62, 0.16)
 const HOT := Color(1.0, 0.80, 0.42)
+const SPARK := Color(1.0, 0.95, 0.74)
 const BLUE := [[Color(0.10, 0.30, 0.79, 0.62), 1.10, 1.0], [Color(0.30, 0.65, 0.96, 0.86), 0.80, 0.80], [Color(0.83, 0.96, 1.0, 1.0), 0.46, 0.60]]
 ## 床を打つ当たりの大きさごとの、衝撃波の係。[届く半径, 打つ物の半径, 数]
 const WAVES := {"shell": [1.7, 0.45, 2], "stomp": [2.3, 0.75, 2], "slam": [2.9, 0.9, 1], "land": [3.2, 1.6, 1], "ring": [8.6, 2.2, 1]}
@@ -37,10 +40,12 @@ var _shades: MultiMesh
 var _jets: MultiMesh
 var _ribbons: MultiMeshInstance3D
 var _coils: MultiMesh
+var flags: Flags                     # 風の向きを見せる吹き流し
 var scrap: Scrap                     # 床の鉄片と、鉄片の渦
 var _live: Array[Dictionary] = []    # 飛んでいる砲弾
 var _glow: Array[Dictionary] = []    # 消えていく光と火
 var _waves: Array[Dictionary] = []
+var _sparks: Array[Dictionary] = []
 var _pool := {}
 var _next := {}
 var dust: Node3D                     # 噴流が床を打つ土ぼこりと砲煙
@@ -88,6 +93,8 @@ func setup(world: Node3D) -> void:
 			_pool[key].append(g)
 	scrap = Scrap.new()
 	world.add_child(scrap)
+	flags = Flags.new()
+	world.add_child(flags)
 	dust = Ground.new(1.0, 0.8)
 	world.add_child(dust)
 	haze = Ground.new(1.0, 0.8)
@@ -344,9 +351,37 @@ func shell(from: Vector3, way: Vector3, speed: float, size: float, damage: float
 	_live.append({"kind": "shell", "at": from, "way": way, "speed": speed, "size": size, "damage": damage, "blow": blow, "burst": burst, "burst_damage": burst_damage, "left": 70.0, "spent": false, "tag": tag})
 
 
-## 機銃の1発。見た目の筋だけ(当たりは撃つ側が線で調べる)
-func tracer(from: Vector3, way: Vector3, reach: float) -> void:
-	_glow.append({"kind": "tracer", "at": from, "way": way, "gone": 0.0, "reach": reach, "age": 0.0, "life": 0.6})
+## 機銃の1発。見た目の筋だけ(当たりは撃つ側が線で調べる)。床に着くと、火花と砂が跳ね上がる
+func tracer(from: Vector3, way: Vector3, reach: float, gone := 0.0) -> void:
+	_glow.append({"kind": "tracer", "at": from, "way": way, "gone": gone, "reach": reach, "age": 0.0, "life": 0.6})
+
+
+## 回る砲の口の火。撃つたびに向きと長さが変わる。横へ薬莢が1つ飛ぶ
+func flash(at: Vector3, way: Vector3) -> void:
+	var side := Vector3.UP.cross(way).normalized()
+	var up := way.cross(side)
+	_glow.append({"kind": "flame", "at": at, "way": way, "long": _rng.randf_range(0.9, 1.7), "wide": _rng.randf_range(0.26, 0.38), "age": 0.0, "life": 0.05})
+	var turn := _rng.randf() * TAU
+	for k in 3:
+		var a := turn + TAU * k / 3.0
+		_glow.append({"kind": "flame", "at": at, "way": (side * cos(a) + up * sin(a) + way * 0.45).normalized(), "long": _rng.randf_range(0.35, 0.75), "wide": 0.13, "age": 0.0, "life": 0.05})
+	if _sparks.size() < SPARKS:
+		_sparks.append({"at": at - way * 1.5, "speed": side * _rng.randf_range(1.5, 3.0) + Vector3.UP * _rng.randf_range(1.0, 2.4), "age": 0.0, "life": 0.7, "wide": 0.05, "tint": AMBER})
+
+
+## 弾が床に着いた所。火花が低く散り、砂が真上へ細く跳ねる
+func spat(at: Vector3) -> void:
+	sparks(at + Vector3.UP * 0.05, Vector3.UP * 0.8, 2)
+	dust.spurt(at)
+
+
+## 金属が裂けた所から飛ぶ火花。白に近い細い筋で、重さで落ち、床で一度跳ねる
+func sparks(at: Vector3, way: Vector3, count: int) -> void:
+	for i in count:
+		if _sparks.size() >= SPARKS:
+			_sparks.pop_front()
+		var speed := (way + Vector3(_rng.randfn(), _rng.randfn() * 0.8, _rng.randfn()) * 0.55).normalized() * _rng.randf_range(3.0, 11.0)
+		_sparks.append({"at": at, "speed": speed, "age": 0.0, "life": _rng.randf_range(0.25, 0.75), "wide": _rng.randf_range(0.05, 0.10)})
 
 
 ## 床を打つ当たり。見える衝撃波の縁が届いた所まで、0.13秒で広がる
@@ -459,6 +494,7 @@ func start_draw(dt: float) -> void:
 		streak(at - way * size * 15.0, at - way * size * 0.5, size * 1.15, Color(AMBER, 0.75), 0.0, 1.0, 0.0, 0.55)
 		if at.y < 16.0:
 			shade(at, 0.0, Vector2(0.36, 0.36), at.y)
+	_draw_sparks(dt)
 	var i := 0
 	while i < _glow.size():
 		var g := _glow[i]
@@ -474,11 +510,33 @@ func start_draw(dt: float) -> void:
 				var from: Vector3 = g.at + (g.way as Vector3) * float(g.long) * u * 0.35
 				streak(from, g.at + (g.way as Vector3) * float(g.long) * (0.35 + 0.75 * grow), float(g.wide) * (1.0 - u * 0.75), Color(HOT, 1.0 - u * u), 0.35, 0.0, 0.0, 0.8 - u * 0.5)
 			"tracer":
-				g.gone = float(g.gone) + 150.0 * dt
+				g.gone = float(g.gone) + 125.0 * dt
 				if float(g.gone) >= float(g.reach):
 					g.age = g.life
+					spat((g.at as Vector3) + (g.way as Vector3) * float(g.reach))
 				var head: Vector3 = g.at + (g.way as Vector3) * float(g.gone)
-				streak(head - (g.way as Vector3) * minf(2.8, float(g.gone)), head, 0.065, Color(HOT, 0.95), 0.0, 0.8, 0.0, 0.8)
+				streak(head - (g.way as Vector3) * minf(2.8, float(g.gone)), head, 0.085, Color(HOT, 0.98), 0.0, 0.8, 0.0, 0.85)
+
+
+func _draw_sparks(dt: float) -> void:
+	var i := 0
+	while i < _sparks.size():
+		var s := _sparks[i]
+		s.age = float(s.age) + dt
+		if float(s.age) >= float(s.life):
+			_sparks.remove_at(i)
+			continue
+		i += 1
+		var speed: Vector3 = s.speed
+		speed.y -= 13.0 * dt
+		var at: Vector3 = (s.at as Vector3) + speed * dt
+		if at.y < 0.03:
+			at.y = 0.03
+			speed = Vector3(speed.x * 0.5, absf(speed.y) * 0.35, speed.z * 0.5)
+		s.at = at
+		s.speed = speed
+		var fade := 1.0 - pow(float(s.age) / float(s.life), 2.0)
+		streak(at - speed * 0.055, at, float(s.wide), Color(s.get("tint", SPARK), fade), 0.0, 0.7, 0.0, 0.9)
 
 
 func commit() -> void:
@@ -503,7 +561,7 @@ func _draw_whirls() -> void:
 			continue
 		for i in COILS:
 			var h := fposmod(sin(i * 12.9898 + 4.0) * 43758.5453, 1.0)
-			_coils.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3.ONE * size), w.at))
+			_coils.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(1.0, 0.78, 1.0) * size), w.at))
 			_coils.set_instance_color(n, Color.WHITE)
 			_coils.set_instance_custom_data(n, Color((i + 0.5) / COILS, h, fposmod(i * 0.381966, 1.0), 0.16 + 0.12 * h))
 			n += 1

@@ -48,13 +48,20 @@ func _init() -> void:
 	_rim.shader = RIM
 	_paint.next_pass = _rim
 	_tell("tile", TILE)
+	# 吹き寄せられた固まりを作り、間は空ける。固まりごとに、数と広がりが違う
+	var heaps: Array[Vector3] = []
+	for k in 24:
+		heaps.append(Vector3(_dice.randf() * TILE, _dice.randf() * TILE, _dice.randf_range(0.7, 2.6)))
 	for i in COUNT:
-		# 21×20の升にばらまく。升からはみ出させて、固まりと空きを作る
-		_at.append(Vector2((i % 21 + _dice.randf_range(-0.7, 1.7)) / 21.0, (i / 21 + _dice.randf_range(-0.7, 1.7)) / 20.0) * TILE)
+		if i % 10 < 4:
+			_at.append(Vector2(_dice.randf(), _dice.randf()) * TILE)
+		else:
+			var heap := heaps[int(pow(_dice.randf(), 1.25) * heaps.size())]
+			_at.append((Vector2(heap.x, heap.y) + Vector2(_dice.randfn() * 1.5, _dice.randfn() * 0.7).rotated(heap.z * 2.4) * heap.z).posmod(TILE))
 		_owner.append(-1)
 		_order.append(0.0)
 		var big := _dice.randf()
-		multimesh.set_instance_custom_data(i, Color(_dice.randf(), 0.28 + 0.20 * _dice.randf() if big < 0.55 else (0.50 + 0.22 * _dice.randf() if big < 0.90 else 0.80 + 0.30 * _dice.randf()), _dice.randf(), _dice.randf()))
+		multimesh.set_instance_custom_data(i, Color(_dice.randf(), 0.24 + 0.17 * _dice.randf() if big < 0.62 else (0.46 + 0.22 * _dice.randf() if big < 0.93 else 0.90 + 0.45 * _dice.randf()), _dice.randf(), _dice.randf()))
 		_write(i, false)
 
 

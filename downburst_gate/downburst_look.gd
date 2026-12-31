@@ -31,6 +31,10 @@ var _line := ShaderMaterial.new()
 ## 組ごとの x 灯り、y 斬られた時の赤み、z 焦げ。組は 0 胴、1 左の送風機、2 右の送風機、3 巨大送風機
 var _now := PackedVector4Array([Vector4(1, 0, 0, 0), Vector4(1, 0, 0, 0), Vector4(1, 0, 0, 0), Vector4(1, 0, 0, 0)])
 var _gone := {}
+var _loose := {}                    # 外れて飛んでいる部品。関節の番号 → 置き場所と速さ
+var blades: Array[String] = []      # 巨大送風機の前の羽根。撃破の時に1枚ずつ折れる
+const BLADES := 8
+const BLADE_FROM := 25.0            # 1枚目の羽根の端の向き(度)。羽根1枚は37度の幅
 var _names: Array[String] = []
 const NACELLE := ["Nac_", "Fan_", "Shield_", "Vec_", "Petal"]
 const FAN := ["Big", "BigFan", "BigFan2", "Yoke", "Fin_L", "Fin_R"]
@@ -70,6 +74,17 @@ func _build(model: Node3D, whole: MeshInstance3D, ink: MeshInstance3D, info: Dic
 	for box: Array in info.boxes:
 		var low := Vector3(box[0][0], box[0][1], box[0][2])
 		_boxes.append(AABB(low, Vector3(box[1][0], box[1][1], box[1][2]) - low))
+	for n in BLADES:
+		var blade := Node3D.new()
+		blade.name = "Blade%d" % (n + 1)
+		(model.find_child("BigFan", true, false) as Node3D).add_child(blade)
+		blades.append(String(blade.name))
+		_joints.append(blade)
+		_names.append(String(blade.name))
+		kin[_names.size() - 1] = 3.0
+		_boxes.append(AABB())
+	_split_blades(whole, false)
+	_split_blades(ink, true)
 	_rows.resize(ROWS)
 	var tones := PackedVector3Array()
 	for tone: Array in info.tones:
@@ -99,6 +114,109 @@ func _build(model: Node3D, whole: MeshInstance3D, ink: MeshInstance3D, info: Dic
 			_eye(glass, info.eye, side)
 
 
+## 巨大送風機の前の羽根8枚を、1枚ずつ別の関節に分ける。関節の番号は、塗りでは UV.x、輪郭線では UV.y に入っている
+func _split_blades(node: MeshInstance3D, line: bool) -> void:
+	var mesh := node.mesh as ArrayMesh
+	var arrays := mesh.surface_get_arrays(0)
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var fan := float(_names.find("BigFan"))
+	var whose := {}                          # 頂点 → 羽根(0〜7)。軸の頂点は -1
+	for i in uv.size():
+		if absf((uv[i].y if line else uv[i].x) - fan) < 0.5:
+			whose[i] = -1
+	var faces: Array[Vector3i] = []
+	for i in range(0, index.size(), 3):
+		if whose.has(index[i]):
+			faces.append(Vector3i(index[i], index[i + 1], index[i + 2]))
+	for i: int in whose:
+		if Vector2(at[i].x, at[i].z).length() > 0.62:      # 軸は半径 0.56 まで
+			whose[i] = int(fposmod(rad_to_deg(atan2(at[i].x, at[i].z)) - BLADE_FROM + 4.0, 360.0) / 45.0) % BLADES
+	# 根元は軸の中へ埋まっているので、面のつながりをたどって決める
+	var spread := true
+	while spread:
+		spread = false
+		for f in faces:
+			var n := maxi(whose[f.x], maxi(whose[f.y], whose[f.z]))
+			if n >= 0 and (whose[f.x] != n or whose[f.y] != n or whose[f.z] != n):
+				whose[f.x] = n
+				whose[f.y] = n
+				whose[f.z] = n
+				spread = true
+	var first := _names.find("Blade1")
+	for i: int in whose:
+		if whose[i] < 0:
+			continue
+		var joint: int = first + whose[i]
+		if line:
+			uv[i].y = joint
+		else:
+			uv[i].x = joint
+			_boxes[joint] = AABB(at[i], Vector3.ZERO) if _boxes[joint].size == Vector3.ZERO and _boxes[joint].position == Vector3.ZERO else _boxes[joint].expand(at[i])
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	var paint_was := mesh.surface_get_material(0)
+	var split := ArrayMesh.new()
+	split.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	split.surface_set_material(0, paint_was)
+	node.mesh = split
+
+
+## 羽根 k の真ん中(世界の場所)
+func blade_at(k: int) -> Vector3:
+	var i := _names.find(blades[k])
+	return _joints[i].global_transform * _boxes[i].get_center()
+
+
+## 部品が外れて飛ぶ。床で跳ね、薄い面を下にして止まる。stay 秒の後、床へ沈んで消える(0 なら残る)
+func fling(joint: String, speed: Vector3, spin: Vector3, stay := 0.0) -> void:
+	var i := _names.find(joint)
+	if i < 0 or _gone.has(i) or _loose.has(i):
+		return
+	_loose[i] = {"at": _joints[i].global_transform, "speed": speed, "spin": spin, "age": 0.0, "stay": stay, "still": false}
+
+
+func _fall_apart(i: int, dt: float) -> void:
+	var l: Dictionary = _loose[i]
+	l.age = float(l.age) + dt
+	var at: Transform3D = l.at
+	var box := _boxes[i]
+	var middle := at * box.get_center()
+	if not l.still:
+		var speed: Vector3 = l.speed
+		var spin: Vector3 = l.spin
+		speed.y -= 15.0 * dt
+		middle += speed * dt
+		if spin.length() > 0.01:
+			at.basis = Basis(spin.normalized(), spin.length() * dt) * at.basis
+		at.origin = middle - at.basis * box.get_center()
+		var low := (at * box).position.y
+		if low < 0.0:
+			at.origin.y -= low
+			# 薄い面を下へ向ける
+			var thin := box.get_shortest_axis_index()
+			var up := at.basis[thin].normalized()
+			if up.y < 0.0:
+				up = -up
+			var lean := up.cross(Vector3.UP)
+			if lean.length() > 0.02:
+				at.basis = Basis(lean.normalized(), minf(up.angle_to(Vector3.UP), dt * 7.0)) * at.basis
+			if speed.y < 0.0:
+				speed.y = -speed.y * 0.30 if speed.y < -1.4 else 0.0
+				spin *= 0.55
+			speed.x *= exp(-dt * 5.0)
+			speed.z *= exp(-dt * 5.0)
+			spin *= exp(-dt * 9.0)
+			l.still = Vector2(speed.x, speed.z).length() < 0.08 and speed.y <= 0.0 and lean.length() < 0.03
+		l.speed = speed
+		l.spin = spin
+	elif float(l.stay) > 0.0 and float(l.age) > float(l.stay):
+		at.origin.y -= dt * 0.35
+		if (at * box).end.y < -0.02:
+			_gone[i] = true
+	l.at = at
+
+
 ## 組の明るさ、赤み、焦げ
 func mood(group: int, axis: int, level: float) -> void:
 	if absf(_now[group][axis] - level) > 0.004:
@@ -117,7 +235,7 @@ func lose(joints: Array) -> void:
 		_gone[_names.find(joint)] = true
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var back := _draw.global_transform.affine_inverse()
 	var whole := AABB()
 	for i in _joints.size():
@@ -126,7 +244,9 @@ func _process(_delta: float) -> void:
 			_rows[i * 3 + 1] = Vector4.ZERO
 			_rows[i * 3 + 2] = Vector4.ZERO
 			continue
-		var at := back * _joints[i].global_transform
+		if _loose.has(i):
+			_fall_apart(i, delta)
+		var at := back * (_joints[i].global_transform if not _loose.has(i) else _loose[i].at as Transform3D)
 		var x := at.basis.x
 		var y := at.basis.y
 		var z := at.basis.z

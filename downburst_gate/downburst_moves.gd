@@ -18,6 +18,9 @@ const PUSH := 5.5                # 吹く風の速さ
 const REACH := 7.4               # 吹き下ろす時、機体の中心から、風が床を打つ所まで
 const SLAM := 2.9
 const TURN := 40.0               # 待機の間に向きを変える速さ(度/秒)
+const WHIRL_SIDE := 4.7          # 渦を立てる所。相手から見て横へ何 m
+const WHIRL_CLEAR := 5.8         # 渦が機体の中心から離れている間
+const CHASE := 3.75              # 回る砲の着弾が追う速さ(m/秒)。自機の走りは毎秒 4.06m
 const PILLAR := 0.95             # 噴流の柱の太さ(当たる半径)
 ## 斬れる所と、自機が通り抜けない所。機体の座標の [中心, 半分]
 const BODY := [Vector3(0, 0, 0.0), Vector3(4.2, 2.5, 1.2)]
@@ -637,26 +640,32 @@ func _aim_at(n: String, goal: Vector3, dt: float, quick: float) -> void:
 
 
 # 4 追い撃ち ------------------------------------------------------------------
-## 横へ回り込みながら、回る砲の着弾を足元へ追わせる。止まると追い付かれる。同じ向きに走り続ければ当たらない
+## 回る砲の着弾を足元へ追わせる。砲は走る先を読んで角度を変え、機体も相手と並ぶように横へすべって、正面にとらえ続ける。
+## 着弾は走りよりわずかに遅い。同じ向きに走り続ければ当たらないが、止まるか引き返すと追い付かれる
 func _m_chase() -> void:
-	var way := 1.0 if _rng.randf() < 0.5 else -1.0      # 着弾が進む向き。相手から見た左右
-	_face(90.0, 9.0)
+	# 着弾が進む向き。走っている相手には後ろから、止まっている相手にはどちらかから
+	var run := _run.dot(Vector3.UP.cross(_flat(_player - _root.global_position).normalized()))
+	var way := signf(run) if absf(run) > 1.2 else (1.0 if _rng.randf() < 0.5 else -1.0)
+	_face(150.0, 9.0, 0.22)
 	_back_off(4.0, 0.60)
-	_to("y", 5.15, 0.6)
+	_to("y", 5.35, 0.6)
 	_to("roll", way * 10.0, 0.6)
 	_to("barrel", 1300.0, 0.7, "in")
 	fire.sound("spool", 0.0, 1.5)
 	var time := 1.9 if not furious else 2.3
-	_at(0.60, func() -> void: _track["orbit"] = [-way * 3.4, 0.95 + time])
+	_track["pursue"] = 0.0
 	_at(0.95, func() -> void:
 		var out := _flat(_player - _root.global_position).normalized()
 		var side := Vector3.UP.cross(out) * way
-		_bullets = {"at": _flat(_player) - side * 3.6 - out * 0.4, "left": time, "due": 0.0, "cool": 0.0, "hits": 0, "way": side})
+		_bullets = {"at": _flat(_player) - side * 2.5 - out * 0.3, "left": time, "due": 0.0, "cool": 0.0, "hits": 0, "way": side})
 	_will(1.55, 0.95 + time, "chase", {"way": way})
 	var end := 0.95 + time
 	_at(end, func() -> void:
 		_to("barrel", 0.0, 0.8, "out")
-		_track.erase("orbit")
+		_track.erase("pursue")
+		_to("roll", 0.0, 0.6)
+		_to("gyL", REST.gyL, 0.6)
+		_track.erase("face")
 		_open(0.9, 1.1))
 	_at(end + 0.25, func() -> void: _relax(0.7))
 	_length = end + 0.95
@@ -670,25 +679,38 @@ func _advance_bullets(dt: float, player: Vector3) -> void:
 	g.due = float(g.due) - dt
 	g.cool = float(g.cool) - dt
 	var off := _flat(player) - (g.at as Vector3)
-	# 走りより遅い速さで追う。向きは急に変えられない
-	var pace := 3.15 if not furious else 3.4
-	g["speed"] = ((g.get("speed", (g.way as Vector3) * pace) as Vector3).move_toward(off.normalized() * pace, 9.0 * dt))
+	# 走りよりわずかに遅い速さで、走る先へ追う。向きは急に変えられない
+	var pace := CHASE if not furious else CHASE + 0.12
+	var aim := off + _run * clampf(off.length() * 0.12, 0.0, 0.35)
+	g["speed"] = ((g.get("speed", (g.way as Vector3) * pace) as Vector3).move_toward(aim.normalized() * pace, 17.0 * dt))
 	g.at = (g.at as Vector3) + (g.speed as Vector3) * dt
-	_aim_at("L", (g.at as Vector3) + Vector3.UP * 0.05, dt, 12.0)
+	# 砲座そのものも首を振る。機体の向きだけに頼らないので、砲が追っているのが見える
+	var pin := _flat(_actor.part("Gun_L").origin)
+	var miss := rad_to_deg(_flat(_actor.muzzle("L").basis.z).signed_angle_to((g.at as Vector3) - pin, Vector3.UP))
+	_tween.erase("gyL")
+	_val.gyL = clampf(float(_val.gyL) - miss * (1.0 - exp(-dt * 14.0)), -14.0, 21.0)
+	_aim_at("L", (g.at as Vector3) + Vector3.UP * 0.05, dt, 10.0)
 	var m := _actor.muzzle("L")
-	if float(g.due) <= 0.0:
-		g.due = 0.045
-		var stray := Vector3(_rng.randf_range(-0.22, 0.22), 0.0, _rng.randf_range(-0.22, 0.22))
-		var path: Vector3 = (g.at as Vector3) + stray - m.origin
-		fire.tracer(m.origin, path.normalized(), path.length())
-		fire.muzzle(m.origin, m.basis.z.normalized(), 0.42)
-		fire.sound("gun")
-		_kick("pitch", -1.4)
-		fire.dust.dust((g.at as Vector3) + stray, 0.5, (g.speed as Vector3) * 0.4, 0.12)
+	if float(g.due) <= 0.0:                      # 1回に2発。弾は狙いのまわりに散り、床の火花が帯になって追う
+		g.due = float(g.due) + 0.034
+		g["shot"] = int(g.get("shot", 0)) + 1
+		for i in 2:
+			var stray := Vector3(_rng.randf_range(-0.30, 0.30), 0.0, _rng.randf_range(-0.30, 0.30))
+			var from := m.origin + m.basis.x.normalized() * (0.07 - 0.14 * i)
+			var path: Vector3 = (g.at as Vector3) + stray - from
+			fire.tracer(from, path.normalized(), path.length(), 1.1 * i)
+		fire.flash(m.origin, m.basis.z.normalized())
+		if int(g.shot) % 2 == 0:
+			fire.sound("gun", 1.0)
+			fire.dust.dust(g.at, 0.4, (g.speed as Vector3) * 0.4, 0.12)
+		_kick("pitch", -1.1)
+		_kick("roll", 1.6 if int(g.shot) % 2 == 0 else -1.2)
 	if float(g.cool) <= 0.0 and off.length() < 0.42 + Air.RADIUS and player.y < 0.6:
 		g.cool = 0.17
 		g.hits = int(g.hits) + 1
 		fire.hit(9.0, _flat(player - _root.global_position), false, clip, int(g.hits) > 1)
+		if int(g.hits) >= 3:                     # 捕まえたら、浴びせ続けずに撃ち終える
+			g.left = minf(float(g.left), 0.22)
 	if float(g.left) <= 0.0:
 		_bullets = {}
 
@@ -1033,9 +1055,14 @@ func _m_whirl() -> void:
 		var goal := atan2(_player.x - _root.global_position.x, _player.z - _root.global_position.z)
 		_tail = {"kind": "spin", "t": 0.0, "dur": 0.98, "way": -1.0, "turn": TAU - wrapf(goal - _root.rotation.y, -PI, PI), "gone": 0.0, "hit": true}
 		# 渦の立つ所は、ここで決まる。まわりの鉄片が、先に震えて集まり始める
+		# 機体の正面には立てない。相手の横に立て、足元の送風機と自機を隠さない
 		var face := Transform3D(Basis(Vector3.UP, goal), _flat(_root.global_position))
+		var far := clampf(_flat(_player - _root.global_position).length() + 1.0, 4.6, 11.0)
+		var side := signf(_run.dot(face.basis.x))
+		if side == 0.0:
+			side = 1.0 if _rng.randf() < 0.5 else -1.0
 		for i in count:
-			var at := face * Vector3((float(i) - 0.5 * (count - 1)) * 5.2, 0.0, 6.4)
+			var at := face * Vector3(side * (WHIRL_SIDE if i == 0 else -WHIRL_SIDE), 0.0, far)
 			_spouts.append([at, fire.scrap.gather(at)])
 		fire.sound("latch", -4.0, 0.7))
 	_at(0.72, func() -> void:
@@ -1051,16 +1078,18 @@ func _m_whirl() -> void:
 		fire.sound("gust", 0.0, 0.8))
 	_at(1.46, func() -> void:
 		for s: Array in _spouts:
-			fire.whirl(s[0], 8.5, s[1])
+			fire.whirl(s[0], 7.2, s[1])
 			fire.dust.thud(s[0], 1.3)
 		_spouts.clear()
+		# 渦を残して下がる。渦と機体が重なって見えない間を空ける
+		_track["back"] = [clampf(6.4 - _gap(_player), 0.0, 5.0), 2.6]
 		fire.sound("whirl", 6.0))
 	_at(1.76, func() -> void:
 		_to("blow", 0.0, 0.3)
 		_to("reel", 150.0, 0.8)
 		_open(0.8, 1.05)
 		_relax(0.9))
-	_length = 2.45
+	_length = 2.6
 
 
 ## 渦の根元で床が削れ、土が舞う(巻かれて昇る破片は downburst_air.gd)
@@ -1085,7 +1114,17 @@ func _advance_whirls(dt: float, player: Vector3) -> void:
 			fire.whirls.remove_at(i)
 			continue
 		var off := _flat(player) - (w.at as Vector3)
-		w.way = (w.way as Vector3).move_toward(off.normalized() * 1.75, 1.6 * dt)
+		# 機体の前を横切らない。まず相手の真横へ回り、そこから寄る。機体の幅の中へは入らない
+		var mid := _flat(_root.global_position)
+		var out := (_flat(player) - mid).normalized()
+		var side := Vector3.UP.cross(out)
+		var from := (w.at as Vector3) - mid
+		var deep := from.dot(out) - (_flat(player) - mid).length()
+		var wing := side * (1.0 if from.dot(side) >= 0.0 else -1.0)
+		var goal := off if deep > -0.4 else _flat(player) + wing * 3.2 - (w.at as Vector3)
+		w.way = (w.way as Vector3).move_toward(goal.normalized() * 1.9, 2.4 * dt)
+		if from.length() < WHIRL_CLEAR:
+			w.way = (w.way as Vector3) + from.normalized() * (WHIRL_CLEAR - from.length()) * 5.0 * dt
 		for j in fire.whirls.size():             # 渦どうしは離れる
 			if j != i:
 				var apart: Vector3 = (w.at as Vector3) - (fire.whirls[j].at as Vector3)
@@ -1259,7 +1298,7 @@ func _choices() -> Array:
 		out.append([8, 2.4 if off > 105.0 else 1.5])
 	if off >= 50.0 and off < 115.0 and gap < 2.4:
 		out.append([7, 1.3 + 0.5 * minf(_hug, 3.0)])
-	if off < 115.0 and gap < 2.2 and _lost() < 2:
+	if off < 115.0 and gap < 2.2 and _lost() < 2 and fire.whirls.is_empty():     # 渦が、上げた足の合図に重なる間は踏まない
 		out.append([6, 1.3])
 	if off >= 50.0 and gap > 4.0 and _lost() < 2:
 		out.append([5, 0.6])
@@ -1429,7 +1468,11 @@ func _wreck(n: String) -> void:
 	var s: float = Actor.SIDES[n]
 	_length = 3.9
 	var at := _actor.part("Nac_" + n).origin
-	_actor.look.lose(["Shield_" + n, "Petal3_" + n, "Petal4_" + n, "Petal5_" + n, "Petal9_" + n])
+	var side := ground().basis.x * s
+	_shed("Shield_" + n, side * 3.4 + _ahead() * 1.6 + Vector3.UP * 6.0, 3.6, 3.2)
+	for k in [3, 4, 5, 9]:
+		_shed("Petal%d_%s" % [k, n], side * _rng.randf_range(1.0, 4.0) + _ahead() * _rng.randf_range(-3.0, 2.0) + Vector3.UP * _rng.randf_range(2.5, 6.0), 8.0, 2.4)
+	fire.sparks(at, (side + Vector3.UP * 0.6).normalized(), 20)
 	var group := 1 if n == "L" else 2
 	_actor.look.mood(group, 0, 0.0)
 	_actor.look.mood(group, 2, 0.75)
@@ -1460,6 +1503,23 @@ func _wreck(n: String) -> void:
 				_to("jet" + m, 1.4, 0.2)
 		fire.sound("ignite", -2.0, 0.8))
 	_at(3.10, func() -> void: _relax(0.8))
+
+
+## 部品が外れて飛ぶ。turn は回る速さ(ラジアン/秒)。stay 秒の後、床へ沈む(0 なら残る)
+func _shed(joint: String, speed: Vector3, turn: float, stay := 0.0) -> void:
+	_actor.look.fling(joint, speed, Vector3(_rng.randfn(), _rng.randfn(), _rng.randfn()).normalized() * turn, stay)
+
+
+## 巨大送風機の羽根が1枚折れて飛ぶ
+func _snap(k: int, power: float) -> void:
+	var mouth := _actor.mouth()
+	var blade: String = _actor.look.blades[k]
+	var out := (_actor.look.blade_at(k) as Vector3) - mouth.origin
+	out = out.normalized()
+	var round_ := mouth.basis.y.normalized().cross(out)
+	_shed(blade, (out * 0.6 + round_ * 0.8).normalized() * power + Vector3.UP * 2.6, 9.0)
+	fire.sparks(mouth.origin + out * 1.3, round_, 12)
+	fire.sound("latch", 6.0, 0.7)
 
 
 ## 撃破。噴流が片方ずつ消え、前へつんのめって落ち、腕が巨大送風機の重さで倒れる
@@ -1525,6 +1585,33 @@ func fall() -> void:
 			fire.soot.column(_actor.part("Nac_" + n).origin + Vector3.UP * 1.35)
 			if clip_time > 2.3:
 				fire.soot.column(ground() * Vector3(_rng.randf_range(-1.2, 1.2), 0.0, -1.4) + Vector3.UP * 4.6))
+	# 装甲が剥がれ、回っていた巨大送風機の羽根が、枠に当たって1枚ずつ折れる
+	var side := ground().basis.x * s
+	_shed("Shield_" + n, side * 4.0 + _ahead() * 2.2 + Vector3.UP * 5.5, 4.0)
+	_shed("Door_" + n, side * 3.0 + _ahead() * 3.0 + Vector3.UP * 4.0, 6.0)
+	for k in [2, 3, 4, 8, 10]:
+		_shed("Petal%d_%s" % [k, n], side * _rng.randf_range(1.0, 5.0) + _ahead() * _rng.randf_range(-3.0, 3.0) + Vector3.UP * _rng.randf_range(2.0, 6.0), 8.0)
+	fire.sparks(_actor.part("Nac_" + n).origin, (side + Vector3.UP * 0.5).normalized(), 26)
+	_actor.look.mood(1 if n == "L" else 2, 2, 0.75)
+	_at(0.55, func() -> void: _snap(0, 7.0))
+	_at(0.68, func() -> void: _snap(3, 8.5))
+	_at(1.12, func() -> void:
+		var m := "R" if n == "L" else "L"
+		_shed("Shield_" + m, ground().basis.x * -s * 3.2 + _ahead() * 2.6 + Vector3.UP * 3.6, 3.4)
+		_shed("Skid_" + n, side * 3.0 + Vector3.UP * 3.0, 6.0)
+		_shed("Slat2_" + n, _ahead() * 4.0 + side * 1.5 + Vector3.UP * 4.0, 7.0)
+		fire.sparks(_flat(_actor.part("Nac_" + n).origin) + Vector3.UP * 0.3, Vector3.UP, 18))
+	_at(1.20, func() -> void: _snap(5, 6.0))
+	_at(2.35, func() -> void:
+		for k in [1, 6]:
+			_snap(k, 5.0)
+		_actor.look.mood(0, 2, 0.35)             # 煤で黒ずむ
+		_actor.look.mood(3, 2, 0.45)
+		_shed("Fin_L", ground().basis.x * 3.0 + Vector3.UP * 4.0, 6.0)
+		_shed("Door_" + ("R" if n == "L" else "L"), ground().basis.x * -s * 3.0 + _ahead() * 2.0 + Vector3.UP * 3.0, 5.0)
+		fire.sparks(_flat(_actor.mouth().origin) + Vector3.UP * 0.4, Vector3.UP, 30))
+	for k in 5:                                # 止まった後も、裂けた配線から時々散る
+		_at(2.9 + 0.42 * k + 0.2 * _rng.randf(), func() -> void: fire.sparks(_actor.part("Body") * Vector3(_rng.randf_range(-1.4, 1.4), 0.4, 0.9), Vector3.UP, 7))
 	# 前へ突っ伏すので、浮いている間に後ろへ流れて、近くの相手に被さらない間を空ける
 	var off := _flat(_root.global_position - _player)
 	if off.length() < 9.4:
@@ -1679,6 +1766,17 @@ func _steer(dt: float) -> void:
 			var out := _flat(_player - _root.global_position).normalized()
 			var gap := _gap(_player)
 			_want = Vector3.UP.cross(out) * float(_track.orbit[0]) + out * (1.6 if gap > 8.0 else (-1.8 if gap < 5.0 else 0.0))
+		elif _track.has("pursue") and clip_time > 0.45:
+			# 相手が横へ走る速さに合わせて並ぶ。体は進む向きへ傾く
+			var out := _flat(_player - _root.global_position).normalized()
+			var side := Vector3.UP.cross(out)
+			var gap := _gap(_player)
+			_track.pursue = lerpf(float(_track.pursue), clampf(_run.dot(side) * 1.15, -5.0, 5.0), 1.0 - exp(-dt * 7.0))
+			_want = side * float(_track.pursue) + out * (2.6 if gap > 7.0 else (-2.2 if gap < 3.6 else 0.0))
+			_velocity = _velocity.move_toward(_want, dt * 13.0)
+			if clip_time > 0.80:                 # 溜めの傾きから、すべる向きへ大きく傾き直す
+				_tween.erase("roll")
+				_val.roll = lerpf(_val.roll, float(_track.pursue) * -2.6, 1.0 - exp(-dt * 6.0))
 		elif _track.has("hunt") and clip_time > float(_track.hunt[0]) and clip_time < float(_track.hunt[1]):
 			var off := _flat(_player + _run * 0.15 - _root.global_position)
 			_want = (off * 5.0).limit_length(9.0)
@@ -1837,6 +1935,15 @@ func draw(dt: float) -> void:
 		where = _spouts[0][0]
 	fire.scrap.shake = Vector3(where.x, where.z, gusty)
 	fire.scrap.draw(dt, _flat(_player))
+	# 吹き流し。吸う間は送風機の下へ、吹いた時は外へなびく
+	var focus := _pull_goal()
+	var force := _pull
+	var reach := 20.0 if _track.has("eye") else 15.0
+	if not _push.is_empty():
+		focus = _push.at
+		force = -1.2 * float(_push.power)
+		reach = float(_push.reach) + 4.0
+	fire.flags.draw(dt, _flat(_player), focus, force, reach, _flat(_root.global_position), minf(1.0, thrust * 0.6))
 	fire.start_draw(dt)
 	var high := float(_actor.q.y) * Actor.S - 2.9
 	fire.shade(_root.global_position, _root.rotation.y, Vector2(4.6, 2.4), high * 0.7)
