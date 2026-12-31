@@ -13,6 +13,7 @@ const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
 const LEVELS := {"res://scenes/bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),
     "res://works_gate/works_bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),
     "res://downburst_gate/downburst_battle.tscn": preload("res://downburst_gate/downburst_tuning.gd"),
+    "res://quadtwin_gate/quadtwin_battle.tscn": preload("res://quadtwin_gate/quadtwin_tuning.gd"),
     "res://kite_gate/kite_battle.tscn": preload("res://kite_gate/kite_tuning.gd"),
     "res://kite_gate/kite_fine_battle.tscn": preload("res://kite_gate/kite_tuning.gd"),
     "res://works_gate/works_million_bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),

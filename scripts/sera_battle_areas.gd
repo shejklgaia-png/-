@@ -73,6 +73,7 @@ const BOSSES: Dictionary = {
     "res://taran_gate/hover_battle.tscn": "skyway",
     "res://stingray_gate/stingray_battle.tscn": "skyway",
     "res://downburst_gate/downburst_battle.tscn": "skyway",
+    "res://quadtwin_gate/quadtwin_battle.tscn": "skyway",
     "res://paladin_gate/paladin_battle.tscn": "cathedral",
     "res://danseuse_gate/danseuse_battle.tscn": "cathedral",
     "res://marion_gate/marion_battle.tscn": "cathedral",
