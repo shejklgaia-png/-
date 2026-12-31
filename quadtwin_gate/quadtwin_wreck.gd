@@ -107,7 +107,11 @@ func shades() -> Array:
 func points() -> PackedVector3Array:
 	if wheel.is_empty():
 		return PackedVector3Array()
-	return PackedVector3Array([wheel.at + Vector3(0, 1.2, 0), wheel.at - Vector3(0, 1.2, 0)])
+	var out := PackedVector3Array([wheel.at + Vector3(0, 1.2, 0)])
+	var wide := Actor.WHEEL * 1.12 * smoothstep(0.0, 1.0, float(wheel.t) / 0.7)      # 外れた瞬間にカメラが跳ばないように、広げていく
+	for side: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		out.append(wheel.at + side * wide)
+	return out
 
 
 func _settle(dt: float) -> void:

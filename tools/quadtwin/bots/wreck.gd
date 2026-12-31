@@ -20,6 +20,9 @@ func _run() -> void:
 			if m.phase == "idle" and i > 200: break
 		w.player.global_position = w.target.global_position * Vector3(1, 0, 1) + m._ahead().rotated(Vector3.UP, deg_to_rad(float(a))) * 4.6
 		for i in 90: await physics_frame; m._wait = 9.0
+		if OS.has_environment("ROLL"):              # 車輪で突撃している途中で倒す
+			m._begin(1)
+			for i in 84: await physics_frame; w.player_hp = 600.0
 		w.target_hp = 0; w._finish_sortie("撃破", true)
 		var t := 0.0; var out := 0.0; var part := 0.0; var close := 99.0; var row := ""; var all := 0.0; var R := 2.32
 		while t < m.fall_time():
@@ -37,5 +40,5 @@ func _run() -> void:
 			if lo.x < 0.0 or hi.x > 1.0: part += 1.0 / 60.0
 			close = minf(close, Vector2(at.origin.x - w.player.global_position.x, at.origin.z - w.player.global_position.z).length())
 			if int(t * 60.0) % 40 == 0: row += " %.2f..%.2f(%.1fm)" % [lo.x, hi.x, Vector2(at.origin.x - w.player.global_position.x, at.origin.z - w.player.global_position.z).length()]
-		print("WHEEL 向き %4s 見えた秒 %.1f はみ出し %.1f 中心が外 %.1f 自機まで %.1f 倒れた %s 横の範囲%s 向き %s" % [a, all, part, out, close, str(m._wreck.wheel.down), row, m._ground_to_local(m._wreck.wheel.way) if m.has_method("_ground_to_local") else m.ground().basis.inverse() * m._wreck.wheel.way])
+		print("画面 ", w.get_viewport().get_visible_rect().size, " WHEEL 向き %4s 見えた秒 %.1f はみ出し %.1f 中心が外 %.1f 自機まで %.1f 倒れた %s 横の範囲%s 向き %s" % [a, all, part, out, close, str(m._wreck.wheel.down), row, m._ground_to_local(m._wreck.wheel.way) if m.has_method("_ground_to_local") else m.ground().basis.inverse() * m._wreck.wheel.way])
 	quit()
