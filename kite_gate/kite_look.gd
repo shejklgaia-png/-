@@ -65,6 +65,9 @@ static func _whole(parts: Array, lamp: bool, ink: bool) -> ArrayMesh:
     var number := PackedVector2Array()
     for i in parts.size():
         var mesh: Mesh = parts[i].mesh
+        var own_id := i      # 割れて飛ぶ方は、無傷の間、残る方と同じ番号。間に輪郭線を引かない
+        if ink and String(parts[i].name).ends_with("_chip"):
+            own_id = parts.find(parts[i].get_parent())
         for surface: int in (range(mesh.get_surface_count()) if ink else _surfaces(parts[i], lamp)):
             var arrays := mesh.surface_get_arrays(surface)
             var skin := mesh.surface_get_material(surface) as StandardMaterial3D
@@ -77,7 +80,7 @@ static func _whole(parts: Array, lamp: bool, ink: bool) -> ArrayMesh:
             for v in own.size():
                 tint.append_array([color.r, color.g, color.b, float(i)])
                 glow.append_array([light.r, light.g, light.b, skin.roughness])
-                number.append(Vector2(i, i))
+                number.append(Vector2(own_id, i))
             for at: int in (arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(own.size()))):
                 order.append(first + at)
     var data := []

@@ -8,10 +8,10 @@ const BANK := "res://kite_gate/kite_motion_bank.res"
 const HZ := 60.0
 ## 傾ける中心の高さ(的の原点から)。宙に浮く時は腰を中心に傾く
 const WAIST := 1.35
-const CLIPS := ["浮遊待機", "Hit", "Transform_Back", "登場", "下半身破壊", "半身・浮遊", "半身・片翼", "半身・片翼・右", "半身・軽", "のけぞり・半身",
-    "片翼折れ", "片翼折れ・右", "両翼折れ", "撃破・半身", "よろけ・前", "よろけ・横", "よろけ・横・右", "よろけ・着地", "平手落とし", "平手落とし・左", "床払い", "転輪爪", "飛び退き・軽",
+const CLIPS := ["浮遊待機", "Hit", "Transform_Back", "登場", "Down", "下半身破壊", "片翼折れ", "片翼折れ・右", "両翼折れ", "よろけ・前", "よろけ・横", "よろけ・横・右", "よろけ・着地",
     "翼薙ぎ", "翼薙ぎ・右", "杭落とし", "二段蹴り", "通過斬り", "弧斬り", "弧斬り・右", "返し斬り", "逆落とし", "天鉤", "天鉤・空振り",
-    "後ろ蹴り", "爪の連打", "低い突進", "低い突進・左", "離脱", "錐揉み・昇", "錐揉み・穿", "錐揉み・連", "錐揉み・穿・返", "錐揉み・連・返"]
+    "後ろ蹴り", "爪の連打", "離脱", "錐揉み・昇", "錐揉み・穿", "錐揉み・連", "錐揉み・穿・返", "錐揉み・連・返",
+    "転輪爪", "平手落とし", "平手落とし・左", "床払い", "低い突進", "低い突進・左"]
 var model: Node3D
 var joints := {}
 var tips := {}
@@ -156,24 +156,29 @@ func lean(tilt: Vector2) -> void:
 ## 関節の部品を、まとめた1枚で描く見た目に替える
 func dress(fine: bool = false) -> void:
     look = Look.dress(model, model, "hi" if fine or Look.fine else "low")
-    for spare: String in ["Stump_L", "Stump_R", "Stump_W", "Stump_P", "Core"]:
-        (joints[spare] as Node3D).visible = false
+    for spare: String in joints:
+        if spare.ends_with("_torn") or spare == "Core":
+            (joints[spare] as Node3D).visible = false
 
 ## 発光部の明るさ。1 が元のまま、0 で消える
 func lamp(level: float) -> void:
     if look != null:
         look.lamp(level)
 
-## 外れた部品を隠し、裂けた断面を見せる(形は tools/kite/stump.py)。外れた部品そのものは kite_wreck.gd が落とす
+## 壊れた部位の姿に替える。形は残り、割れて飛んだ装甲(_chip)の下から、骨組みと配線(_torn)が見える(tools/kite/broken.py)
+const SPLIT := {"lower": ["Thigh_L", "Thigh_R", "Shin_L", "Shin_R", "Skirt_R"], "wing_l": ["Wing_L", "Flap_L"], "wing_r": ["Wing_R", "Flap_R"], "chest": []}
+## 丸ごと外れる小さな板。胸の板だけは、下から炉が出る
+const LOOSE := {"lower": ["Skirt_L", "Calf_L"], "wing_l": ["WingLight_L"], "wing_r": ["WingLight_R"], "chest": ["Collar"]}
 func tear(what: String) -> void:
-    match what:
-        "lower":
-            (joints.Stump_W as Node3D).visible = true
-            (joints.Pelvis as Node3D).visible = false
-        "wing_l", "wing_r":
-            var side := "L" if what == "wing_l" else "R"
-            (joints["Wing_" + side] as Node3D).visible = false
-            (joints["Stump_" + side] as Node3D).visible = true
-        "chest":
-            (joints.Collar as Node3D).visible = false
-            (joints.Core as Node3D).visible = true
+    for key: String in SPLIT[what]:
+        crack(key)
+    for key: String in LOOSE[what]:
+        (joints[key] as Node3D).visible = false
+    if what == "chest":
+        (joints.Core as Node3D).visible = true
+
+## 1つの部品の装甲だけを割る
+func crack(key: String) -> void:
+    (joints[key + "_chip"] as Node3D).visible = false
+    if joints.has(key + "_torn"):
+        (joints[key + "_torn"] as Node3D).visible = true

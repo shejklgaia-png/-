@@ -1,6 +1,6 @@
 extends SceneTree
 ## KITE の動作を kite_motion_bank.res へ書き出す(制作専用)。モデルか動作を作り直したら実行する。
-## 動作の元は docs/modeling_reviews/kite_v3/KITE_motions.glb(台本は tools/kite/clips の kite2_clips.py と、下半身が無い時の kite3_clips.py)。
+## 動作の元は docs/modeling_reviews/kite_v3/KITE_motions.glb(台本は tools/kite/clips の kite2_clips.py と、部位が壊れた時の kite3_clips.py)。
 ## godot --headless --path <プロジェクト> -s tools/kite/build_motion_bank.gd [-- 別の動作GLB]
 ## 既定のインポートは変化しないトラックを捨て、動作を切り替えると前の姿勢が残るため、全トラックを保存する。
 const MODEL := "res://kite_gate/KITE.glb"
@@ -121,14 +121,6 @@ func _run() -> void:
 		anim.optimize(0.001, 0.001, 4)
 		bank.add_animation(name, anim)
 		var info := {"length": anim.length}
-		if not name.contains("半身"):
-			# 胴の節の高さ。下半身が無い時に、脚で立つ動作をどれだけ低くするかを決める(kite_moves.gd の _drop_at)
-			var high := PackedFloat32Array()
-			player.play(source)
-			for i in roundi(anim.length * HZ) + 1:
-				player.seek(minf(i / HZ, anim.length - 0.0001), true)
-				high.append((model.find_child("Body", true, false) as Node3D).global_position.y)
-			info["high"] = high
 		if used.has(name):
 			var count := roundi(anim.length * HZ) + 1
 			player.play(source)

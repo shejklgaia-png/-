@@ -28,8 +28,14 @@ var _airborne_last := false
 var _visual_dt := 0.0
 var _sockets := KiteParts.new()
 var _wreck := Wreck.new()
-## 下半身の傷み具合の合図。1 火花が漏れる / 2 腰の板が落ち、火花と煙が続く
+## 下半身の傷み具合の合図。1 右の腿の装甲が割れ、火花が漏れる / 2 左の脛も割れ、火花と煙が続く
 const WORN := [0.62, 0.28]
+const EARLY := ["Thigh_R", "Shin_L"]
+## 壊れた後に、火花が漏れる所
+## 煙が立つ所。機体の後ろ側に置き、前から見た構えを隠さない
+const SMOKES := {"lower": [["Thigh_L", Vector3(0.05, -0.36, -0.16)], ["Shin_R", Vector3(-0.02, -0.34, -0.14)]],
+    "wing_l": [["Wing_L", Vector3(0.66, 0.06, -0.62)]], "wing_r": [["Wing_R", Vector3(-0.58, 0.06, -0.54)]]}
+const LEAKS := {"lower": ["Thigh_R", "Shin_L", "Shin_R"], "wing_l": ["Wing_L"], "wing_r": ["Wing_R"]}
 var _worn := 0
 ## 両翼が折れてから、胸の板が床で剥がれるまで(動作の中の秒)
 const PEEL := 0.47
@@ -223,7 +229,14 @@ func _build_target() -> void:
         feet, knees, _actor.tips)
     for node in _actor.model.find_children("*", "MeshInstance3D", true, false):
         _sockets.register_mesh(node as MeshInstance3D)
-    _wreck.learn([_actor.joints.Pelvis, _actor.joints.Wing_L, _actor.joints.Wing_R, _actor.joints.Collar])
+    var loose: Array = []
+    for key: String in _actor.joints:
+        if key.ends_with("_chip"):
+            loose.append(_actor.joints[key])
+    for part: String in KiteActor.LOOSE:
+        for key: String in KiteActor.LOOSE[part]:
+            loose.append(_actor.joints[key])
+    _wreck.learn(loose)
     _actor.dress(fine)
     _sockets.look = _actor.look
     var ink := OUTLINE_SCRIPT.new()
@@ -322,7 +335,7 @@ func _sample_kite() -> void:
     if not _moves.dirty:
         return
     _actor.apply_pose(_moves.clip, _moves.clip_time, _moves.link)
-    _actor.apply_lift(_moves.lift + _moves.drop)
+    _actor.apply_lift(_moves.lift)
     _actor.apply_shift(_moves.shift)
     _actor.lean(_moves.sway())
     _actor.lamp(_moves.lamp)
@@ -815,23 +828,22 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
 
 # --- 壊れる ---------------------------------------------------------------
 
-## 部位が外れる瞬間。一瞬止まり、断面が白く光って火花が吹き、部品が落ちて転がる
+## 部位が壊れる瞬間。一瞬止まり、割れ口が白く光って火花が吹き、割れた装甲が飛んで転がる。部位の形は残る
 func _tear(part: String) -> void:
-    var ahead := Vector3.BACK.rotated(Vector3.UP, target.rotation.y)
-    var left := Vector3.UP.cross(ahead)
     var away := _flat(target.global_position - player.global_position).normalized()
-    var spot := _joint_at("Waist_B" if part == KiteParts.LOWER else "Wing_L" if part == KiteParts.LEFT else "Wing_R")
-    var j: Dictionary = _actor.joints
-    if part == KiteParts.LOWER:
-        (j.Stump_P as Node3D).visible = true
-        _wreck.shed(_actor.look, j.Pelvis, away * 3.4 + Vector3.UP * 1.6, left * away.dot(ahead) * 1.9 + ahead * 0.5)
-        _wreck.spray(spot, Vector3.DOWN * 0.4 + away * 0.5, 30, 6.5)
+    var lower := part == KiteParts.LOWER
+    var spot := _joint_at("Pelvis" if lower else "Wing_L" if part == KiteParts.LEFT else "Wing_R")
+    for key: String in KiteActor.SPLIT[part]:
+        _split(key + "_chip", spot, away)
+    for key: String in KiteActor.LOOSE[part]:
+        _split(key, spot, away)
+    for key: String in (["Shin_L", "Shin_R"] if lower else ["Wing_L" if part == KiteParts.LEFT else "Wing_R"]):
+        _wreck.spray(_joint_at(key), away * 0.5 + Vector3.UP * 0.6, 16 if lower else 24, 6.2)
+    if lower:
         _kite_se.one("arc_fault", -8.0)
-    else:
-        var side := 1.0 if part == KiteParts.LEFT else -1.0
-        _wreck.shed(_actor.look, j["Wing_L" if side > 0.0 else "Wing_R"], (left * side * 2.8 + away * 1.0) + Vector3.UP * 3.6, ahead * side * -3.4 + left * 2.0)
-        _wreck.spray(spot, left * side + Vector3.UP * 0.5, 22, 6.0)
     _actor.tear(part)
+    for vent: Array in SMOKES[part]:
+        _wreck.smoulder(_actor.joints[vent[0]], vent[1], 0.76 if part == KiteParts.LOWER else 1.0)
     if _sockets.stage() == 2:
         _peeled = false
     hit_stop_remaining = maxf(hit_stop_remaining, Tuning.tear_stop)
@@ -840,6 +852,16 @@ func _tear(part: String) -> void:
     _white = 1.0
     _moves.dirty = true
     _refresh_integrity()
+
+## 割れた装甲を1枚飛ばす。体の中心から外へ、斬られた向きへ流れながら
+func _split(key: String, center: Vector3, away: Vector3) -> void:
+    var plate: Node3D = _actor.joints[key]
+    if not plate.is_visible_in_tree():
+        return
+    var at := (plate as MeshInstance3D).global_transform * (plate as MeshInstance3D).mesh.get_aabb().get_center()
+    var out := (_flat(at - center).normalized() + away * 0.6).normalized()
+    _wreck.shed(_actor.look, plate, out * 3.2 + Vector3.UP * 2.8, Vector3.UP.cross(out) * 6.5)
+    plate.visible = false
 
 static func _flat(v: Vector3) -> Vector3:
     return Vector3(v.x, 0.0, v.z)
@@ -858,12 +880,11 @@ func _advance_wreck(delta: float) -> void:
         waist = _joint_at("Pelvis")
         _wreck.spray(waist, Vector3.UP * 0.2 + _flat(player.global_position - waist).normalized(), 12, 4.5)
         _kite_se.one("arc_fault", -13.0, 0.95)
-        if level == 2:
-            for key: String in ["Skirt_L", "Skirt_R"]:
-                var plate: Node3D = _actor.joints[key]
-                var out := _flat(plate.global_position - waist).normalized()
-                _wreck.shed(_actor.look, plate, out * 2.4 + Vector3.UP * 2.6, Vector3.UP.cross(out) * 6.0)
-                plate.visible = false
+        var away := _flat(target.global_position - player.global_position).normalized()
+        for key: String in EARLY.slice(_worn, level):
+            _split(key + "_chip", waist, away)
+            _actor.crack(key)
+            _moves.dirty = true
     _worn = level
     if level > 0:
         waist = _joint_at("Pelvis")
@@ -872,10 +893,12 @@ func _advance_wreck(delta: float) -> void:
         if _wreck.leak("lower", waist + side * 0.34, side + Vector3.UP * 0.5, 0.8 if level == 1 else 0.26, delta, 1.6 if level == 1 else 2.2):
             _moves.smoke(waist + side * 0.55, 0.7 if level == 1 else 1.3)
     if _sockets.stage() > 0 and not _finished:
-        _wreck.leak("waist", _joint_at("Stump_W") - (_actor.joints.Stump_W as Node3D).global_basis.y * 0.42, Vector3.DOWN, 0.85, delta)
-        for side: String in ["L", "R"]:
-            if not _sockets.is_intact("wing_" + side.to_lower()):
-                _wreck.leak("wing" + side, _joint_at("Stump_" + side), _joint_at("Stump_" + side) - _joint_at("Shell"), 1.5, delta)
+        for part: String in LEAKS:
+            if _sockets.is_intact(part):
+                continue
+            for key: String in LEAKS[part]:
+                var out := _flat(_joint_at(key) - _joint_at("Pelvis")).normalized() + Vector3.UP * 0.3
+                _wreck.leak(key, _joint_at(key) + out * 0.16, out, 1.5, delta)
     if not _peeled and _sockets.stage() == 2 and (_moves.clip != KiteMoves.BARE or _moves.clip_time >= PEEL):
         # 顔から床へ落ちて、胸の板が剥がれる。起き上がると炉が見える
         _peeled = true
@@ -885,6 +908,7 @@ func _advance_wreck(delta: float) -> void:
         _wreck.spray(chest, out + Vector3.UP * 0.4, 16, 5.0)
         _actor.tear("chest")
         _kite_se.one("tear", -11.0, 1.2)
+    _wreck.breathe(delta, not _moves.hidden())
     _wreck.advance(delta, 0.0)
     for hit: Array in _wreck.landed:
         _moves.smoke(hit[0], 0.9 * float(hit[1]))
@@ -935,7 +959,7 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
     if is_inside_tree() and not _returning_to_nexus:
         _request_return_to_nexus()
 
-## 部位が外れた瞬間だけ、灯りと断面が白く飛ぶ。1 から 0 へ
+## 部位が壊れた瞬間だけ、灯りと割れ口が白く飛ぶ。1 から 0 へ
 var _white := 0.0
 
 func _process(delta: float) -> void:
@@ -1167,16 +1191,11 @@ func _minimum_boost_camera_radius() -> float:
             focus, right, up, outward, scale_factor, tan_h, tan_v, 0.056, 0.205, TARGET_FRAME_BOTTOM))
     return safe
 
-var _aside := 0.0
 func _adaptive_camera_yaw(player_bearing: float, delta: float) -> float:
     # Preserve the player's reference direction through the crossing. Track
     # the departing target gradually, using the same continuous frame fit.
     if _moves.airborne and not (camera_zoom.fits and damage_reaction_active and _moves.clip_time > 1.3):
         return camera_yaw
-    # 下半身が無くなると背が低くなり、自機の陰に入る。近い間だけ肩越しの角度を足して、横から体を見せる
-    var near := 1.0 - smoothstep(5.0, 8.0, Vector2(player.global_position.x - target.global_position.x, player.global_position.z - target.global_position.z).length())
-    _aside = move_toward(_aside, 0.0 if _moves.legs or _moves.phase == "entry" else near, delta * 0.9)
-    player_bearing -= deg_to_rad(Tuning.aside) * smoothstep(0.0, 1.0, _aside) * camera_shoulder_mirror
     var desired := super._adaptive_camera_yaw(player_bearing, delta)
     # 離れて左右に分かれた時は、早く相手の方へ回り込む。2機を小さくせずに済む
     var turn := 115.0

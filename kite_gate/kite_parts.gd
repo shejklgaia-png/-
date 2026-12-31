@@ -1,8 +1,8 @@
 extends "res://scripts/target_parts.gd"
 ## 壊す順番と、狙える所。ロックは必ず、今削れる所だけに乗る。
-##  0 下半身がある     : 本体と下半身。翼は狙えない。本体を斬っても、上体を支える下半身に傷みが回る(STRAIN)
-##  1 下半身が無い     : 残っている翼だけ。どこを斬っても、狙っている翼に入る。本体の体力は、翼が折れた時にだけ減る
-##  2 両翼も無い       : 胸の炉がむき出しの本体だけ
+##  0 下半身が無傷     : 本体と下半身。翼は狙えない。本体を斬っても、上体を支える下半身に傷みが回る(STRAIN)
+##  1 下半身が壊れた   : 無傷の翼だけ。どこを斬っても、狙っている翼に入る。本体の体力は、翼が折れた時にだけ減る
+##  2 両翼も壊れた     : 胸の炉がむき出しの本体だけ
 ## The rig remains animated after a part has been shed, so an existing combo can continue to aim at its socket.
 const LOWER := "lower"
 const LEFT := "wing_l"
@@ -66,17 +66,13 @@ func register_mesh(mesh: MeshInstance3D) -> void:
 func sync_volumes() -> void:
     # From the shins (or the folded knees, in flight) up to the chest.
     # No tall column from the ground into the sky during passes.
-    var legs := is_intact(LOWER)
     var top := maxf(_chest.global_position.y, _pelvis.global_position.y) + 0.34
     var bottom := _pelvis.global_position.y - 0.34
-    if legs:
-        for foot in _feet:
-            bottom = minf(bottom, foot.global_position.y)
-        for knee in _knees:
-            bottom = minf(bottom, knee.global_position.y - 0.12)
-    else:
-        bottom -= 0.25        # ちぎれた断面の下まで
-    var center := _pelvis.global_position.lerp(_chest.global_position, 0.53 if legs else 0.75)
+    for foot in _feet:
+        bottom = minf(bottom, foot.global_position.y)
+    for knee in _knees:
+        bottom = minf(bottom, knee.global_position.y - 0.12)
+    var center := _pelvis.global_position.lerp(_chest.global_position, 0.53)
     center.y = (top + bottom) * 0.5
     var half := Vector3(0.86, (top - bottom) * 0.5, 0.91)
     var body := AABB(center - half, half * 2.0)
@@ -95,7 +91,7 @@ func sync_volumes() -> void:
         # Keep sampling this same socket even while it is the broken combo ID.
         var anchor := get_part_center(id)
         _boxes[id] = AABB(anchor - Vector3(0.66, 1.44, 0.74), Vector3(1.32, 1.77, 1.48))
-        if not legs:
+        if not is_intact(LOWER):
             # 翼しか狙えない間は、低く垂れた翼にも、胴に張り付いた所からでも刃が届く
             _boxes[id] = (_boxes[id] as AABB).merge(AABB(Vector3(center.x, anchor.y, center.z) - Vector3(0.5, 1.2, 0.5), Vector3(1.0, 1.4, 1.0)))
 

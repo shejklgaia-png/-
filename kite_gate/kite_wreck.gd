@@ -1,8 +1,9 @@
 extends Node3D
-## 壊れて外れた部品(下半身、翼、胸の板)と、ちぎれた断面から散る火花。見た目だけで、当たりにも狙いにも関わらない。
+## 割れて飛んだ装甲と、割れた所から散る火花、立ちのぼる黒い煙。見た目だけで、当たりにも狙いにも関わらない。
 ## 外れた部品は、まとめて描く表(kite_look.gd)の置き場所だけを、こちらの節へ付け替える。描く回数は増えない。
 ## 火花は短い棒を並べ、全部を1回で描く。出ていない間は描かない。
 const GRAVITY := 21.0
+const Smoke := preload("res://kite_gate/kite_smoke.gd")
 const LIE := 6.5            # 床に残る秒。過ぎたら土煙にまぎれて消える
 const STICKS := 72
 const HOT := [Color("fffbe6"), Color("fff0b4"), Color("dff1ff")]
@@ -26,6 +27,7 @@ var _many := MultiMesh.new()
 var _drawn := MultiMeshInstance3D.new()
 var _dice := RandomNumberGenerator.new()
 var _due := {}
+var _smoke := Smoke.new()
 var _tips := {}            # 部品 -> 端の点。戦いの始めに測っておき、壊れた瞬間には形を読まない
 static var _ways := PackedVector3Array()
 
@@ -53,6 +55,7 @@ func _init() -> void:
     _drawn.custom_aabb = AABB(Vector3(-200, -5, -200), Vector3(400, 60, 400))
     _drawn.visible = false
     add_child(_drawn)
+    add_child(_smoke)
 
 
 ## 外れる事がある部品の、端の点を測る
@@ -133,6 +136,16 @@ func leak(key: String, at: Vector3, way: Vector3, every: float, dt: float, much 
     _due[key] = every * _dice.randf_range(0.35, 1.7)
     spray(at, way, roundi(_dice.randi_range(3, 8) * much), 3.4 * sqrt(much))
     return true
+
+
+## 割れた所から、戦いが終わるまで黒い煙を出し続ける。機体の後ろ側から出すので、予備動作は隠れない
+func smoulder(joint: Node3D, at: Vector3, bulk: float) -> void:
+    _smoke.open(joint, at, bulk)
+
+
+## 機体が画面の外にいる間は、煙も止める
+func breathe(dt: float, on: bool) -> void:
+    _smoke.advance(dt, on)
 
 
 func turn() -> bool:

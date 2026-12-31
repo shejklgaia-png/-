@@ -19,14 +19,14 @@ const ENTRY := [
 ]
 ## 壊れる、よろける、倒れる動作。もがく時の咳き込みと、点き直す時の噴射も、ここだけで決める
 const HURT := {
-    "下半身破壊": [[0.0, "stagger", -9, 0.82], [0.60, "crash", -7], [0.92, "knee", -12], [1.70, "sputter", -11], [2.22, "knee", -11, 0.84], [2.40, "prime", -10],
-        [Moves.RELIGHT, "flare", -6], [2.92, "rise", -10, 0.88], [3.62, "cool", -14]],
-    "片翼折れ": [[0.0, "stagger", -11], [0.50, "land", -9, 0.92], [0.82, "brace", -14, 0.8], [1.18, "sputter", -12], [1.56, "boost", -9], [2.40, "rebound", -15]],
-    "両翼折れ": [[0.0, "stagger", -10, 0.9], [0.46, "crash", -6, 1.05], [0.80, "rebound", -12], [1.40, "extract", -12], [1.56, "rise", -11, 0.86], [1.76, "prime", -10, 1.15], [2.66, "boost", -9, 1.1], [3.10, "cool", -15]],
-    "撃破・半身": [[0.0, "arc_fault", -10], [0.08, "prime", -8, 0.8], [1.16, "sputter", -10], [1.92, "sputter", -11, 0.88], [2.44, "stagger", -12, 0.74], [2.74, "crash", -6], [2.90, "rebound", -11], [3.10, "shutdown", -9]],
-    "よろけ・前": [[0.02, "stagger", -13, 1.1], [0.27, "knee", -12], [0.90, "brace", -14, 0.8], [1.18, "sputter", -14], [1.50, "boost", -13], [1.70, "rise", -13]],
-    "よろけ・横": [[0.02, "stagger", -13, 1.05], [0.36, "knee", -11], [0.72, "brace", -14, 0.78], [1.02, "boost", -13], [1.50, "brake", -14]],
-    "よろけ・着地": [[0.02, "stagger", -13], [0.24, "land", -10, 0.86], [0.52, "knee", -12], [1.38, "sputter", -12], [1.70, "knee", -13, 0.88], [2.06, "boost", -11], [2.20, "rise", -13]]
+    "下半身破壊": [[0.0, "stagger", -9, 0.82], [0.54, "crash", -7], [0.74, "knee", -12], [1.20, "sputter", -11], [1.84, "knee", -11, 0.84], [2.34, "prime", -10],
+        [Moves.RELIGHT, "flare", -6], [2.74, "rise", -10, 0.88], [3.42, "cool", -14]],
+    "片翼折れ": [[0.0, "stagger", -11], [0.46, "land", -9, 0.92], [0.62, "brace", -14, 0.8], [1.14, "sputter", -12], [1.60, "boost", -9], [2.24, "rebound", -15]],
+    "両翼折れ": [[0.0, "stagger", -10, 0.9], [0.47, "crash", -6, 1.05], [0.74, "rebound", -12], [1.26, "extract", -12], [1.44, "rise", -11, 0.86], [1.72, "prime", -10, 1.15], [2.64, "boost", -9, 1.1], [3.10, "cool", -15]],
+    "Down": [[0.0, "arc_fault", -10], [0.36, "land", -9, 0.86], [0.74, "sputter", -10], [1.42, "knee", -9, 0.8], [1.62, "sputter", -11, 0.88], [2.44, "stagger", -12, 0.74], [2.90, "crash", -6], [3.06, "rebound", -11], [3.24, "shutdown", -9]],
+    "よろけ・前": [[0.02, "stagger", -13, 1.1], [0.30, "knee", -12], [0.74, "brace", -14, 0.8], [0.94, "sputter", -14], [1.24, "knee", -15], [1.42, "boost", -13], [1.60, "rise", -13]],
+    "よろけ・横": [[0.02, "stagger", -13, 1.05], [0.34, "knee", -11], [0.72, "brace", -14, 0.78], [0.98, "boost", -13], [1.46, "brake", -14]],
+    "よろけ・着地": [[0.02, "stagger", -13], [0.10, "land", -10, 0.86], [0.36, "knee", -12], [1.04, "sputter", -12], [1.64, "knee", -13, 0.88], [2.08, "boost", -11], [2.24, "rise", -13]]
 }
 const WHIFF := [[1.27, "bury", -8], [1.88, "brace", -13, 0.82], [2.34, "extract", -10], [2.86, "recover", -14]]
 const SWEEP := [[0.0, "rotate", -12], [0.40, "brace", -15], [1.20, "brake", -13], [1.85, "recover", -15]]
@@ -53,19 +53,17 @@ const JOINTS := {
     15: [[0.12, "tuck", -12], [0.64, "bolt", -13], [0.70, "spiral", -9]],
     16: [[0.0, "pierce", -7], [0.70, "deploy", -12], [1.60, "knee", -15], [3.45, "recover", -13]],
     17: [[1.10, "deploy", -12], [2.00, "knee", -15], [3.87, "recover", -13]],
-    18: [[0.0, "cock", -11], [0.98, "rotate", -14, 1.2], [1.60, "rotate", -13]],
     19: [[0.0, "rotate", -12], [0.38, "cock", -12, 0.9], [0.90, "dive", -12, 1.4]],
     20: [[0.0, "cock", -12, 1.1], [0.86, "bolt", -13], [1.00, "rotate", -9, 1.3], [1.46, "brake", -13]],
     21: [[0.0, "rotate", -12], [0.38, "cock", -12, 0.9], [0.90, "dive", -12, 1.4]],
     22: [[0.0, "cock", -12], [0.40, "brace", -14], [1.19, "talon", -12, 0.89], [1.46, "brake", -11], [2.40, "rise", -12]],
-    23: [[0.0, "rotate", -12, 1.1], [0.44, "cock", -12, 0.85], [0.90, "bolt", -11], [1.00, "rotate", -9, 1.2], [1.34, "rotate", -10, 1.3], [1.66, "brake", -12]],
-    24: [[0.0, "cock", -14, 1.2], [0.16, "evade", -9], [0.60, "brake", -12]]
+    18: [[0.0, "rotate", -12, 1.1], [0.44, "cock", -12, 0.85], [0.90, "bolt", -11], [1.00, "rotate", -9, 1.2], [1.34, "rotate", -10, 1.3], [1.66, "brake", -12]]
 }
 ## 振り始めは判定の少し前。1つの軌跡に複数の斬撃がある場合も、判定の本数に合わせる。
 const SWINGS := {
     1: ["sweep"], 2: ["sweep"], 3: ["heel"], 4: ["round", "heel"], 5: ["slice"],
     6: ["sweep"], 7: ["sweep"], 8: ["slice", "slice"], 9: ["talon"], 11: ["heel"],
-    12: ["talon", "talon", "round", "slice"], 13: ["rush"], 18: ["talon", "talon"], 19: ["talon"], 20: ["sweep"], 21: ["talon"], 22: ["rush"], 23: ["sweep"]
+    12: ["talon", "talon", "round", "slice"], 13: ["rush"], 18: ["sweep"], 19: ["talon"], 20: ["sweep"], 21: ["talon"], 22: ["rush"]
 }
 var _phase := ""
 var _clip := ""
@@ -131,15 +129,13 @@ func _motors_tick(m: Moves, dt: float, t: float) -> void:
                     stream = true
                 else:
                     skid = true
-        edge = data.has("sweep") and t >= float(data.sweep[0]) and t < float(data.sweep[1]) and not m._lost(data.sweep[2])
+        edge = data.has("sweep") and t >= float(data.sweep[0]) and t < float(data.sweep[1])
     var spinning := attack and (m.spiralling() or m.id == Moves.PIERCE and t < 0.80 or m.id == Moves.BORE and t < 1.06)
     var joints := m.clip == "Transform_Back" or _turn > 0.10 or m.phase in ["attack", "hurt", "reel", "entry"]
     var level := _range_db
-    # 片翼を失った後は、噴射を止めても機関のアイドリングが残る。
-    var grounded := not m._flying() and m.phase in ["idle", "stage"]
-    var motor_db := -35.0 if grounded else -29.0 + power * 7.0
-    var rpm := 0.76 if grounded else 0.88 + 0.30 * power + speed * 0.12
-    looping("turbine", operating and (power > 0.0 or grounded), motor_db + level, rpm * hot, dt)
+    var motor_db := -29.0 + power * 7.0
+    var rpm := 0.88 + 0.30 * power + speed * 0.12
+    looping("turbine", operating and power > 0.0, motor_db + level, rpm * hot, dt)
     looping("vector", operating and (power >= 0.30 or speed > 0.08), -30.0 + level + power * 8.0, 0.82 + power * 0.32 + speed * 0.14, dt)
     looping("actuator", operating and joints and not m.stopped(), -32.0 + level + _turn * 4.0, 0.81 + 0.32 * _turn + 0.12 * speed, dt)
     looping("reheat", plume > 0.0, -32.0 + level + 11.0 * plume, 0.85 + 0.28 * plume, dt)
@@ -179,7 +175,7 @@ func tick(m: Moves, dt: float, distance: float, yaw: float) -> void:
                 one("gust_r" if m._side > 0.0 else "gust_l", -8.0)
         "hurt", "reel", "fall":
             _sequence(HURT.get(m.clip.trim_suffix("・右"), []), t)
-            if (m.clip.begins_with("Hit") or m.clip.begins_with("のけぞり")) and _time < 0.42 and t >= 0.42:
+            if m.clip.begins_with("Hit") and _time < 0.42 and t >= 0.42:
                 _cue("rise", -15.0, 1.15)
     var cooling := m.exposed()
     if cooling and not _open:
