@@ -840,10 +840,11 @@ func _stamp_with(n: String, t: float, first: bool) -> void:
 		_to("jet" + other, 1.0, 0.2)
 		_to("pitch", -3.0, 0.4)
 		fire.sound("servo", 2.0, 0.8))
-	_at(t - 0.42, func() -> void:              # 踏む足が相手の真上へ来る所まで、機体ごと寄る
+	var set_off := 0.60 if chase.live else 0.42      # 追撃は、相手が動けるようになった所で踏む場所を決める。すぐ離れれば当たらない
+	_at(t - set_off, func() -> void:              # 踏む足が相手の真上へ来る所まで、機体ごと寄る
 		var foot := ground() * Vector3(s * 3.35, 0.0, 0.3)
 		_spot = foot + (_flat(_player) - foot).limit_length(4.4 if chase.live else 2.6)   # 追撃は、膝をついた相手の上まで大きく寄る
-		_glide(ground().origin + _spot - foot, 0.32))
+		_glide(ground().origin + _spot - foot, set_off - 0.10))
 	if first:
 		_hold_at = t - 0.16
 	_at(t - 0.14, func() -> void:

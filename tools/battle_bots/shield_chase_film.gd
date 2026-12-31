@@ -37,8 +37,8 @@ func _run() -> void:
 	m._begin(int(job.move))
 	w.keyboard_guard_held = true
 	var view: RefCounted = load("res://tools/%s/bots/%s_view.gd" % [b, b]).new(); view.setup(w)
-	var pilot: RefCounted = load("res://tools/%s/bots/pilot.gd" % b).new(); pilot.setup(w, view, "expert", "free", int(job.seed))
-	pilot.skill = pilot.skill.duplicate(); pilot.skill.guard = 0.0; pilot.skill.read = 1.0
+	var pilot: RefCounted = load("res://tools/%s/bots/pilot.gd" % b).new(); pilot.setup(w, view, job.get("who", "expert"), "free", int(job.seed))
+	if not job.has("who"): pilot.skill = pilot.skill.duplicate(); pilot.skill.guard = 0.0; pilot.skill.read = 1.0      # who を渡した時は、その腕前のまま避けられるか数える
 	var t := 0.0; var broke := -1.0; var k := 0; var said := ""; var hp: float = w.player_hp; var free := -1.0; var ring: Array = []
 	var every := float(job.every); var next := 0.0 if every < 100.0 else every; var started := false; var n0 := 0
 	while t < 14.0:
