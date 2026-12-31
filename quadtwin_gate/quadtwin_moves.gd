@@ -935,7 +935,7 @@ func _m_spin() -> void:
 		_to("roll", -7.0 * way + _lame(), 0.25)
 		_to("pitch", -3.0, 0.2)
 		_slip = _flat(_player - _root.global_position).limit_length(1.0) * 2.0
-		_crush = {"round": true, "damage": 21.0, "hit": false}
+		_crush = {"round": true, "damage": 25.0, "hit": false}
 		fire.sound("rush", 0.0, 0.85))
 	_at(t + 1.55, func() -> void:
 		_burn_out(0.0, 0.0)
@@ -1367,7 +1367,7 @@ func _m_rockets() -> void:
 			if i == 3 or i == 5:                # 逃げる先だけでなく、内側の逃げ道にも1発
 				goal += (_flat(_root.global_position) - _flat(_player)).normalized() * 2.2
 			goal += Vector3(_rng.randf_range(-0.45, 0.45), 0, _rng.randf_range(-0.45, 0.45))
-			fire.lob(from, way, goal, late, 16.0, clip)
+			fire.lob(from, way, goal, late, 22.0, clip)
 			fire.muzzle(from, way, 0.45)
 			fire.muzzle(from - way * 1.6, -way, 0.55)
 			fire.steam.plume(from - way * 1.8, (-way + Vector3.UP * 0.3).normalized(), 0.5)
