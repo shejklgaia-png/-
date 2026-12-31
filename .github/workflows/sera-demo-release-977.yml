@@ -1,0 +1,93 @@
+name: Publish SERA demo 977 ZIP
+on:
+  push:
+    branches: [sera-demo-publish-977]
+    paths: ['.github/workflows/sera-demo-release-977.yml']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'shejklgaia-png/-' && github.event.before == 'b77cc8b0a13f22bf7747be86d2a660d534a12b59' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_REPO: shejklgaia-png/-
+      FILE: SERA-game-public-demo-977.zip
+      TAG: sera-demo-v977
+    steps:
+      - name: Retrieve signed demo build only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/shejklgaia-png/-/actions/artifacts/18368695006/zip > signed.zip
+          echo '5a63163934c4050152328661401cf68632e7e7c3a3e1401002b536d37f2ea9eb  signed.zip' | sha256sum --check --strict
+      - name: Reproduce the shared APK-only ZIP
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, zipfile, hashlib, shutil
+          apk = "SERA-game-public-demo-977.apk"
+          with zipfile.ZipFile("signed.zip") as src, zipfile.ZipFile(os.environ["FILE"], "x") as dest:
+              info = zipfile.ZipInfo(apk, (2027,1,1,8,40,0))
+              info.external_attr = 0o100600 << 16
+              with src.open(apk) as r, dest.open(info, "w") as w:
+                  shutil.copyfileobj(r, w, 1048576)
+          with zipfile.ZipFile(os.environ["FILE"]) as z, z.open(apk) as f:
+              assert z.namelist() == [apk]
+              assert hashlib.file_digest(f,"sha256").hexdigest() == "a37713e5b8e2c5c845dcb525a9dbb3a88a399abc660802940a0a894bfd32970a"
+          PY
+          unzip -p "$FILE" SERA-game-public-demo-977.apk > demo.apk
+          python3 - <<'PY'
+          import hashlib, zipfile
+          with zipfile.ZipFile("demo.apk") as apk:
+              settings = apk.read("assets/project.binary")
+              assert b"sera_demo" in settings and b"sera_public" in settings
+              assert hashlib.sha256(apk.read("assets/downburst_gate/downburst_battle.gdc")).hexdigest() == "12086c979193910626e75568bb38181c2bc848ed1d02f5d8aac8de15c7a93f1d", "downburst_gate/downburst_battle.gdc"
+              assert hashlib.sha256(apk.read("assets/downburst_gate/downburst_battle.gd.remap")).hexdigest() == "7b01cdd4f1a6d77b20fe54df6988db899975b4ba8ec6d5eedae3d320bb93b462", "downburst_gate/downburst_battle.gd.remap"
+              assert hashlib.sha256(apk.read("assets/kite_gate/kite_battle.gdc")).hexdigest() == "6c717c81eb4fda60396458bf4b1f6505395c31659dbbfcb50ef004814aeb1e66", "kite_gate/kite_battle.gdc"
+              assert hashlib.sha256(apk.read("assets/kite_gate/kite_battle.gd.remap")).hexdigest() == "3ac1390f83cab086ddc34023b77408562cc8934801563deb30fc47495c1946fb", "kite_gate/kite_battle.gd.remap"
+              assert hashlib.sha256(apk.read("assets/kite_gate/kite_parts.gdc")).hexdigest() == "83fa8104a2dea1eb671c48cc6fd1a0217f7d6398e27c99c00c6f4efb39b29f89", "kite_gate/kite_parts.gdc"
+              assert hashlib.sha256(apk.read("assets/kite_gate/kite_parts.gd.remap")).hexdigest() == "0f6096742dcc325f95ac831276f789a1394db77f91f28fc9e0335b4f58889a4c", "kite_gate/kite_parts.gd.remap"
+              assert hashlib.sha256(apk.read("assets/quadtwin_gate/quadtwin_battle.gdc")).hexdigest() == "aae0f7402c37d3abf1cd52502e66546a7ad3ed4135d9b2aef66b2fe6794c2139", "quadtwin_gate/quadtwin_battle.gdc"
+              assert hashlib.sha256(apk.read("assets/quadtwin_gate/quadtwin_battle.gd.remap")).hexdigest() == "7c36c3aaea591aa7aea7f8ca2c3a8be1ca25d8c279155ab203ac5ed64e7a2158", "quadtwin_gate/quadtwin_battle.gd.remap"
+              assert hashlib.sha256(apk.read("assets/renso_gate/renso_battle.gdc")).hexdigest() == "e1a5d353a71db94cdebf3b0682e007883e6dbe673f5afd875be48b9afd3d38b7", "renso_gate/renso_battle.gdc"
+              assert hashlib.sha256(apk.read("assets/renso_gate/renso_battle.gd.remap")).hexdigest() == "160360e214fe1ea880aace583e5cc530e9d0fdb5873659d3ab2df3b07f1cae70", "renso_gate/renso_battle.gd.remap"
+              assert hashlib.sha256(apk.read("assets/scripts/sera_lock_management.gdc")).hexdigest() == "87a51bfb6b990e70cc3900867757134cbf8002a55d05a693c4c3703fc8ec3836", "scripts/sera_lock_management.gdc"
+              assert hashlib.sha256(apk.read("assets/scripts/sera_lock_management.gd.remap")).hexdigest() == "08c2093411aa0533986c6d8e21c49377bc3daf8c45b07385ebfe85739a31c3ff", "scripts/sera_lock_management.gd.remap"
+          print("6 targeting scripts and remaps match SERA update 331")
+          PY
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs demo.apk > signer.txt
+          cat signer.txt
+          grep -F "certificate SHA-256 digest: 97b6a3e8a27907915444465cff96799135c652b75f829deb8297753133a8aab3" signer.txt
+          "$tools/aapt2" dump badging demo.apk > details.txt
+          grep -F "package: name='app.seragame.sera.demo' versionCode='977'" details.txt
+          echo "SHA256=$(sha256sum "$FILE" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          sha256sum "$FILE"
+      - name: Publish the demo as a separate prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'EOF'
+          ## SERA 体験版 v977 ｜ Android
+
+          [体験版ZIPをダウンロード](https://github.com/shejklgaia-png/-/releases/download/sera-demo-v977/SERA-game-public-demo-977.zip)
+
+          ZIPを解凍し、中のAPKをAndroid端末にインストールしてください。体験版は本編と併用できます。アプリ内更新はありません。
+
+          ドレッドノート、クアッド・アウトリガー、ダウンバースト、カイトの自動ロックを変更しました。敵の中心から見た自機の方角で部位を選びます。カイトは下半身の破壊後に左右の翼を選べます。両翼を壊すと胴体を狙えます。
+
+          ビットタラン ハイ、カイト ハイ、クアッド・アウトリガー、ダウンバースト、ドレッドノート、超巨大重機を収録。カイトは部位が壊れた後も変形し、ドレッドノート戦では前脚や鋤の破壊に合わせて音楽が変わります。
+          EOF
+          printf '\nZIP SHA-256 `%s`\n' "$SHA256" >> notes.md
+          gh release create "$TAG" "$FILE" --target 9f964bd58964516edc36460fc57d9fb17fd620bc --prerelease --latest=false --title "SERA 体験版 v977 ｜ Android" --notes-file notes.md
+      - name: Download the public asset without credentials
+        run: |
+          set -euo pipefail
+          curl -q -fsSL --retry 6 --retry-all-errors --max-time 240 "https://github.com/shejklgaia-png/-/releases/download/$TAG/$FILE" -o public.zip
+          echo "$SHA256  public.zip" | sha256sum --check --strict
+          echo "https://github.com/shejklgaia-png/-/releases/download/$TAG/$FILE"
