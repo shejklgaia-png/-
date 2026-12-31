@@ -292,8 +292,7 @@ func setup() -> void:
         var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = shared; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.custom_aabb = xi.custom_aabb; add_child(mi); parts["left_" + k] = mi; rest["left_" + k] = Transform3D.IDENTITY; litter[k] = [mm, mine]; mi.visible = k == "wheel_x"
     for k in ["wheel_x", "beam_x", "shoe_h", "dirt_x", "shoe_e"]: parts[k].visible = false
     _litter(0.0)
-    cleats = MultiMesh.new(); cleats.transform_format = MultiMesh.TRANSFORM_3D; cleats.mesh = parts.cleat.mesh; cleats.instance_count = 16
-    var ci := MultiMeshInstance3D.new(); ci.multimesh = cleats; ci.material_override = shared; model.add_child(ci)
+    _belt_make(model)
     for i in 15: small_live.append(i != 1)      # 1番(第2甲板)は無い
     parts.shoe_d.visible = false; parts.hole_rim.visible = false; parts.deck1_torn.visible = false
     for k in ["cowl_L", "cowl_R", "mt_L1", "mt_L1_b", "horn", "crown", "mill", "strut", "gate", "pod_L0", "shutter", "head", "eye", "jaw", "mt_L0", "mt_L0_b", "track_L0", "crane_hook", "crane_tray", "crane_jib", "deck1_break", "arm", "boom", "gun", "gun_b", "stack", "bridge", "bw_F", "in_shaft", "in_keel", "in_cap", "in_gear", "in_core", "kcore", "in_heart", "in_gateL", "in_gateR", "in_lung", "in_rods", "in_rotor", "jcap_L", "jcap_R", "jsock_L", "jsock_R", "jaw_xl", "jaw_xr"]: own(k)
@@ -517,10 +516,7 @@ func apply(_dt: float) -> void:
     var ba: float = -0.62 * s.brk; var bp := Vector3(14.2, 9.0, 19.4); parts.deck1_break.transform = Transform3D(Basis(Vector3.BACK, ba), bp + Vector3(1.4 * s.brk, -4.0 * s.brk * s.brk, 0) + Basis(Vector3.BACK, ba) * (rest.deck1_break.origin - bp))      # 外側から折れて落ち、履帯に当たって砕ける
     parts.deck1_break.visible = s.brk < 0.30; parts.deck1_torn.visible = s.brk >= 0.30
     parts.gate.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(94.0) * s.bar), rest.gate.origin)      # 支柱の錠が外れると、奥へ開いて船体に寄る
-    var S := Vector3(conv.S[0], conv.S[1], conv.S[2]); var E := Vector3(conv.E[0], conv.E[1], conv.E[2])
-    var cd := (E - S).normalized(); var cx := Vector3.UP.cross(cd).normalized(); var cb := Basis(cx, cd.cross(cx), cd)
-    var cl := S.distance_to(E)
-    for i in 16: cleats.set_instance_transform(i, Transform3D(cb, S + cd * fmod(i * cl / 16.0 + T * CONV_V, cl)))
+    _belt_turn()
     for q in links:
         var pa: Vector3 = q[1].call(); var pb: Vector3 = q[2].call(); var z := pb - pa; var l := z.length() * float(q[4])
         if q[4] < 1.0:      # 筒の長さは変わらない。伸び縮みするのは棒だけ(棒が筒より長く出る所まで開いた時だけ、筒の段が繰り出す)
@@ -536,6 +532,53 @@ func _bed() -> void: var pv := Vector3(0, 27.1, -40.2); var br := Basis(Vector3.
 var rest_n := 0      # 内部にいるコマの数
 ## コンベアの桟が流れる速さと向き(機体の座標)。上に乗ったセラも、同じ速さで荷台の方へ運ばれる
 const CONV_V := 3.0
+## 廃品コンベア: 板 BELT_N 枚の輪。行きは S から E、上の軸を回って裏を戻り、下の軸を回って床から出てくる。
+## 板はちょうつがいからちょうつがいへ渡すので、端の輪を回っても継ぎ目が切れない。上に乗る自機は battle_late.gd の drift が同じ CONV_V で運ぶ
+const BELT_N := 82
+var rolls: MultiMesh; var belt_box: Array = []; var belt_buf := PackedFloat32Array(); var belt_x := Vector3.RIGHT; var belt_set := false
+func _belt_make(to: Node3D) -> void:
+    var a := Vector3(conv.S[0], conv.S[1], conv.S[2]); var e := Vector3(conv.E[0], conv.E[1], conv.E[2]); var l := a.distance_to(e); var d := (e - a) / l
+    belt_x = Vector3.UP.cross(d).normalized(); var p := 2.0 * l / (BELT_N - 8); belt_box = [a, d, d.cross(belt_x), l, p, 8.0 * p / TAU]
+    cleats = MultiMesh.new(); cleats.transform_format = MultiMesh.TRANSFORM_3D; cleats.use_colors = true; cleats.mesh = parts.cleat.mesh; cleats.instance_count = BELT_N
+    rolls = MultiMesh.new(); rolls.transform_format = MultiMesh.TRANSFORM_3D; rolls.mesh = parts.conv_roll.mesh; rolls.instance_count = 2
+    # 板ごとに、すり減りの濃さを少し変える。9枚に1枚は、黄色く塗った目印の板。色は板に付いたまま一周する
+    belt_buf.resize(BELT_N * 16)
+    for i in BELT_N:
+        var t := 0.90 + 0.16 * fposmod(sin(i * 12.9898) * 43758.5453, 1.0); var c := Color(t, t, t) if i % 9 != 4 else Color(1.75, 1.22, 0.36)
+        belt_buf[i * 16 + 12] = c.r; belt_buf[i * 16 + 13] = c.g; belt_buf[i * 16 + 14] = c.b; belt_buf[i * 16 + 15] = 1.0
+    for q in [["conv_belt", cleats], ["conv_rolls", rolls]]:
+        var n := MultiMeshInstance3D.new(); n.multimesh = q[1]; n.material_override = shared; n.custom_aabb = AABB(a, Vector3.ZERO).expand(e).grow(2.6); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; to.add_child(n); parts[q[0]] = n; rest[q[0]] = Transform3D.IDENTITY
+    for q in ["conv_belt", "conv_rolls"]: parts[q].set_meta("over", belt_box)
+    parts.conv_rolls.set_meta("no_sun", true); parts.conv_roll.visible = false; _belt_turn()
+## 輪に沿って s だけ進んだ、ちょうつがいの場所(x=進む向き, y=板の外の向き)
+func _belt_at(s: float, l: float, r: float) -> Vector2:
+    var h := PI * r
+    if s < l: return Vector2(s, 0)
+    s -= l
+    if s < h: return Vector2(l + r * sin(s / r), r * cos(s / r) - r)
+    s -= h
+    if s < l: return Vector2(l - s, -2.0 * r)
+    s -= l; return Vector2(-r * sin(s / r), -r - r * cos(s / r))
+func _belt_turn() -> void:
+    var a: Vector3 = belt_box[0]; var d: Vector3 = belt_box[1]; var u: Vector3 = belt_box[2]; var l: float = belt_box[3]; var p: float = belt_box[4]; var r: float = belt_box[5]; var x := belt_x
+    var cam := get_viewport().get_camera_3d() if belt_set and is_inside_tree() else null
+    if cam != null:      # カメラの後ろにある間は、動かす計算をしない(回った量は時刻から決まるので、見えた時に合う)
+        var e := cam.global_transform; if (global_transform * a - e.origin).dot(e.basis.z) > 3.0 and (global_transform * (a + d * l) - e.origin).dot(e.basis.z) > 3.0: return
+    var go := fposmod(T * CONV_V, BELT_N * p); var ph := fposmod(go, p); var k := int(go / p); var m := (BELT_N - 8) / 2
+    # i は輪の上の場所、板の番号は k だけずれる(板は自分の色を持って回る)。まっすぐな所の板は向きが変わらないので、場所だけを書く
+    for i in BELT_N:
+        var o := ((i - k + BELT_N) % BELT_N) * 16
+        if belt_set and ((i > 0 and i < m - 2) or (i > m + 5 and i < BELT_N - 6)):
+            var c := a + d * (ph + i * p) if i < m else a - u * (2.0 * r) + d * (2.0 * l + PI * r - ph - i * p)
+            belt_buf[o + 3] = c.x; belt_buf[o + 7] = c.y; belt_buf[o + 11] = c.z
+            continue
+        var q := _belt_at(ph + i * p, l, r); var f := (_belt_at(fposmod(ph + (i + 1) * p, BELT_N * p), l, r) - q).normalized(); var z := d * f.x + u * f.y; var y := u * f.x - d * f.y; var c := a + d * q.x + u * q.y
+        belt_buf[o] = x.x; belt_buf[o + 1] = y.x; belt_buf[o + 2] = z.x; belt_buf[o + 3] = c.x
+        belt_buf[o + 4] = x.y; belt_buf[o + 5] = y.y; belt_buf[o + 6] = z.y; belt_buf[o + 7] = c.y
+        belt_buf[o + 8] = x.z; belt_buf[o + 9] = y.z; belt_buf[o + 10] = z.z; belt_buf[o + 11] = c.z
+    belt_set = true; cleats.buffer = belt_buf
+    var b := Basis(x, u, d) * Basis(Vector3.RIGHT, go / r)
+    rolls.set_instance_transform(0, Transform3D(b, a - u * r)); rolls.set_instance_transform(1, Transform3D(b, a + d * l - u * r))
 func conv_dir() -> Vector3: return Vector3(conv.E[0] - conv.S[0], conv.E[1] - conv.S[1], conv.E[2] - conv.S[2]).normalized()
 ## 伸ばした首の腕は、荷台の前の壁より低くなる。傾いて上がってきた荷台は、腕に押さえつけられて、そこまで下がる(2026-12-29 に腕の仰角ごとに実際の形で測った、当たらない傾きの上限)
 var bed_was := 0.0; var bed_said := 0.0
@@ -717,10 +760,11 @@ var near_v := 0; var veil := []
 ## 動く部品、壊れて場所が変わる物は入れない。本画面で描かないだけで、影は落とす。形や面の場所を変えたら調べ直す
 const NEVER := "cleat drop_0 drop_1 drop_2 drop_3 drop_4 drop_5 drop_6 drop_7 flap_0 flap_1 flap_2 flap_3 flap_4 flap_5 scrap0 scrap1 scrap2 shoe slab_0 slab_1 slab_6 slab_7 slab_8 stack "
 const UNSEEN := {
-    "ground": NEVER + "hull_up__C1 hull_up__C2 slab_2 slab_3 slab_4 slab_5",
-    "deck1_f": NEVER + "bridge hull_low__C0 hull_low__C1 hull_up__C0 hull_up__C2 slab_2 slab_3 slab_4 slab_5 track_L0/1",
-    "deck1_m": NEVER + "bridge hull_low__C0 hull_low__C1 hull_low__C2 hull_up__C0 hull_up__C1 hull_up__C2 pod_arms slab_2 slab_3 slab_4 slab_5",
-    "deck2": NEVER + "bridge bw_F deck1_f__L0 deck2__L0 deck_top hull_low__C0 hull_low__C1 hull_low__C2 hull_low__L0 hull_up__C0 hull_up__C1 hull_up__L0 pod_L1 pod_L2 pod_arms slab_2 slab_3 slab_4 slab_5 track_L0 track_L0/0 track_L0/1 track_L1 track_L1/0 track_L2 head jaw horn arm boom slew cowl_L cowl_R mill radar eye crown gun gun_b",
+    "conv": "conv_rolls",
+    "ground": NEVER + "conv_rolls hull_up__C1 hull_up__C2 slab_2 slab_3 slab_4 slab_5",
+    "deck1_f": NEVER + "conv_rolls bridge hull_low__C0 hull_low__C1 hull_up__C0 hull_up__C2 slab_2 slab_3 slab_4 slab_5 track_L0/1",
+    "deck1_m": NEVER + "conv_rolls bridge hull_low__C0 hull_low__C1 hull_low__C2 hull_up__C0 hull_up__C1 hull_up__C2 pod_arms slab_2 slab_3 slab_4 slab_5",
+    "deck2": NEVER + "conv_rolls bridge bw_F deck1_f__L0 deck2__L0 deck_top hull_low__C0 hull_low__C1 hull_low__C2 hull_low__L0 hull_up__C0 hull_up__C1 hull_up__L0 pod_L1 pod_L2 pod_arms slab_2 slab_3 slab_4 slab_5 track_L0 track_L0/0 track_L0/1 track_L1 track_L1/0 track_L2 head jaw horn arm boom slew cowl_L cowl_R mill radar eye crown gun gun_b",
     "deck3": NEVER + "hull_low__C0 hull_low__C1 hull_low__C2 hull_low__L2 pod_arms track_L2 track_L2/0"}
 var gone := []; var gone_at := ""
 func unseen(at_: String) -> void:      # at_ は立っている面。映像の間や跳んでいる間は "" を渡して、全部描く
