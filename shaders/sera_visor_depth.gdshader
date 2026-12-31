@@ -9,6 +9,10 @@ uniform vec3 core_center = vec3(0.0); // 奥の暗い機械の芯
 uniform vec3 core_size = vec3(0.05, 0.05, 0.05);
 uniform float eye_radius = 0.0040;
 uniform vec3 haze_at = vec3(0.0); // 奥の淡い光
+uniform float haze_size = 0.034;
+uniform float haze_power = 0.22;
+uniform float eye_soft = 0.0; // 1 なら目を棒でなく、奥のぼんやりした光にする
+uniform float front_map = 0.0; // 1 なら原画の正面の濃淡(上は濃い橙、中央の下は黄)を部品の座標から描く
 uniform vec3 eye_color : source_color = vec3(1.0, 0.86, 0.46);
 uniform vec3 glow_color : source_color = vec3(1.0, 0.45, 0.08);
 #include "res://shaders/sera_armor_cel.gdshaderinc"
@@ -45,6 +49,19 @@ float ray_to_bar(vec3 o, vec3 d, vec3 a, vec3 b) {
 
 // 額のつやの筋。絵の画素に頼らず、部品の座標から滑らかに描く(機体ごとの単位は shine_unit)
 uniform vec3 shine_unit = vec3(0.002355, 1.6082, -0.01899); // 原画1画素の長さ、頭の骨の高さと前後
+// 正面の原画の画素(中央が 0、下が正)での濃淡。w はつやの強さ
+vec4 front_paint(vec3 v) {
+    vec2 p = vec2(abs(v.x) * 281.09, 316.46 - v.y * 281.09);
+    vec3 c = mix(vec3(0.60, 0.235, 0.020), vec3(0.96, 0.49, 0.030), smoothstep(274.0, 303.0, p.y - p.x * 0.10));
+    vec2 y = (p - vec2(0.0, 333.0)) / vec2(21.0, 15.0);
+    c = mix(c, vec3(1.0, 0.86, 0.17), exp(-dot(y, y)));
+    c = mix(c, vec3(0.62, 0.19, 0.012), 0.75 * smoothstep(312.0, 327.0, p.y) * smoothstep(23.0, 31.0, p.x));
+    vec2 k = (p - vec2(25.5, 305.0)) / vec2(4.2, 4.6);
+    c = mix(c, vec3(0.42, 0.13, 0.012), 0.75 * exp(-dot(k, k)));
+    vec2 s = p - vec2(31.5, 287.0);
+    s = vec2(s.x * 0.95 + s.y * 0.26, s.y * 0.95 - s.x * 0.26) / vec2(4.0, 8.0);
+    return vec4(c, 1.0 - smoothstep(0.55, 1.05, length(s)));
+}
 float taper(vec2 p, vec2 a, vec2 b, float ra, float rb) {
     vec2 ab = b - a;
     float h = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0);
@@ -85,10 +102,12 @@ void fragment() {
     float halo = exp(-max(near - eye_radius, 0.0) / (eye_radius * 2.0));
     float lit = 1.0 - smoothstep(eye_radius * 0.92, eye_radius * 1.06, near);
     float socket = smoothstep(eye_radius * 1.05, eye_radius * 1.2, near) * (1.0 - smoothstep(eye_radius * 2.0, eye_radius * 2.5, near)); // 目を囲む暗い枠
+    socket *= 1.0 - eye_soft;
+    lit = mix(lit, exp(-pow(near / (eye_radius * 1.7), 2.0)) * 0.84, eye_soft);
     inner = mix(inner, vec3(0.16, 0.050, 0.014), exp(-pow(near / (eye_radius * 5.4), 2.0)) * 0.88); // 目のくぼみ
     inner = mix(inner + glow_color * halo * 0.30, vec3(0.045, 0.018, 0.012), socket * 0.70);
-    float haze = length(cross(haze_at - at, d)) / 0.034;
-    inner += vec3(1.0, 0.50, 0.14) * 0.22 * exp(-haze * haze) * (1.0 - lit);
+    float haze = length(cross(haze_at - at, d)) / haze_size;
+    inner += vec3(1.0, 0.50, 0.14) * haze_power * exp(-haze * haze) * (1.0 - lit);
     // 縁ほど厚く見えるので色が濃く、正面は奥が見える
     float face = clamp(-dot(ln, dir), 0.0, 1.0);
     float thick = mix(0.95, 0.34, smoothstep(0.30, 0.92, face));
@@ -100,10 +119,16 @@ void fragment() {
     glass = mix(glass, vec3(1.0, 0.92, 0.78), shine * 0.85);
     glass = mix(glass, tint, scratch * 0.86);
     glass = mix(glass, eye_color, lit * (1.0 - painted * 0.8) * smoothstep(0.10, 0.40, face));
+    if (front_map > 0.0) {
+        vec4 paint = front_paint(at);
+        vec3 deep = paint.rgb * mix(0.62, 1.0, smoothstep(0.05, 0.45, face)); // 縁は厚く濃い
+        deep = mix(deep, vec3(1.0, 0.90, 0.68), paint.a * 0.62 * smoothstep(0.1, 0.5, face));
+        glass = mix(glass, mix(deep, eye_color, lit), front_map);
+    }
     vec3 vn = n.z < 0.0 ? -n : n;
     vec3 ray = reflect(vec3(0.0, 0.0, -1.0), vn);
-    float strip = smoothstep(0.944, 0.972, dot(ray, normalize(vec3(-0.78, 0.60, 0.10))));
-    float line2 = smoothstep(0.985, 0.992, dot(ray, normalize(vec3(0.70, 0.62, 0.20))));
+    float strip = (1.0 - front_map * 0.85) * smoothstep(0.944, 0.972, dot(ray, normalize(vec3(-0.78, 0.60, 0.10))));
+    float line2 = (1.0 - front_map * 0.85) * smoothstep(0.985, 0.992, dot(ray, normalize(vec3(0.70, 0.62, 0.20))));
     glass += vec3(0.30, 0.23, 0.16) * strip * (1.0 - lit) * (1.0 - 0.6 * halo) + vec3(0.24, 0.20, 0.17) * line2;
     ALBEDO = sera_far_side(clamp(repaint(glass), vec3(0.0), vec3(1.0)));
 }

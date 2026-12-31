@@ -16,6 +16,8 @@ vec4 sera_groove(vec3 normal, vec3 right, vec3 up, float band_x, float band_y, f
 
 // 機体の分割線の影の濃さ。全機共通で、ここだけで変える。0 = 影なし、1 = 黒。
 uniform float groove_dark : hint_range(0.0, 1.0) = 0.55;
+// 1 = 白い板の影を温かい灰へ寄せる（ふつうの機体）。0 = 原画どおりの灰色（sera_fullbody_material_preview.gd の GREY_GROOVES）。
+uniform float groove_warm : hint_range(0.0, 1.0) = 1.0;
 
 // 溝の中の場所ごとの、影の強さ（x、0〜1）と、縁に乗る光（y、0〜1）。
 // 遠くで細い時は、溝の絵の断面をそのまま使って1本の線として読ませる。
@@ -30,6 +32,8 @@ vec2 sera_groove_cut(vec3 normal, vec3 right, vec3 up, float band_x, float band_
     across *= sign(dot(cross(right, up), normal));
     vec3 slant = light - normal * dot(light, normal);
     float side = dot(across, slant) / max(length(across) * length(slant), 1e-6);
+    // 板が光へまっすぐ向く所は、どちらの壁が光の側か決まらない。明暗が途中で入れ替わらないよう、ふつうの断面へ戻す
+    near *= mix(smoothstep(0.20, 0.45, length(slant)), 1.0, groove_warm);
     float lit = mix(2.0 - band, band - 1.0, smoothstep(-0.25, 0.25, side)); // 1 = 光の側の縁
     float cut = mix(0.35, 1.0, smoothstep(0.30, 0.45, lit));        // 光を受ける壁 → 底
     cut = mix(cut, 1.25, smoothstep(0.62, 0.74, lit));              // 光の側の壁は、いちばん濃い
@@ -45,6 +49,6 @@ vec3 sera_groove_color(vec3 plate, vec2 cut) {
     float grey = dot(deep, vec3(0.30, 0.60, 0.10));
     float hue = max(plate.r, max(plate.g, plate.b)) - min(plate.r, min(plate.g, plate.b));
     deep = max(mix(vec3(grey), deep, 1.0 + 0.6 * dark), vec3(0.0));
-    deep *= mix(vec3(1.0), vec3(1.06, 1.0, 0.90), min(dark * 2.0, 1.0) * (1.0 - smoothstep(0.08, 0.25, hue)));
+    deep *= mix(vec3(1.0), vec3(1.06, 1.0, 0.90), min(dark * 2.0, 1.0) * (1.0 - smoothstep(0.08, 0.25, hue)) * groove_warm);
     return deep + (vec3(1.0) - deep) * 0.45 * cut.y * smoothstep(0.05, 0.6, max(plate.r, max(plate.g, plate.b)));
 }

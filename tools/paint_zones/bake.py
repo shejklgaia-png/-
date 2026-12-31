@@ -92,12 +92,6 @@ def D02(m, c, t, e):
     return np.where(warm(e["tri"], .5, .6), K, z)
 
 
-def VSP(m, c, t, e):
-    v = lum(c)
-    z = np.where(v > .88, A, np.where(v > .55, AS, np.where(v > .225, FS, F)))
-    return np.where(warm(c, .5, .3), K, z)
-
-
 def R07(m, c, t, e):  # 背部の1枚だけ。上から装甲、黒い機械、灯り
     return np.where(warm(c, .4, .4), K, np.where(lum(c) > .4, A, F))
 
@@ -192,6 +186,8 @@ MATERIALS = {
                  Iron=FS, Amber=X, Brass=X, Visor=X, Ink=J),
     "C": dict(plate=A, secondary=AS, inner_shingle=AS, rear_lap=AS, core=F, oblique_dark=F, underlap=FS, steel=FS,
               R02_steel=FS, oblique_trim=K, emitter=X, joint=J, R02_frame=J),
+    # ベスパ：橙の金具と金属の円盤がキーカラー、目のガラスがアクセント
+    "VSP": dict(vsp_armor=A, vsp_armorsub=AS, vsp_frame=F, vsp_framesub=FS, vsp_core=J, vsp_accent=K, vsp_gold=K, vsp_visor_glass=X),
     "MNO": dict(GlowLine=K),  # 体の光る線が、この機体の差し色
     "SPK": dict(GlowLine=K),  # 体の光る線が、この機体の差し色
     "WHT": dict(Amber_Core=K),  # 正面の橙の灯りが、この機体の差し色
@@ -208,7 +204,7 @@ CELLS = {}
 # さびや塗装のはがれが面をおおう材質。白い地が少しでも残る三角形は、代表色をその白にする。
 WORN = {("D02", "Ceramic_and_Frame")}
 # 平塗りの絵は、これより細い線を区分に数えない（画素）。差し色の線は残す。
-SPECK = {"VSP": 7, "WHT": 0, "D": 0}
+SPECK = {"WHT": 0, "D": 0}
 
 
 # 区分図を機体の制作の時に作り、assets/paint_zones/ に入れてある機体。計算し直さず、ready.json の値をそのまま表へ書く。

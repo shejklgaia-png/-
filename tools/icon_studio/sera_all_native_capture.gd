@@ -34,7 +34,7 @@ const CAMERA_PRESET_PATH: String = "res://assets/ui/sera_icon_presets/H02.json"
 const POSE_NAMES = ["NEXUS_pose", "NEXUSpose"]
 const SIDE_PADDING: int = 34
 # These legs/arms have their own joint positions; pose them on that bind.
-const REAL_BIND_SETS := [NeonArmor.SET, "S04", "TIN", "KRG", "AST", "IVR", "SUI", "GAI", "KAM", "BEN", "BAN", "MAK", "DME", "SOH", "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", "S13", "R07", "RBA", "RBC", "RBD", "RBG", "RBH", "RAI", "TAR", "FUJ", "MAR", "TWN", "HKG", "LPS", "LNX", "CRW", "SHR", "FLR", "HWK", "DOM", "GRN", "RIN", "VAL", "OBS", "SND", "SWF"]
+const REAL_BIND_SETS := [NeonArmor.SET, "VSP", "S04", "TIN", "KRG", "AST", "IVR", "SUI", "GAI", "KAM", "BEN", "BAN", "MAK", "DME", "SOH", "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", "S13", "R07", "RBA", "RBC", "RBD", "RBG", "RBH", "RAI", "TAR", "FUJ", "MAR", "TWN", "HKG", "LPS", "LNX", "CRW", "SHR", "FLR", "HWK", "DOM", "GRN", "RIN", "VAL", "OBS", "SND", "SWF"]
 
 func _initialize() -> void:
     call_deferred("_run")
@@ -173,6 +173,9 @@ func _run() -> void:
         targets = preload("res://scripts/sera_item_icons.gd").HIGH_LOOKS
     if "--neon-only" in OS.get_cmdline_user_args():
         targets = ["H12", "T10", "A10", "L11"]
+    for word in OS.get_cmdline_user_args(): # -- --only=H02,T02：書いた型番だけ撮る
+        if word.begins_with("--only="):
+            targets = Array(word.trim_prefix("--only=").split(","))
     for blueprint in targets:
         var id: String = str(blueprint)
         var spec: Dictionary = Catalog.spec(id)

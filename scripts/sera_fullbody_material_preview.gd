@@ -8,6 +8,8 @@ const SURFACE_WEAR = preload("res://scripts/sera_surface_wear.gd")
 const CLOSED_SHADER = preload("res://shaders/sera_fullbody_material_shading_closed.gdshader")
 const BACK_SHADER = preload("res://shaders/sera_fullbody_material_shading_back.gdshader")
 const GROOVE_MAP = preload("res://textures/sera_groove_line.png")
+## 分割線の影を、温かい灰でなく原画どおりの灰色にする機体（ベスパの線は茶色い汚れに見えたため）
+const GREY_GROOVES := ["VSP"]
 const NATIVE_ENV_SHADER = preload("res://shaders/sera_environment_native_cel.gdshader")
 static var _native_env_shaders: Dictionary = {}
 static var _native_env_materials: Dictionary = {}
@@ -379,13 +381,14 @@ static func _make_shaded_material(geometry: GeometryInstance3D,
     var next_id: int = (source.next_pass.get_instance_id()
         if source.next_pass != null else 0)
     var strength: float = 0.0 if character_cel else environment_strength(geometry)
+    var groove_warm: float = 0.0 if String(geometry.name).get_slice("_", 0) in GREY_GROOVES else 1.0
     var key: String = str([
         texture.get_instance_id(), source.albedo_color.to_html(true),
         hint, cull, int(iris_atlas), int(armor_only), int(baked_palette), next_id,
         source.emission.to_html(true) if source.emission_enabled else "none",
         source.emission_energy_multiplier if source.emission_enabled else 0.0,
         source.vertex_color_use_as_albedo, source.uv1_scale, source.uv1_offset,
-        scene_min_brightness, character_cel, strength
+        scene_min_brightness, character_cel, strength, groove_warm
     ])
     var shaded: ShaderMaterial = _shared_materials.get(key) as ShaderMaterial
     if shaded == null or preserve_per_object:
@@ -395,6 +398,7 @@ static func _make_shaded_material(geometry: GeometryInstance3D,
         shaded.set_shader_parameter("source_texture", texture)
         shaded.set_shader_parameter("source_tint", source.albedo_color)
         shaded.set_shader_parameter("groove_map", GROOVE_MAP)
+        shaded.set_shader_parameter("groove_warm", groove_warm)
         shaded.set_shader_parameter("iris_palette", iris_atlas)
         shaded.set_shader_parameter("force_armor", armor_only)
         shaded.set_shader_parameter("baked_palette", baked_palette)

@@ -5,15 +5,15 @@ extends RefCounted
 ## artifacts are zeroed, leaving flexion on the hinge.
 const SHOULDER_BIND := {
     "Shoulder_L": Vector3(-0.284339900, 0.150372950, 0.075978500),
-    "UpperArm_L": Vector3(-0.059007650, -0.039261950, -0.017047550),
+    "UpperArm_L": Vector3(-0.0727, -0.1001, 0.0656),
     "Shoulder_R": Vector3(0.284339900, 0.150372950, 0.075978500),
-    "UpperArm_R": Vector3(0.059007650, -0.039261950, -0.017047550),
+    "UpperArm_R": Vector3(0.0727, -0.1001, 0.0656),
 }
 const ARM_BIND := {
-    "Forearm_L": Vector3(-0.484516500, 0.0, 0.0),
-    "Hand_L": Vector3(-0.708000150, 0.0, 0.067999750),
-    "Forearm_R": Vector3(0.484516500, 0.0, 0.0),
-    "Hand_R": Vector3(0.708000150, 0.0, 0.067999750),
+    "Forearm_L": Vector3(-0.24214, 0.0, 0.0),
+    "Hand_L": Vector3(-0.517389, 0.0, 0.0),
+    "Forearm_R": Vector3(0.24214, 0.0, 0.0),
+    "Hand_R": Vector3(0.517389, 0.0, 0.0),
 }
 const EXHIBIT := {
     "Shoulder_L": Quaternion(-0.033393475, -0.001858692, -0.055543638, 0.997895949),

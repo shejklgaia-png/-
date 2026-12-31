@@ -44,7 +44,7 @@ const SETS := {"A": 0, "WHT": 1, "ARIA": 2, "D02": 1, "VSP": 1, "S04": 1, "NEON"
 static var data := PackedByteArray()
 const HEAVY_SINK := 0.03
 # 腰を自分の脚の高さに保って走る機体と、走る時の沈み込み（負は持ち上げ）。足先の道筋は標準の脚から取る（SeraRig._heavy_stride_goal）。
-const OWN_SINK := {"RBA": 0.03, "RBC": 0.03, "RBD": 0.03, "RBG": 0.03, "RBH": 0.03, "LPS": 0.03, "LNX": 0.03, "SHR": 0.03, "CRW": 0.03, "FLR": 0.03, "RAI": 0.03, "TAR": 0.03, "FUJ": 0.03, "HKG": 0.03, "R07": HEAVY_SINK, "SUI": -0.03, "GAI": -0.05, "KAM": -0.05, "BEN": -0.05, "BAN": -0.05, "MAK": -0.05, "MAR": 0.0, "TWN": 0.0, "DME": 0.0, "SOH": 0.0, "RNG": 0.0, "MNO": 0.0, "SPK": 0.0, "TAL": 0.0, "BLD": 0.0, "WHL": 0.0}
+const OWN_SINK := {"RBA": 0.03, "RBC": 0.03, "RBD": 0.03, "RBG": 0.03, "RBH": 0.03, "LPS": 0.03, "LNX": 0.03, "SHR": 0.03, "CRW": 0.03, "FLR": 0.03, "RAI": 0.03, "TAR": 0.03, "FUJ": 0.03, "HKG": 0.03, "R07": HEAVY_SINK, "SUI": -0.03, "GAI": -0.05, "KAM": -0.05, "BEN": -0.05, "BAN": -0.05, "MAK": -0.05, "MAR": 0.0, "TWN": 0.0, "DME": 0.0, "SOH": 0.0, "VSP": 0.0, "RNG": 0.0, "MNO": 0.0, "SPK": 0.0, "TAL": 0.0, "BLD": 0.0, "WHL": 0.0}
 static var OWN_HEIGHT: Dictionary = OWN_SINK.merged(Letters.SINK)
 var active := false
 var leg_offset := -1

@@ -3,6 +3,8 @@ extends RefCounted
 
 const SHADER := preload("res://shaders/sera_visor_depth.gdshader")
 const EYES := {
+    "VSP": {"eye_a": Vector3(0.0676, 0.0372, -0.2580), "eye_b": Vector3(0.0569, 0.0016, -0.2700), "eye_radius": 0.0078, "eye_soft": 1.0, "front_map": 1.0, "shine_unit": Vector3(0.002355, 9.0, 0.0),
+        "haze_at": Vector3(0.0, -0.052, -0.325), "haze_size": 0.060, "haze_power": 0.62, "core_center": Vector3(0.0, 0.055, -0.100), "core_size": Vector3(0.100, 0.075, 0.130)},
     "ORG": {"eye_a": Vector3(0.0141, 0.0345, -0.2000), "eye_b": Vector3(0.0490, 0.0560, -0.1580),
         "haze_at": Vector3(0.0, 0.0215, -0.225), "core_center": Vector3(0.0, 0.0615, -0.066), "core_size": Vector3(0.060, 0.060, 0.115)},
 }

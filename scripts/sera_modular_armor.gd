@@ -180,6 +180,19 @@ const TWN_SHOULDER_BIND := {
 const DME := "DME"
 const SOH := "SOH"
 const OWN_BINDS := {
+    # ベスパ。脚は原画の立ち姿のまま、付け根から外へ開いて作ってある
+    "VSP": {
+        "legs": {
+            "Waist": Vector3(0.0, 1.051, 0.0),
+            "Thigh_L": Vector3(-0.208, -0.01, -0.0496), "Thigh_R": Vector3(0.208, -0.01, -0.0496),
+            "LowerLeg_L": Vector3(-0.043, -0.5023, -0.0099), "LowerLeg_R": Vector3(0.043, -0.5023, -0.0099),
+            "Foot_L": Vector3(-0.066, -0.3837, 0.1485), "Foot_R": Vector3(0.066, -0.3837, 0.1485),
+        },
+        "shoulder": {
+            "Shoulder_L": Vector3(-0.2843399, 0.15037295, 0.0759785), "Shoulder_R": Vector3(0.2843399, 0.15037295, 0.0759785),
+            "UpperArm_L": Vector3(-0.0727, -0.1001, 0.0656), "UpperArm_R": Vector3(0.0727, -0.1001, 0.0656),
+        },
+    },
     # ドーム機。脚は付け根から外へ6.5度開いたまま作ってある。頭は兜の中心で回る
     DME: {
         "head": {"Head": Vector3(0.0, 0.1167, 0.0146)},
@@ -369,7 +382,7 @@ const SOURCES := {
     S04: "res://models/modular/s04_r5.glb",
     "WHT": "res://models/modular/white_r9.glb",
     "D02": "res://models/modular/white_d02.glb",
-    "VSP": "res://models/modular/vespa_r10.glb",
+    "VSP": "res://models/modular/vespa_r12.glb",
     S13: "res://models/modular/s13_heavy_r06.glb",
     FIN: "res://models/modular/fin_r14.glb",
     R07: "res://models/modular/heavy_white_r24.glb",

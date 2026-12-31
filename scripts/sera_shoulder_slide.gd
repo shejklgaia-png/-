@@ -9,15 +9,17 @@ const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 
 ## 肩アーマーを軸に付ける角度。腕を下ろした時に外側が下がる量(度)。動いている間は変わらない。
-## 新しい機体は、頭と胸に当たらない角度を決めてから足す。まだ無い機体: ORG・LPS・GRN・LNX・RBG(直してから入れる)、VSP(作り直し中)
+## 新しい機体は、頭と胸に当たらない角度を決めてから足す。まだ無い機体: ORG・LPS・GRN・LNX・RBG(直してから入れる)
 const ROLL := {
     "WHT": 30.0, "R07": 55.0, "AST": 31.0, "BAN": 0.0, "BEN": 26.0, "BLD": 57.0, "CRW": 0.0, "DME": 36.0, "DOM": 59.0, "FIN": 10.0, "FLR": 36.0, "GAI": 36.0,
     "HKG": 56.0, "HWK": 59.0, "IVR": 36.0, "KRG": 36.0, "MAR": 36.0, "MNO": 29.72, "NEON": 37.5, "OBS": 59.0, "PAK": 62.0, "RBA": 33.0, "RBC": 28.5, "RBH": 19.5,
     "RIN": 39.0, "RNG": 37.48, "S04": 25.0, "S13": 35.0, "SHR": 36.0, "SND": 39.0, "SOH": 56.0, "SPK": 54.0, "SUI": 56.0, "SWF": 39.0, "TIN": 10.0, "VAL": 39.0,
     "WHL": 40.01, "TAL": 55.0, "RBD": 22.5, "TWN": 36.0, "KAM": 36.0, "MAK": 56.0, "RAI": 31.7, "TAR": 27.3, "FUJ": 29.5, "D02": 25.0,
+    "VSP": 0.0,
 }
 const NUDGE := {"RBD": 0.012} # 頭に当たる機体だけ、軸の上で外へ寄せる量(m)
-const WHOLE := ["WHT", "D02", "FIN", "BAN", "TIN", "S04"] # 肩の部品が1つで、肩ごと回す機体
+const PIVOT := {"VSP": Vector3(0.0257, 0.0614, -0.0403)} # 胸の受けの軸で回す機体の、肩の骨から見た軸の場所（右、m）。受けが胸から離れない
+const WHOLE := ["WHT", "D02", "FIN", "BAN", "TIN", "S04", "VSP"] # 肩の部品が1つで、肩ごと回す機体
 
 ## 部品を足さずに引き出せる機体と、黒い関節(sera_shoulder_link.gd)を足した2機。腕と胴の両方がここにある時だけ、付け根が動く。
 ## ほかの機体は、前へ出すと付け根に隙間が開く
@@ -251,4 +253,9 @@ func hinge_pad(nodes: Dictionary, side: String, pad: Node3D, arms: String) -> vo
     stopped[side] = turned
     var clear := 0.020 if arms in ["WHT", "D02"] else float(NUDGE.get(arms, 0.0))
     var at := upper.global_position + chest * Vector3(s * clear, 0.0, 0.0)
-    pad.global_transform = Transform3D(chest * Basis(Vector3.RIGHT, turned) * Basis(Vector3.BACK, -s * deg_to_rad(float(ROLL[arms]))), at)
+    var way := chest * Basis(Vector3.RIGHT, turned) * Basis(Vector3.BACK, -s * deg_to_rad(float(ROLL[arms])))
+    if PIVOT.has(arms):
+        var hub := (PIVOT[arms] as Vector3) * Vector3(s, 1.0, 1.0)
+        pad.global_transform = Transform3D(way, (nodes["Shoulder_" + side] as Node3D).global_transform.orthonormalized() * hub - way * hub)
+        return
+    pad.global_transform = Transform3D(way, at)

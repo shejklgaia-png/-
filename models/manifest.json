@@ -293,56 +293,56 @@
       "blueprint": "H09",
       "slot": "head",
       "rig_set": "VSP",
-      "source": "models/modular/vespa_r10.glb",
-      "runtime": "models/modular/vespa_r10.glb",
-      "source_sha256": "31aef62483395419b6760a1099792275f5a9bcaca772ffeec567744885357fa4",
-      "runtime_sha256": "31aef62483395419b6760a1099792275f5a9bcaca772ffeec567744885357fa4",
+      "source": "models/modular/vespa_r12.glb",
+      "runtime": "models/modular/vespa_r12.glb",
+      "source_sha256": "2b9b90196e1d0c7c0cfb4ed01ff6e1d5aa8c64e671476e73b6d120785dc646f0",
+      "runtime_sha256": "2b9b90196e1d0c7c0cfb4ed01ff6e1d5aa8c64e671476e73b6d120785dc646f0",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_bbmodel_sha256": "18b7c2c2d759c5613c0c8bca6bbb77a4c092e04612f535c3105b41d1c1fb4512"
+      "authored_glb_sha256": "2b9b90196e1d0c7c0cfb4ed01ff6e1d5aa8c64e671476e73b6d120785dc646f0"
     },
     "T07": {
       "blueprint": "T07",
       "slot": "torso",
       "rig_set": "VSP",
-      "source": "models/modular/vespa_r10.glb",
-      "runtime": "models/modular/vespa_r10.glb",
-      "source_sha256": "31aef62483395419b6760a1099792275f5a9bcaca772ffeec567744885357fa4",
-      "runtime_sha256": "31aef62483395419b6760a1099792275f5a9bcaca772ffeec567744885357fa4",
+      "source": "models/modular/vespa_r12.glb",
+      "runtime": "models/modular/vespa_r12.glb",
+      "source_sha256": "2b9b90196e1d0c7c0cfb4ed01ff6e1d5aa8c64e671476e73b6d120785dc646f0",
+      "runtime_sha256": "2b9b90196e1d0c7c0cfb4ed01ff6e1d5aa8c64e671476e73b6d120785dc646f0",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_bbmodel_sha256": "18b7c2c2d759c5613c0c8bca6bbb77a4c092e04612f535c3105b41d1c1fb4512"
+      "authored_glb_sha256": "2b9b90196e1d0c7c0cfb4ed01ff6e1d5aa8c64e671476e73b6d120785dc646f0"
     },
     "A07": {
       "blueprint": "A07",
       "slot": "arms",
       "rig_set": "VSP",
-      "source": "models/modular/vespa_r10.glb",
-      "runtime": "models/modular/vespa_r10.glb",
-      "source_sha256": "31aef62483395419b6760a1099792275f5a9bcaca772ffeec567744885357fa4",
-      "runtime_sha256": "31aef62483395419b6760a1099792275f5a9bcaca772ffeec567744885357fa4",
+      "source": "models/modular/vespa_r12.glb",
+      "runtime": "models/modular/vespa_r12.glb",
+      "source_sha256": "2b9b90196e1d0c7c0cfb4ed01ff6e1d5aa8c64e671476e73b6d120785dc646f0",
+      "runtime_sha256": "2b9b90196e1d0c7c0cfb4ed01ff6e1d5aa8c64e671476e73b6d120785dc646f0",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_bbmodel_sha256": "18b7c2c2d759c5613c0c8bca6bbb77a4c092e04612f535c3105b41d1c1fb4512"
+      "authored_glb_sha256": "2b9b90196e1d0c7c0cfb4ed01ff6e1d5aa8c64e671476e73b6d120785dc646f0"
     },
     "L08": {
       "blueprint": "L08",
       "slot": "legs",
       "rig_set": "VSP",
-      "source": "models/modular/vespa_r10.glb",
-      "runtime": "models/modular/vespa_r10.glb",
-      "source_sha256": "31aef62483395419b6760a1099792275f5a9bcaca772ffeec567744885357fa4",
-      "runtime_sha256": "31aef62483395419b6760a1099792275f5a9bcaca772ffeec567744885357fa4",
+      "source": "models/modular/vespa_r12.glb",
+      "runtime": "models/modular/vespa_r12.glb",
+      "source_sha256": "2b9b90196e1d0c7c0cfb4ed01ff6e1d5aa8c64e671476e73b6d120785dc646f0",
+      "runtime_sha256": "2b9b90196e1d0c7c0cfb4ed01ff6e1d5aa8c64e671476e73b6d120785dc646f0",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_bbmodel_sha256": "18b7c2c2d759c5613c0c8bca6bbb77a4c092e04612f535c3105b41d1c1fb4512"
+      "authored_glb_sha256": "2b9b90196e1d0c7c0cfb4ed01ff6e1d5aa8c64e671476e73b6d120785dc646f0"
     },
     "B05": {
       "blueprint": "B05",
       "slot": "booster",
       "rig_set": "VSP",
-      "source": "models/modular/vespa_r10.glb",
-      "runtime": "models/modular/vespa_r10.glb",
-      "source_sha256": "31aef62483395419b6760a1099792275f5a9bcaca772ffeec567744885357fa4",
-      "runtime_sha256": "31aef62483395419b6760a1099792275f5a9bcaca772ffeec567744885357fa4",
+      "source": "models/modular/vespa_r12.glb",
+      "runtime": "models/modular/vespa_r12.glb",
+      "source_sha256": "2b9b90196e1d0c7c0cfb4ed01ff6e1d5aa8c64e671476e73b6d120785dc646f0",
+      "runtime_sha256": "2b9b90196e1d0c7c0cfb4ed01ff6e1d5aa8c64e671476e73b6d120785dc646f0",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_bbmodel_sha256": "18b7c2c2d759c5613c0c8bca6bbb77a4c092e04612f535c3105b41d1c1fb4512"
+      "authored_glb_sha256": "2b9b90196e1d0c7c0cfb4ed01ff6e1d5aa8c64e671476e73b6d120785dc646f0"
     },
     "H08": {
       "blueprint": "H08",

@@ -3528,6 +3528,7 @@ func _apply_baked_nexus_pose() -> void:
     var handler: RefCounted = rig.get("equipment_handler")
     var leg_set: String = rig.call("get_equipment_selection", "legs")
     var neon_legs := leg_set == NeonArmor.SET
+    var vespa_legs := leg_set == "VSP"
     # D02 and VESPA have the WHT leg bind. NEON follows its own real soles.
     if leg_set in ["D02", "VSP"] or neon_legs:
         leg_set = "WHT"
@@ -3553,7 +3554,7 @@ func _apply_baked_nexus_pose() -> void:
     sera_original_transform.origin.y = rig.position.y
     handler.call("refresh_r24_motion", true)
     _seat_nexus_neck(rig, handler)
-    if neon_legs or leg_set in ["S13", "FIN", "TIN", "PAK", "ORG", "KRG", "AST", "IVR", "SUI", "GAI", "KAM", "BEN", "BAN", "MAK", "MAR", "TWN", "DME", "SOH", "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", "R07", "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR", "CRW", "FLR"] or leg_set in ["HWK", "DOM", "GRN", "RIN", "VAL", "OBS", "SND", "SWF"]:
+    if neon_legs or vespa_legs or leg_set in ["S13", "FIN", "TIN", "PAK", "ORG", "KRG", "AST", "IVR", "SUI", "GAI", "KAM", "BEN", "BAN", "MAK", "MAR", "TWN", "DME", "SOH", "RNG", "MNO", "SPK", "TAL", "BLD", "WHL", "R07", "RBA", "RBC", "RBD", "RBG", "RBH", "HKG", "RAI", "TAR", "FUJ", "LPS", "LNX", "SHR", "CRW", "FLR"] or leg_set in ["HWK", "DOM", "GRN", "RIN", "VAL", "OBS", "SND", "SWF"]:
         if neon_legs:
             NeonArmor.level_exhibit_soles(rig)
         var soles: Dictionary = handler.call("get_active_foot_heights")
