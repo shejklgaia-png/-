@@ -10,6 +10,10 @@ const NATIVE_EQUIPMENT_DIRECTORY: String = "res://assets/ui/sera_equipment_icons
 const CustomEquipmentIcons = preload("res://assets/ui/sera_custom_equipment_icons.gd")
 const IconBackground = preload("res://scripts/sera_icon_background.gd")
 static var _presented_equipment_cache: Dictionary = {}
+const Catalog = preload("res://scripts/sera_prototype_catalog.gd")
+## ハイモデル版だけ形の違う装備。絵も別に撮ってある(型番_HI)
+const HIGH_LOOKS := ["H06", "T04", "A04", "L05", "B09", "H08", "T06", "A06", "L07", "B07"]
+static var _shown_high := false
 static var _custom_equipment_icon_cache: Dictionary = {}
 static var _small_atlases_ready: Dictionary = {}
 const SMALL_ATLAS_PAD: int = 4
@@ -176,6 +180,20 @@ static func material_icon_sized(material_id: String, size: int) -> Texture2D:
     _material_sized_cache[key] = tile
     return tile
 
+static func _picture_of(blueprint_id: String) -> String:
+    var source_id: String = str(VALIDATION_GEAR_ICON_PROXIES.get(blueprint_id, blueprint_id))
+    return source_id + "_HI" if Catalog.high_models_only and source_id in HIGH_LOOKS else source_id
+
+## 起動画面でモードを選び直した時だけ、前のモードの絵を捨てる
+static func _fit_mode() -> void:
+    if _shown_high == Catalog.high_models_only:
+        return
+    _shown_high = Catalog.high_models_only
+    for id: String in HIGH_LOOKS:
+        for profile: String in ["full", "warehouse", "craft"]:
+            _presented_equipment_cache.erase(id + ":" + profile)
+    _small_atlases_ready.clear()
+
 static func _native_equipment_bitmap(blueprint_id: String,
         profile: String = "full") -> Image:
     # PNGs are generated off-device at each UI's actual visual resolution.
@@ -235,10 +253,11 @@ static func equipment_icon(blueprint_id: String,
     # so the full 512px outline is NEVER shrunk onto tiny cards.
     var selected_profile: String = profile if profile in [
         "full", "warehouse", "craft"] else "full"
+    _fit_mode()
     var cache_key: String = blueprint_id + ":" + selected_profile
     if _presented_equipment_cache.has(cache_key):
         return _presented_equipment_cache[cache_key] as Texture2D
-    var source_id: String = str(VALIDATION_GEAR_ICON_PROXIES.get(blueprint_id,blueprint_id))
+    var source_id: String = _picture_of(blueprint_id)
     # Keep the decoded image on CPU until its approved backdrop and frame
     # are complete. Upload only the final bitmap (no temporary GPU roundtrip).
     var bitmap: Image = _native_equipment_bitmap(source_id, selected_profile)
@@ -261,7 +280,7 @@ static func equipment_icon(blueprint_id: String,
 ## 背景を敷かない、部品だけの絵の場所。カスタマイズ画面が、止まらずに読むために使う。
 ## 普段は192pxの絵（tools/machine_cards/icons.py が作る）、large と、まだ作っていない装備は512pxの原本。
 static func bare_icon_path(blueprint_id: String, large := false) -> String:
-    var source_id: String = str(VALIDATION_GEAR_ICON_PROXIES.get(blueprint_id, blueprint_id))
+    var source_id: String = _picture_of(blueprint_id)
     var small := "%s/customize/%s.webp" % [NATIVE_EQUIPMENT_DIRECTORY, source_id]
     if not large and ResourceLoader.exists(small):
         return small
@@ -269,6 +288,7 @@ static func bare_icon_path(blueprint_id: String, large := false) -> String:
 
 static func card_icon_cached(id: String, equipment: bool) -> bool:
     if equipment:
+        _fit_mode()
         return _presented_equipment_cache.has(id + ":craft")
     return MATERIAL_INDICES.has(id) and _material_frame_cache.has(int(MATERIAL_INDICES[id]))
 

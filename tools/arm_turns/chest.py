@@ -27,6 +27,10 @@ class Chest:
     def far(s,q):
         """胸の面までの距離。q は、左手なら鏡にした胸からの場所"""
         return map_coordinates(s.d,((q*s.flip-LO)/STEP).reshape(-1,3).T,order=1,mode='nearest').reshape(q.shape[:-1])
+    def deep(s,shoulder,E): return ELBOW-s.far(shoulder*s.flip+E)
+    def over(s,shoulder,E,top):
+        """肘が、直す前の深さ(top)より深く入る量"""
+        return np.maximum(s.deep(shoulder,E)-top+.01,0)**2/.006**2
     def cost(s,shoulder,E,W):
         """肘、上腕の先、前腕の根元と中ほどが、胸へ入る量。shoulder は胸から見た肩、E と W は肩から見た肘と手首"""
         at=shoulder*s.flip; f=(W-E)/np.linalg.norm(W-E,axis=-1,keepdims=True); e=at+E; o=0

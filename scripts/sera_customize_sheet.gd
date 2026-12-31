@@ -33,7 +33,7 @@ const HISTORY := 50
 const MOUSE := -10
 const NO_FINGER := -99
 # 小さいほど有利な性能。重さだけは良し悪しを決めず、増減だけを示す。
-const LOWER_IS_BETTER: Array[String] = ["攻撃EN消費", "ガードEN消費", "ガード移行"]
+const LOWER_IS_BETTER: Array[String] = ["ガードEN消費", "ガード移行"]
 const TABS: Array[Array] = [["mine", "rig", "機体"], ["machines", "machines", "パーツ"],
     ["weapons", "sword", "武装"], ["combos", "combo", "コンボ"], ["paint", "roller", "塗装"]]
 const HELP := {

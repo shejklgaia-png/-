@@ -508,6 +508,14 @@ func _stable_shoulder_camera_yaw(player_bearing: float, delta: float) -> float:
 	return _adaptive_camera_yaw(player_bearing, delta)
 
 
+func _zoom_points() -> PackedVector3Array:
+	var points := PackedVector3Array()
+	var turn := Basis(Vector3.UP, target.rotation.y)
+	for offset in _corners:
+		points.append(camera_target_render_position + turn * offset)
+	return points
+
+
 func _minimum_boost_camera_radius() -> float:
 	var safe := super._minimum_boost_camera_radius()
 	var area := get_viewport().get_visible_rect().size

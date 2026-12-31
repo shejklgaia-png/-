@@ -18,7 +18,22 @@ func _init(res := 1024) -> void:
     var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color.WHITE; cam.environment = e
     vp.add_child(cam); add_child(vp)
     ink.shader = preload("res://mega/mega_kit.gd").paint(DEPTH)
-func _ready() -> void: cam.make_current()
+func _ready() -> void: cam.make_current(); RenderingServer.frame_pre_draw.connect(_late)
+## 速く動く大きな部品(頭、あご、首、ガーディアンの体)。影の絵を描いた時の場所から、影の画素で SLIP を超えて動いていたら、そのコマも影を描く。
+## 描かないと、部品が自分の前の姿の影に入り、1コマおきに暗くなって点滅する(頭は1コマに30cm動く。影の1画素は4cm)
+var movers := []; const SLIP := 1.5
+func watch(l: Array) -> void: for q in l: if q is MeshInstance3D and q.mesh != null: movers.append([q, Transform3D(), q.mesh.get_aabb()])
+func _late() -> void:
+    if not on or last < 0 or not is_inside_tree(): return
+    var drawn := vp.render_target_update_mode != SubViewport.UPDATE_DISABLED; var lim := seen_w / vp.size.x * SLIP
+    for i in range(movers.size() - 1, -1, -1):
+        var e: Array = movers[i]; if not is_instance_valid(e[0]): movers.remove_at(i); continue
+        var q: MeshInstance3D = e[0]; if q.layers == 0 or not q.is_visible_in_tree(): continue
+        var t := q.global_transform
+        if not drawn and t != e[1]:
+            var b: AABB = e[2]; for c in [b.position, b.end, b.get_center()]: if (t * (c as Vector3)).distance_to((e[1] as Transform3D) * (c as Vector3)) > lim: _fill(); vp.render_target_update_mode = SubViewport.UPDATE_ONCE; drawn = true; break
+            if drawn: for w in movers: if is_instance_valid(w[0]): w[1] = (w[0] as Node3D).global_transform
+        elif drawn: e[1] = t
 ## n の下の物を、影を落とす物・影を受ける物にする。skip の名前は落とさない(受けるだけ)
 func cast(n: Node, skip := ["kcore", "in_heart", "in_gateL", "in_gateR", "halo", "in_core", "in_keel", "in_shaft", "in_gear", "in_cap", "in_lung", "in_rods", "in_rotor"]) -> void:
     for q in ([n] + n.find_children("*", "GeometryInstance3D", true, false)):
@@ -29,7 +44,9 @@ func cast(n: Node, skip := ["kcore", "in_heart", "in_gateL", "in_gateR", "halo",
         if not String(q.name) in skip and not String(q.name).begins_with("xf_") and not q.has_meta("no_sun"): _double(q)      # 床に貼り付く細部(xf_)は、影を落とす意味が無い
 func _double(q: GeometryInstance3D) -> void:
     var d: GeometryInstance3D
-    if q is MultiMeshInstance3D: d = MultiMeshInstance3D.new(); d.multimesh = q.multimesh
+    if q is MultiMeshInstance3D:
+        d = MultiMeshInstance3D.new(); var m: MultiMesh = q.multimesh; d.multimesh = m; var lo := thin(m.mesh)
+        if tris(lo) < tris(m.mesh) * 0.8: d.multimesh = m.duplicate(); d.multimesh.mesh = lo; many.append([m, d.multimesh])
     elif q is MeshInstance3D: d = MeshInstance3D.new(); d.mesh = thin(q.mesh); pairs.append([q, d, q.mesh])
     else: return
     d.name = "sd_" + String(q.name); d.material_override = ink; d.layers = BIT; d.custom_aabb = q.custom_aabb; d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; d.set_meta("sera_no_view_edges", true); q.add_child(d); stale = true
@@ -50,6 +67,11 @@ func _pack() -> void:
         packs.append({"mm": mm, "n": n, "of": by[m], "m": m})
 func _fill() -> void:
     if stale: _pack()
+    for e in many:      # まとめ描きの物も、影には縮めた形を使う。並びだけを元から写す
+        var m: MultiMesh = e[0]; var o: MultiMesh = e[1]
+        if o.instance_count != m.instance_count: o.instance_count = m.instance_count
+        if o.visible_instance_count != m.visible_instance_count: o.visible_instance_count = m.visible_instance_count
+        var b := m.buffer; if o.buffer != b: o.buffer = b
     for g in packs:
         var i := 0; var l: Array = g.of; var mm: MultiMesh = g.mm
         for j in range(l.size() - 1, -1, -1):
@@ -59,6 +81,8 @@ func _fill() -> void:
             if e[1].layers != 0 and e[0].is_visible_in_tree(): mm.set_instance_transform(i, e[0].global_transform); i += 1
         if mm.visible_instance_count != i: mm.visible_instance_count = i
         g.n.visible = i > 0
+var many := []
+static func tris(m: Mesh) -> int: return (m as ArrayMesh).surface_get_array_index_len(0) if m is ArrayMesh and m.get_surface_count() > 0 else 0
 ## 影に要るのは位置だけ。塗り分けのために分かれている角を1つにまとめると、頂点は4分の1ほどになる
 static var thins := {}
 static func thin(m: Mesh) -> Mesh:
@@ -82,7 +106,7 @@ func same() -> void:
 var last := -9; var seen_at := Vector3.ZERO; var seen_w := 0.0; var seen_d := Vector3.ZERO; var seen_k := 0.0
 func look(at: Vector3, w: float, d := KEY, k := 1.0, deep := 160.0) -> void:
     if not on or k <= 0.0: vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; last = -9; RenderingServer.global_shader_parameter_set("mega_sun_k", Vector4.ZERO); return
-    # 影の絵は1コマおきに描く。描かないコマは、前の絵と、その時の置き場所をそのまま使う(1コマのずれは影の1画素より小さい)。場面が切り替わった時は、待たずに描く
+    # 影の絵は1コマおきに描く。描かないコマは、前の絵と、その時の置き場所をそのまま使う。速く動く物が映っている時だけ、_late() がそのコマも描く。場面が切り替わった時は、待たずに描く
     var f := Engine.get_process_frames()
     if f == last + 1 and at.distance_to(seen_at) < 3.0 and absf(w - seen_w) < 0.1 and d.normalized().dot(seen_d) > 0.9995 and absf(k - seen_k) < 0.05: vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; return
     last = f; seen_at = at; seen_w = w; seen_d = d.normalized(); seen_k = k; vp.render_target_update_mode = SubViewport.UPDATE_ONCE

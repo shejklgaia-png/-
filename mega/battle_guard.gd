@@ -35,16 +35,16 @@ func enter_core() -> void:
     var g := gen; save("S10"); freeze(); stand("core", Vector3(-0.2, 5, -5.6)); boss.parts.bed.visible = false
     if Engine.has_meta("mega_wake"): quick_wake()
     else:
-        show.later(1.0, func(): if alive(g): stand("core", Vector3(-0.2, 5, -2.4)))
+        show.later(0.2, func(): if alive(g): stand("core", Vector3(-0.2, 5, -2.4)))
         if cranes == null: cranes = Cranes.new(); cranes.setup(self)
-        for i in 9: show.later(1.5 + 0.1 * i, func(): if cranes.made == i: cranes.step())
+        for i in 9: show.later(0.5 + 0.1 * i, func(): if cranes.made == i: cranes.step())
         await show.wake(); if not alive(g): return
     Engine.set_meta("mega_wake", true); start_duel()
 ## 2回目からは、降り立った所から始める
 func quick_wake() -> void:
     if show.sky.a > 1.5: show.sky = air.background_color
     air.background_color = Color("081218"); boss.parts.bed.visible = false; show.indoors(true); room = HALL; show.seat_guard(true)
-    boss.lost = 1.0; boss.s.merge({"agony": 0.0, "neck": show.REST_NECK, "pitch": show.REST_PITCH, "jaw": 11.0, "bite": 0.68, "slump": 1.0}, true)
+    boss.lost = 1.0; boss.limp = true; boss.s.merge({"neck": show.REST_NECK, "pitch": show.REST_PITCH, "jaw": 11.0, "bite": 0.68, "slump": 1.0}, true)
 ## 負けた後の再開: 船底の通路へ入る瞬間。奥に、降り立ったガーディアンが見えている
 func at_corridor() -> void:
     Engine.set_meta("mega_wake", true); quick_wake(); room = AABB(); stand("keel", DOOR); pt = "S10"; bottom()

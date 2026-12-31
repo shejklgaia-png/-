@@ -1,0 +1,16 @@
+{
+"翼薙ぎ": [[{"act": "step", "lead": 0.2, "way": "out"}, {"act": "step", "lead": 0.22, "way": "right"}, {"act": "step", "lead": 0.22, "way": "left"}]],
+"翼薙ぎ・右": [[{"act": "step", "lead": 0.2, "way": "out"}, {"act": "step", "lead": 0.22, "way": "left"}, {"act": "step", "lead": 0.22, "way": "right"}]],
+"杭落とし": [[{"act": "step", "lead": 0.24, "way": "side"}, {"act": "step", "lead": 0.24, "way": "out"}, {"act": "run", "lead": 0.62, "way": "side", "for": 0.9}]],
+"二段蹴り": [[{"act": "step", "lead": 0.12, "way": "out"}], [{"act": "step", "lead": 0.12, "way": "out"}]],
+"通過斬り": [[{"act": "step", "lead": 0.09, "way": "side"}]],
+"弧斬り": [[{"act": "step", "lead": 0.02, "way": "right"}]],
+"弧斬り・右": [[{"act": "step", "lead": 0.02, "way": "left"}]],
+"返し斬り": [[{"act": "step", "lead": 0.12, "way": "right"}], [{"act": "step", "lead": 0.12, "way": "right"}]],
+"逆落とし": [[{"act": "step", "lead": 0.15, "way": "out"}, {"act": "step", "lead": 0.06, "way": "left"}]],
+"天鉤": [[{"act": "step", "lead": 0.22, "way": "side"}, {"act": "step", "lead": 0.22, "way": "out"}, {"act": "run", "lead": 0.4, "way": "side", "for": 0.6}]],
+"後ろ蹴り": [[{"act": "step", "lead": 0.2, "way": "side"}, {"act": "step", "lead": 0.2, "way": "out"}]],
+"爪の連打": [[{"act": "step", "lead": 0.13, "way": "out"}], [{"act": "run", "lead": 0.45, "way": "out", "for": 1.2}], [{"act": "run", "lead": 0.6, "way": "out", "for": 0.75}], [{"act": "step", "lead": 0.12, "way": "side"}]],
+"錐揉み": [{"act": "step", "lead": 0.22, "way": "side"}],
+"低い突進": [[{"act": "step", "lead": 0.14, "way": "side"}]]
+}

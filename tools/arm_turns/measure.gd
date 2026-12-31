@@ -108,7 +108,13 @@ func _initialize() -> void:
                 await new_rig([s,s,s,s,"NONE","GS","NONE"]); idle(60); blade=null
                 for m: MeshInstance3D in rig.find_children("*","MeshInstance3D",true,false):
                     if m.mesh != null and m.is_visible_in_tree() and str(m.get_meta("sera_equipment_slot",""))=="weapon_r" and (blade==null or m.mesh.get_aabb().get_longest_axis_size()>blade.mesh.get_aabb().get_longest_axis_size()): blade=m
-                log=[]; idle(1); note(); run(0,30); note(); run(0,30,true); note(); seqs["構え_"+other]=log
+                log=[] # 待機、走り、ブーストの1周り。前へと横へ
+                for i in 12: idle(8); note()
+                for b in [false,true]:
+                    for way in [0,90]:
+                        run(way,20,b)
+                        for i in 16: run(way,3,b); note()
+                seqs["構え_"+other]=log
             HR.combo_slots={"GREAT":combo,"LONG":combo}
         # 胸の部品の三角形（胸の骨から見た座標、mm）
         var bone: Node3D = rig.find_child("Chest",true,false); var tri := []

@@ -77,6 +77,9 @@ func _run() -> void:
     if Catalog.PROTOTYPES.size() != Catalog.ORDER.size() + Catalog.VALIDATION_EXCLUSIVE_ORDER.size():
         _fail("Equipment blueprint catalog/order mismatch")
         return
+    # -- --high：ハイモデル版だけ形の違う装備を「型番_HI」で撮る（manifest.json には載せない）
+    var suffix := "_HI" if "--high" in OS.get_cmdline_user_args() else ""
+    Catalog.high_models_only = suffix != ""
     var rig: Node3D = RigScript.new()
     root.add_child(rig)
     await process_frame
@@ -166,6 +169,8 @@ func _run() -> void:
             return
     var count: int = 0
     var targets: Array = Catalog.ORDER
+    if suffix != "":
+        targets = preload("res://scripts/sera_item_icons.gd").HIGH_LOOKS
     if "--neon-only" in OS.get_cmdline_user_args():
         targets = ["H12", "T10", "A10", "L11"]
     for blueprint in targets:
@@ -209,7 +214,7 @@ func _run() -> void:
         var high := Vector3(-10000, -10000, -10000)
         var corners: Array[Vector3] = []
         # 胴に付く側が平らな背部は、後ろ（噴射口の側）から写す。
-        var seen_from := Transform3D(Basis(Vector3.UP, PI)) if slot == "booster" and set_id in ["R07"] else Transform3D.IDENTITY
+        var seen_from := Transform3D(Basis(Vector3.UP, PI)) if slot == "booster" and (set_id == "R07" or suffix != "") else Transform3D.IDENTITY
         var mesh_count: int = 0
         var convex_nodes: Array[MeshInstance3D] = []
         for raw in pieces:
@@ -374,9 +379,9 @@ func _run() -> void:
                 _fail(id + "/" + profile_name +
                     ": blank or opaque screenshot; painted=" + str(painted))
                 return
-            var output: String = out_dir.path_join(id + ".png")
+            var output: String = out_dir.path_join(id + suffix + ".png")
             if profile_name != "full":
-                output = out_dir.path_join(profile_name).path_join(id + ".png")
+                output = out_dir.path_join(profile_name).path_join(id + suffix + ".png")
             if screenshot.save_png(output) != OK:
                 _fail(id + "/" + profile_name +
                     ": reconstructed PNG could not be saved")

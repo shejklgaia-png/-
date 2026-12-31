@@ -1,10 +1,11 @@
-"""片手剣の柄を、握る所だけ細くする。 python3 tools/hand_shapes/thin_grip.py 入力.glb 出力.glb 記号。結果をもう一度通すと二重に細くなるので、入力は細くする前の版（v880まで）から取る"""
+"""武器の柄を、握る所だけ細くする。 python3 tools/hand_shapes/thin_grip.py 入力.glb 出力.glb 記号。結果をもう一度通すと二重に細くなるので、入力は細くする前の版（v880まで）から取る"""
 import json,struct,sys,numpy as np
 S=1.62; CX,CY=.128,-.055
 # 記号: 全部細くする範囲(手前a〜b)と、元の太さへ戻す長さ(刃の側、柄頭の側)、目標の太さ(前後、左右)
 Z={'AMB':(-.15,.15,.02,.02),'AX':(-.06,.055,.16,.075),'AXI':(-.40,.09,.03,.05),'DKO':(-.055,.05,.15,.13),'RKO':(-.055,.05,.15,.13),'SW':(-.06,.055,.05,.05),
-   'KN':(-.16,.09,.03,.03),'KND':(-.14,.08,.04,.03),'KNE':(-.12,.055,.05,.04),'LN':(-.12,.085,.03,.02),'RPA':(-.12,.07,.03,.03),'RPC':(-.15,.09,.04,.03)}
-OVAL={'DKO':(.068,.053),'RKO':(.068,.053),'AXA':(.062,.052),'AXB':(.066,.052),'AXC':(.060,.052),'AXD':(.060,.052),'AXE':(.060,.052),'AXI':(.066,.052),'AXG':(.060,.052)}
+   'KN':(-.16,.09,.03,.03),'KND':(-.14,.08,.04,.03),'KNE':(-.12,.055,.05,.04),'LN':(-.12,.085,.03,.02),'RPA':(-.12,.07,.03,.03),'RPC':(-.15,.09,.04,.03),'GSC':(-.405,.035,.02,.025),'HMA':(-.395,.06,.025,.03)}
+TWO=('GSC','HMA') # 両手で持つ物。柄は z の向き、中心は原点
+OVAL={'GSC':(.062,.062),'HMA':(.062,.062),'DKO':(.068,.053),'RKO':(.068,.053),'AXA':(.062,.052),'AXB':(.066,.052),'AXC':(.060,.052),'AXD':(.060,.052),'AXE':(.060,.052),'AXI':(.066,.052),'AXG':(.060,.052)}
 def zone(w): return Z.get(w) or Z[w[:2]]
 def load(p):
     b=open(p,'rb').read(); n=struct.unpack_from('<I',b,12)[0]; j=json.loads(b[20:20+n]); o=20+n; m=struct.unpack_from('<I',b,o)[0]
@@ -17,8 +18,10 @@ def acc(j,b,i):
     T={5126:'<f4',5125:'<u4',5123:'<u2',5121:'u1'}[a['componentType']]; k={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}[a['type']]
     s=np.dtype(T).itemsize; off=v.get('byteOffset',0)+a.get('byteOffset',0)
     return np.ndarray((a['count'],k),T,b,off,(v.get('byteStride') or s*k,s))
-def to_hand(p): return np.stack([p[:,0]*S+CX,-p[:,2]*S+CY,p[:,1]*S],1)
-def to_mesh(h): return np.stack([(h[:,0]-CX)/S,h[:,2]/S,-(h[:,1]-CY)/S],1)
+def turn(x): return x if S==1 else np.stack([x[:,0],-x[:,2],x[:,1]],1)
+def back(x): return x if S==1 else np.stack([x[:,0],x[:,2],-x[:,1]],1)
+def to_hand(p): return turn(p)*S+[CX,CY,0]
+def to_mesh(h): return back((h-[CX,CY,0])/S)
 def loops(t,z):
     s=t[:,:,2]-z; seg=[]
     for i in np.where((s.min(1)<0)&(s.max(1)>0))[0]:
@@ -127,6 +130,8 @@ class Rails(Thin):
         x=np.sign(d[:,0])*(np.maximum(abs(d[:,0])-.007,0)*.62+.0008); m=abs(d[:,0])<.007; x[m]=d[m,0]*.0008/.007
         o=p.copy(); o[:,0]+=(x-d[:,0])*w; o[:,1]+=d[:,1]*(.66-1)*w; return o
 def run(src,dst,w,tx=.056,ty=.054):
+    global S,CX,CY
+    S,CX,CY=(1,0,0) if w in TWO else (1.62,.128,-.055)
     tx,ty=OVAL.get(w,(tx,ty))
     j,b=load(src); done={}; tri=[]; more=0
     nod=[n for n in j['nodes'] if 'mesh' in n]
@@ -135,7 +140,7 @@ def run(src,dst,w,tx=.056,ty=.054):
     for q in P:
         p=to_hand(np.array(acc(j,b,q['attributes']['POSITION']),float)); i=acc(j,b,q['indices'])[:,0].astype(int); tri.append(p[i].reshape(-1,3,3))
     T=(Rails if w=='AXA' else Thin)(np.concatenate(tri),w,tx,ty); mv=0;n_=0
-    if w[:2] in('AX','SW','AM','DK','RK'):
+    if w[:2] in('AX','SW','AM','DK','RK') or w in TWO:
         a,e,r,q_=T.a,T.b,T.ra,T.rb
         for q in P: more+=cut(j,b,q,T,[*(a-r*np.linspace(1,0,max(4,round(r/.022)))),0,*(e+q_*np.linspace(0,1,max(4,round(q_/.022))))])
     for q in P:
@@ -143,12 +148,11 @@ def run(src,dst,w,tx=.056,ty=.054):
         if i in done: continue
         done[i]=1; v=acc(j,b,i); p=to_hand(np.array(v,float)); o=T(p); m=np.linalg.norm(o-p,axis=1)>1e-6
         J=np.stack([(T(p+np.eye(3)[k]*1e-5)-T(p-np.eye(3)[k]*1e-5))/2e-5 for k in range(3)],2)
-        R=lambda x:np.stack([x[:,0],-x[:,2],x[:,1]],1); Ri=lambda x:np.stack([x[:,0],x[:,2],-x[:,1]],1)
         if 'NORMAL' in A:
-            N=acc(j,b,A['NORMAL']); x=R(np.array(N,float)); y=np.linalg.solve(np.swapaxes(J,1,2),x[...,None])[...,0]; y/=np.linalg.norm(y,axis=1,keepdims=True)
-            N[m]=Ri(y)[m]
+            N=acc(j,b,A['NORMAL']); x=turn(np.array(N,float)); y=np.linalg.solve(np.swapaxes(J,1,2),x[...,None])[...,0]; y/=np.linalg.norm(y,axis=1,keepdims=True)
+            N[m]=back(y)[m]
         if 'TANGENT' in A:
-            N=acc(j,b,A['TANGENT']); x=R(np.array(N[:,:3],float)); y=(J@x[...,None])[...,0]; y/=np.maximum(np.linalg.norm(y,axis=1,keepdims=True),1e-9); N[m,:3]=Ri(y)[m]
+            N=acc(j,b,A['TANGENT']); x=turn(np.array(N[:,:3],float)); y=(J@x[...,None])[...,0]; y/=np.maximum(np.linalg.norm(y,axis=1,keepdims=True),1e-9); N[m,:3]=back(y)[m]
         v[m]=to_mesh(o)[m]; a=j['accessors'][i]; a['min']=[float(x) for x in np.array(v).min(0)]; a['max']=[float(x) for x in np.array(v).max(0)]
         mv+=m.sum(); n_+=len(m)
     b=pack(j,b); save(dst,j,b)

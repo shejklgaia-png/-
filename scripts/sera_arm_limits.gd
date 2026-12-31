@@ -16,10 +16,12 @@ const FOLLOW := 0.045 # 表の切り替わりをなだらかにする時間(秒)
 
 var _now := {}
 var _clock := 0
+static var _opened: Dictionary = {}
 
 func apply(rig: Node3D, nodes: Dictionary, source: Dictionary, weapon: String, arms: String, held: Array) -> void:
     var tables: Variant = null
     var stance: Array = []
+    var own: Array = [{}, {}]
     if HandRules.weapon_class(weapon) in ["GREAT", "LONG"] and Data.TURNS.has(arms):
         var combo := HandRules.combo_for(weapon)
         if combo == "":
@@ -27,6 +29,7 @@ func apply(rig: Node3D, nodes: Dictionary, source: Dictionary, weapon: String, a
         else:
             tables = Combos.TURNS.get(combo)
             stance = (Data.STANCES.get(arms, {}) as Dictionary).get(combo, [])
+            own = (Combos.OWN.get(arms, {}) as Dictionary).get(combo, own)
     var free_left: bool = weapon in ["PBA", "PBB", "PBC", "PBD", "PBE", "PBF"]
     if tables == null and not free_left:
         _now.clear()
@@ -40,7 +43,7 @@ func apply(rig: Node3D, nodes: Dictionary, source: Dictionary, weapon: String, a
             continue
         var goal := Vector4(0.0, 0.0, 0.0, 0.0)
         if tables != null:
-            goal = _read(tables[0 if side == "R" else 1], clip, float(rig.get("clip_time")), stance[0 if side == "R" else 1] if not stance.is_empty() else [])
+            goal = _read(tables[0 if side == "R" else 1], own[0 if side == "R" else 1], clip, float(rig.get("clip_time")), stance[0 if side == "R" else 1] if not stance.is_empty() else [])
         var turn: Vector4 = _now.get(side, goal)
         turn = turn.lerp(goal, 1.0 if rig.has_meta(&"arm_limits_exact") else pull)
         _now[side] = turn
@@ -48,11 +51,22 @@ func apply(rig: Node3D, nodes: Dictionary, source: Dictionary, weapon: String, a
         var k := 0 if side == "R" else 2
         _turn(nodes, source, side, turn, Vector3(spot[k] * (1.0 if side == "R" else -1.0), spot[k+1], 0.0), held)
 
-static func _read(table: Dictionary, clip: String, t: float, stance: Array) -> Vector4:
+## 機体だけの表は、読み込みを軽くするため、値に130を足した1バイトずつの文字で持つ（重さは10倍）。使う時に戻す
+static func _open(text: String) -> Array:
+    if not _opened.has(text):
+        var raw := Marshalls.base64_to_raw(text); var row := []
+        for i in raw.size():
+            row.append((raw[i] - 130) * (0.1 if i % 4 == 3 else 1.0))
+        _opened[text] = row
+    return _opened[text]
+
+static func _read(table: Dictionary, own: Dictionary, clip: String, t: float, stance: Array) -> Vector4:
     if clip.begins_with("Claw_0_"):
         clip = clip.trim_prefix("Claw_0_")
     elif clip.begins_with("Claw_Return_"):
         clip = "<" + clip.trim_prefix("Claw_Return_")
+    if own.has(clip):
+        table = {clip: _open(own[clip])}
     if not table.has(clip):
         # ヘヴィとフロウの構えは、機体ごとに待機、走り、ブーストの3つ
         var h: Array = table.hold if stance.is_empty() else stance[1 if clip.begins_with("run") else 2 if clip.begins_with("Boost") else 0]

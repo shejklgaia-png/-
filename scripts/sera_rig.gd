@@ -474,6 +474,8 @@ var _wr05_bridge_source := Transform3D.IDENTITY
 var _wr05_bridge_root_y := 0.0
 var _wr05_bridge_source_sole := 0.0
 var _wr05_bridge_joints := {}
+var _wr05_bridge_turns := {} # 関節ごとの、前のコマの目標の向き。回る側を途中で入れ替えないために使う
+var _wr05_pickup := false # 3段目を振り抜いた形から、すぐ1段目へつなぐ間
 var _wr05_bridge_source_t := -1.0
 var _wr05_bridge_anchor := Transform3D.IDENTITY
 const WR05_JOIN_DURATION := 0.165
@@ -4591,6 +4593,9 @@ func start_strike(clip_name: String = STRIKE_CLIP) -> void:
                 _wr05_bridge_clip = clip_name if join else ""
                 _wr05_bridge_seconds = WR05_JOIN_DURATION
                 _wr05_bridge_late_return = join and current_clip in HeavySword.RETURNS and clip_time > 0.018
+                _wr05_pickup = join and clip_name == HeavySword.CLIPS[0] and current_clip == HeavySword.RETURNS[2] and clip_time < HeavySword.PICKUP_LATE
+                if _wr05_pickup:
+                    heavy_sword.begin_pickup()
                 _wr05_f1_release_mechanics = {}
                 if join and current_clip == HeavySword.RETURNS[1] and clip_name == HeavySword.CLIPS[2] \
                         and _wr05_ready_key().begins_with("C/C/"):
@@ -4603,6 +4608,7 @@ func start_strike(clip_name: String = STRIKE_CLIP) -> void:
                     _wr05_bridge_source_sole = minf(float(soles.get("L",0.0)),float(soles.get("R",0.0))) + global_position.y
                     _wr05_bridge_source_t = -1.0
                     _wr05_bridge_joints.clear()
+                    _wr05_bridge_turns.clear()
                     for pivot: Node3D in bones.values():
                         _wr05_bridge_joints[pivot] = pivot.transform
                     # The swing faces the foe at once. Turn the body there with the
@@ -4629,6 +4635,9 @@ func start_strike(clip_name: String = STRIKE_CLIP) -> void:
 # the new clip's first observed pose, then decay that ONE translation and
 # orientation error. Do not choose a shortest-angle branch anew every tick.
 func _wr05_present_input_bridge(delta: float) -> void:
+    if _wr05_pickup:
+        _wr05_present_pickup()
+        return
     var native_f1_target: Dictionary = {}
     if not _wr05_f1_release_mechanics.is_empty():
         native_f1_target = equipment_handler.call("sample_wr05_native_f1_pose")
@@ -4663,7 +4672,7 @@ func _wr05_present_input_bridge(delta: float) -> void:
     var to_sole := minf(float(s0.get("L",0.0)),float(s0.get("R",0.0))) + global_position.y
     for pivot: Node3D in _wr05_bridge_joints:
         var old: Transform3D = _wr05_bridge_joints[pivot]
-        pivot.transform = old.interpolate_with(pivot.transform, f)
+        _wr05_turn_joint(pivot,old,f)
     if _v107_leg_bridge():
         _enforce_leg_hinge_constraints()
     position.y = lerpf(_wr05_bridge_root_y,position.y,f)
@@ -4677,6 +4686,42 @@ func _wr05_present_input_bridge(delta: float) -> void:
     else:
         heavy_sword.sword.global_basis = xf.basis*Basis(wanted_q)
         _wr05_f1_finalize(_wr05_f1_release_mechanics,native_f1_target,f,delta,false)
+
+# 3段目からすぐ1段目へ。腰が先に回り出し、胸、腕が続く
+func _wr05_present_pickup() -> void:
+    heavy_sword.aim_pickup()
+    var ph := clampf(clip_time/HeavySword.PICKUP_SECONDS,0.0,1.0)
+    var f := smoothstep(0.0,1.0,ph)
+    var lead := smoothstep(0.0,1.0,clampf(ph*1.18,0.0,1.0))
+    var to_sole := _wr05_sole()
+    var waist: Node3D = bones[RUN_ROOT_BONE_UUID]
+    for pivot: Node3D in _wr05_bridge_joints:
+        var old: Transform3D = _wr05_bridge_joints[pivot]
+        _wr05_turn_joint(pivot,old,lead if pivot == waist else f)
+    if _v107_leg_bridge():
+        _enforce_leg_hinge_constraints()
+    position.y = lerpf(_wr05_bridge_root_y,position.y,f)
+    position.y += lerpf(_wr05_bridge_source_sole,to_sole,f)-_wr05_sole()
+    heavy_sword.present_pickup(f)
+    if get_equipment_selection("arms") == "C":
+        _refit_f1_hands()
+
+func _wr05_sole() -> float:
+    var heights: Dictionary = equipment_handler.call("get_active_foot_heights")
+    return minf(float(heights.get("L",0.0)),float(heights.get("R",0.0))) + global_position.y
+
+# 目標は振りかぶりで回り続ける。毎コマ近い方へ回すと、差が180度を越えた所で回る側が入れ替わり、体が1コマで裏返る。
+# 最初に近い方を選び、その後は前のコマの続きの側を回る
+func _wr05_turn_joint(pivot: Node3D, old: Transform3D, amount: float) -> void:
+    var from := old.basis.get_rotation_quaternion()
+    var to := pivot.transform.basis.get_rotation_quaternion()
+    if to.dot(_wr05_bridge_turns.get(pivot, from)) < 0.0:
+        to = -to
+    _wr05_bridge_turns[pivot] = to
+    var long_way := from.dot(to) < 0.0
+    pivot.transform = old.interpolate_with(pivot.transform, amount)
+    if long_way:
+        pivot.basis = Basis(from.slerpni(to, amount).normalized()).scaled_local(pivot.basis.get_scale())
 
 # 標準の腕で決めた今の手の姿勢へ、F1の腕を合わせ直す
 func _refit_f1_hands() -> void:
@@ -5392,8 +5437,8 @@ func _process(delta: float) -> void:
         elif get_equipment_selection("arms") == "C":
             _refit_f1_hands()
     _wr05_authored_hit_segment.clear()
-    if not _wr05_bridge_clip.is_empty() and current_clip == _wr05_bridge_clip and _heavy_equipped() and clip_time < _wr05_bridge_seconds:
-        if _wr05_bridge_late_return:
+    if not _wr05_bridge_clip.is_empty() and current_clip == _wr05_bridge_clip and _heavy_equipped() and clip_time < (HeavySword.PICKUP_SECONDS if _wr05_pickup else _wr05_bridge_seconds):
+        if _wr05_bridge_late_return or _wr05_pickup:
             # Contact always sees the native clip, even when the prior visual
             # sample of the sweep came from this larger pickup interpolation.
             _wr05_authored_hit_segment = heavy_sword.segment()
@@ -7017,7 +7062,10 @@ func _apply_animation(_delta: float, defer_r24_fit: bool = false) -> void:
         if clip.has("heavy_return"):
             heavy_sword.sample_return(int(clip["heavy_return"]), t)
         elif stage >= 0:
-            heavy_sword.sample_stage(stage,t)
+            var picking: bool = _wr05_pickup and _wr05_bridge_clip == current_clip and stage == 0
+            heavy_sword.sample_stage(stage,maxf(t,HeavySword.PICKUP_AIM) if picking else t)
+            if picking:
+                heavy_sword.jet_frame = HeavySword.Timing.frame_for_time(stage,t,heavy_sword.playback_fps)
         else:
             heavy_sword.sample(0.0)
             if claw:

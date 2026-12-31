@@ -146,9 +146,9 @@ static func load_model(path := "res://mega/mega.glb") -> Dictionary:
 static func swap(parts: Dictionary, path: String) -> void:
     var p := path.get_basename() + "_hi.bin"
     if not FileAccess.file_exists(p): return
-    var made := meshes(GlbFile.bytes(p))
     var late_ := path.get_basename() + "_fix.bin"      # 後から直した部品だけの小さい入れ物。大きい方を配り直さずに、その部品だけを替える
-    if FileAccess.file_exists(late_): made.merge(meshes(GlbFile.bytes(late_)), true)
+    var made := meshes(GlbFile.bytes(late_)) if FileAccess.file_exists(late_) else {}
+    made.merge(meshes(GlbFile.bytes(p), made))      # 小さい入れ物にある部品は、大きい方からは組み立てない(部屋は、切れの数が違っても部屋ごと替わる)
     for k: String in made:
         var m_: ArrayMesh = made[k]
         if parts.get(k) is MeshInstance3D: m_.set_meta("hit", parts[k].mesh); parts[k].mesh = m_
@@ -159,11 +159,12 @@ static func swap(parts: Dictionary, path: String) -> void:
                 var c := MeshInstance3D.new(); c.name = "xf_" + k; c.mesh = m_; c.set_meta("cell", true); c.material_override = b.material_override; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; b.add_child(c)
         else: print("INFO 前に無い部品 ", k)
 ## 形の入れ物(SGM1): 部品の名前 → [ゲームがそのまま渡せる縮めた頂点と、離れた時の粗い面, 影だけに使う形]。組み立て直しが無いので、読み込みが速い
-static func meshes(b: PackedByteArray) -> Dictionary:
-    var o := {}
+static func meshes(b: PackedByteArray, have := {}) -> Dictionary:
+    var o := {}; var got := {}; for k: String in have: got[k.get_slice("__p", 0)] = true
     if b.size() < 9 or b.decode_u32(0) != 0x314D4753: return o
     var d: Dictionary = bytes_to_var(b.slice(8))
     for k: String in d:
+        if got.has(k.get_slice("__p", 0)): continue
         var m := ArrayMesh.new(); m.set("_surfaces", d[k][0]); var h := ArrayMesh.new()
         if not d[k][1].is_empty(): h.set("_surfaces", d[k][1])
         m.set_meta("shade", h); if d[k].size() > 2: m.set_meta("cells", d[k][2])

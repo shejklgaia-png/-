@@ -620,6 +620,24 @@ static func fit_shoulder_covers(parts: Array, arms: String, torso: String, was: 
         piece.basis = from_chest * Basis(turn)
 
 
+## ハイモデル版だけで着る、100万最適化版の形。型式、塗装、装備の記録は通常の形と共通。
+## 関節から見た仕上がりの寸法で作ってあるので、体つきと頭の大きさの変形は掛けない。オープニングと冒頭の戦いは通常の形のまま。
+const HIGH_SOURCES := {
+    "WHT": "res://models/modular/white_hi.glb",
+    "D02": "res://models/modular/white_d02_hi.glb",
+}
+
+
+static var _catalog: GDScript
+static func is_high(set_id: String, rig: Node = null) -> bool:
+    if not HIGH_SOURCES.has(set_id):
+        return false
+    if _catalog == null:
+        _catalog = load("res://scripts/sera_prototype_catalog.gd")
+    return _catalog.high_models_only and (
+        rig == null or not bool(rig.get_meta("sera_screening_only", false)))
+
+
 static func _load_scene(path: String) -> Node3D:
     if ResourceLoader.exists(path, "PackedScene"):
         var scene := ResourceLoader.load(path, "PackedScene") as PackedScene
@@ -671,9 +689,10 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
     model.free()
     if found.size() != REQUIRED[set_id].size():
         return []
-    # The masters' separate elbow/knee links were merged into the next part.
-    result = SplitJoints.divide(set_id, result)
-    BodyShape.bend(set_id, result)
+    if source_override not in HIGH_SOURCES.values():
+        # The masters' separate elbow/knee links were merged into the next part.
+        result = SplitJoints.divide(set_id, result)
+        BodyShape.bend(set_id, result)
     _templates[key_id] = result
     return result
 
@@ -685,7 +704,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
 const HEAD_FIT := {
     # 体つきをスカベンジャーへ寄せた機体（2026-12-27 採用）。頭の骨を中心に拡大・縮小し、首を伸ばす（sera_body_shape.gd）。約6頭身
     "WHT": [0.8177, 0.0], # セラホワイト 5.0 → 6.0頭身
-    "D02": [0.8177, 0.0], # 破損シタホワイト外装 5.0 → 6.0頭身
+    "D02": [0.8177, 0.0], # 破損セラホワイト 5.0 → 6.0頭身
     "FIN": [0.8398, 0.0], # ミリタリー 5.2 → 6.1頭身
     "ARIA": [1.0349, 0.0], # アリア 6.1頭身のまま
     # 5頭身
@@ -740,6 +759,9 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
         var screening_source := ""
         if set_id == "D02" and bool(rig.get_meta("sera_screening_only", false)):
             screening_source = String(rig.get_meta("sera_screening_d02_source", ""))
+        var high := is_high(set_id, rig)
+        if high:
+            screening_source = HIGH_SOURCES[set_id]
         var parts := _read_templates(set_id, screening_source)
         if parts.is_empty():
             push_warning("SERA armor: unavailable " + set_id)
@@ -768,7 +790,7 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
             piece.mesh = part["geometry"]
             if set_id != NeonArmor.SET:
                 piece.position = LEGACY_SHOULDER_MESH_OFFSET.get(part["joint"], Vector3.ZERO)
-            if part["slot"] == "head" and part["joint"] == "Head" and HEAD_FIT.has(set_id):
+            if part["slot"] == "head" and part["joint"] == "Head" and HEAD_FIT.has(set_id) and not high:
                 var chin := Vector3(0.0, HEAD_FIT[set_id][1], 0.0)
                 piece.position = chin + (piece.position - chin) * float(HEAD_FIT[set_id][0])
                 piece.scale = Vector3.ONE * float(HEAD_FIT[set_id][0])
@@ -788,6 +810,8 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
             if set_id in [BEN, BAN] and part["slot"] in ["arms", "legs"] and not String(part["label"]).ends_with("__Armor") and not String(part["joint"]).begins_with("Hand") and not String(part["joint"]).begins_with("Foot"):
                 # 細い棒と管の束は、束の外側だけに線を引く(戦闘で黒い針金に見えないように)
                 piece.set_meta("sera_outline_group", "%d_%s_%s_%s" % [rig.get_instance_id(), set_id, part["slot"], String(part["joint"]).right(1)])
+            if high:
+                piece.set_meta("sera_high_model", true)
             piece.set_meta("sera_equipment_slot", part["slot"])
             piece.set_meta("sera_equipment_set", set_id)
             piece.set_meta("sera_graphics_outline_category", "part")
@@ -803,6 +827,7 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
 # the optional pack is absent. The two GLB markers, not the skin or an FX
 # animation, define the shared film and tutorial origins.
 const D02_BOOSTER_PATH := "res://models/modular/b07_d02.glb"
+const D02_BOOSTER_HIGH := "res://models/modular/b07_d02_hi.glb"
 const D02_PORTS := ["D02_Nozzle_L", "D02_Nozzle_R"]
 
 # Godot UV origin is at the top left. Cells (0,3) and (1,3) alone carry
@@ -813,7 +838,8 @@ static func install_d02_booster(rig: Node3D, register: Callable) -> Node3D:
     var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
     if chest == null:
         return null
-    var rear := _load_scene(D02_BOOSTER_PATH)
+    var high := is_high("D02", rig)
+    var rear := _load_scene(D02_BOOSTER_PATH if not high else D02_BOOSTER_HIGH)
     if rear == null:
         return null
     var piece := rear.get_node_or_null("booster__Chest__D02_Worn") as MeshInstance3D
@@ -829,13 +855,16 @@ static func install_d02_booster(rig: Node3D, register: Callable) -> Node3D:
         rear.free()
         return null
     rear.name = "BOOSTER_D02"
-    rear.position = BACK_SOCKET
+    rear.position = BACK_SOCKET if not high else Vector3.ZERO
     if _d02_enamel_mask == null:
         var mask := Image.create(4, 4, false, Image.FORMAT_L8)
         mask.fill(Color.BLACK)
         mask.fill_rect(Rect2i(0, 3, 2, 1), Color.WHITE)
         _d02_enamel_mask = ImageTexture.create_from_image(mask)
-    piece.set_meta("sera_paint_mask", _d02_enamel_mask)
+    if high:
+        piece.set_meta("sera_high_model", true)
+    else:
+        piece.set_meta("sera_paint_mask", _d02_enamel_mask)
     piece.set_meta("sera_wear_id", "B07.D02.housing")
     piece.set_meta("sera_wear_material", 0)
     piece.set_meta("sera_wear_age", 1)
@@ -856,6 +885,7 @@ static func install_d02_booster(rig: Node3D, register: Callable) -> Node3D:
 # B09 is the intact twin-nozzle housing. It retains B07's mating face and
 # actual marker bases; do not replace the damaged story asset.
 const WHITE_BOOSTER_PATH := "res://models/modular/b09_white.glb"
+const WHITE_BOOSTER_HIGH := "res://models/modular/b09_white_hi.glb"
 const WHITE_PORTS := ["WHT_Nozzle_L", "WHT_Nozzle_R"]
 const WHITE_PIECES := ["booster__Chest__WHT_Standard", "booster__Chest__Amber_Core"]
 # Older saves tint only the two white enamel atlas cells, not the metalwork
@@ -866,12 +896,13 @@ static func install_white_booster(rig: Node3D, register: Callable) -> Node3D:
     var chest := rig.get_node_or_null("Waist/Torso/Chest") as Node3D
     if chest == null:
         return null
-    var rear := _load_scene(WHITE_BOOSTER_PATH)
+    var high := is_high("WHT", rig)
+    var rear := _load_scene(WHITE_BOOSTER_PATH if not high else WHITE_BOOSTER_HIGH)
     if rear == null:
         return null
     # 外装は本体と同じ描き方、灯りだけが光る。
     var pieces: Array[MeshInstance3D] = []
-    for path in WHITE_PIECES:
+    for path: String in WHITE_PIECES if not high else ["booster__Chest__Ceramic_and_Frame", "booster__Chest__Amber_Core"]:
         var piece := rear.get_node_or_null(path) as MeshInstance3D
         if piece == null or piece.mesh == null or piece.mesh.get_surface_count() != 1 \
                 or not piece.get_active_material(0) is StandardMaterial3D:
@@ -883,18 +914,23 @@ static func install_white_booster(rig: Node3D, register: Callable) -> Node3D:
             rear.free()
             return null
     rear.name = "BOOSTER_WHT"
-    rear.position = BACK_SOCKET
+    rear.position = BACK_SOCKET if not high else Vector3.ZERO # 高精細の背部は胸の関節から見た座標
     if _white_enamel_mask == null:
         var mask := Image.create(4, 2, false, Image.FORMAT_L8)
         mask.fill(Color.BLACK)
         mask.fill_rect(Rect2i(0, 0, 2, 1), Color.WHITE)
         _white_enamel_mask = ImageTexture.create_from_image(mask)
-    pieces[0].set_meta("sera_paint_mask", _white_enamel_mask)
+    if high:
+        for piece in pieces:
+            piece.set_meta("sera_high_model", true)
+    else:
+        pieces[0].set_meta("sera_paint_mask", _white_enamel_mask)
     pieces[0].set_meta("sera_wear_id", "B09.WHT.housing")
     pieces[0].set_meta("sera_wear_material", 0)
     pieces[0].set_meta("sera_wear_age", 1)
+    var size := BodyShape.pack("WHT") if not high else 1.0
     for port in WHITE_PORTS:
-        (rear.get_node(port) as Node3D).position *= BodyShape.pack("WHT")
+        (rear.get_node(port) as Node3D).position *= size
     chest.add_child(rear)
     for piece in pieces:
         piece.set_meta("sera_paint_region_id", str(piece.name))
@@ -906,8 +942,8 @@ static func install_white_booster(rig: Node3D, register: Callable) -> Node3D:
         piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         piece.visible = false
         piece.name = "WHT_" + str(piece.name)
-        piece.position *= BodyShape.pack("WHT")
-        piece.scale *= BodyShape.pack("WHT")
+        piece.position *= size
+        piece.scale *= size
         register.call("WHT", "booster", piece)
     return rear
 

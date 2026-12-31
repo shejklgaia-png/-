@@ -348,6 +348,13 @@ func _visible_hit_surface(hit: Vector3) -> Vector3:
     return Vector3(hub.x + arm.x, clampf(hit.y, box.position.y, box.end.y), hub.z + arm.y)
 
 
+func _zoom_points() -> PackedVector3Array:
+    var points := PackedVector3Array()
+    for point: Vector3 in FRAME:
+        points.append(camera_target_render_position + point.rotated(Vector3.UP, target.rotation.y) - Vector3.UP * TARGET_BASE_HEIGHT)
+    return points
+
+
 func _minimum_boost_camera_radius() -> float:
     var safe := super._minimum_boost_camera_radius()
     var area := get_viewport().get_visible_rect().size
