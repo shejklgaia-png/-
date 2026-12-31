@@ -1960,6 +1960,14 @@ func _toggle_auto_lock_mode() -> void:
     _update_target_marker_projection()
 
 
+# 部位への接近は移動の入力だけから読む。回避、被弾、ガードによる移動は含めない。
+func _auto_lock_move_direction() -> Vector3:
+    if not gesture_active or guard_active or damage_reaction_active or step_active \
+            or camera == null or direction_input.length_squared() <= 0.01:
+        return Vector3.ZERO
+    return _screen_drag_to_ground(direction_input).normalized()
+
+
 # v305: AUTO selection applies on the SAME physics tick as the dual-ray
 # intersection test. No pending candidate, debounce or 0.22s confirmation.
 # The caller continues to suppress acquisition throughout attack/combo

@@ -10,6 +10,18 @@ var _foot_id := ""
 var _foot_weight := 1.0
 
 
+# 最適化版だけで使う。ダウン時の頭・胴と、連撃中の固定は元の処理を維持する。
+func _acquire_stable_camera_part(delta: float, current_broken: bool) -> void:
+    var previous := locked_target_part_id
+    super._acquire_stable_camera_part(delta, current_broken)
+    if not auto_lock_enabled or current_broken or player == null or target == null:
+        return
+    var parts := target_parts as BittaranParts
+    if parts != null and not parts.down_lock_enabled:
+        locked_target_part_id = parts.approach_shin_or_hull(player.global_position,
+            _auto_lock_move_direction(), previous, locked_target_part_id)
+
+
 func _dress_player_rig() -> void:
     rig.set_meta("sera_fixed_loadout", LOADOUT)
     rig.ready.connect(func() -> void: preload("res://works_gate/works_slim_player_look.gd").dress(rig, self), CONNECT_ONE_SHOT)

@@ -10,6 +10,31 @@ static func select_auto_part(parts: Node3D,
         "select_actor_parallel_lines_part", actor_origin, target_center))
 
 
+## クアッド、ダウンバースト、ドレッドノート専用。現在地で部位を選べる時は
+## その判断を優先。接近と維持にも各敵の判定を使い、破壊済みの部位を除外する。
+static func approach_part(parts: Node3D, origin: Vector3, center: Vector3,
+        motion: Vector3, previous: String, current: String, lead: float) -> String:
+    if not current.is_empty():
+        return current
+    if not motion.is_zero_approx():
+        var ahead := select_auto_part(parts, origin + motion * lead, center)
+        if not ahead.is_empty() and ahead != previous:
+            var aim: Vector3 = parts.call("get_part_aim_world", ahead)
+            var body: Vector3 = parts.call("get_part_aim_world", "")
+            var toward := (aim - origin).slide(Vector3.UP)
+            if toward.normalized().dot(motion) > 0.92 and (
+                    toward.length() + 0.15 < (body - origin).slide(Vector3.UP).length()):
+                return ahead
+    if not previous.is_empty() and bool(parts.call("is_targetable", previous)):
+        var old_aim: Vector3 = parts.call("get_part_aim_world", previous)
+        var inward := (old_aim - origin).slide(Vector3.UP).normalized()
+        # 停止した瞬間に胴へ戻さない。離れる入力があれば早めに放す。
+        var margin := 0.22 if inward.dot(motion) < -0.45 else lead + 0.05
+        if select_auto_part(parts, origin + inward * margin, center) == previous:
+            return previous
+    return current
+
+
 static func target_facing_direction(player_world: Vector3,
         boss_center: Vector3, parts: Node3D, part_id: String) -> Vector3:
     # Broken part retained during a combo still uses its authored aim point.

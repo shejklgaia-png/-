@@ -487,7 +487,13 @@ func _acquire_stable_camera_part(delta: float, current_broken: bool) -> void:
 		auto_lock_pending_part = ""
 		auto_lock_pending_elapsed = 0.0
 		return
+	var previous := locked_target_part_id
 	super._acquire_stable_camera_part(delta, false)
+	if not auto_lock_enabled or player == null or target == null or target_parts == null:
+		return
+	locked_target_part_id = LOCK_MANAGEMENT.approach_part(target_parts,
+		player.global_position, target.global_position, _auto_lock_move_direction(),
+		previous, locked_target_part_id, 0.45)
 
 
 func _switch_lock_screen_direction(direction: int) -> void:

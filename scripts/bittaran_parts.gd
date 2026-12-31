@@ -737,6 +737,42 @@ func select_stable_actor_parallel_lines_part(origin: Vector3,
     return preferred
 
 
+## 100万最適化版。脚の間へ向かう時は胴、横から脚へ向かう時は進路上のすね。
+## 手前と奥の脚の境界には、左右の判定とは別に両側25cmの維持幅を持たせる。
+func approach_shin_or_hull(origin: Vector3, motion: Vector3,
+        previous: String, current: String) -> String:
+    if not installed or current not in LEG_IDS or down_lock_enabled:
+        return current
+    if not motion.is_zero_approx():
+        var to_body := (get_part_aim_world(BODY_MANUAL_LOCK_ID) - origin).slide(Vector3.UP)
+        if to_body.dot(motion) > 0.0 and to_body.cross(motion).length() < 0.7 \
+                and to_body.length() < 4.1 and _hull_is_nearest(origin + motion * 0.45, false):
+            return BODY_MANUAL_LOCK_ID
+
+    var best := current
+    var least := (get_shin_selection_box(current).get_center() - origin).slide(Vector3.UP).length()
+    for id: String in LEG_IDS:
+        if id == current:
+            continue
+        var offset := (get_shin_selection_box(id).get_center() - origin).slide(Vector3.UP)
+        var distance := offset.length()
+        if distance > 3.8 or distance + 0.35 >= least:
+            continue
+        if id == previous or (offset.normalized().dot(motion) > 0.90 \
+                and offset.cross(motion).length() < 0.8):
+            least = distance
+            best = id
+    if best != current or previous not in LEG_IDS:
+        return best
+    if current.begins_with("leg_f") != previous.begins_with("leg_f"):
+        var mids := _current_front_rear_lock_mids()
+        var axis := (mids[0] - mids[1]).slide(Vector3.UP).normalized()
+        var offset_from_middle := origin - (mids[0] + mids[1]) * 0.5
+        if not axis.is_zero_approx() and absf(offset_from_middle.dot(axis)) < 0.25:
+            return previous
+    return current
+
+
 func select_actor_center_line_part(origin: Vector3,
         body_center: Vector3) -> String:
     if down_lock_enabled:
