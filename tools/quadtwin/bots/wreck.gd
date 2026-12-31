@@ -24,12 +24,14 @@ func _run() -> void:
 			m._begin(1)
 			for i in 84: await physics_frame; w.player_hp = 600.0
 		w.target_hp = 0; w._finish_sortie("撃破", true)
-		var t := 0.0; var out := 0.0; var part := 0.0; var close := 99.0; var row := ""; var all := 0.0; var R := 2.32
+		var t := 0.0; var out := 0.0; var part := 0.0; var close := 99.0; var row := ""; var all := 0.0; var R := 2.32; var marks := ""; var was := [false, 0, false]
 		while t < m.fall_time():
 			await physics_frame
 			t += 1.0 / 60.0
 			if m._wreck.wheel.is_empty(): continue
 			all += 1.0 / 60.0
+			var now := [m._wreck.wheel.tip, m._wreck.wheel.slam, m._wreck.wheel.down]
+			if now != was: marks += " %s@%.2f" % [["傾き始め", "床に着く", "止まる"][2 if now[2] and not was[2] else (1 if now[1] != was[1] else 0)], t]; was = now
 			var cam: Camera3D = w.camera; var box: Rect2 = w.get_viewport().get_visible_rect(); var at: Transform3D = m._wreck._wheel_at()
 			var lo := Vector2(9, 9); var hi := Vector2(-9, -9)
 			for k in 12:
@@ -40,5 +42,5 @@ func _run() -> void:
 			if lo.x < 0.0 or hi.x > 1.0: part += 1.0 / 60.0
 			close = minf(close, Vector2(at.origin.x - w.player.global_position.x, at.origin.z - w.player.global_position.z).length())
 			if int(t * 60.0) % 40 == 0: row += " %.2f..%.2f(%.1fm)" % [lo.x, hi.x, Vector2(at.origin.x - w.player.global_position.x, at.origin.z - w.player.global_position.z).length()]
-		print("画面 ", w.get_viewport().get_visible_rect().size, " WHEEL 向き %4s 見えた秒 %.1f はみ出し %.1f 中心が外 %.1f 自機まで %.1f 倒れた %s 横の範囲%s 向き %s" % [a, all, part, out, close, str(m._wreck.wheel.down), row, m._ground_to_local(m._wreck.wheel.way) if m.has_method("_ground_to_local") else m.ground().basis.inverse() * m._wreck.wheel.way])
+		print("画面 ", w.get_viewport().get_visible_rect().size, " WHEEL 向き %4s 見えた秒 %.1f はみ出し %.1f 中心が外 %.1f 自機まで %.1f 倒れた %s 時刻%s / %.1f 横の範囲%s 向き %s" % [a, all, part, out, close, str(m._wreck.wheel.down), marks, m.fall_time(), row, m._ground_to_local(m._wreck.wheel.way) if m.has_method("_ground_to_local") else m.ground().basis.inverse() * m._wreck.wheel.way])
 	quit()

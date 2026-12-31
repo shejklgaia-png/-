@@ -2,6 +2,9 @@ extends RefCounted
 ## 撃破の時に、機体から外れた物。車輪は跳ねて転がり、傾いて倒れる。砲身は砲口で床を突いたまま根元が落ち、前へ滑って転がる。
 ## 置き場所(世界)を actor.torn に書く。当たりは持たない。
 const Actor = preload("res://quadtwin_gate/quadtwin_actor.gd")
+const TIP_PACE := 2.3                # この速さを割ると、車輪は傾き始める
+const TIP_START := 0.22              # 傾き始めの速さ(毎秒ラジアン)
+const TIP_PULL := 13.5               # 傾くほど速くなる強さ
 const FALL := 13.0                 # 落ちる速さの増え方。重い物が軽く見えないように、実際より強い
 const HALF := 0.60                 # 車輪の厚みの半分
 const TUBE := 0.36                 # 砲身を寝かせた時の、軸の高さ
@@ -16,7 +19,7 @@ func throw_wheel(key: String, from: Transform3D, way: Vector3, out: Vector3, spi
 	var axle := from.basis.x.normalized()
 	var turn := 1.0 if Vector3.UP.cross(way).dot(axle) > 0.0 else -1.0
 	wheel = {"key": key, "at": from.origin, "was": from.basis.orthonormalized(), "u": 0.0, "way": way, "v": way * 3.5 * power + out * 0.7 + Vector3.UP * 4.0,
-		"spin": spin, "turn": turn, "lean": 0.0, "fall": 0.0, "side": 1.0 if out.dot(Vector3.UP.cross(way)) > 0.0 else -1.0, "hit": 0, "down": false, "t": 0.0}
+		"spin": spin, "turn": turn, "lean": 0.0, "fall": 0.0, "side": 1.0 if out.dot(Vector3.UP.cross(way)) > 0.0 else -1.0, "hit": 0, "down": false, "tip": false, "slam": 0, "t": 0.0}
 
 
 ## 砲身を外す。away 横へ転がる向き
@@ -48,7 +51,7 @@ func _roll(dt: float) -> void:
 		at.y += clampf(low_point.call() if low_point.is_valid() else 0.0, 0.0, 16.0 * dt)
 	var lean := absf(float(w.lean))
 	var low := Actor.WHEEL * cos(lean) + HALF * sin(lean)
-	if at.y <= low:
+	if at.y <= low or w.tip:                  # 傾き始めたら、縁は床から離れない
 		at.y = low
 		if v.y < -2.0 and not w.down:             # 跳ねる。跳ねるたびに低くなる
 			w.hit += 1
@@ -58,28 +61,45 @@ func _roll(dt: float) -> void:
 		else:
 			v.y = 0.0
 		var flat := Vector3(v.x, 0, v.z)
-		flat = flat.move_toward(Vector3.ZERO, (2.9 if not w.down else 7.0) * dt)
+		flat = flat.move_toward(Vector3.ZERO, (2.9 if w.slam == 0 else 7.0) * dt)
 		# 横への流れは、着いた輪がつかんで消え、転がる向きだけが残る。遅くなるほど、傾いた側へ曲がる
 		var way: Vector3 = w.way
-		way = way.rotated(Vector3.UP, -float(w.side) * lean * 1.1 * dt * (1.0 if not w.down else 0.0)).normalized()
+		way = way.rotated(Vector3.UP, -float(w.side) * lean * 1.1 * dt * (1.0 if w.slam == 0 else 0.0)).normalized()
 		w.way = way
 		flat = way * flat.dot(way) + (flat - way * flat.dot(way)) * exp(-dt * 6.0)
 		v = Vector3(flat.x, v.y, flat.z)
 		var pace := flat.length()
 		if not w.down:
-			# 速い間は立ったまま、遅くなると傾きを支えられない
-			w.fall = float(w.fall) + (0.14 + 12.0 * sin(lean) * clampf(1.0 - pace / 4.0, 0.0, 1.0) + 3.0 * clampf(1.0 - pace / 3.4, 0.0, 1.0)) * dt
-			w.fall = float(w.fall) * exp(-dt * clampf(pace - 3.2, 0.0, 3.0))
-			w.lean = lean + float(w.fall) * dt
-			if w.lean >= PI * 0.5:
-				w.lean = PI * 0.5
-				if float(w.fall) > 0.8:
-					fire.dust.collapse(Vector3(at.x, 0.0, at.z), Vector2(1.9, 1.9))
-					fire.sound("crash", -2.0, 0.92)
-				w.down = true
+			_topple(w, pace, dt)
 	w.v = v
 	w.spin = float(w.spin) + float(w.turn) * Vector3(v.x, 0, v.z).dot(w.way) / Actor.WHEEL * dt
 	w.at = at
+
+
+## 倒れる動き。速い間は立ったまま転がり、遅くなると支えを失う。傾き始めはゆっくりで、傾くほど重さで速くなり、床に当たって小さく跳ねる
+func _topple(w: Dictionary, pace: float, dt: float) -> void:
+	if not w.tip and w.hit > 0 and pace < TIP_PACE:
+		w.tip = true
+		w.fall = maxf(float(w.fall), TIP_START)
+	if not w.tip:
+		w.lean = minf(0.06, float(w.lean) + 0.06 * dt)
+		return
+	w.fall = float(w.fall) + TIP_PULL * maxf(0.12, sin(float(w.lean))) * dt
+	w.lean = float(w.lean) + float(w.fall) * dt
+	if w.lean < PI * 0.5:
+		return
+	w.lean = PI * 0.5
+	w.slam += 1
+	if w.slam == 1:
+		fire.dust.collapse(Vector3(w.at.x, 0.0, w.at.z), Vector2(1.9, 1.9))
+		fire.sound("crash", -2.0, 0.92)
+	elif w.slam == 2:
+		fire.dust.thud(Vector3(w.at.x, 0.0, w.at.z), 0.6)
+		fire.sound("step", 0.0, 0.8)
+	w.fall = -float(w.fall) * 0.26
+	if w.slam >= 3 or w.fall > -0.35:
+		w.fall = 0.0
+		w.down = true
 
 
 func _wheel_at() -> Transform3D:
