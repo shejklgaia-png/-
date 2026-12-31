@@ -99,7 +99,7 @@ func _shield() -> void:
     if sh_dead:
         var x := lerpf(BAR_LEFT, PLAYER_BAR_RIGHT, sh_back)
         _slab(_slanted_quad(x - 3.0, top - 3.0, x + 3.0, tall + 6.0), SH_TINT)
-    _write("S H", Vector2(56.0, 95.0), 14, Color("#7b8088") if sh_dead else TEXT_TINT)
+    _write("S H", Vector2(56.0, 95.0), 14, Color("#aab0b8") if sh_dead else TEXT_TINT)
 
 
 ## 決まりは _draw_target_row と同じ
