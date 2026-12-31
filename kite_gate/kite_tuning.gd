@@ -3,8 +3,8 @@ extends RefCounted
 ## 値は、腕前を固定した仮想プレイヤー(tools/battle_bots)の勝率と時間の目標に合わせて決めた。1つだけ変えると釣り合いが崩れる。
 ## 自機の回避・EN・盾の手触りは、本人が良いと言ったビットタラン戦と同じ物(bittaran_tuning.gd)を借りる。
 const SETTINGS := "user://kite_tuning.cfg"
-const NORMAL := {"sera_hp": 800.0, "guard_cost": 1.0, "boss_hp": 2000.0, "power": 1.75, "rest": 1.0, "feint": 0.14, "tempo": 1.0, "chain": 0.35}
-const HARD := {"sera_hp": 600.0, "guard_cost": 0.6, "boss_hp": 1880.0, "power": 3.2, "rest": 0.75, "feint": 0.26, "tempo": 1.06, "chain": 0.6}
+const NORMAL := {"sera_hp": 800.0, "guard_cost": 1.2, "boss_hp": 2000.0, "power": 1.75, "rest": 1.0, "feint": 0.14, "tempo": 1.0, "chain": 0.35}
+const HARD := {"sera_hp": 600.0, "guard_cost": 0.6, "boss_hp": 1880.0, "power": 3.4, "rest": 0.75, "feint": 0.26, "tempo": 1.06, "chain": 0.6}
 static var level := "normal"
 static var force := ""             # 試行の道具だけが使う。入っていれば、選んだ難しさより先に効く
 static var sera_hp := 800.0        # 標準機(320)の体力。ほかの機体は比で変わる
@@ -18,6 +18,7 @@ static var lower_burst := 230.0    # 下半身がちぎれた時に本体へ入�
 static var wing_hp := 330.0        # 翼1枚の耐久。翼は、下半身を壊してから狙える
 static var wing_burst := 290.0     # 翼が折れた時に本体へ入る損傷
 static var floor_hp := 0.16        # 両翼が残っている間に、体力をこの割合より下へは減らさない
+static var aside := 16.0           # 下半身が無くなった後、近い間に足す、肩越しのカメラの角度(度)
 static var tear_stop := 0.15       # 部位が外れた瞬間に、全部が止まる秒
 static var heavy_turn := 0.55      # 下半身が無く、翼だけで吊られている間の、向き直る速さ(倍)。両翼も折れると1に戻る
 static var reel_rate := 1.0       # 攻撃の後によろけている間に斬られた時の倍率

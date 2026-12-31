@@ -10,7 +10,7 @@ const Tuning = preload("res://kite_gate/kite_tuning.gd")
 const Scraps = preload("res://kite_gate/kite_scraps.gd")
 const Shots = preload("res://quartet_gate/quartet_shots.gd")
 const Chase = preload("res://scripts/sera_shield_chase.gd")
-const COUNT := 20
+const COUNT := 24
 ## 予備動作を延ばす秒(本人「全体的に少し予備動作を長くして。少しね」)
 const DRAW := 0.13
 const GRAB := 10
@@ -74,6 +74,16 @@ const CLAWS := 12
 const TWIN := 18            # 爪の二連。脚が無いので、バク転と突進へは続かない
 const SLAP := 19
 const MOW := 20
+const WHEEL := 23
+const SPRING := 24           # 身軽になった後の飛び退き。当たりは無く、離れた所からの技へつなぐ
+## 両翼も無くなった後の、技の選ばれやすさ。同じ爪が続いて見えないよう、体の使い方が違う技を散らす
+const BARE_ODDS := {10: 0.6, 13: 1.3, 18: 0.7, 19: 0.8, 20: 1.1, 21: 0.8, 22: 1.3, 23: 1.7}
+## 近くに張り付かれている間は出ない技。まだ見せていない物が残っていれば、飛び退いて出しに行く
+const FAR_ONES := [13, 22, 23]
+## 両翼も無くなった後、1回出すごとに、その技が選ばれやすさに掛かる倍率。まだ出していない技が先に回って来る
+const SEEN := 0.12
+## 左右を入れ替えただけの技。続けて出さない
+const KIN := {13: 22, 22: 13, 19: 21, 21: 19}
 ## 爪の二段の後、バク転の前に床を滑って追う速さ(m/秒)。誘導の強さはこの1つで決まる。
 ## 歩いて下がる相手には追いつき、ステップなら振り切れる速さにする。歩く速さを変えたら、ここだけ合わせ直す
 const CHASE := 17.0
@@ -238,6 +248,28 @@ const MOVES := {
         "hit": [[1.02, 1.42, [["elbow_r", "hand_r"], ["elbow_l", "hand_l"]], 0.26, 30]], "blow": true,
         "burn": [[0.90, 1.45, 0.9]], "beat": [], "skid": [[1.02, 1.40, ["Hand_R", "Hand_L"], 0.45]],
         "pass": [[0.90, 1.70]], "air": [], "trail": [[1.00, 1.50]]},
+    21: {"clip": "平手落とし・左", "trip": [1.46, "よろけ・横・右"], "bare": true, "torn": true, "wind": 0.90, "range": Vector2(0.0, 6.4), "weight": 1.2, "rest": 0.45, "hold": 0.84, "tall": 3.6,
+        "aim": [[0.0, 0.92, 3.0]],
+        "go": [{"kind": "reach", "t": [0.86, 1.12], "at": 1.10, "site": 1.10, "x": 0.0, "z": Vector2(0.0, 5.2)}],
+        "hit": [[1.02, 1.13, [["elbow_l", "hand_l"]], 0.30, 34]], "shock": [1.10, "hand_l", 1.9, 16], "blow": true,
+        "burn": [[0.30, 0.70, 0.5], [0.90, 1.10, 1.0]], "beat": [[1.10, "strike", "Hand_L", 1.2]],
+        "pass": [[0.80, 1.46]], "air": [], "trail": [[0.98, 1.14]]},
+    22: {"clip": "低い突進・左", "trip": [1.50, "よろけ・前"], "lead": 0.30, "range": Vector2(2.6, 60.0), "bare": true, "weight": 2.4, "rest": 0.40, "hold": 0.66,
+        "aim": [[0.0, 0.72, 3.0], [2.44, 2.86, 3.0]],
+        "go": [{"kind": "pass", "t": [0.78, 1.86], "at": 1.10, "past": 4.6, "x": 1.70, "z": Vector2(7.5, 16.0)}],
+        "hit": [[0.90, 1.40, [["elbow_l", "hand_l"], ["body", "elbow_l"], ["hood", "body"], ["root_l", "root_r"]], 0.28, 38]], "blow": true, "open": [1.52, 2.44, "back", 1.8],
+        "burn": [[0.50, 0.76, 0.4], [0.78, 1.32, 1.0], [2.40, 2.84, 0.6]], "beat": [[0.79, "strike", "Hand_L", 0.5]],
+        "pass": [[0.70, 1.95]], "air": [[0.78, 1.36]], "trail": [[1.18, 1.48]]},
+    23: {"clip": "転輪爪", "trip": [1.92, "よろけ・横"], "lead": 0.20, "bare": true, "torn": true, "wind": 0.92, "range": Vector2(1.6, 10.0), "weight": 1.7, "rest": 0.45, "hold": 0.84, "tall": 4.4,
+        "aim": [[0.0, 0.90, 3.0]],
+        "go": [{"kind": "pass", "t": [0.92, 1.95], "at": 1.20, "past": 3.6, "z": Vector2(6.0, 14.0)}],
+        "hit": [[1.02, 1.60, [["elbow_r", "hand_r"], ["elbow_l", "hand_l"]], 0.28, 36]], "blow": true,
+        "burn": [[0.16, 0.50, 0.7], [0.90, 1.50, 1.0]], "beat": [[1.21, "strike", "Hand_R", 0.7], [1.47, "strike", "Hand_L", 0.7]],
+        "pass": [[0.80, 1.95]], "air": [[0.92, 1.60]], "trail": [[1.00, 1.60]]},
+    24: {"clip": "飛び退き・軽", "name": "飛び退き", "bare": true, "torn": true, "range": Vector2(0.0, 3.6), "weight": 0.0, "rest": 0.22, "then": [13, 22, 23],
+        "aim": [[0.0, 1.10, 2.6]], "go": [], "hit": [],
+        "burn": [[0.14, 0.56, 1.0]], "beat": [[0.18, "dust", "Hand_L", 0.8], [0.20, "dust", "Hand_R", 0.8]],
+        "pass": [[0.10, 1.00]], "air": [], "trail": []},
 }
 ## 空を切った後の手は床へ刺さる。そこで起きること
 const WHIFF_BEAT := [[1.27, "strike", "Hand_R", 1.4], [1.88, "dust", "Hand_R", 0.6], [2.34, "dust", "Hand_R", 0.7]]
@@ -308,6 +340,7 @@ var _zone := 0
 var _spell := [0.0, 0.0, 0.0]
 var _near_run := 0
 var _orbit := 1.0
+var _shown := {}           # 両翼も無くなってから、どの技を何回出したか
 var _backed := 9            # 前に飛び退いてから、いくつ技を出したか
 var _held := 0.0
 var _tail := 0.0
@@ -488,12 +521,16 @@ func _show(next: String, time: float, blend: float = LINK) -> void:
 
 ## 両翼が落ちて軽くなった後、待つ間だけ高く浮く(m)。自機の頭の上に、むき出しの炉と腕が見える
 static var light_rise := 0.75
+## 翼に吊られている間も、待つ間は少し高く浮く(m)
+static var hung_rise := 0.40
 
 ## 動作のこの時刻に、機体を何m下げるか。下半身がある間と、下半身の無い体で作った動作は0
 func _drop_at(name: String, t: float) -> float:
     if name == HUNG[""]:
         return light_rise
-    if legs or name.contains("半身") or name in REELS or name in BROKEN.values() or name in [BARE, SEVER, "平手落とし", "床払い"]:
+    if name in HUNG.values():
+        return hung_rise
+    if legs or name.contains("半身") or name in REELS or name in BROKEN.values() or name in [BARE, SEVER, "平手落とし", "平手落とし・左", "床払い", "転輪爪", "飛び退き・軽"]:
         return 0.0
     var over := (_actor.clip_value(name, t, "high") - float(HANG[int(_wing.l) + int(_wing.r)])) / HANG_SOFT
     return -HANG_SOFT * (over if over > 12.0 else log(1.0 + exp(over)))
@@ -563,6 +600,9 @@ func _allowed(n: int) -> bool:
 
 ## 決めた間合いの技。近くにいて離れたい時は、まず飛び退く
 func _in_zone(distance: float) -> int:
+    if not _flying() and distance < 3.6 and _backed >= 4 and _allowed(SPRING) and _rng.randf() < (0.3 if FAR_ONES.all(func(n: int) -> bool: return _shown.has(n)) else 0.8):
+        _backed = 0
+        return SPRING                # 離れて全身を見せてから、突進か転輪爪で戻る
     if _zone == 0 or not _flying():
         return _choose(distance)
     if distance < 4.6 and legs and not _recent.slice(-4).has(CLAWS) and _rng.randf() < 0.35:
@@ -584,8 +624,12 @@ func _choose(distance: float, only: Array = []) -> int:
             continue
         if MOVES[n].get("side", "") == "back" and (not _behind or not only.is_empty()):
             continue
-        var w := float(MOVES[n].weight)
+        var w := float(MOVES[n].weight) if _flying() else float(BARE_ODDS.get(n, 0.0))
         var ago := _recent.rfind(n)
+        if KIN.has(n) and only.is_empty() and _recent.slice(-2).has(KIN[n]):
+            w *= 0.25
+        if not _flying():
+            w *= pow(SEEN, int(_shown.get(n, 0)))
         if ago >= 0:
             # 直前の技は出さない。2〜5回前の技も出にくくする
             var back := _recent.size() - ago
@@ -615,6 +659,8 @@ func _begin(n: int) -> void:
     id = n
     _m = MOVES[n]
     _recent.append(n)
+    if not _flying():
+        _shown[n] = int(_shown.get(n, 0)) + 1
     if _recent.size() > 5:
         _recent.pop_front()
     _hold_done = false

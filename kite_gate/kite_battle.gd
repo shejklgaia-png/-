@@ -70,7 +70,7 @@ var _shade_paint: StandardMaterial3D
 var _sparks := 0
 ## 重い技を盾で受けた時に、攻撃の向きへ押し下げられる距離(m)と、残り。受けても、そのまま斬り返せる近さには残れない
 const SHOVE := 3.2
-const SHOVES := [3, 5, 6, 7, 8, 9, 13, 16]
+const SHOVES := [3, 5, 6, 7, 8, 9, 13, 16, 22, 23]
 var _shove := Vector3.ZERO
 ## 盾で続けて受けるほど、盾の減り(倍)が増える。割れたら忘れる
 const GUARD_WEAR := 0.12
@@ -1137,7 +1137,7 @@ func _camera_zoom() -> Dictionary:
     var hurled := damage_reaction_active or down_remaining > 0.0 or _camera_turned()
     return {"near": 3.0, "far": 7.5, "most": 1.5, "room": 0.0 if busy else 1.0, "calm": 20.0, "side": 0.056, "top": 0.205,
         "hurry": 5.0 if hurled else 1.0, "toward": _even_share() if hurled else CAMERA_ZOOM.TOWARD,   # 飛ばされて離れた間は、左右いっぱいを使って引かずに済ませる
-        "lift": 0.0 if _held or _moves.phase == "away" or _moves.id >= KiteMoves.RISE else 1.0}
+        "lift": 0.0 if _held or _moves.phase == "away" or _moves.id >= KiteMoves.RISE and _moves.id <= KiteMoves.BORE else 1.0}
 
 
 func _minimum_boost_camera_radius() -> float:
@@ -1167,11 +1167,16 @@ func _minimum_boost_camera_radius() -> float:
             focus, right, up, outward, scale_factor, tan_h, tan_v, 0.056, 0.205, TARGET_FRAME_BOTTOM))
     return safe
 
+var _aside := 0.0
 func _adaptive_camera_yaw(player_bearing: float, delta: float) -> float:
     # Preserve the player's reference direction through the crossing. Track
     # the departing target gradually, using the same continuous frame fit.
     if _moves.airborne and not (camera_zoom.fits and damage_reaction_active and _moves.clip_time > 1.3):
         return camera_yaw
+    # 下半身が無くなると背が低くなり、自機の陰に入る。近い間だけ肩越しの角度を足して、横から体を見せる
+    var near := 1.0 - smoothstep(5.0, 8.0, Vector2(player.global_position.x - target.global_position.x, player.global_position.z - target.global_position.z).length())
+    _aside = move_toward(_aside, 0.0 if _moves.legs or _moves.phase == "entry" else near, delta * 0.9)
+    player_bearing -= deg_to_rad(Tuning.aside) * smoothstep(0.0, 1.0, _aside) * camera_shoulder_mirror
     var desired := super._adaptive_camera_yaw(player_bearing, delta)
     # 離れて左右に分かれた時は、早く相手の方へ回り込む。2機を小さくせずに済む
     var turn := 115.0

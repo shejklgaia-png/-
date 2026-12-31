@@ -41,6 +41,21 @@ def half(A, sit=None, hold=False, legs=False, **c):
         for s in on:
             w = np.clip(A.V['arm'+s], 0, 1).reshape(-1); t = A.V['tip'+s].copy(); up = getattr(A, 'lift'+s, None); t[:, 1] -= w*(lowest(A, [n+s for n in HAND])+.03-(A.k1(up) if up else 0)); c['tip'+s] = t
     finish(A)
+def smooth_elbow(A, s, straight=5.):
+    """A straight arm has no elbow side of its own. Where the side changes while the arm is straight, the change is spread over the whole straight time instead of turning over in one frame. The hand does not move."""
+    U, F, H = 'UpperArm_'+s, 'Forearm_'+s, 'Hand_'+s; P0, P1, P2 = (A.W(j)[0] for j in (U, F, H)); a, b = unit(P1-P0), unit(P2-P1); flex = np.degrees(np.arccos(np.clip((a*b).sum(1), -1, 1))); ax = unit(P2-P0); r = A.r
+    n = qrot(A.getw(F), np.broadcast_to(unit(np.cross(r.P0[r.i(H)]-r.P0[r.i(F)], [0, 0, 1.])), (A.F, 3))); up = qrot(A.getw('Body'), np.broadcast_to(np.array([0, 1., 0]), (A.F, 3))); pr = lambda v: unit(v-ax*(v*ax).sum(1, keepdims=True)); n, up = pr(n), pr(up)
+    psi = np.unwrap(np.arctan2((np.cross(up, n)*ax).sum(1), (up*n).sum(1))); want = psi.copy(); k = 0
+    while k < A.F:
+        if flex[k] >= straight: k += 1; continue
+        e = k
+        while e+1 < A.F and flex[e+1] < straight: e += 1
+        p, q = max(k-1, 0), min(e+1, A.F-1)
+        if np.abs(np.diff(psi[p:q+1])).max(initial=0) > .5:
+            x = np.arange(q-p+1)/max(q-p, 1); d = (psi[q]-psi[p]+np.pi) % (2*np.pi)-np.pi; want[p:q+1] = psi[p]+d*x*x*(3-2*x)
+        k = e+1
+    d = qaxis_f(ax, want-psi); hw = A.getw(H); uw, fw = A.getw(U), A.getw(F); A.w(U, qmul(d, uw)); A.w(F, qmul(d, fw)); A.w(H, hw)
+def qaxis_f(ax, rad): return np.concatenate([ax*np.sin(rad/2)[:, None], np.cos(rad/2)[:, None]], 1)
 HL, HR = (1.06, 2.24, .22), (1.08, 2.22, .06)
 def drip(*k): return dict(wingL=[(t, v, *o) for t, v, *o in k], wingR=[(t+(.03 if i else 0), v, *o) for i, (t, v, *o) in enumerate(k)])
 @S.clip('半身・浮遊-loop', 3.6, True)
@@ -148,16 +163,40 @@ def slap(A):
          chest=[(0, (-8, 18, 0)), (.40, (24, 2, -30)), (.84, (30, -2, -42), 's'), (.96, (18, 8, -14)), (1.03, (4, 2, 30)), (N, (-8, -18, 72)), (N+.08, (-12, -22, 82)), (N+.20, (-13, -22, 84), 's'), (1.50, (-12, -20, 82), 's'), (2.0, (-8, 14, 26)), (2.6, (-8, 17, 0))],
          look=[(0, (0, 1.35, 4)), (N, (0, .4, 1.6)), (2.6, (0, 1.35, 5))], gaze=[(0, 1), (N-.1, .8), (N+.05, .2), (1.8, 1)], gripL=[(0, .1), (N, .6), (2.6, .2)], gripR=[(0, .1), (N, 0), (2.6, .3)], **drip((0, (-20, 4, 8)), (.40, (-6, 0, 0)), (.84, (8, 0, 0), 's'), (N, (-10, -6, -16)), (N+.12, (16, 0, 0)), (1.6, (-16, 4, 8)), (2.1, (4, 0, 0)), (2.6, (-22, 4, 8))), flapL=[(0, 10), (.3, 30), (.86, 12, 's'), (.96, 40, 's'), (N, 4), (1.7, 4), (1.86, 34), (2.6, 12)], flapR=[(0, 10), (.3, 30), (.86, 12, 's'), (.96, 40, 's'), (N, 4), (1.7, 4), (1.86, 34), (2.6, 12)])
     w = A.k1([(.1, 0, 's'), (.40, 1, 's'), (1.55, 1, 's'), (2.0, 0, 's')]); palmto(A, 'R', w, [(0, (0, -1, .1)), (A.T, (0, -1, .1))], [(0, 0), (N-.25, 0), (N-.115, 26), (N-.05, 40), (N, 4), (N+.06, 0), (A.T, 0)])
+    smooth_elbow(A, 'R')
 @S.clip('床払い', 2.5)
 def mow(A):
-    # A hammer thrower's last turn: 1 the open right palm, across the thighs; 2 both arms straight out from the shoulders, carried by the spin; 3 level with the shoulders, never above. Winds up against the way it will go, holds, then turns once and a little more, very low, and the arms come in.
-    A.armsoft = .9985; A.armmax = .9996; Y = A.k1([(0, 0), (.34, -40), (.56, -58), (.86, -64, 's'), (.96, -30), (1.04, 40), (1.14, 150), (1.24, 262), (1.36, 358), (1.52, 418), (1.72, 440, 's'), (2.5, 440)]); A.ride = np.column_stack([0*Y, A.k1([(0, 0), (.56, -.20), (.86, -.24, 's'), (1.10, .42), (1.40, .62, 's'), (2.5, .62)]), Y])
+    # A hammer thrower's last turn: 1 the open right palm, across the thighs; 2 both arms straight out from the shoulders, carried by the spin; 3 level with the shoulders, never above. Rises and winds up against the way it will go, so the twisted back is seen over the target, holds, then drops and turns once and a little more, very low, and the arms come in.
+    A.armsoft = .9985; A.armmax = .9996; Y = A.k1([(0, 0), (.86, 0, 's'), (.96, 14), (1.04, 62), (1.14, 156), (1.24, 262), (1.36, 358), (1.52, 418), (1.72, 440, 's'), (2.5, 440)]); A.ride = np.column_stack([0*Y, A.k1([(0, 0), (.56, -.20), (.86, -.24, 's'), (1.10, .42), (1.40, .62, 's'), (2.5, .62)]), Y])
     A.whip = {'R': ([(0, (-40, -20, -44, 30)), (.56, (-22, -46, -26, 60)), (.86, (-22, -50, -24, 64), 's'), (.96, (-14, -30, -24, 6)), (1.04, (-10, -8, -13, -24)), (1.12, (-8, 2, -8, 2)), (1.46, (-8, 2, -8, 2), 's'), (1.70, (-24, 10, -34, 60)), (2.5, (-40, -20, -44, 30))], [(0, 0, 's'), (.40, 1, 's'), (1.62, 1, 's'), (2.0, 0, 's')]),
               'L': ([(0, (-40, -20, -44, 30)), (.56, (-14, 30, -20, 78)), (.86, (-14, 32, -20, 80), 's'), (1.02, (-12, -10, -18, 34)), (1.12, (-8, -4, -8, -4)), (1.46, (-8, -4, -8, -4), 's'), (1.70, (-24, -10, -34, 40)), (2.5, (-40, -20, -44, 30))], [(0, 0, 's'), (.40, 1, 's'), (1.62, 1, 's'), (2.0, 0, 's')])}
-    half(A, body=[(0, (0, 1.44, 0)), (.40, (0, 1.24, -.04)), (.86, (0, 1.12, -.04), 's'), (1.04, (0, 1.14, 0)), (1.24, (0, 1.20, 0)), (1.46, (0, 1.24, 0)), (1.72, (0, 1.36, 0)), (2.5, (0, 1.44, 0))], chest=[(0, (-6, 27, 0)), (.40, (-10, 30, 8)), (.86, (-14, 32, 12), 's'), (1.04, (4, 14, 5)), (1.24, (0, 8, -5)), (1.46, (-4, 10, 6)), (1.62, (-2, 22, -6)), (1.80, (-6, 28, 4)), (2.5, (-6, 27, 0))],
+    half(A, body=[(0, (0, 1.44, 0)), (.40, (0, 1.98, -.08)), (.84, (0, 2.10, -.10), 's'), (.95, (0, 1.70, -.04)), (1.04, (0, 1.16, 0)), (1.24, (0, 1.20, 0)), (1.46, (0, 1.24, 0)), (1.72, (0, 1.36, 0)), (2.5, (0, 1.44, 0))], chest=[(0, (-6, 27, 0)), (.40, (-52, 20, 14)), (.84, (-80, 16, 22), 's'), (.95, (-46, 18, 12)), (1.04, (-14, 14, 5)), (1.24, (0, 8, -5)), (1.46, (-4, 10, 6)), (1.62, (-2, 22, -6)), (1.80, (-6, 28, 4)), (2.5, (-6, 27, 0))],
          gripL=[(0, 0), (1.0, -.1), (1.6, .1)], gripR=[(0, 0), (1.0, -.1), (1.6, .1)], gaze=[(0, 1), (.90, 1), (1.0, .1), (1.5, .1), (1.7, 1)], wingL=(0, 0, 0), wingR=(0, 0, 0))
     w = A.k1([(.1, 0, 's'), (.5, 1, 's'), (1.6, 1, 's'), (2.0, 0, 's')])
-    for s, x in (('R', 1), ('L', -1)): palmto(A, s, w, [(0, (0, -.1, x)), (A.T, (0, -.1, x))], [(0, 0), (.9, 0), (1.0, 26), (1.12, 6), (1.5, 0), (A.T, 0)] if s == 'R' else None)
+    for s, x in (('R', 1), ('L', -1)): palmto(A, s, w, [(0, (0, -.1, x)), (A.T, (0, -.1, x))], [(0, 0), (.9, 0), (1.0, 26), (1.12, 6), (1.5, 0), (A.T, 0)] if s == 'R' else None); smooth_elbow(A, s, 18. if s == 'R' else 5.)
+@S.clip('転輪爪', 2.3)
+def wheel(A):
+    # A cartwheel that has lost its cart: 1 the open palms, one arm after the other, chopping down in front; 2 both arms dead straight out from the shoulders, so the hand moves fastest; 3 the arms stay level with the shoulders, it is the whole body that rolls.
+    # It has nothing left below the waist, so it can do what a machine with legs cannot: turns its right side to the target, leans back until the arms stand like one tall post, hangs there, then rolls straight over the target and has to dig in to stop.
+    A.armsoft = .9985; A.armmax = .9996; T0, T1 = .92, 1.66
+    A.ride = A.k([(0, (0, 0, 0)), (.40, (0, -.30, 0)), (.84, (0, -.55, 0), 's'), (T0+.08, (0, .10, 0)), (1.20, (0, 2.6, 0)), (1.50, (0, 6.2, 0)), (T1, (0, 7.6, 0)), (1.95, (0, 8.4, 0), 's'), (2.3, (0, 8.4, 0))])
+    A.whip = {'R': ([(0, (-40, -20, -44, 30)), (.34, (-20, -10, -20, 24)), (.56, (-4, 2, -4, 2)), (T1+.06, (-4, 2, -4, 2), 's'), (1.96, (-24, 10, -34, 60)), (2.3, (-40, -20, -44, 40))], [(0, 0, 's'), (.32, 1, 's'), (T1+.06, 1, 's'), (2.0, 0, 's')]),
+              'L': ([(0, (-40, -20, -44, 30)), (.34, (-20, -10, -20, 24)), (.56, (-4, -2, -4, -2)), (T1+.06, (-4, -2, -4, -2), 's'), (1.96, (-24, -10, -34, 40)), (2.3, (-40, -20, -44, 30))], [(0, 0, 's'), (.32, 1, 's'), (T1+.06, 1, 's'), (2.0, 0, 's')])}
+    half(A, body=[(0, (0, 1.60, 0)), (.42, (0, WHEEL_Y+.10, 0)), (.84, (0, WHEEL_Y+.04, 0), 's'), (T0+.10, (0, WHEEL_Y, 0)), (T1, (0, WHEEL_Y, 0), 's'), (1.95, (0, 1.70, 0)), (2.3, (0, 1.74, 0))], chest=[(0, (-6, 27, 0)), (.42, (0, 4, 0)), (T1, (0, 4, 0), 's'), (1.95, (-20, 24, 10)), (2.3, (-22, 22, 10))],
+         gripL=[(0, 0), (.4, -.1), (1.7, .1)], gripR=[(0, 0), (.4, -.1), (1.7, .1)], gaze=[(0, 1), (.30, .6), (.5, 0), (1.8, 0), (2.1, 1)], wingL=(0, 0, 0), wingR=(0, 0, 0))
+    w = A.k1([(.1, 0, 's'), (.4, 1, 's'), (T1-.04, 1, 's'), (T1+.14, 0, 's')])
+    palmto(A, 'R', w, [(0, (0, -1, 0)), (A.T, (0, -1, 0))], [(0, 0), (T0, 0), (T0+.08, 22), (T0+.22, 5), (T1, 4), (A.T, 0)]); palmto(A, 'L', w, [(0, (0, 1, 0)), (A.T, (0, 1, 0))])
+    turn = A.k1([(0, 0), (.10, 0), (.52, 88), (.84, 90, 's'), (T1, 90, 's'), (2.0, 0, 's'), (2.3, 0)]); roll = A.k1([(0, 0), (.20, 0, 's'), (.60, -74), (.84, -82, 's'), (T0, -78), (T0+.10, -48), (T1-.10, 326), (T1+.04, 364), (T1+.16, 360, 's'), (2.3, 360)])
+    [smooth_elbow(A, s) for s in 'LR']; A.w('Body', qmul(qmul(qaxis([0, 1, 0], turn), qaxis([0, 0, 1], roll)), A.getw('Body')))
+WHEEL_Y = 2.35
+@S.clip('飛び退き・軽', 1.15)
+def spring(A):
+    # A wasp off a window: both open palms push the air away in front, the vents kick, and what is left of the machine is suddenly further off, still facing you. Nothing here hits.
+    A.ride = A.k([(0, (0, 0, 0)), (.16, (0, .12, 0), 's'), (.30, (0, -.9, 0)), (.52, (0, -3.6, 0)), (.74, (0, -4.9, 0)), (.96, (0, -5.3, 0), 's'), (1.15, (0, -5.3, 0))])
+    half(A, body=[(0, (0, 1.44, 0)), (.16, (0, 1.20, .06), 's'), (.32, (0, 1.96, .04)), (.54, (0, 2.10, 0)), (.84, (0, 1.76, -.04)), (1.15, (0, 1.44, 0))], chest=[(0, (-6, 27, 0)), (.16, (-4, 44, 0), 's'), (.32, (4, -22, 6)), (.54, (2, -18, 4)), (.84, (-6, 16, -2)), (1.15, (-6, 27, 0))],
+         handL=[(0, (1.18, 2.36, .30)), (.18, (.96, 2.10, -.10), 's'), (.42, (1.10, 2.54, .86)), (.58, (1.16, 2.56, .78)), (.90, (1.24, 2.44, .20)), (1.15, (1.18, 2.36, .30))], handR=[(0, (1.20, 2.34, .22)), (.18, (.98, 2.08, -.14), 's'), (.44, (1.10, 2.52, .86)), (.60, (1.18, 2.54, .76)), (.92, (1.24, 2.42, .16)), (1.15, (1.20, 2.34, .22))],
+         gripL=[(0, 0), (.36, -.15), (1.1, 0)], gripR=[(0, 0), (.36, -.15), (1.1, 0)], wingL=(0, 0, 0), wingR=(0, 0, 0))
+twin('平手落とし', '平手落とし・左'); twin('低い突進', '低い突進・左')
 twin('片翼折れ', '片翼折れ・右'); twin('半身・片翼-loop', '半身・片翼・右-loop'); S.clips['半身・片翼・右-loop'] = (None, S.clips['半身・片翼-loop'][1], True)
 for n in ('Idle-loop', 'Walk-loop', 'Turn-loop', 'Hit_Ground', 'Down', '点火', '翼折れ', '翼折れ・右'): S.clips.pop(n, None)      # 床に立つ姿と、体力半分の点火は、もう出番が無い
 if __name__ == '__main__': S.main()
