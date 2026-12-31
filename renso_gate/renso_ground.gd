@@ -66,6 +66,13 @@ func plume(at: Vector3, way: Vector3, power: float) -> void:
 			_dice.randf_range(0.34, 0.62) * (0.7 + 0.5 * power), _dice.randf_range(0.55, 1.05), _dice.randf_range(0.0, 0.10))
 
 
+## 壊れかけた所から、細く立つ煙
+func wisp(at: Vector3, way: Vector3, size: float, count: int, late := 0.0) -> void:
+	for i in count:
+		var stray := Vector3(_dice.randfn(), _dice.randfn(), _dice.randfn()) * 0.10 * (1.0 if count == 1 else 2.6)
+		_puff(at + stray, way * _dice.randf_range(0.7, 1.2) + stray * 2.0, 0.7, _dice.randf_range(0.8, 1.2) * size, _dice.randf_range(0.7, 1.15), late + _dice.randf_range(0.0, 0.04))
+
+
 ## 鋤の刃が折れて飛び散る
 func shatter(at: Vector3, way: Vector3) -> void:
 	for i in 22:

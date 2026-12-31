@@ -48,10 +48,12 @@ func _run() -> void:
             var z: float = float(r.get("z", -8.0)); w.target.position = Vector3(0, w.target.position.y, z); w.target.rotation.y = 0
             for q in m._foot: m._plant(q)
             var bear := deg_to_rad(float(r.get("bear", 0.0))); w.player.global_position = Vector3(sin(bear), 0, cos(bear)) * float(r.get("dist", 3.0)) + Vector3(0, 0, z)
+            for side in str(r.get("lame", "")):          # 前脚を先に壊しておく(l r)
+                w.locked_target_part_id = "leg_" + side; w._apply_target_part_damage("melee", 1, 999.0, 0.0, 0.0)
             for side in ["l", "r"]:
                 if side in str(r.get("lost", "")):
                     w.locked_target_part_id = "spade_" + side; w._apply_target_part_damage("melee", 1, 999.0, 0.0, 0.0)
-            if str(r.get("lost", "")) != "":
+            if str(r.get("lost", "")) + str(r.get("lame", "")) != "":
                 for i in 420:
                     await process_frame
                     if m.phase == "idle": break
@@ -61,6 +63,8 @@ func _run() -> void:
             for i in 50: await process_frame          # カメラが落ち着くまで
             if m.phase == "stopped": m.phase = "idle"
             if kind == "fall": w.target_hp = 1; w.locked_target_part_id = ""; w._apply_target_part_damage("melee", 50, 0.0, 0.0, 0.0)
+            elif kind == "wear": pass
+            elif kind == "break": w.locked_target_part_id = "leg_" + str(r.get("side", "l")); w._apply_target_part_damage("melee", 1, 999.0, 0.0, 0.0)
             elif kind == "fury": m.furious = true; m._begin(12)
             elif kind == "idle": pass
             else:
@@ -75,6 +79,8 @@ func _run() -> void:
             while s <= float(r.to): times.append(s); s += float(r.every)
         var go := {"left": Vector2(-1, 0), "right": Vector2(1, 0), "back": Vector2(0, 1), "fore": Vector2(0, -1)}
         while k < times.size() and is_instance_valid(w):
+            for c: Array in r.get("cuts", []):       # [秒, 部位, 削る量]
+                if c.size() == 3 and t >= float(c[0]): c.append(true); w.locked_target_part_id = c[1]; w._apply_target_part_damage("melee", 1, float(c[2]) / w._moves.open_rate(w.player.global_position), 0.0, 0.0)
             if t >= float(times[k]) - 0.0001:
                 await _shot("%s_%s_%05d.jpg" % [job.out, r.get("tag", kind), k] if times.size() > 60 else "%s_%s_%05.2f.jpg" % [job.out, r.get("tag", kind), times[k]])
                 k += 1; n += 1

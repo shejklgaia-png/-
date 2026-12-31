@@ -4,7 +4,7 @@ extends RefCounted
 ## 自機の回避・EN・盾の手触りは、ビットタラン戦と同じ物(bittaran_tuning.gd)を借りる。
 const SETTINGS := "user://renso_tuning.cfg"
 const NORMAL := {"sera_hp": 800.0, "guard_cost": 0.6, "guard_heavy": 2.0, "boss_hp": 2000.0, "power": 1.35, "rest": 1.0, "feint": 0.12, "tempo": 1.0}
-const HARD := {"sera_hp": 600.0, "guard_cost": 0.6, "guard_heavy": 3.4, "boss_hp": 2100.0, "power": 1.5, "rest": 0.95, "feint": 0.24, "tempo": 1.06}
+const HARD := {"sera_hp": 600.0, "guard_cost": 0.6, "guard_heavy": 3.4, "boss_hp": 2200.0, "power": 1.54, "rest": 0.95, "feint": 0.24, "tempo": 1.06}
 static var level := "normal"
 static var force := ""             # 試行の道具だけが使う。入っていれば、選んだ難しさより先に効く
 static var sera_hp := 800.0        # 標準機(320)の体力。ほかの機体は比で変わる
@@ -13,6 +13,8 @@ static var guard_heavy := 2.0     # 重い一撃を盾で受けた時の、削�
 static var boss_hp := 2600.0
 static var spade_hp := 340.0       # 鋤1本の耐久
 static var spade_burst := 220.0    # 鋤が折れた時に本体へ入る損傷
+static var leg_hp := 280.0         # 前脚1本の耐久
+static var leg_burst := 140.0      # 前脚が壊れた時に本体へ入る損傷。鋤より軽い。得は、膝をつく隙と、その後の崩れ
 static var power := 2.1            # 攻撃の威力
 static var rest := 1.0             # 技と技の間の長さ
 static var feint := 0.12           # 溜めを伸ばす最大の秒数

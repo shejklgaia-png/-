@@ -10,7 +10,7 @@ const SOUNDS := {"cannon": -1.0, "light": -5.0, "gun": -13.0, "mortar": -5.0, "b
 	"load": -8.0, "servo": -16.0, "launch": -12.0, "charge": -14.0, "beam": -11.0, "whistle": -15.0, "steam": -7.0, "crash": -1.0}
 const VOICES := 14
 const RADIUS := 0.29            # 自機の体
-const STREAKS := 64
+const STREAKS := 112
 const SHELLS := 12
 const SHADES := 24
 const AMBER := Color(1.0, 0.62, 0.16)
@@ -238,6 +238,30 @@ func tracer(from: Vector3, way: Vector3, reach: float) -> void:
 	_glow.append({"kind": "tracer", "at": from, "way": way, "gone": 0.0, "reach": reach, "age": 0.0, "life": 0.6})
 
 
+## 切れた油圧と電線の火花。重さで落ちる
+func sparks(at: Vector3, way: Vector3, count: int) -> void:
+	for i in count:
+		var fly := way * _rng.randf_range(1.0, 4.5) + Vector3(_rng.randfn(), _rng.randf_range(0.2, 2.4), _rng.randfn()) * 1.5
+		_glow.append({"kind": "spark", "at": at, "way": fly, "age": 0.0, "life": _rng.randf_range(0.30, 0.65)})
+
+
+## 装甲が弾け飛ぶ瞬間の閃光。白い芯と、放射に走る光の針
+func burst(at: Vector3, way: Vector3) -> void:
+	_glow.append({"kind": "ball", "at": at, "way": Vector3.UP, "age": 0.0, "life": 0.17})
+	for i in 11:
+		var out := (Vector3(_rng.randfn(), _rng.randfn(), _rng.randfn()).normalized() + way * 0.55).normalized()
+		_glow.append({"kind": "flame", "at": at + out * 0.25, "way": out, "long": _rng.randf_range(1.8, 4.2), "wide": _rng.randf_range(0.20, 0.38), "age": 0.0, "life": _rng.randf_range(0.13, 0.22)})
+
+
+## 床の油の溜まり。縁のはっきりした、形の崩れた円
+func stain(at: Vector3, wide: float, yaw: float, deep: float) -> void:
+	if _shade_used >= SHADES or deep <= 0.01:
+		return
+	_shades.set_instance_transform(_shade_used, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(wide * 1.25, 1.0, wide)), Vector3(at.x, 0.012, at.z)))
+	_shades.set_instance_color(_shade_used, Color(0, 1, 1, deep))
+	_shade_used += 1
+
+
 ## 子機の光。出た瞬間に先まで届き、細くなって消える
 func beam(from: Vector3, to: Vector3, wide: float, life: float) -> void:
 	_glow.append({"kind": "beam", "at": from, "to": to, "wide": wide, "age": 0.0, "life": life})
@@ -389,6 +413,15 @@ func start_draw(dt: float) -> void:
 					g.age = g.life
 				var head: Vector3 = g.at + (g.way as Vector3) * float(g.gone)
 				streak(head - (g.way as Vector3) * minf(2.8, float(g.gone)), head, 0.065, Color(HOT, 0.95), 0.0, 0.8, 0.0, 0.8)
+			"ball":
+				var big := (0.80 + 0.70 * minf(1.0, u * 4.0)) * sqrt(1.0 - u)
+				streak((g.at as Vector3) + Vector3.DOWN * big, (g.at as Vector3) + Vector3.UP * big, big, Color(HOT, 1.0 - u * u * u * u), 0.0, 0.0, 0.0, 1.0)
+			"spark":
+				var fly: Vector3 = g.way
+				g.at = (g.at as Vector3) + fly * dt
+				g.way = fly + Vector3.DOWN * 14.0 * dt
+				if (g.at as Vector3).y > 0.03:
+					streak(g.at, (g.at as Vector3) + fly * 0.07, 0.075, Color(HOT if u < 0.4 else AMBER, 1.0 - u * u), 0.3, 0.6, 0.0, 0.8)
 			"beam":
 				var thin := 1.0 if u < 0.3 else 1.0 - (u - 0.3) / 0.7
 				streak(g.at, g.to, float(g.wide) * 2.0 * thin, Color(AMBER, 0.42 * thin), 0.5, 0.6, 60.0, 0.0)

@@ -30,6 +30,17 @@ func decide(p: RefCounted, dt: float) -> bool:
             var stand: Vector3 = best + (best - p.boss()).normalized() * 0.4 + Vector3.UP.cross((best - p.boss()).normalized()) * (1.3 if (best - p.boss()).cross(world.target.global_basis.z).y < 0.0 else -1.3)
             if p.me().distance_to(stand) > 0.8: p.run(stand - p.me()); return true
             _tap(p, 0.2); return true
+        "前脚狙い": # 近い方の、壊れていない前脚のそばに居て斬る。危ない時は腕前どおりに避け、両方壊れたらふだんどおり
+            if not view.threat().is_empty(): return false
+            var leg := Vector3.INF
+            for id: String in ["leg_l", "leg_r"]:
+                if not world.target_parts.is_intact(id): continue
+                var c: Vector3 = world.target_parts.get_part_center(id); c.y = 0
+                if leg == Vector3.INF or c.distance_to(p.me()) < leg.distance_to(p.me()): leg = c
+            if leg == Vector3.INF or world._moves.clip == "膝つき": return false      # 膝をついた隙は、近い所を力いっぱい斬る
+            var by: Vector3 = leg + ((leg - p.boss()).normalized() + world.target.global_transform.basis.z * 0.8).normalized() * 1.4
+            if p.me().distance_to(by) > 0.45 and not world.locked_target_part_id.begins_with("leg_"): p.run(by - p.me()); return true
+            _tap(p, 0.2); return true
         "死角": # 正面から斜め40〜62度、胴から1.4〜2.0m。踏み潰ししか選べない帯に居続けて斬る
             if not view.threat().is_empty(): return false
             var b := _bear(p); var a := absf(b); var side := 1.0 if b >= 0.0 else -1.0

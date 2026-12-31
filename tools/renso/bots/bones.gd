@@ -26,8 +26,9 @@ func _run() -> void:
 		if i % 90 == 0:
 			var b := rng.randf() * TAU; goal = w.target.global_position * Vector3(1, 0, 1) + Vector3(sin(b), 0, cos(b)) * rng.randf_range(3.6, 11.0)
 		where = where.move_toward(goal, 4.0 / 60.0)
-		if i == 60 * 60 or i == 60 * 100: broke += 1; m.interrupt(false, broke < 2)
-		if i % 1700 == 1600: m.interrupt(m._spade.l, m._spade.r)
+		if i == 60 * 20 or i == 60 * 80: broke += 1; m.interrupt(m._spade.l, m._spade.r, m._leg.L and broke != 1, m._leg.R and broke != 2)
+		if i == 60 * 110: m.interrupt(false, true, m._leg.L, m._leg.R)
+		if i % 1700 == 1600: m.interrupt(m._spade.l, m._spade.r, m._leg.L, m._leg.R)
 		m.health = 1.0 if i < 60 * 40 else 0.4
 		m.advance(1.0 / 60.0, where, false); m.fire.hits.clear(); m.draw(1.0 / 60.0); n += 1
 		var key: String = m.clip
@@ -45,7 +46,7 @@ func _run() -> void:
 						if y < float(deep.get("足 " + key, -0.03)): deep["足 " + key] = snappedf(y, 0.001)
 		for r in book.names.size():
 			var part: String = book.names[r]
-			if part.begins_with("Blade") or part.begins_with("Foot_") or part.begins_with("Funnel") or part.begins_with("Fin"): continue
+			if part.begins_with("Blade") or part.begins_with("Foot_") or part.begins_with("Funnel") or part.begins_with("Fin") or not a.joints[part].visible: continue
 			var t: Transform3D = a.part(part); var box: AABB = book.boxes[r]; var y := INF
 			for c in 8: y = minf(y, (t * box.get_endpoint(c)).y)
 			if y < -0.03 and i % 3 == 0:
