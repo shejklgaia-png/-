@@ -196,10 +196,10 @@
       "rig_set": "S04",
       "source": "models/modular/s04_r5.glb",
       "runtime": "models/modular/s04_r5.glb",
-      "source_sha256": "bd31c034cc748b956445e54354d4f9dbe97b9c7f6ecc7486843cb220f0d0f2e1",
-      "runtime_sha256": "bd31c034cc748b956445e54354d4f9dbe97b9c7f6ecc7486843cb220f0d0f2e1",
+      "source_sha256": "355371ad3cf0913df9882432df987a9c38b38da5a7a7931704bfae168e299f66",
+      "runtime_sha256": "355371ad3cf0913df9882432df987a9c38b38da5a7a7931704bfae168e299f66",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "bd31c034cc748b956445e54354d4f9dbe97b9c7f6ecc7486843cb220f0d0f2e1"
+      "authored_glb_sha256": "355371ad3cf0913df9882432df987a9c38b38da5a7a7931704bfae168e299f66"
     },
     "T09": {
       "blueprint": "T09",
@@ -207,10 +207,10 @@
       "rig_set": "S04",
       "source": "models/modular/s04_r5.glb",
       "runtime": "models/modular/s04_r5.glb",
-      "source_sha256": "bd31c034cc748b956445e54354d4f9dbe97b9c7f6ecc7486843cb220f0d0f2e1",
-      "runtime_sha256": "bd31c034cc748b956445e54354d4f9dbe97b9c7f6ecc7486843cb220f0d0f2e1",
+      "source_sha256": "355371ad3cf0913df9882432df987a9c38b38da5a7a7931704bfae168e299f66",
+      "runtime_sha256": "355371ad3cf0913df9882432df987a9c38b38da5a7a7931704bfae168e299f66",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "bd31c034cc748b956445e54354d4f9dbe97b9c7f6ecc7486843cb220f0d0f2e1"
+      "authored_glb_sha256": "355371ad3cf0913df9882432df987a9c38b38da5a7a7931704bfae168e299f66"
     },
     "A09": {
       "blueprint": "A09",
@@ -218,10 +218,10 @@
       "rig_set": "S04",
       "source": "models/modular/s04_r5.glb",
       "runtime": "models/modular/s04_r5.glb",
-      "source_sha256": "bd31c034cc748b956445e54354d4f9dbe97b9c7f6ecc7486843cb220f0d0f2e1",
-      "runtime_sha256": "bd31c034cc748b956445e54354d4f9dbe97b9c7f6ecc7486843cb220f0d0f2e1",
+      "source_sha256": "355371ad3cf0913df9882432df987a9c38b38da5a7a7931704bfae168e299f66",
+      "runtime_sha256": "355371ad3cf0913df9882432df987a9c38b38da5a7a7931704bfae168e299f66",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "bd31c034cc748b956445e54354d4f9dbe97b9c7f6ecc7486843cb220f0d0f2e1"
+      "authored_glb_sha256": "355371ad3cf0913df9882432df987a9c38b38da5a7a7931704bfae168e299f66"
     },
     "L10": {
       "blueprint": "L10",
@@ -229,10 +229,10 @@
       "rig_set": "S04",
       "source": "models/modular/s04_r5.glb",
       "runtime": "models/modular/s04_r5.glb",
-      "source_sha256": "bd31c034cc748b956445e54354d4f9dbe97b9c7f6ecc7486843cb220f0d0f2e1",
-      "runtime_sha256": "bd31c034cc748b956445e54354d4f9dbe97b9c7f6ecc7486843cb220f0d0f2e1",
+      "source_sha256": "355371ad3cf0913df9882432df987a9c38b38da5a7a7931704bfae168e299f66",
+      "runtime_sha256": "355371ad3cf0913df9882432df987a9c38b38da5a7a7931704bfae168e299f66",
       "adapter": "scripts/sera_modular_armor.gd",
-      "authored_glb_sha256": "bd31c034cc748b956445e54354d4f9dbe97b9c7f6ecc7486843cb220f0d0f2e1"
+      "authored_glb_sha256": "355371ad3cf0913df9882432df987a9c38b38da5a7a7931704bfae168e299f66"
     },
     "B06": {
       "blueprint": "B06",
@@ -2226,9 +2226,9 @@
       "rig_set": "HKG",
       "source": "models/modular/hkg_r02.glb",
       "runtime": "models/modular/hkg_r02.glb",
-      "source_sha256": "20fc794f619a04153d6e24d9e0e474ebe056cc6cb1e508fb813692e99beaa418",
-      "runtime_sha256": "20fc794f619a04153d6e24d9e0e474ebe056cc6cb1e508fb813692e99beaa418",
-      "authored_glb_sha256": "20fc794f619a04153d6e24d9e0e474ebe056cc6cb1e508fb813692e99beaa418",
+      "source_sha256": "412cfde1b361445be83b16b87c9f3085d9bc44d266bbe8c54669a9c29a73666c",
+      "runtime_sha256": "412cfde1b361445be83b16b87c9f3085d9bc44d266bbe8c54669a9c29a73666c",
+      "authored_glb_sha256": "412cfde1b361445be83b16b87c9f3085d9bc44d266bbe8c54669a9c29a73666c",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "T33": {
@@ -2237,9 +2237,9 @@
       "rig_set": "HKG",
       "source": "models/modular/hkg_r02.glb",
       "runtime": "models/modular/hkg_r02.glb",
-      "source_sha256": "20fc794f619a04153d6e24d9e0e474ebe056cc6cb1e508fb813692e99beaa418",
-      "runtime_sha256": "20fc794f619a04153d6e24d9e0e474ebe056cc6cb1e508fb813692e99beaa418",
-      "authored_glb_sha256": "20fc794f619a04153d6e24d9e0e474ebe056cc6cb1e508fb813692e99beaa418",
+      "source_sha256": "412cfde1b361445be83b16b87c9f3085d9bc44d266bbe8c54669a9c29a73666c",
+      "runtime_sha256": "412cfde1b361445be83b16b87c9f3085d9bc44d266bbe8c54669a9c29a73666c",
+      "authored_glb_sha256": "412cfde1b361445be83b16b87c9f3085d9bc44d266bbe8c54669a9c29a73666c",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "A33": {
@@ -2248,9 +2248,9 @@
       "rig_set": "HKG",
       "source": "models/modular/hkg_r02.glb",
       "runtime": "models/modular/hkg_r02.glb",
-      "source_sha256": "20fc794f619a04153d6e24d9e0e474ebe056cc6cb1e508fb813692e99beaa418",
-      "runtime_sha256": "20fc794f619a04153d6e24d9e0e474ebe056cc6cb1e508fb813692e99beaa418",
-      "authored_glb_sha256": "20fc794f619a04153d6e24d9e0e474ebe056cc6cb1e508fb813692e99beaa418",
+      "source_sha256": "412cfde1b361445be83b16b87c9f3085d9bc44d266bbe8c54669a9c29a73666c",
+      "runtime_sha256": "412cfde1b361445be83b16b87c9f3085d9bc44d266bbe8c54669a9c29a73666c",
+      "authored_glb_sha256": "412cfde1b361445be83b16b87c9f3085d9bc44d266bbe8c54669a9c29a73666c",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "L34": {
@@ -2259,9 +2259,9 @@
       "rig_set": "HKG",
       "source": "models/modular/hkg_r02.glb",
       "runtime": "models/modular/hkg_r02.glb",
-      "source_sha256": "20fc794f619a04153d6e24d9e0e474ebe056cc6cb1e508fb813692e99beaa418",
-      "runtime_sha256": "20fc794f619a04153d6e24d9e0e474ebe056cc6cb1e508fb813692e99beaa418",
-      "authored_glb_sha256": "20fc794f619a04153d6e24d9e0e474ebe056cc6cb1e508fb813692e99beaa418",
+      "source_sha256": "412cfde1b361445be83b16b87c9f3085d9bc44d266bbe8c54669a9c29a73666c",
+      "runtime_sha256": "412cfde1b361445be83b16b87c9f3085d9bc44d266bbe8c54669a9c29a73666c",
+      "authored_glb_sha256": "412cfde1b361445be83b16b87c9f3085d9bc44d266bbe8c54669a9c29a73666c",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "H36": {
@@ -2457,9 +2457,9 @@
       "rig_set": "OBS",
       "source": "models/modular/obs_r02.glb",
       "runtime": "models/modular/obs_r02.glb",
-      "source_sha256": "f5f2c142ecd3eb228f2d6cc2a0064bf7343a3dcace47bb1ff9a023bca592162f",
-      "runtime_sha256": "f5f2c142ecd3eb228f2d6cc2a0064bf7343a3dcace47bb1ff9a023bca592162f",
-      "authored_glb_sha256": "f5f2c142ecd3eb228f2d6cc2a0064bf7343a3dcace47bb1ff9a023bca592162f",
+      "source_sha256": "6a0b58c82a050120a76e9fa3aff7a63baa7d1c093c7de5d94fdce671ce891eff",
+      "runtime_sha256": "6a0b58c82a050120a76e9fa3aff7a63baa7d1c093c7de5d94fdce671ce891eff",
+      "authored_glb_sha256": "6a0b58c82a050120a76e9fa3aff7a63baa7d1c093c7de5d94fdce671ce891eff",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "T38": {
@@ -2468,9 +2468,9 @@
       "rig_set": "OBS",
       "source": "models/modular/obs_r02.glb",
       "runtime": "models/modular/obs_r02.glb",
-      "source_sha256": "f5f2c142ecd3eb228f2d6cc2a0064bf7343a3dcace47bb1ff9a023bca592162f",
-      "runtime_sha256": "f5f2c142ecd3eb228f2d6cc2a0064bf7343a3dcace47bb1ff9a023bca592162f",
-      "authored_glb_sha256": "f5f2c142ecd3eb228f2d6cc2a0064bf7343a3dcace47bb1ff9a023bca592162f",
+      "source_sha256": "6a0b58c82a050120a76e9fa3aff7a63baa7d1c093c7de5d94fdce671ce891eff",
+      "runtime_sha256": "6a0b58c82a050120a76e9fa3aff7a63baa7d1c093c7de5d94fdce671ce891eff",
+      "authored_glb_sha256": "6a0b58c82a050120a76e9fa3aff7a63baa7d1c093c7de5d94fdce671ce891eff",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "A38": {
@@ -2479,9 +2479,9 @@
       "rig_set": "OBS",
       "source": "models/modular/obs_r02.glb",
       "runtime": "models/modular/obs_r02.glb",
-      "source_sha256": "f5f2c142ecd3eb228f2d6cc2a0064bf7343a3dcace47bb1ff9a023bca592162f",
-      "runtime_sha256": "f5f2c142ecd3eb228f2d6cc2a0064bf7343a3dcace47bb1ff9a023bca592162f",
-      "authored_glb_sha256": "f5f2c142ecd3eb228f2d6cc2a0064bf7343a3dcace47bb1ff9a023bca592162f",
+      "source_sha256": "6a0b58c82a050120a76e9fa3aff7a63baa7d1c093c7de5d94fdce671ce891eff",
+      "runtime_sha256": "6a0b58c82a050120a76e9fa3aff7a63baa7d1c093c7de5d94fdce671ce891eff",
+      "authored_glb_sha256": "6a0b58c82a050120a76e9fa3aff7a63baa7d1c093c7de5d94fdce671ce891eff",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "L39": {
@@ -2490,9 +2490,9 @@
       "rig_set": "OBS",
       "source": "models/modular/obs_r02.glb",
       "runtime": "models/modular/obs_r02.glb",
-      "source_sha256": "f5f2c142ecd3eb228f2d6cc2a0064bf7343a3dcace47bb1ff9a023bca592162f",
-      "runtime_sha256": "f5f2c142ecd3eb228f2d6cc2a0064bf7343a3dcace47bb1ff9a023bca592162f",
-      "authored_glb_sha256": "f5f2c142ecd3eb228f2d6cc2a0064bf7343a3dcace47bb1ff9a023bca592162f",
+      "source_sha256": "6a0b58c82a050120a76e9fa3aff7a63baa7d1c093c7de5d94fdce671ce891eff",
+      "runtime_sha256": "6a0b58c82a050120a76e9fa3aff7a63baa7d1c093c7de5d94fdce671ce891eff",
+      "authored_glb_sha256": "6a0b58c82a050120a76e9fa3aff7a63baa7d1c093c7de5d94fdce671ce891eff",
       "adapter": "scripts/sera_modular_armor.gd"
     },
     "H41": {

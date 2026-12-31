@@ -692,6 +692,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
         # The masters' separate elbow/knee links were merged into the next part.
         result = SplitJoints.divide(set_id, result)
         BodyShape.bend(set_id, result)
+        preload("res://scripts/sera_groove_width.gd").widen(set_id, result)
     _templates[key_id] = result
     return result
 

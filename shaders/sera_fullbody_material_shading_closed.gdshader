@@ -118,12 +118,11 @@ void fragment() {
     if (UV2.x > 0.5) {
         flat_normal = authored_normal;
     }
-    // 分割線の溝。UV2.y が 1〜2 の細い帯だけ、向きを溝の断面に合わせて傾ける。
-    float groove_shade = 1.0;
+    // 分割線の溝。UV2.y が 1〜2 の細い帯だけ、板の色に影と縁の光を付ける。
+    vec2 groove = vec2(0.0);
     if (UV2.y > 0.9) {
-        vec4 groove = sera_groove(flat_normal, dFdx(VERTEX), dFdy(VERTEX), dFdx(UV2.y), dFdy(UV2.y), UV2.y);
-        flat_normal = groove.xyz;
-        groove_shade = groove.w;
+        groove = sera_groove_cut(flat_normal, dFdx(VERTEX), dFdy(VERTEX), dFdx(UV2.y), dFdy(UV2.y), UV2.y,
+            (VIEW_MATRIX * vec4(normalize(vec3(-0.45, 0.65, 0.70)), 0.0)).xyz);
     }
     vec3 world_normal = normalize((INV_VIEW_MATRIX *
         vec4(flat_normal, 0.0)).xyz);
@@ -179,7 +178,7 @@ void fragment() {
     // Preserve authored black details and relative tonal variation. Classify
     // above using ORIGINAL color; user paint cannot turn armor into a lens.
     vec4 wear_result = (kind == 2 || lens_emissive || material_hint == 3) ? vec4(original, 1.0) : sera_surface_wear(original);
-    original = wear_result.rgb * groove_shade;
+    original = wear_result.rgb;
     vec3 shaded = original * multiplier;
     if (character_cel && kind != 2 && levels >= 2) {
         float alloy = mix(0.32, max(finish.y, 0.0), finish.y >= 0.0 ? mask : 0.0);
@@ -197,6 +196,9 @@ void fragment() {
         vec3 half_vector = normalize(light_view + normalize(VIEW));
         float highlight = pow(max(dot(flat_normal, half_vector), 0.0), mix(64.0, 4.0, roughness));
         shaded += mix(vec3(1.0), original, metal) * highlight * (1.0 - roughness) * (0.22 + metal * 0.25) * mask * detail * wear_result.a;
+    }
+    if (groove.x + groove.y > 0.0) {
+        shaded = sera_groove_color(clamp(shaded, vec3(0.0), vec3(1.0)), groove);
     }
     EMISSION = fx_emission;
     if (kind == 2 && lens_emissive) {
