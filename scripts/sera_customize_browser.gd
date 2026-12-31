@@ -36,6 +36,16 @@ var _comparing := false
 var _refresh_pending := false
 
 
+# Tile ではないのでタップでは選べず、ここからも一覧をスワイプできる。
+class MissingBooster extends Control:
+    func _init() -> void:
+        mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+    func _draw() -> void:
+        draw_style_box(Tiles.Tile.surface(Tiles.DESK, Tiles.LINE), Rect2(Vector2.ZERO, size))
+        draw_line(Vector2(10, size.y - 10), Vector2(size.x - 10, 10), Tiles.LINE, 3.0, true)
+
+
 class Product extends Tiles.Tile:
     var art: Texture2D
     var label := ""
@@ -49,10 +59,13 @@ class Product extends Tiles.Tile:
     func _draw() -> void:
         var area := Rect2(Vector2.ZERO, size)
         draw_style_box(surface(Tiles.PANEL, Tiles.LINE), area)
-        var frame := Rect2(2, 2, size.x - 4, size.y - 91)
+        var lines := Pen.fold(LaboSkin.equipment_font(), item["name"], 20, size.x - 10)
+        var compact := size.y < CARD_H
+        var footer := 29 + 25 * lines.size() if compact else 91
+        var frame := Rect2(2, 2, size.x - 4, size.y - footer)
         draw_style_box(surface(Color("#aec4d1")), frame)
         if art != null:
-            if item["slot"] == "set" and art.get_height() > art.get_width():
+            if not compact and item["slot"] == "set" and art.get_height() > art.get_width():
                 var cut := minf(art.get_height(), art.get_width() * frame.size.y / frame.size.x)
                 draw_texture_rect_region(art, frame, Rect2(0, 0, art.get_width(), cut))
             else:
@@ -64,23 +77,23 @@ class Product extends Tiles.Tile:
         if not item["uid"].is_empty():
             code += "  +%d%%" % item["bonus"]
         var w := minf(frame.size.x, Pen.text_width(LaboSkin.control_font(), code, 16) + 18)
-        var tag := Rect2(2, frame.end.y - 27, w, 27)
+        var tag_h := 22 if compact else 27
+        var tag := Rect2(2, frame.end.y - tag_h, w, tag_h)
         draw_rect(tag, Color("#0e2135", 0.89))
         Pen.put(self, LaboSkin.control_font(), code, 16, Tiles.TEXT, tag)
         if muted or chosen:
-            var badge := Rect2(3, 3, 89, 33)
+            var badge := Rect2(3, 3, 89, 24 if compact else 33)
             var color := Tiles.PICK if chosen else Tiles.CAUTION
             draw_rect(badge, color)
             Pen.put(self, LaboSkin.control_font(), "装備中" if chosen else "制限あり", 18, Tiles.DARK, badge)
         if chosen:
             draw_rect(area.grow(-2), Tiles.ACCENT, false, 4)
-        var lines := Pen.fold(LaboSkin.equipment_font(), item["name"], 20, size.x - 10)
-        var y := frame.end.y + 4 + (2 - lines.size()) * 12
+        var y := frame.end.y if compact else frame.end.y + 4 + (2 - lines.size()) * 12
         for line in lines:
             Pen.put(self, LaboSkin.equipment_font(), line, 20, Tiles.TEXT, Rect2(5, y, size.x - 10, 25))
             y += 25
         var px := 18 if Pen.text_width(LaboSkin.ui_font(), label, 18) < size.x - 6 else 16
-        Pen.put(self, LaboSkin.ui_font(), label, px, Tiles.SOFT, Rect2(3, size.y - 33, size.x - 6, 26))
+        Pen.put(self, LaboSkin.ui_font(), label, px, Tiles.SOFT, Rect2(3, size.y - (27 if compact else 33), size.x - 6, 26))
         draw_held()
 
 
@@ -282,7 +295,11 @@ func _list() -> void:
 # 一式の id と各部位の set は同じ型式。倉庫の同型品も列から外さない。
 func _series_grid() -> void:
     var groups: Dictionary = {}
-    var present: Dictionary = {}
+    # 検索や絞り込みで隠れただけの背部には斜線を付けない。
+    var has_booster: Dictionary = {}
+    for part in catalog.singles:
+        if part["slot"] == "booster":
+            has_booster[part["set"]] = true
     for i in range(_results.size()):
         var item := _results[i]
         var slot: String = item["slot"]
@@ -292,7 +309,6 @@ func _series_grid() -> void:
         if not groups[series].has(slot):
             groups[series][slot] = []
         groups[series][slot].append(i)
-        present[slot] = true
     var ids := groups.keys()
     if catalog.order == 0:
         var first: Array = []
@@ -301,10 +317,10 @@ func _series_grid() -> void:
                 ids.erase(id)
                 first.append(id)
         ids = first + ids
-    var rows: Array = []
-    for slot: String in ["set"] + Parts.BODY:
-        if present.has(slot):
-            rows.append(slot)
+    var rows: Array = ["set"] + Parts.BODY
+    # 縦画面に6段。キーボード表示時などは操作できる高さを保ち、縦に送る。
+    var card_h := clampf(floorf((reel.size.y + GAP) / rows.size()) - GAP, 128.0, CARD_H)
+    var stride := card_h + GAP
     var pitch := (room.size.x + GAP) / 3.0
     var heights: Array[float] = []
     for col in range(ids.size()):
@@ -312,12 +328,14 @@ func _series_grid() -> void:
         var extra := rows.size()
         for row in range(rows.size()):
             var matches: Array = cells.get(rows[row], [])
+            if rows[row] == "booster" and not has_booster.has(ids[col]):
+                reel.fix(MissingBooster.new(), Rect2(col * pitch, row * stride, pitch - GAP, card_h))
             for n in range(matches.size()):
                 var y := row if n == 0 else extra
-                reel.add("product", {"i": matches[n]}, Rect2(col * pitch, y * (CARD_H + GAP), pitch - GAP, CARD_H))
+                reel.add("product", {"i": matches[n]}, Rect2(col * pitch, y * stride, pitch - GAP, card_h))
                 if n > 0:
                     extra += 1
-        heights.append(extra * (CARD_H + GAP))
+        heights.append(extra * stride - GAP)
     reel.column_heights = heights
     reel.pitch = pitch
     reel.scroll = _offset
