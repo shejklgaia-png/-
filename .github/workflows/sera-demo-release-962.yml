@@ -1,0 +1,70 @@
+name: Publish SERA demo 962 ZIP
+on:
+  push:
+    branches: [sera-demo-publish-962]
+    paths: ['.github/workflows/sera-demo-release-962.yml']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'shejklgaia-png/-' && github.event.before == 'e916ea056b90ed53ab90960adcb5ca0e704aa68e' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_REPO: shejklgaia-png/-
+      FILE: SERA-game-public-demo-962.zip
+      TAG: sera-demo-v962
+      SHA256: afc510c459997b0cf901e10c8e4532e7f4500df92aa0d75ea51889ed52f5501e
+    steps:
+      - name: Retrieve signed demo build only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/shejklgaia-png/-/actions/artifacts/18330947381/zip > signed.zip
+          echo 'ea325b528f9647e3882573bea6c12f2e725409638a15538936dac16061cfb304  signed.zip' | sha256sum --check --strict
+      - name: Reproduce the shared APK-only ZIP
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, zipfile, hashlib, shutil
+          apk = "SERA-game-public-demo-962.apk"
+          with zipfile.ZipFile("signed.zip") as src, zipfile.ZipFile(os.environ["FILE"], "x") as dest:
+              info = zipfile.ZipInfo(apk, (2026,12,31,21,40,0))
+              info.external_attr = 0o100600 << 16
+              with src.open(apk) as r, dest.open(info, "w") as w:
+                  shutil.copyfileobj(r, w, 1048576)
+          with zipfile.ZipFile(os.environ["FILE"]) as z, z.open(apk) as f:
+              assert z.namelist() == [apk]
+              assert hashlib.file_digest(f,"sha256").hexdigest() == "981fb213a1c6b11b3b929d0fb02f69cbf5ce3b6b830592fdf5f448f1083ad341"
+          PY
+          echo "$SHA256  $FILE" | sha256sum --check --strict
+      - name: Publish the demo as a separate prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'EOF'
+          ## SERA 体験版 v962 ｜ Android
+
+          [体験版ZIPをダウンロード（約411 MB）](https://github.com/shejklgaia-png/-/releases/download/sera-demo-v962/SERA-game-public-demo-962.zip)
+
+          ZIPを解凍し、中のAPKをAndroid端末にインストールしてください。通常版と併用できます。アプリ内更新はありません。
+
+          v962では、敵の大きさや機構に合わせて6戦の効果音を更新しました。クアッドの杭打ち、ダウンバーストの風圧、ドレッドノートの砲座旋回を聴き分けられます。スラスター大剣も3段で噴射音が変わります。カイト戦では下半身、両翼、本体の順に破壊できます。
+
+          - 出撃ゲートからビットタラン100万最適化版、カイト ハイ、クアッド・アウトリガー、ダウンバースト、ドレッドノート、超巨大重機の6戦を選べます。
+          - セラホワイト、レイヴン、ミリタリーのハイモデルに対応。各部の組み換えと塗装が可能です。
+          - 武装はメカニカルシリーズ（ソード＋シールド）とスラスター大剣です。
+
+          ZIPのSHA-256 は `afc510c459997b0cf901e10c8e4532e7f4500df92aa0d75ea51889ed52f5501e` です。
+          EOF
+          gh release create "$TAG" "$FILE" --target d6e0f66d925b0bf5aa7334e892d794ea66d3ce31 --prerelease --latest=false --title "SERA 体験版 v962 ｜ Android" --notes-file notes.md
+      - name: Download the public asset without credentials
+        run: |
+          set -euo pipefail
+          curl -q -fsSL --retry 6 --retry-all-errors --max-time 240 "https://github.com/shejklgaia-png/-/releases/download/$TAG/$FILE" -o public.zip
+          echo "$SHA256  public.zip" | sha256sum --check --strict
+          echo "https://github.com/shejklgaia-png/-/releases/download/$TAG/$FILE"
