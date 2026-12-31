@@ -22,6 +22,7 @@ const REACH := 3.95                # 独楽回りの届く半径
 const CALL := {1: "_m_charge", 2: "_m_return", 3: "_m_spin", 4: "_m_reverse", 5: "_m_strafe", 6: "_m_shot", 7: "_m_double", 8: "_m_stomp", 9: "_m_rockets", 10: "_m_leap", 11: "_m_recoil"}
 
 ## 番号 -> 名前
+const Chase = preload("res://scripts/sera_shield_chase.gd")
 const NAMES := {1: "轢き突撃", 2: "折り返し突撃", 3: "独楽回り", 4: "後進轢き", 5: "追い掃射", 6: "杭撃ち", 7: "二連杭撃ち", 8: "杭踏み", 9: "六連ロケット", 10: "跳び杭", 11: "反動跳び"}
 const COUNT := 11
 const WHEEL_MOVES := [1, 2, 3, 4, 5, 11]
@@ -44,6 +45,8 @@ var chart := {}
 var alerts: Array[Dictionary] = []
 var slack := 0.0                 # 隙の残り秒
 var slack_rate := 1.0
+var _slow_start := false        # 追撃は、車輪になる分だけ早く始めると決めた
+var chase := Chase.new()         # 盾が割れた相手への追撃
 var leaps := 0                   # 大きく離れた回数(試行の集計)
 var rise := 0.0                  # カメラへ: これから、または今、どれだけ高く上がるか。溜めの間に先に引いておく
 var speed := 0.0                 # 転がる速さ(前が+)
@@ -139,7 +142,7 @@ static func name_of(n: int) -> String:
 
 
 func title() -> String:
-	return name_of(id) if phase == "attack" else ""
+	return ("追撃 " if chase.live else "") + name_of(id) if phase == "attack" else ""
 
 
 # --- 向きと場所 -------------------------------------------------------------
@@ -683,6 +686,8 @@ func _finish() -> void:
 	if id in PEEL:
 		_near = 0.0
 	_rest(0.55)
+	if chase.on:                             # 盾が割れた。ふだんのつなぎより、追撃を先に
+		_chain = 0
 	if _chain > 0:
 		if sprang or mode == "stand" and _away() > 4.6 and absf(_bearing(_player)) < 70.0:
 			_wait = 0.02
@@ -691,6 +696,9 @@ func _finish() -> void:
 
 
 func _rest(time: float) -> void:
+	if chase.live:
+		_lights_to = 1.25 if furious else 1.0
+	chase.live = false
 	phase = "idle"
 	clip = "待機"
 	id = 0
@@ -1240,7 +1248,7 @@ func _m_stomp() -> void:
 	var n := _near_leg()
 	_stamp(n, t)
 	var end := t + 1.30
-	if furious:
+	if furious and not chase.live:            # 追撃は、いつも1本の脚だけ
 		_at(t + 1.42, func() -> void:
 			_to("pile" + n, 0.0, 0.16)
 			_to("toe" + n, 0.0, 0.2)
@@ -1914,6 +1922,8 @@ func interrupt(left: bool, right: bool) -> void:
 	var lift := float(_val.lift)
 	var flying := _track.has("fly")
 	var fly: Dictionary = _track.get("fly", {})
+	chase.drop()
+	_lights_to = 1.25 if furious else 1.0
 	_clear_plan()
 	_burn_out(0.0, 0.0)
 	_slip = Vector3.ZERO
@@ -2279,6 +2289,9 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 	var pace := Tuning.tempo * (Tuning.fury_tempo if furious else 1.0) if phase == "attack" else 1.0
 	slack = maxf(0.0, slack - dt)
 	_down_for = maxf(0.0, _down_for - dt)
+	chase.tick(dt)
+	if phase == "attack" and mode in ["stand", "wheel"] and _shift.is_empty() and _hop.is_empty() and _bound.is_empty() and _bullets.is_empty() and _crush.is_empty() and not _skid and absf(speed) < 1.5 and chase.spent(_strikes, clip_time):
+		_cut()
 	match phase:
 		"idle":
 			_think(dt, stunned)
@@ -2347,6 +2360,8 @@ func _think(dt: float, stunned: bool) -> void:
 		return
 	_wait -= dt
 	_stand += dt
+	if chase.on and _pursue(dt):
+		return
 	if mode == "wheel":
 		_cruise(dt)
 	elif mode == "stand":
@@ -2399,6 +2414,78 @@ func _think(dt: float, stunned: bool) -> void:
 		return
 	if not _choose():
 		_wait = 0.2
+
+
+## 戦場から: 盾が割れた。stun 秒、相手は動けない
+func crack(stun: float) -> void:
+	if _over or not automatic:
+		return
+	chase.crack(stun, Tuning.mercy)
+	_slow_start = false
+	_lights_to = 1.9
+	fire.sound("rev", 2.0, 1.3)
+
+
+## 当たりの済んだ技の構え直しを切り上げ、追撃へ
+func _cut() -> void:
+	_recent.push_front(id)
+	if _recent.size() > 3:
+		_recent.pop_back()
+	_left -= 1
+	_chain = 0
+	_rest(0.0)
+
+
+## 追撃: 車輪なら轢き突撃、立っていれば、近い相手は杭踏み、遠い相手は杭撃ち、真後ろなら後進轢き
+func _pursue(dt: float) -> bool:
+	if not mode in ["stand", "wheel"]:
+		return false
+	var turn := _bearing(_player)
+	var off := absf(turn)
+	var gap := _gap(_player)
+	var n := 1
+	var lead := 1.14
+	if mode == "stand":
+		n = 8
+		lead = 0.92
+		if not _recent.is_empty() and _recent[0] == 8 and chase.left > (SQUAT + TUCK + 0.9) / Tuning.tempo or _slow_start:
+			n = 1                             # 踏んで割った後は、車輪になって轢きに行く。同じ技を続けない
+			lead = SQUAT + TUCK + 1.14
+			_slow_start = true
+		elif off > 125.0 and gap < 4.0:
+			n = 4
+			lead = SQUAT + TUCK + 0.46
+		elif gap > 3.2 and off < 60.0:
+			n = 6
+			lead = 1.37 if off < 22.0 else 2.0
+		elif gap > 3.2:
+			n = 1
+			lead = SQUAT + TUCK + 1.14
+	lead /= Tuning.tempo * (Tuning.fury_tempo if furious else 1.0)
+	if chase.missed(lead) or _away() > 20.0:
+		chase.drop()
+		_slow_start = false
+		_lights_to = 1.25 if furious else 1.0
+		return false
+	if mode == "wheel":
+		_cruise(dt)
+	else:
+		_speed(WALK * 1.4 if gap > 2.0 and off < 50.0 else 0.0, 2.4)
+		var rate := deg_to_rad(44.0)
+		_turn_to(clampf(deg_to_rad(turn) * 2.0, -rate, rate) if off > 5.0 else 0.0, 3.0)
+		_gait = not _skid
+		if chase.ready(lead) and _swinging():      # 上げた足を下ろしてから
+			_gait = false
+			_speed(0.0, 6.0)
+			_turn_to(0.0, 6.0)
+			return true
+	if chase.ready(lead):
+		_hurry = n == 6 and off < 22.0
+		_near = 0.0
+		_slow_start = false
+		chase.go()
+		_pick(n, "L" if turn >= 0.0 else "R")
+	return true
 
 
 ## 車輪で相手の周りを回る。近づき過ぎず、離れ過ぎず

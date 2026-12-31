@@ -18,6 +18,8 @@ const BOSS_ROW_TOP: float = 109.0
 const PART_ROW_TOP: float = 151.0
 const HP_TINT: Color = Color("#42feff")
 const EN_TINT: Color = Color("#ffba1b")
+const SH_TINT: Color = Color("#dbe8f5")
+const SH_DANGER: float = 0.45   # 残りがこれを下回ると、帯と盾のひびが明滅する
 const EMPTY_TINT: Color = Color("#ef615b")
 ## ENが足りずにフリックが通らなかった時の、ENゲージの赤い点滅。
 const DENIED_TINT: Color = Color("#ff2a24")
@@ -35,6 +37,11 @@ var hp_max: float = 800.0
 var en: float = 100.0
 var en_max: float = 100.0
 var en_locked: bool = false
+## 盾の残り。盾の決まり(割れると少しの間構えられない)があるボスだけが渡す。-1の間は出さない。描くのは works_vitals_hud.gd
+var sh: float = -1.0
+var sh_dead: bool = false
+var sh_back: float = 0.0
+var shown_sh: float = 1.0
 var boss_hp: float = 500.0
 var boss_max: float = 500.0
 var part_hp: float = 100.0
@@ -74,6 +81,14 @@ func flash_en_denied() -> void:
     _refresh()
 
 
+## value と back は 0〜1(value が負なら帯を出さない)。dead = 割れて構えられない間、back = また構えられる残り
+func set_shield(value: float, dead: bool, back: float) -> void:
+    sh = clampf(value, 0.0, 1.0) if value >= 0.0 else -1.0
+    sh_dead = dead
+    sh_back = back
+    _refresh()
+
+
 func set_boss_health(value: float, maximum: float) -> void:
     boss_max = maxf(1.0, maximum)
     boss_hp = clampf(value, 0.0, boss_max)
@@ -98,6 +113,7 @@ func _process(delta: float) -> void:
     var alpha: float = 1.0 - exp(-13.0 * maxf(0.0, delta))
     shown_hp = lerpf(shown_hp, hp / hp_max, alpha)
     shown_en = lerpf(shown_en, en / en_max, alpha)
+    shown_sh = lerpf(shown_sh, maxf(sh, 0.0), alpha)
     shown_boss = lerpf(shown_boss, boss_hp / boss_max, alpha)
     shown_part = lerpf(shown_part, part_hp / part_max, alpha)
     _refresh()
@@ -109,8 +125,10 @@ var _drawn: Array = []
 func _refresh() -> void:
     # 残りが少ない時の明滅だけは、時計(tick)で毎コマ絵が変わる
     var blinks: bool = hp > 0.0 and hp / hp_max <= 0.25 \
-        or en / en_max <= 0.25 and (en <= 0.0 or not en_locked)
+        or en / en_max <= 0.25 and (en <= 0.0 or not en_locked) \
+        or sh >= 0.0 and not sh_dead and sh < SH_DANGER
     var face: Array = [ceili(hp), hp > 0.0, hp_max, ceili(en), en > 0.0, en_max, en_locked,
+        ceili(sh * 100.0), sh_dead, snappedf(shown_sh, 0.0005),
         ceili(boss_hp), boss_max, ceili(part_hp), part_max, part_name,
         snappedf(shown_hp, 0.00002), snappedf(shown_en, 0.00002),
         snappedf(shown_boss, 0.00002), snappedf(shown_part, 0.00002),

@@ -71,7 +71,7 @@ func _ready() -> void:
 	BittaranTuning.begin(false)
 	Tuning.begin()
 	set_meta(&"sera_tiled_ink", true)      # 輪郭線を、機体の近くの升目だけで塗る(sera_combat_ink.gd)
-	BittaranTuning.guard_cost = Tuning.guard_cost
+	_shield_rules()
 	super._ready()
 	_brace.attach(rig)
 	if angle_debug_button != null:
@@ -310,10 +310,21 @@ func _update_enemy_fire_eligibility() -> void:
 			# 吹き飛ぶ重い一撃は、盾で受けると大きく削られる
 			BittaranTuning.guard_cost = Tuning.guard_cost * (Tuning.guard_heavy if hit.blow else 1.0)
 			_on_enemy_projectile_hit(player.global_position, hit.direction, false, 2, bool(hit.light) and damage_reaction_active,
-				float(hit.damage) * Tuning.power / float(ENEMY_ATTACK_HP_DAMAGE[2]))
+				float(hit.damage) * Tuning.power * (Tuning.chase_power if _moves.chase.live and hit.tag == _moves.clip else 1.0) / float(ENEMY_ATTACK_HP_DAMAGE[2]))
 			incoming_blow = false
-			BittaranTuning.guard_cost = Tuning.guard_cost
+			_shield_rules()
 	_pending.clear()
+
+## 盾の決まり。割れた盾は少し戻るまで構えられず、構えている間は戻らない
+func _shield_rules() -> void:
+	BittaranTuning.guard_cost = Tuning.guard_cost
+	BittaranTuning.guard_back = Tuning.guard_back
+	BittaranTuning.guard_regen = Tuning.guard_regen
+
+
+func _on_shield_shattered() -> void:
+	if Tuning.chase:
+		_moves.crack(Blowback.seconds(Blowback.KNOCK))
 
 ## 剥がす技は、張り付き直すまでに一呼吸いる所まで飛ばす
 const FLING := {"前面噴射": 1.6, "跳び落ち": 1.4, "腕の尾": 1.4, "嵐の目": 1.5}

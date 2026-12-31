@@ -7,6 +7,7 @@ extends RefCounted
 const Actor = preload("res://downburst_gate/downburst_actor.gd")
 const Air = preload("res://downburst_gate/downburst_air.gd")
 const Tuning = preload("res://downburst_gate/downburst_tuning.gd")
+const Chase = preload("res://scripts/sera_shield_chase.gd")
 const NAMES := {1: "吹き下ろし", 2: "薙ぎ風", 3: "主砲", 4: "追い撃ち", 5: "双柱滑走", 6: "噴流踏み", 7: "前面噴射", 8: "腕の尾", 9: "跳び落ち", 10: "渦", 11: "嵐の目"}
 const COUNT := 11
 ## ふだんの形
@@ -44,6 +45,7 @@ var slack_rate := 1.0
 var solid := true                # 自機とぶつかるか。跳んでいる間と滑走の間は、下を通れる
 var broken := {"L": false, "R": false}
 var leaps := 0
+var chase := Chase.new()       # 盾が割れた相手への追撃
 
 var _root: Node3D
 var _actor: Actor
@@ -120,7 +122,7 @@ static func name_of(n: int) -> String:
 
 
 func title() -> String:
-	return name_of(id) if phase == "attack" else ""
+	return ("追撃 " if chase.live else "") + name_of(id) if phase == "attack" else ""
 
 
 # --- 向きと場所 -------------------------------------------------------------
@@ -322,6 +324,9 @@ func _finish() -> void:
 
 func _rest(time: float) -> void:
 	_clear_act()
+	if chase.live:
+		_lights_to = 1.25 if furious else 1.0
+	chase.live = false
 	phase = "idle"
 	clip = "待機"
 	id = 0
@@ -807,7 +812,7 @@ func _advance_rush(dt: float, player: Vector3) -> void:
 # 6 噴流踏み ------------------------------------------------------------------
 ## 片方の送風機を高く持ち上げ、真下へ吹かしながら踏み下ろす
 func _m_stamp() -> void:
-	var order: Array = [_side] if not furious else [_side, "R" if _side == "L" else "L"]
+	var order: Array = [_side] if not furious or chase.live else [_side, "R" if _side == "L" else "L"]      # 追撃は、いつも1回だけ踏む
 	order = order.filter(func(n: String) -> bool: return not broken[n])
 	if order.is_empty():
 		order = ["R" if broken.L else "L"]
@@ -837,7 +842,7 @@ func _stamp_with(n: String, t: float, first: bool) -> void:
 		fire.sound("servo", 2.0, 0.8))
 	_at(t - 0.42, func() -> void:              # 踏む足が相手の真上へ来る所まで、機体ごと寄る
 		var foot := ground() * Vector3(s * 3.35, 0.0, 0.3)
-		_spot = foot + (_flat(_player) - foot).limit_length(2.6)
+		_spot = foot + (_flat(_player) - foot).limit_length(4.4 if chase.live else 2.6)   # 追撃は、膝をついた相手の上まで大きく寄る
 		_glide(ground().origin + _spot - foot, 0.32))
 	if first:
 		_hold_at = t - 0.16
@@ -1435,6 +1440,8 @@ func interrupt(left: bool, right: bool) -> void:
 	if id > 0:                                  # 途中で止められた技も、出した技に数える
 		_note(id)
 	_clear_act()
+	chase.drop()
+	_lights_to = 1.25 if furious else 1.0
 	_velocity *= 0.3
 	id = 0
 	phase = "hurt"
@@ -1653,6 +1660,10 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 	_far = _far + dt if gap > 6.0 else maxf(0.0, _far - dt * 2.0)
 	_sprung = maxf(0.0, _sprung - dt)
 	slack = maxf(0.0, slack - dt)
+	chase.tick(dt)
+	if phase == "attack" and id != 11 and _bullets.is_empty() and _beam.is_empty() and _rush.is_empty() and _tail.is_empty() and chase.spent(_strikes, clip_time):
+		_note(id)                                # 当たりは済んだ。構え直しを飛ばして追撃へ
+		_rest(0.0)
 	var pace := Tuning.tempo * (Tuning.fury_tempo if furious else 1.0) if phase == "attack" else 1.0
 	match phase:
 		"idle":
@@ -1705,6 +1716,8 @@ func _think(dt: float, stunned: bool) -> void:
 	_wait -= dt
 	var gap := _gap(_player)
 	var turn := _bearing(_player)
+	if chase.on and _pursue(dt, gap, turn):
+		return
 	_orbit_swap -= dt
 	if _orbit_swap <= 0.0:
 		_orbit_swap = _rng.randf_range(1.6, 3.6)
@@ -1744,6 +1757,47 @@ func _think(dt: float, stunned: bool) -> void:
 		return
 	if not _choose():
 		_wait = 0.2
+
+
+## 戦場から: 盾が割れた。stun 秒、相手は動けない
+func crack(stun: float) -> void:
+	if _over or not automatic:
+		return
+	chase.crack(stun, Tuning.mercy)
+	_lights_to = 1.9
+	fire.sound("alarm", 1.0, 1.25)
+
+
+const CHASE_LEAD := {3: 1.15, 5: 1.34, 6: 0.98, 7: 1.16, 8: 0.95}
+## 膝をついた相手へ滑り寄り、足が届けば踏む。届かなければ2本の噴流で焼き抜ける。true の間は、ふだんの間合いの取り方をしない
+func _pursue(dt: float, gap: float, turn: float) -> bool:
+	var off := absf(turn)
+	var far := _apart(_player)
+	var n := 3
+	if not _recent.is_empty() and _recent[0] == 6 and gap < 2.6 and off < 45.0:
+		n = 7                                    # 踏んで割った後は、2本の足をそろえて噴き飛ばす
+	elif _lost() < 2 and far < 7.4 and fire.whirls.is_empty():
+		n = 6
+	elif off > 68.0 and gap < 4.0:
+		n = 8
+	elif gap < 2.0:
+		n = 7
+	elif _lost() < 2 and off < 60.0:
+		n = 5
+	var lead: float = CHASE_LEAD[n] / (Tuning.tempo * (Tuning.fury_tempo if furious else 1.0))
+	if chase.missed(lead) or far > 20.0:
+		chase.drop()
+		_lights_to = 1.25 if furious else 1.0
+		return false
+	var out := _flat(_player - _root.global_position).normalized()
+	_want = out * clampf((far - 4.4) * 3.0, -4.0, 8.0)
+	_velocity = _velocity.move_toward(_want, dt * 9.0)
+	var rate := deg_to_rad(105.0)
+	_spin = move_toward(_spin, clampf(deg_to_rad(turn) * 3.0, -rate, rate) if off > 3.0 else 0.0, dt * 6.0)
+	if chase.ready(lead):
+		chase.go()
+		_begin(n)
+	return true
 
 
 ## 向きと進み。浮いているので、速さはゆっくり変わる

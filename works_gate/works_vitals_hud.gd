@@ -19,6 +19,8 @@ func _draw() -> void:
     draw_set_transform_matrix(zoom)
     _row("H P", PLAYER_HP_BASELINE, hp, hp_max, shown_hp)
     _row("E N", PLAYER_EN_BASELINE, en, en_max, shown_en)
+    if sh >= 0.0:
+        _shield()
     _target("BOSS", boss_hp, boss_max, shown_boss, BOSS_ROW_TOP, 12.0, 670.0, BOSS_TINT)
     _target("LOCK / " + part_name, part_hp, part_max, shown_part, PART_ROW_TOP, 7.0, 360.0, PART_TINT)
     _texts.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
@@ -81,6 +83,23 @@ func _row(title: String, baseline: float, actual: float, maximum: float, shown: 
         _slab(_slanted_quad(BAR_LEFT, top - 2.0, right, BAR_TALL + 4.0), Color(tint, 0.16 * strength))
         _slab(_slanted_quad(BAR_LEFT, top, right, BAR_TALL), Color(tint, strength))
     _write(amount, Vector2(PLAYER_VALUE_RIGHT, baseline), 15, digits, true)
+
+
+## 盾の残り。ENの帯のすぐ下の細い帯。割れて構えられない間は灰色で、また構えられる所に印が立つ
+func _shield() -> void:
+    var top := 87.0
+    var tall := 6.0
+    _slab(_slanted_quad(BAR_LEFT, top, PLAYER_BAR_RIGHT, tall), TRACK_TINT)
+    var strength := 1.0
+    if not sh_dead and sh < SH_DANGER:
+        strength = 0.35 + 0.65 * (0.5 + 0.5 * sin(TAU * 3.2 * tick))
+    var right := lerpf(BAR_LEFT, PLAYER_BAR_RIGHT, clampf(shown_sh, 0.0, 1.0))
+    if right > BAR_LEFT + 1.0:
+        _slab(_slanted_quad(BAR_LEFT, top, right, tall), Color("#7b8088") if sh_dead else Color(SH_TINT, strength))
+    if sh_dead:
+        var x := lerpf(BAR_LEFT, PLAYER_BAR_RIGHT, sh_back)
+        _slab(_slanted_quad(x - 3.0, top - 3.0, x + 3.0, tall + 6.0), SH_TINT)
+    _write("S H", Vector2(56.0, 95.0), 14, Color("#7b8088") if sh_dead else TEXT_TINT)
 
 
 ## 決まりは _draw_target_row と同じ

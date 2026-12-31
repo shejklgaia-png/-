@@ -18,6 +18,8 @@ func setup(w: Node, v: RefCounted, n: String) -> void:
 
 
 func decide(p: RefCounted, dt: float) -> bool:
+	var shielded: Array = preload("res://tools/battle_bots/shield_habits.gd").decide(p, world, view, name)
+	if shielded[0]: return shielded[1]
 	clock += dt
 	var out: Vector3 = (p.me() - p.boss()).normalized()
 	var t: Dictionary = view.threat()

@@ -57,6 +57,7 @@ func _fight(f: Dictionary) -> Dictionary:
     var t := 0.0
     var hurt := {}; var struck := {}; var used := {}; var guarded := {}
     var last_id := 0; var last_clip := 0.0; var last_name := ""; var quiet := 0.0; var quiet_max := 0.0
+    var shattered := 0; var was_break := 0.0; var chase_hits := 0
     var broke: Array = []; var hits := 0; var dealt := {"open": 0, "other": 0, "back": 0}; var bhp := boss_full
     var lost := {"boss": 0.0, "me": 0.0, "far": 0.0, "gun": 0.0, "check": 0.0}; var leap_at := -99.0; var leap_min := 999.0; var leap_n := 0; var room := {"near": 0.0, "mid": 0.0, "far": 0.0}; var near_in := {}; var shield: float = world.shield; var stage_at := {}; var causes := {}
     var hid := {}; var hid_in := {}              # 自機が、手前の脚や砲身の陰に隠れた秒
@@ -84,6 +85,9 @@ func _fight(f: Dictionary) -> Dictionary:
         quiet_max = maxf(quiet_max, quiet)
         if m.phase == "attack": last_name = m.name_of(m.id)
         last_id = m.id if m.phase == "attack" else 0; last_clip = m.clip_time
+        if world.guard_break_remaining > 0.0 and was_break <= 0.0: shattered += 1
+        was_break = world.guard_break_remaining
+        if world.player_hp < hp - 0.01 and m.get("chase") != null and m.chase.live: chase_hits += 1
         if world.player_hp < hp - 0.01:
             last_name = world.last_blow_tag
             var why := _why(m); causes[why] = int(causes.get(why, 0)) + 1; hurt[last_name] = float(hurt.get(last_name, 0.0)) + hp - world.player_hp; struck[last_name] = int(struck.get(last_name, 0)) + 1; hits += 1
@@ -103,7 +107,7 @@ func _fight(f: Dictionary) -> Dictionary:
     var ok := is_instance_valid(world)
     var r := {"who": f.who, "habit": f.get("habit", "free"), "trick": f.get("trick", ""), "seed": f.seed, "win": ok and world.target_hp <= 0, "time": snappedf(t, 0.1),
         "left": snappedf(maxf(0.0, world.player_hp) / full, 0.01) if ok else 0.0, "full": full, "boss": world.target_hp if ok else -1, "boss_full": boss_full, "hurt": hurt, "struck": struck, "used": used, "guarded": guarded,
-        "near_in": near_in, "hits": hits, "causes": causes, "steps": pilot.steps, "starved": pilot.starved, "taps": pilot.taps, "quiet": snappedf(quiet_max, 0.1), "front": snappedf(pilot.front / maxf(t, 0.1), 0.01), "back": snappedf(pilot.back / maxf(t, 0.1), 0.01), "dealt": dealt, "room": room, "lost": lost, "leaps": leap_n, "leap_min": snappedf(leap_min, 0.1), "hid": hid, "hid_in": hid_in, "broke": broke, "timeout": t >= limit}
+        "near_in": near_in, "shattered": shattered, "chased": m.chase.count if ok and m.get("chase") != null else 0, "chase_hits": chase_hits, "hits": hits, "causes": causes, "steps": pilot.steps, "starved": pilot.starved, "taps": pilot.taps, "quiet": snappedf(quiet_max, 0.1), "front": snappedf(pilot.front / maxf(t, 0.1), 0.01), "back": snappedf(pilot.back / maxf(t, 0.1), 0.01), "dealt": dealt, "room": room, "lost": lost, "leaps": leap_n, "leap_min": snappedf(leap_min, 0.1), "hid": hid, "hid_in": hid_in, "broke": broke, "timeout": t >= limit}
     world = null
     return r
 
