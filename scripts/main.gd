@@ -444,8 +444,6 @@ var vitals_hud: Control
 var clean_training_hud: Control
 var angle_debug_overlay: Control
 var angle_debug_button: Button
-const WalkTrial = preload("res://scripts/sera_walk_trial.gd")
-var walk_trial: Node = null    # 開発用: 歩く速さの切り替え
 var visual_torso_screen: Vector2 = Vector2.ZERO
 var visual_torso_screen_initialized: bool = false
 const TARGET_HP_BAR_WIDTH: float = 246.0
@@ -1748,20 +1746,16 @@ func _build_overlay() -> void:
     angle_debug_button.offset_top = 52.0
     angle_debug_button.offset_bottom = 82.0
     angle_debug_button.visible = Edition.dev()
-    if Edition.dev():
-        walk_trial = WalkTrial.new()
-        walk_trial.setup(self, layer)
 
 ## いま指を倒し切った時の走る速さ(m/s)
 func run_speed_now() -> float:
-    return float(part_stats.get("run_speed", 4.875)) * (walk_trial.speed() if is_instance_valid(walk_trial) else 1.0)
+    return float(part_stats.get("run_speed", 4.875))
 
 ## 指の倒し具合(0〜1)ごとの倍率。最高速は1.2倍にしたが、指を3割倒した時は前と同じ遅さ(毎秒1.22m)のまま。細かい位置合わせのため。
 const RUN_GAIN := 1.2
 const RUN_NEAR_TILT := 0.3
 func _run_tilt(amount: float) -> float:
-    var gain: float = RUN_GAIN * (walk_trial.speed() if is_instance_valid(walk_trial) else 1.0)
-    return pow(maxf(amount, 0.001), log(gain) / -log(RUN_NEAR_TILT))
+    return pow(maxf(amount, 0.001), log(RUN_GAIN) / -log(RUN_NEAR_TILT))
 
 func _build_lock_switch_buttons(layer: CanvasLayer) -> void:
     # Three lock controls sit on the lower floor portion of the portrait

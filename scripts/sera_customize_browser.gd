@@ -114,6 +114,8 @@ func _description(item: Dictionary) -> String:
 func build() -> void:
     reel_on(func(_type: String) -> Tiles.Tile: return Product.new(), _bind)
     var labels := Catalog.WEAPONS if catalog.armed else Catalog.PARTS
+    if catalog.armed and Catalog.Edition.demo():
+        labels = {"": "すべて", "one": "片手＋盾", "two": "両手"}
     for key: String in labels:
         _chips[key] = command("", labels[key], _set_slot.bind(key))
     _kind = command("", "", _open_menu.bind("kind"))

@@ -446,8 +446,6 @@ func _build_overlay() -> void:
     _hud = get_node("HUD") as CanvasLayer
     nexus_button.hide()
     angle_debug_button.hide()
-    if walk_trial != null:
-        walk_trial.free()
     _guide = Guide.new()
     _guide.name = "OpeningGesture"
     _guide.set("left_handed", left_handed)

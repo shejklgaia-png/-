@@ -5,13 +5,13 @@ const Run176 = preload("res://scripts/sera_r176_run.gd")
 var run176 := Run176.new()
 ## 脚パーツごとの調整(sera_part_tuning.gd)。なければ、どの倍率も 1。
 var tuning: RefCounted = null
-## 止まった所から最高速までの秒数と、走り出しの動きの長さの倍率(出足が短い分、足も早く出す)。変えるのは歩く速さの切り替え(sera_walk_trial.gd)だけ。
-var ramp_seconds := 0.15
-var start_pace := 0.55
+## 止まった所から最高速までの秒数と、走り出しの動きの長さの倍率(出足が短い分、足も早く出す)。
+const RAMP_SECONDS := 0.15
+const START_PACE := 0.55
 
 func _tuned(motion: String, key: String) -> float:
     var own: float = 1.0 if tuning == null else float(tuning.call("ratio", motion, key))
-    return own * start_pace if motion == "start" and key == "time" else own
+    return own * START_PACE if motion == "start" and key == "time" else own
 
 const FRAME_BYTES: int = 158
 const FLOOR_OFFSET: float = -0.03556323
@@ -306,7 +306,7 @@ func advance_transition(delta: float) -> void:
             transition_time+maxf(0.0, delta)/_tuned("start" if transition == 1 else "stop", "time"))
 
 func start_phase() -> float:
-    return fposmod(action_match-(START_SECONDS-transition_time)*start_pace*1.875, 1.0)
+    return fposmod(action_match-(START_SECONDS-transition_time)*START_PACE*1.875, 1.0)
 
 func _step_target(a: Transform3D, b: Transform3D, u: float, lift: float) -> Transform3D:
     var x: float = clampf(u, 0.0, 1.0)
@@ -633,7 +633,7 @@ func motion_velocity(wanted: Vector3, max_speed: float, delta: float) -> Vector3
     elif wanted.length_squared() > 0.0001:
         # Only speed magnitude is accelerated. A direction reversal must
         # never travel through intermediate bearings or brake through zero.
-        var speed: float = move_toward(velocity.length(), wanted.length(), max_speed * delta / ramp_seconds)
+        var speed: float = move_toward(velocity.length(), wanted.length(), max_speed * delta / RAMP_SECONDS)
         velocity = wanted.normalized() * speed
     else:
         velocity = velocity.move_toward(Vector3.ZERO, max_speed * delta / 0.19)

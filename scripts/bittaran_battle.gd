@@ -333,8 +333,6 @@ func _ready() -> void:
         _build_fps_label(layer)
     if not SeraSave.validation_mode and Edition.dev():
         _build_tuning(layer)
-    if is_instance_valid(walk_trial):
-        walk_trial.place(446.0)    # 「調整」の下
     _update_bittaran_lock_permissions()
 
 

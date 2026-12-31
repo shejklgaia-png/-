@@ -320,7 +320,7 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
     rig.current_clip="Wait_motion"
     rig._apply_animation(0.0)
     eq.snap_grounded_sole_to_floor()
-    if rig.v107 == null: rig.enable_v107_locomotion()
+    if rig.v107 == null: rig.enable_v107_locomotion(false)
     rig.v107.run176.select_legs("D02",S.FLOOR-rig.v107_floor_y)
     for uid in rig.bones:
         var bone: Node3D=rig.bones[uid]

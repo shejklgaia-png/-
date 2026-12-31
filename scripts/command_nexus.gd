@@ -3889,7 +3889,7 @@ func _hud() -> void:
     explore_panel.add_theme_stylebox_override("panel", _menu_style())
     hud.add_child(explore_panel)
     explore_label = Label.new()
-    explore_label.text = "EXIT TO BASE"
+    explore_label.text = "出撃ゲート" if Edition.demo() else "EXIT TO BASE"
     explore_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     explore_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     explore_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3903,7 +3903,7 @@ func _hud() -> void:
     explore_panel.size = Vector2(minf(190.0, hud_view.x * 0.43), 66.0)
     explore_label.position = Vector2.ZERO
     explore_label.size = explore_panel.size
-    explore_panel.visible = focused_target != "CUSTOMIZE"
+    explore_panel.visible = focused_target.is_empty() if Edition.demo() else focused_target != "CUSTOMIZE"
     # The project version alone cannot distinguish a loaded R6 from recovery.
     var version_label := VersionIndicator.attach(hud)
     version_label.offset_left = -216.0
@@ -4071,6 +4071,8 @@ func _tap_deployment_boss(point: Vector2) -> void:
         _start_boss_scene(scene)
 
 func _start_boss_scene(scene_path: String) -> void:
+    if Edition.demo() and scene_path not in Edition.DEMO_BATTLES:
+        return
     if focused_target != "DEPLOYMENT" or in_transition or _mission_departing():
         return
     var portal := get_node_or_null("DeploymentGateLightspill") as Node3D
@@ -7450,7 +7452,7 @@ func _layout_hud() -> void:
         explore_panel.size = Vector2(minf(190.0, view.x * 0.43), 66.0)
         explore_label.position = Vector2.ZERO
         explore_label.size = explore_panel.size
-        explore_panel.visible = focused_target != "CUSTOMIZE"
+        explore_panel.visible = focused_target.is_empty() if Edition.demo() else focused_target != "CUSTOMIZE"
     if back_panel == null or focus_panel == null:
         return
     var margin := maxf(16.0, view.x * 0.04)
@@ -7461,7 +7463,7 @@ func _layout_hud() -> void:
     explore_panel.size = Vector2(minf(190.0, view.x * 0.43), 66.0)
     explore_label.position = Vector2.ZERO
     explore_label.size = explore_panel.size
-    explore_panel.visible = focused_target != "CUSTOMIZE"
+    explore_panel.visible = focused_target.is_empty() if Edition.demo() else focused_target != "CUSTOMIZE"
     # CUSTOMIZE moves it into the bottom control bar below.
     back_panel.position = Vector2(view.x - margin - 62.0, view.y - margin - 62.0)
     back_panel.size = Vector2(62.0, 62.0)
@@ -8105,6 +8107,8 @@ func _rebuild_projected_silhouettes() -> void:
     var contours: Dictionary = {}
     if focused_target.is_empty():
         for target_name in target_parts.keys():
+            if Edition.demo() and target_name in ["TRAINING", "DATA ARCHIVE"]:
+                continue
             contours[target_name] = _project_model_contour(target_name)
     elif target_parts.has(focused_target):
         # Focused input uses menu rectangles, not the overview hit polygons.
@@ -8754,7 +8758,8 @@ func _navigate_back() -> void:
     if focused_target == "DEPLOYMENT" and gate_menu.step_back():
         return
     if focused_target.is_empty():
-        _enter_base()
+        if not Edition.demo():
+            _enter_base()
     elif focused_target != "SYSTEM" or not _cancel_system_confirmation():
         _return_to_overview()
 
@@ -9011,6 +9016,10 @@ func _tap_at(point: Vector2) -> void:
     return
 
 func _enter_base() -> void:
+    if Edition.demo():
+        if focused_target.is_empty() and not _mission_departing():
+            _select_target("DEPLOYMENT")
+        return
     if _mission_departing():
         return
     _save_nexus_ambience()
@@ -9058,7 +9067,7 @@ func _select_target(target_name: String) -> void:
 
 func _begin_target_focus(target_name: String) -> void:
     focused_target = target_name
-    explore_panel.visible = target_name != "CUSTOMIZE"
+    explore_panel.visible = not Edition.demo() and target_name != "CUSTOMIZE"
     _nexus_set_room_mark_visible(false)
     if nexus_room_motion != null:
         nexus_room_motion.set_deployment_open(target_name == "DEPLOYMENT")

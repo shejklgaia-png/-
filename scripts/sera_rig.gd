@@ -2238,6 +2238,10 @@ func _capture_locomotion_pose() -> void:
 
 # パーツごとの調整は、姿勢を読む前に外す。調整が空なら何もしない。
 func _lift_part_tuning() -> void:
+    if auto_run.applied():
+        equipment_handler.release_f1_hammer_hands()
+        equipment_handler.split_joints.restore()
+        auto_run.restore()
     if equipment_handler != null and (equipment_handler.part_tuning.applied() or equipment_handler.strike_aim.applied()):
         equipment_handler.release_f1_hammer_hands()
         equipment_handler.split_joints.restore()
@@ -2631,7 +2635,9 @@ func _blended_boost_pose(uid: String) -> Dictionary:
     }
 
 # Only the gameplay rig opts in. Keep exhibition, bird C and heavy SLIDE unchanged.
-func enable_v107_locomotion() -> void:
+func enable_v107_locomotion(automatic := true) -> void:
+    if automatic: # 映画の場面は、床や物に合わせて作った動きのまま
+        auto_run.setup(self, equipment_handler)
     v107 = V107Motion.new()
     v107.enabled = v107.valid()
     v107.tuning = equipment_handler.part_tuning if equipment_handler != null else null
@@ -2797,7 +2803,7 @@ func _plant_r176_support(delta: float) -> void:
         goal.origin = v107.run176.support(side,goal.origin,goal.origin.y-floor_targets[side],
             global_position,v107.velocity,delta)
         run_goals.append([foot, goal, side])
-    if v107.run176.active_leg_set not in V107Motion.Run176.KEEP_EDGE:
+    if auto_run.ready() or v107.run176.active_leg_set not in V107Motion.Run176.KEEP_EDGE:
         _share_run_twist(delta)
         _open_run_feet(run_goals, floor_targets)
         _hold_run_turn(run_goals, floor_targets, delta)
@@ -2890,6 +2896,7 @@ func _hold_run_turn(goals: Array, floors: Array[float], delta: float) -> void:
         if id == RUN_ROOT_BONE_UUID:
             under.global_basis = keep
 
+var auto_run: RefCounted = preload("res://scripts/sera_auto_run.gd").new()
 ## 胸の向きは武器の構えで違う（片手剣と大剣は右、長柄は左を向く）。腰と胸のねじれを測り、TWIST_KEEP を超えた分を分け合う。
 const TWIST_KEEP := 25.0
 var _run_chest_yaw := INF
@@ -4024,7 +4031,7 @@ func _present_first_stride(delta: float) -> void:
         _first_stride.clear()
         return
     _first_stride.clock += maxf(delta, 0.0)
-    var pace: float = equipment_handler.part_tuning.ratio("start", "time") * v107.start_pace
+    var pace: float = equipment_handler.part_tuning.ratio("start", "time") * V107Motion.START_PACE
     var elapsed: float = _first_stride.clock - V107Motion.START_TOE_OFF*pace
     # START rolls its phase in from before the chosen sample.
     var ahead: float = maxf(0.0, V107Motion.START_SECONDS*pace - float(_first_stride.clock))
@@ -5275,7 +5282,11 @@ func _present_wr05_support_touch() -> void:
 
 func _choose_run_edge() -> void:
     if equipment_handler != null:
-        V107Motion.Run176.choose_edge(get_equipment_selection("legs"), HandRules.weapon_class(get_equipment_selection("weapon_r")) == "POLE")
+        V107Motion.Run176.choose_edge("" if auto_run.ready() else get_equipment_selection("legs"), HandRules.weapon_class(get_equipment_selection("weapon_r")) == "POLE")
+        if auto_run.ready():
+            var e: Array = auto_run.edges()
+            V107Motion.Run176.EDGES = e
+            V107Motion.Run176.FULLS = [e[0] + 20.0, e[1] + 20.0]
 
 func _process(delta: float) -> void:
     _choose_run_edge()
@@ -5318,10 +5329,12 @@ func _process(delta: float) -> void:
             playback_rate *= RunSpeedPolicy.cadence(run_gait_ratio)
             if _v107_run():
                 playback_rate /= equipment_handler.part_tuning.stride_mean()
+            if auto_run.ready() and _v107_run() and v107.run176.active:
+                playback_rate = auto_run.rate(RunSpeedPolicy.cadence(run_gait_ratio))
         elif _v107_run():
             # START/STOP retain the authored transition behavior.
             playback_rate *= 0.65 + 0.35 * v107.speed_ratio
-            if v107.transition == 1 and v107.start_pace < 1.0:
+            if v107.transition == 1:
                 # 短い走り出しでは、歩幅もその間に合わせ始める
                 run_gait_ratio = lerpf(run_gait_ratio, run_gait_target, 1.0 - exp(-maxf(delta, 0.0) / 0.04))
         else:
@@ -5725,6 +5738,9 @@ func _process(delta: float) -> void:
     equipment_handler.ast_reach.present(equipment_handler, 0.00001 if combat_paused else delta)
     equipment_handler.part_tuning.apply(delta)
     _note_run_twist(delta)
+    if auto_run.ready():
+        auto_run.apply(0.0 if combat_paused else delta, _v107_run() and v107.run176.active and v107.transition == 0 and v107.turn_stage == 0,
+            v107.velocity if v107 != null else Vector3.ZERO, clip_time)
     _present_strike_aim(0.0 if combat_paused else delta)
     katana_noto.conform()
     if Blowback.playing(current_clip):
