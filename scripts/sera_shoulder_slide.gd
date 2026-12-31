@@ -36,6 +36,7 @@ const EASE := Vector3(0.45, 0.6, 1.0) # 前へ出しやすく、横と上は控�
 const FULL := 0.9985 # 腕の届く長さに対する、伸ばす上限(ひじの曲がり約6度)
 const SOFT := 0.015 # 伸び切る手前のこの長さ(m)から、なだらかに出始める
 const HILT := Vector2(-0.385, 0.0) # 剣から見た、手を置く所の範囲(m)。柄頭の球を握らない
+const PUSH := 0.06 # 握り直しで縮んだ腕を、武器ごと戻す上限(m)
 const REACH_TOP := 0.02 # 伸び切っていた腕を縮めない連撃では、腕の向きの上限(sera_arm_limits.gd の ENDS)が手を置く所までを、柄として扱う
 const STEP := 1.5 # 付け根の速さの上限(m/秒)。1コマで2.5cmまで
 const REGRIP := 0.9 # 握り直す分が変わる速さの上限(m/秒)。1コマで1.5cmまで
@@ -89,7 +90,7 @@ static func _soft(x: float) -> float:
     # x が負なら0、正なら x に近づく、角の無い線
     return 0.0 if x <= -SOFT else x if x >= SOFT else (x + SOFT) * (x + SOFT) / (4.0 * SOFT)
 
-func apply(nodes: Dictionary, source: Dictionary, arms: String, torso: String, held: Array, share: float, reach := false) -> void:
+func apply(nodes: Dictionary, source: Dictionary, arms: String, torso: String, held: Array, share: float, reach := false, stretch := 0.0) -> void:
     drawn = arms in DRAWN and torso in DRAWN and full(torso) and (arms == torso or not (arms in LINKED or torso in LINKED))
     _source = source
     out = {"R": Vector3.ZERO, "L": Vector3.ZERO}
@@ -104,13 +105,14 @@ func apply(nodes: Dictionary, source: Dictionary, arms: String, torso: String, h
     var sword := held[0] as Node3D if not held.is_empty() else null
     var kept := sword.global_transform if sword != null else Transform3D.IDENTITY
     for side: String in ["R", "L"]:
-        _one(nodes, source, side, arms, sword, kept, reach)
+        # 当てる腕を伸ばし切る間は、握り直しで縮む分だけ、武器ごと先へ送る。もう片方の手は、送った武器を握る
+        kept.origin += _one(nodes, source, side, arms, sword, kept, reach, stretch if side == "R" else 0.0)
     if sword != null:
         if not source.has(sword):
             source[sword] = sword.transform
         sword.global_transform = Transform3D(kept.basis, kept.origin + (nodes["Chest"] as Node3D).global_basis.orthonormalized() * _lead)
 
-func _one(nodes: Dictionary, source: Dictionary, side: String, arms: String, sword: Node3D, kept: Transform3D, reach: bool) -> void:
+func _one(nodes: Dictionary, source: Dictionary, side: String, arms: String, sword: Node3D, kept: Transform3D, reach: bool, stretch: float) -> Vector3:
     var s := 1.0 if side == "R" else -1.0
     var shoulder: Node3D = nodes["Shoulder_" + side]
     var upper: Node3D = nodes["UpperArm_" + side]
@@ -124,7 +126,7 @@ func _one(nodes: Dictionary, source: Dictionary, side: String, arms: String, swo
     var a := U.origin.distance_to(F.origin)
     var b := F.origin.distance_to(H.origin)
     if a < 0.01 or b < 0.01:
-        return
+        return Vector3.ZERO
     var goal := H.origin
     if sword != null:
         var to := gap(chest * H, kept, spot(arms, side), REACH_TOP if reach else HILT.y)
@@ -136,6 +138,12 @@ func _one(nodes: Dictionary, source: Dictionary, side: String, arms: String, swo
             fix = from + (fix - from).limit_length(REGRIP * _delta)
         _next[side] = fix
         goal += inv.basis * (turn * fix + chest.basis * _lead)
+    var push := Vector3.ZERO
+    if stretch > 0.0:
+        var line := goal - _lead - U.origin
+        push = line.normalized() * clampf((H.origin - U.origin).length() - line.length(), 0.0, PUSH) * stretch
+        goal += push
+    push = chest.basis * push
     # 届かない分だけ出す
     var full := (a + b) * FULL
     var way := (goal - _lead - U.origin)
@@ -158,7 +166,7 @@ func _one(nodes: Dictionary, source: Dictionary, side: String, arms: String, swo
         move = _fit(move + _lead, s)
     if move.length() < 1e-5 and goal.distance_to(H.origin) < 1e-5 and (_was[side] as Vector3).length() < 1e-5:
         _now[side] = Vector3.ZERO
-        return
+        return push
     if _delta < 0.2:
         var last: Vector3 = _was[side]
         move = last + (move - last).limit_length(STEP * _delta)
@@ -193,6 +201,7 @@ func _one(nodes: Dictionary, source: Dictionary, side: String, arms: String, swo
     upper.basis = (shoulder.basis.orthonormalized().inverse() * arm).scaled_local(size_u)
     fore.basis = arm.inverse() * bone
     hand.basis = bone.inverse() * H.basis
+    return push
 
 static func _fit(move: Vector3, s: float) -> Vector3:
     return Vector3(clampf(move.x * s, LEAST.x, MOST.x) * s, clampf(move.y, LEAST.y, MOST.y), -clampf(-move.z, LEAST.z, MOST.z))

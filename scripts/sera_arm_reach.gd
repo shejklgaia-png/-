@@ -6,7 +6,7 @@ extends RefCounted
 const BEND := deg_to_rad(8.0) # 伸ばした時に残す肘の曲がり
 ## 技: [当てる腕, 伸ばし始め, 伸び切り, 伸ばし終わり, 元の動きへ戻る(秒), 一緒に送る手]
 const CLIPS := {
-    "Hammer_01": ["R", 0.15, 0.25, 0.30, 0.50, "L"], "Hammer_02": ["R", 0.22, 0.333, 0.39, 0.60, "L"], "Hammer_03": ["R", 0.57, 0.683, 0.76, 0.98, "L"],
+    "Hammer_01": ["R", 0.20, 0.262, 0.30, 0.50, "L"], "Hammer_02": ["R", 0.27, 0.34, 0.39, 0.60, "L"], "Hammer_03": ["R", 0.63, 0.695, 0.76, 0.98, "L"],
     "Claw_0_KILN_2": ["L", 0.20, 0.317, 0.367, 0.50, ""],
 }
 ## ほかの武器も同じ名前の技を使う物は、武器の種類で分ける
@@ -15,25 +15,27 @@ const HELD := {
     "LANCE": {"melee1": ["R", 0.09, 0.165, 0.22, 0.36, ""], "Melee2": ["R", 0.09, 0.165, 0.22, 0.36, ""], "Melee3": ["R", 0.26, 0.35, 0.50, 0.68, ""]},
     "KATANA": {"Melee_katana2": ["R", 0.05, 0.15, 0.32, 0.45, ""]},
 }
+## 一緒に送る腕の肘が胸へ深く入る機体で、その肘を手首への軸のまわりに回す角度(度)
+const ELBOW := {"S04": {"Hammer_01": -120}, "RIN": {"Hammer_03": 100}}
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
 
-## ハンマーで右腕を伸ばすと、送った左の肘が胸へ3〜6cm深く入る機体。直すまで、元の動きのまま
-const FOLDED := ["HKG", "MAR", "RBG", "RIN", "SWF"]
 const FALL := 9.0 # 技が切り替わった時に、残った伸びを戻す速さ(1秒あたり)
 
 var _now := {}
 var _mates := {}
 var _clock := 0
 
-func apply(clip: String, time: float, nodes: Dictionary, source: Dictionary, weapon: String, arms: String) -> void:
+## いまのコマで、その腕をどれだけ伸ばしているか(0〜1)
+func stretch(side: String) -> float:
+    return float(_now.get(side, 0.0))
+
+func apply(clip: String, time: float, nodes: Dictionary, source: Dictionary, weapon: String, arms := "") -> void:
     var ticks := Time.get_ticks_usec()
     var span := minf((ticks - _clock) * 0.000001, 0.1)
     _clock = ticks
     var spec: Array = CLIPS.get(clip, (HELD.get("LANCE" if weapon in HandRules.LANCES else HandRules.weapon_class(weapon), {}) as Dictionary).get(clip, []))
     if spec.is_empty() and _now.is_empty():
         return
-    if arms in FOLDED and weapon in HandRules.HAMMERS:
-        spec = []
     var goal := 0.0
     if not spec.is_empty():
         goal = smoothstep(spec[1], spec[2], time) * (1.0 - smoothstep(spec[3], spec[4], time))
@@ -52,17 +54,34 @@ func apply(clip: String, time: float, nodes: Dictionary, source: Dictionary, wea
         var long: float = hand.position.length()
         var step := way.normalized() * maxf(sqrt(short * short + long * long + 2.0 * short * long * cos(BEND)) - way.length(), 0.0) * amount
         var mate := String(_mates.get(side, ""))
-        if mate != "": # 一緒に柄を持つ手が届く所まで
-            step *= _share(nodes, mate, step)
+        var slip := Vector3.ZERO
+        if mate != "": # 一緒に柄を持つ手が届く所まで。足りない分は、その手を柄に沿ってずらす
+            slip = _slip(nodes, side, mate, step) * amount
+            step *= _share(nodes, mate, step, slip)
         if step.length() < 0.0005:
             continue
         _send(nodes, source, side, step)
         if mate != "":
-            _send(nodes, source, mate, step)
+            _send(nodes, source, mate, step + slip, float((ELBOW.get(arms, {}) as Dictionary).get(clip, 0.0)) * amount)
+
+const SLIP := 0.06 # 一緒に持つ手を、柄に沿ってずらす上限(m)
+## 一緒に持つ手が、step を全部送れる所まで、柄に沿って近い方へずらす量
+static func _slip(nodes: Dictionary, lead: String, side: String, step: Vector3) -> Vector3:
+    var hand := (nodes["Hand_" + side] as Node3D).global_position
+    var line := hand + step - (nodes["UpperArm_" + side] as Node3D).global_position
+    var most: float = ((nodes["Forearm_" + side] as Node3D).position.length() + (nodes["Hand_" + side] as Node3D).position.length()) * 0.998
+    var over := line.length_squared() - most * most
+    if over <= 0.0:
+        return Vector3.ZERO
+    var haft := ((nodes["Hand_" + lead] as Node3D).global_position - hand).normalized()
+    var along := line.dot(haft)
+    var room := along * along - over
+    var far := absf(along) - (sqrt(room) if room > 0.0 else 0.0)
+    return -signf(along) * haft * minf(far, SLIP)
 
 ## 手首を step の何割まで送れるか
-static func _share(nodes: Dictionary, side: String, step: Vector3) -> float:
-    var line := (nodes["Hand_" + side] as Node3D).global_position - (nodes["UpperArm_" + side] as Node3D).global_position
+static func _share(nodes: Dictionary, side: String, step: Vector3, slip := Vector3.ZERO) -> float:
+    var line := (nodes["Hand_" + side] as Node3D).global_position + slip - (nodes["UpperArm_" + side] as Node3D).global_position
     var most: float = maxf(((nodes["Forearm_" + side] as Node3D).position.length() + (nodes["Hand_" + side] as Node3D).position.length()) * 0.998, line.length())
     # 直線と球の交わり
     var a := step.length_squared()
@@ -72,7 +91,7 @@ static func _share(nodes: Dictionary, side: String, step: Vector3) -> float:
     return clampf((-b + sqrt(maxf(b * b - a * (line.length_squared() - most * most), 0.0))) / a, 0.0, 1.0)
 
 ## 手首を step だけ送り、肘を元の側へ曲げたまま上腕と前腕を合わせる。手の向きは変えない
-static func _send(nodes: Dictionary, source: Dictionary, side: String, step: Vector3) -> void:
+static func _send(nodes: Dictionary, source: Dictionary, side: String, step: Vector3, turn := 0.0) -> void:
     var upper: Node3D = nodes["UpperArm_" + side]
     var fore: Node3D = nodes["Forearm_" + side]
     var hand: Node3D = nodes["Hand_" + side]
@@ -85,11 +104,13 @@ static func _send(nodes: Dictionary, source: Dictionary, side: String, step: Vec
     var short := root.distance_to(elbow)
     var long := elbow.distance_to(wrist)
     var line := wrist + step - root
-    var far := clampf(line.length(), absf(short - long) + 0.001, short + long - 0.0005)
+    var far := clampf(line.length(), absf(short - long) + 0.001, (short + long - 0.0005) * (0.985 if turn != 0.0 else 1.0))
     var way := line.normalized()
     var pole := (elbow - root).slide(way)
     if pole.length_squared() < 1e-10:
         return
+    if turn != 0.0:
+        pole = pole.rotated(way, deg_to_rad(turn))
     var deep := (far * far + short * short - long * long) / (2.0 * far)
     var joint := root + way * deep + pole.normalized() * sqrt(maxf(short * short - deep * deep, 0.0))
     var held := hand.global_basis
