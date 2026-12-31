@@ -69,6 +69,7 @@ func _run() -> void:
             elif kind == "idle": pass
             else:
                 m.furious = bool(r.get("furious", false)); m._begin(int(r.move), str(r.get("side", "")))
+                if r.has("orbit"): m._orbit = float(r.orbit)              # 同じ向きに回り続けて来た相手として始める
                 if r.has("cool"): m.drones.cool = float(r.cool)          # 子機を出させない
                 if r.has("plan"): m.drones.squads[m._side].plan = r.plan.duplicate()
         if kind == "fight":

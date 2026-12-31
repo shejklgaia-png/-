@@ -2543,6 +2543,8 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 	if phase == "attack" and not id in [4, 11, 12, 17] and _bullets.is_empty() and _ram.is_empty() and _sweep.is_empty() and _slide.is_empty() and not _swinging() and chase.spent(_strikes, clip_time):
 		_cut()
 	var pace := Tuning.tempo * (Tuning.fury_tempo if furious else 1.0) if phase == "attack" else 1.0
+	if phase == "attack" and Tuning.foresee > 0.0 and _landed_all():
+		pace *= 1.0 + 0.25 * Tuning.foresee * _circled()      # 回り続ける相手には、撃った後の構え直しを急ぐ。当たる前の構えの長さは変えない
 	slack = maxf(0.0, slack - dt)
 	_cling = _cling + dt if _gap(player) < 3.0 and absf(_bearing(player)) > 62.0 else maxf(0.0, _cling - dt * 0.7)
 	_sprung = maxf(0.0, _sprung - dt)
@@ -2752,6 +2754,11 @@ func _steer(dt: float) -> void:
 			_lay(dt)
 		elif clip_time <= float(_track.get("steady", -1.0)):
 			_lay(dt)                             # 狙う所はもう決めた。沈む体の分だけ、砲を合わせ続ける
+
+
+## 今の技の当たりが、もう全部済んだか
+func _landed_all() -> bool:
+	return not _strikes.is_empty() and _strikes.all(func(s: Dictionary) -> bool: return clip_time > float(s.until))
 
 
 ## 今の技の、最初の当たりまでの秒
