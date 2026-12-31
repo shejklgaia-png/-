@@ -74,22 +74,18 @@ func _relax_plate(d:float)->void:
         var bone:Node3D=bones.Hand_R
         for shape:MeshInstance3D in bone.find_children("*Hand_R__Ceramic_and_Frame","MeshInstance3D",false,false):
             if shape.visible and shape.name.begins_with("D02_arms__") and shape.mesh.get_surface_count()==1:
-                var data:Array=shape.mesh.surface_get_arrays(0)
                 var islands:=HandIslands.identify(shape.mesh)
                 if islands.is_empty():continue
                 kneel_hand=shape
                 norm_mesh=shape.mesh
                 var space:Transform3D=shape.transform
-                var inverse:=space.affine_inverse()
                 # Separate the film grip from the other plate poses. Rebuild
                 # each variant from the original, never the previous frame.
                 var poses:Array[float]=[1.,.65,.33,0.,-.38,-.9]
                 for index in 15:
                     var carrying:=index>=poses.size()
                     var open:=float(index-poses.size())/8. if carrying else poses[index]
-                    data=norm_mesh.surface_get_arrays(0)
-                    var verts:PackedVector3Array=data[0]
-                    var norms:PackedVector3Array=data[1]
+                    var folds:=HandIslands.straight()
                     # Each part is the actual disconnected shell on its pin.
                     # The established carrier support stays fixed while the
                     # unused fist variant changes only its opposition.
@@ -106,15 +102,8 @@ func _relax_plate(d:float)->void:
                         elif h==2 or h==4:
                             var p:=Vector3(.205 if h==4 else .218,-.030,0.)
                             rest=rest*_palm_pivot(p,Vector3.BACK,34.*open)
-                        rest=inverse*rest*space
-                        for j:int in islands[island]:
-                            verts[j]=rest*verts[j]
-                            norms[j]=(rest.basis*norms[j]).normalized()
-                    data[0]=verts
-                    data[1]=norms
-                    var result:=ArrayMesh.new()
-                    result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
-                    result.surface_set_material(0,norm_mesh.surface_get_material(0))
+                        folds[island]=rest
+                    var result:=HandIslands.bend(norm_mesh,islands,folds,space)
                     if carrying:pickup_grips.append(result)
                     else:fist_mesh.append(result)
                 # The hand is the production D02 skin. Extend existing
@@ -125,9 +114,7 @@ func _relax_plate(d:float)->void:
                     var closure:=float(ordinal-16)/16. if clasp else 0.
                     var openness:=float(ordinal)/16. if not clasp else 1.
                     var thumb:=lerpf(1.,0.47114045,closure) if clasp else openness
-                    data=norm_mesh.surface_get_arrays(0)
-                    var xyz:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
-                    var normal:PackedVector3Array=data[Mesh.ARRAY_NORMAL]
+                    var folds:=HandIslands.straight()
                     for island in islands.size():
                         var fold:=Transform3D.IDENTITY
                         if island<3:
@@ -145,15 +132,8 @@ func _relax_plate(d:float)->void:
                                 fold=fold*_palm_pivot(Vector3(.178 if outside else .186,-.008,0.),Vector3.BACK,angles.y)
                             if phalanx>=2:
                                 fold=fold*_palm_pivot(Vector3(.205 if outside else .218,-.030,0.),Vector3.BACK,angles.z)
-                        var relative:=inverse*fold*space
-                        for j:int in islands[island]:
-                            xyz[j]=relative*xyz[j]
-                            normal[j]=(relative.basis*normal[j]).normalized()
-                    data[Mesh.ARRAY_VERTEX]=xyz
-                    data[Mesh.ARRAY_NORMAL]=normal
-                    var flat:=ArrayMesh.new()
-                    flat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
-                    flat.surface_set_material(0,norm_mesh.surface_get_material(0))
+                        folds[island]=fold
+                    var flat:=HandIslands.bend(norm_mesh,islands,folds,space)
                     if clasp:door_grips.append(flat)
                     else:palm_open.append(flat)
                 rest_mesh=fist_mesh[0]
@@ -331,6 +311,7 @@ func setup(scene: Node3D, options: Dictionary) -> bool:
         var set_id: String = look[slot]
         if not eq.select_part(slot,set_id,false) or eq.current_for(slot) != set_id:
             return _setup_failure("セラの装備を読み込めません（%s / %s）" % [slot, set_id])
+    HandIslands.HighHand.fit(rig.find_child("Hand_R",true,false))
     if eq.current_for("weapon_l") != "NONE":
         return _setup_failure("破損した左腕の装備が映画と一致しません")
     setup_error = "セラの姿勢と修理用モデルを準備中"
@@ -1800,6 +1781,39 @@ func _hand_fit(t:float,skel:Skeleton3D)->void:
 # written as one total angle; the split is applied once, when it is final.
 func split_joints()->RefCounted:
     return rig.equipment_handler.split_joints
+
+## The large open shoulder cover of the high model points its mouth down the upper
+## arm, from this frame's pose alone, so a cut or a seek never shows it catching
+## up. At the door it stays square to the chest (film_shoulder), as asked for. It
+## eases to the looser cover of play before the fight takes the same body over.
+const Armor:=preload("res://scripts/sera_modular_armor.gd")
+const COVER_TOP:=deg_to_rad(12.)
+const COVER_DROP:=Vector2(.5,.95)
+const COVER_SWING:=deg_to_rad(45.)
+func seat_high_cover(play_share:float=0.)->void:
+    if not Armor.is_high("D02",rig):return
+    var along:bool=split_joints().film_shoulder>.5
+    var parts:Array=rig.equipment_handler.available["D02"]["arms"]
+    Armor.fit_shoulder_covers(parts,"D02","D02",{},0. if along else -1.)
+    if not along or play_share>=1.:return
+    for cover:MeshInstance3D in parts:
+        var shoulder:=cover.get_parent_node_3d()
+        if shoulder.name!=&"Shoulder_R":continue
+        var out:=shoulder.basis.orthonormalized()
+        var arm:=(out*(shoulder.get_node("UpperArm_R") as Node3D).basis.orthonormalized().x).normalized()
+        var play:=(out*cover.basis).get_rotation_quaternion()
+        # An arm that hangs and swings pitches the cover about the side axis, so
+        # the closed face stays outward. A level or raised arm turns it sideways.
+        var swing:=atan2(-arm.z,-arm.y)
+        var pitch:=Quaternion(Vector3.RIGHT,COVER_SWING*atan(swing/COVER_SWING)*smoothstep(-.1,.7,-arm.y))
+        var flat:=pitch.inverse()*arm
+        # Seen from behind, an arm drawn back must fill the mouth: turn it down more.
+        var drop:=lerpf(COVER_DROP.x,COVER_DROP.y,smoothstep(-.4,.2,arm.z))
+        var turn:=pitch*Quaternion(Vector3.RIGHT,flat)*Quaternion(Vector3.BACK,COVER_TOP-(1.-drop)*asin(clampf(flat.y,-1.,1.)))
+        turn=turn.slerp(play,play_share)
+        # The cover sits on the joint itself. Only the pose of play stands it off.
+        var at:=(out*cover.position)*play_share
+        cover.transform=Transform3D(out.inverse()*Basis(turn),out.inverse()*at)
 
 func shin_frame()->Transform3D:
     return split_joints().film_shin("L")

@@ -560,6 +560,7 @@ func _sample(seconds: float, after: bool, announce := true) -> void:
     # (asked for). It begins and ends on cuts.
     cast.split_joints().film_shoulder=0. if seconds>=S.RESCUE_DECIDE and seconds<S.RESCUE_DOOR_END else 1.
     cast.split_joints().present_film()
+    cast.seat_high_cover(0. if after else smoothstep(.6,0.,Beats.screen_time(S.END)-Beats.screen_time(seconds)))
     art.reseat_shin(seconds)
     _screening_ellipsis(seconds)
     intake.project(seconds,camera,cast,art)
