@@ -1932,7 +1932,7 @@ func _choices() -> Array:
 		if _cling > CLING and not rear.is_empty():
 			return rear
 		for c: Array in rear:                 # 貼り付かれて間もないうちも、たまに出す
-			c[1] = float(c[1]) * 0.3
+			c[1] = float(c[1]) * lerpf(0.3, 1.3, _circled())      # 同じ向きに回り続けて横へ出た相手には、すぐ出す
 		out.append_array(rear)
 	if drones.working():
 		# 後半だけ。子機の合間に、短い技を重ねる
@@ -1989,9 +1989,13 @@ func _choices() -> Array:
 	_favour_guns(out, off, gap, gun_free, near_gun, any)
 	var round_and := _circled()
 	if round_and > 0.0 and gap > 1.4 and gap < 13.0 and off < 75.0:
-		out.append([8, 1.8 * round_and, ""])            # 回り続ける相手を、後ろから掃いて追う
+		out.append([8, 1.2 * round_and, ""])            # 回り続ける相手を、後ろから掃いて追う
 		if gun_free:
-			out.append([3, 1.6 * round_and, ""])        # 回る先へ落として、道をふさぐ
+			out.append([3, 1.0 * round_and, ""])        # 回る先へ落として、道をふさぐ
+	if round_and > 0.0:                                 # 回る人に一番よく刺さるのは、足元まで届く前傾の砲
+		for c: Array in out:
+			if int(c[0]) in [1, 9]:
+				c[1] = float(c[1]) * (1.0 + 1.2 * round_and)
 	if _sprung <= 0.0 and gap < 3.0 and off < 80.0:
 		# 貼り付かれている時間が長いほど、体当たりか飛び退きで間を空ける
 		var eager := 0.5 + 0.9 * minf(_since_far, 5.0)
@@ -2050,8 +2054,8 @@ func _favour_guns(out: Array, off: float, gap: float, gun_free: bool, gun: Strin
 func _rear_choices(turn: float, k: String, both: bool, any: bool) -> Array:
 	var out: Array = []
 	var side := k.to_upper()
-	if absf(turn) > 80.0 and not _lame(side):      # 振り向く側の前脚が壊れていると、踏みかえられない
-		out.append([16, 1.0, side])
+	if absf(turn) > 80.0 and _limping() < 2:       # 壊れた側へは、踏みかえが重いので少し減る。両方壊れると、できない
+		out.append([16, 1.0 if not _lame(side) else 0.7, side])
 	if not any and drones.cool <= 4.0 and not _fury_due:
 		out.append([17, 1.2, side])
 	if absf(turn) > 97.0 and _spade[k]:
@@ -2566,7 +2570,7 @@ func _think(dt: float, stunned: bool) -> void:
 	var rate := deg_to_rad(TURN * (1.15 if furious else 1.0) * (1.0 - 0.2 * _lost()) * (1.0 + 0.9 * led))
 	turn += 14.0 * led * signf(_orbit)
 	if _lame("L" if turn > 0.0 else "R"):
-		rate *= 0.55                      # 壊れた側へは、踏み替えが遅れる
+		rate *= lerpf(0.65, 1.0, led)      # 壊れた側へは、踏み替えが遅れる。回り続ける相手には、残った3本で踏ん張って追う
 	var spin := clampf(deg_to_rad(turn) * 1.6, -rate, rate) if absf(turn) > 5.0 else 0.0
 	if drones.guarding():                 # 背中は子機に任せ、本体は向き直らない
 		spin = 0.0
@@ -2640,7 +2644,7 @@ func _lay(dt: float) -> void:
 	var guns: Array = _track.gun
 	var g := ground()
 	if guns.size() == 1 and _lame(guns[0]):
-		aim -= g.basis.x * VEER * Actor.foot_side(guns[0])
+		aim -= g.basis.x * VEER * (1.0 - 0.8 * _circled()) * Actor.foot_side(guns[0])      # 同じ向きに回り続ける相手には、それを見込んで撃つ
 	var off := g.affine_inverse() * _flat(aim)
 	var most: float = BEND if float(_val.pitch) < -15.0 else float(_track.get("twist", TWIST))
 	var yaw := rad_to_deg(atan2(off.x, off.z))

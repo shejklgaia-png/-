@@ -55,7 +55,8 @@ func _fight(f: Dictionary) -> Dictionary:
     var t := 0.0
     var hurt := {}; var struck := {}; var used := {}; var guarded := {}
     var last_id := 0; var last_clip := 0.0; var last_name := ""; var quiet := 0.0; var quiet_max := 0.0
-    var gape := 0.0; var knelt := 0          # 隙の合計(秒)、膝をついている間に与えた損傷
+    var gape := 0.0; var knelt := 0; var late := {"time": 0.0, "lost": 0.0, "given": 0}      # late = 最初の部位が壊れた後の合計
+    #          # 隙の合計(秒)、膝をついている間に与えた損傷
     var broke: Array = []; var hits := 0; var dealt := {"open": 0, "other": 0, "back": 0}; var bhp := boss_full
     var lost := {"boss": 0.0, "me": 0.0, "far": 0.0, "gun": 0.0, "check": 0.0}; var leap_at := -99.0; var leap_min := 999.0; var leap_n := 0; var room := {"near": 0.0, "mid": 0.0, "far": 0.0}; var near_in := {}; var shield: float = world.shield; var stage_at := {}; var causes := {}
     while t < limit and is_instance_valid(world) and not world._finished:
@@ -83,6 +84,7 @@ func _fight(f: Dictionary) -> Dictionary:
         if world.player_hp < hp - 0.01:
             last_name = world.last_blow_tag
             var why := _why(m); causes[why] = int(causes.get(why, 0)) + 1; hurt[last_name] = float(hurt.get(last_name, 0.0)) + hp - world.player_hp; struck[last_name] = int(struck.get(last_name, 0)) + 1; hits += 1
+            if not broke.is_empty(): late.lost += hp - world.player_hp
         hp = world.player_hp
         if world.guard_active and world.shield < shield - 3.0: guarded[world.last_blow_tag] = int(guarded.get(world.last_blow_tag, 0)) + 1
         shield = world.shield
@@ -91,17 +93,19 @@ func _fight(f: Dictionary) -> Dictionary:
             var ahead: Vector3 = world.target.global_transform.basis.z
             var off: Vector3 = world.player.global_position - world.target.global_position; off.y = 0
             if m.clip == "膝つき": knelt += d
+            if not broke.is_empty(): late.given += d
             dealt["open" if view.opening() > 0.0 else "other"] += d
             if off.normalized().dot(ahead) < -0.2: dealt.back += d
             bhp = world.target_hp
         if view.opening() > 0.0: gape += 1.0 / 60.0
+        if not broke.is_empty(): late.time += 1.0 / 60.0
         for id in ["leg_l", "leg_r", "spade_l", "spade_r"]:
             if not world.target_parts.is_intact(id) and not stage_at.has(id): stage_at[id] = snappedf(t, 0.1); broke.append([id, snappedf(t, 0.1)])
         pilot.tick(1.0 / 60.0)
     var ok := is_instance_valid(world)
     var r := {"who": f.who, "habit": f.get("habit", "free"), "trick": f.get("trick", ""), "seed": f.seed, "win": ok and world.target_hp <= 0, "time": snappedf(t, 0.1),
         "left": snappedf(maxf(0.0, world.player_hp) / full, 0.01) if ok else 0.0, "full": full, "boss": world.target_hp if ok else -1, "boss_full": boss_full, "hurt": hurt, "struck": struck, "used": used, "guarded": guarded,
-        "near_in": near_in, "hits": hits, "causes": causes, "steps": pilot.steps, "starved": pilot.starved, "taps": pilot.taps, "quiet": snappedf(quiet_max, 0.1), "front": snappedf(pilot.front / maxf(t, 0.1), 0.01), "back": snappedf(pilot.back / maxf(t, 0.1), 0.01), "dealt": dealt, "room": room, "lost": lost, "leaps": leap_n, "leap_min": snappedf(leap_min, 0.1), "broke": broke, "gape": snappedf(gape, 0.1), "knelt": knelt, "timeout": t >= limit}
+        "near_in": near_in, "hits": hits, "causes": causes, "steps": pilot.steps, "starved": pilot.starved, "taps": pilot.taps, "quiet": snappedf(quiet_max, 0.1), "front": snappedf(pilot.front / maxf(t, 0.1), 0.01), "back": snappedf(pilot.back / maxf(t, 0.1), 0.01), "dealt": dealt, "room": room, "lost": lost, "leaps": leap_n, "leap_min": snappedf(leap_min, 0.1), "broke": broke, "gape": snappedf(gape, 0.1), "knelt": knelt, "late": late, "timeout": t >= limit}
     world = null
     return r
 

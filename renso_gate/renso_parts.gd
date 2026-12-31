@@ -13,7 +13,7 @@ const AIM := Vector3(0.0, 2.9, 0.5)
 const PATCH := 1.0
 const DEFENSE := 0.15
 const SPADE_NEAR := 2.5          # ここまで近づくと、鋤を狙う
-const LEG_NEAR := 2.2            # 前脚は、胴の正面に立つ人の狙いを取らないよう、すぐそばだけ
+const LEG_NEAR := 2.0            # 前脚は、胴の正面に立つ人の狙いを取らないよう、すぐそばだけ
 const BODY_KEYS := ["Turret", "Base", "Shield_L", "Shield_R"]
 var look: Node
 var _actor: Node3D
