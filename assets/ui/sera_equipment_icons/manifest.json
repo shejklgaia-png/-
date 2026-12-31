@@ -1278,85 +1278,85 @@
       "name": "ネオン 頭部",
       "slot": "head",
       "rig_set": "NEON",
-      "source_model": "models/modular/neon_r17.glb",
-      "source_sha256": "4a7262a144ceb613364a34ad3141d9d47c4b351fae960ef56ba118853e91991f",
+      "source_model": "models/modular/neon_r19.glb",
+      "source_sha256": "acd003d87f1f2e15e0d9e8bd8f578010b5adec415e7b0a77a2032bfeac0da49b",
       "capture": "Godot 4.7.2 GL Compatibility / NEXUS_pose / real optical coat from SeraRig / 4x supersampling",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/H12.png",
           "size": 82,
-          "png_sha256": "ced690e1c79a000cf8542b1197c094777921538b9e165e87e10984fb3e5c01a5"
+          "png_sha256": "cefc811cb98db007aae2be60811d02acb266acac58e7ca87246911576f862c74"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/H12.png",
           "size": 96,
-          "png_sha256": "6c8fb407619a54b44b8a25c8157ac8e6d0871c43f87247176c757982e3d52118"
+          "png_sha256": "adeed37cf07a15390ce0cccc819ca6e7687a11ec5748a0c0b9a33ac049a88b12"
         }
       },
-      "png_sha256": "0a99937e56ab773579894922127f9b212f84c87d48c0df28a2b4445f80866705"
+      "png_sha256": "f9ddefaf5b35577f12e86aa1b46a32a7c1df63434c56dd8bf002cda8fdf21d28"
     },
     "T10": {
       "name": "ネオン 胴体部",
       "slot": "torso",
       "rig_set": "NEON",
-      "source_model": "models/modular/neon_r17.glb",
-      "source_sha256": "4a7262a144ceb613364a34ad3141d9d47c4b351fae960ef56ba118853e91991f",
+      "source_model": "models/modular/neon_r19.glb",
+      "source_sha256": "acd003d87f1f2e15e0d9e8bd8f578010b5adec415e7b0a77a2032bfeac0da49b",
       "capture": "Godot 4.7.2 GL Compatibility / NEXUS_pose / real optical coat from SeraRig / 4x supersampling",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/T10.png",
           "size": 82,
-          "png_sha256": "884b94c190e3b28057d8be395838e83fde68624e74b13b9cdac54b474bf3ebab"
+          "png_sha256": "2c3b4943c55583161a65604ecdbfd5c9ad1db2b58ff1b309b6a4b8ac2718301e"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/T10.png",
           "size": 96,
-          "png_sha256": "1dfd133cc21884328dbf2a356e992422476c6cc373251500e22e7ed351a87d15"
+          "png_sha256": "6a96ee72e30703f1a4d14d4ed8a09a85d301c2a4dbbfd0f4608e1f83868e9552"
         }
       },
-      "png_sha256": "b52357a58196ab50b6274bedd0e1ff7d3c698fea3ac7633ecfdf4f5e1cc6b5fe"
+      "png_sha256": "25b4582a0e2f2886e9bdcd8451115359e9415b9754972fb765fe30bcfaa9516a"
     },
     "A10": {
       "name": "ネオン 腕部",
       "slot": "arms",
       "rig_set": "NEON",
-      "source_model": "models/modular/neon_r17.glb",
-      "source_sha256": "4a7262a144ceb613364a34ad3141d9d47c4b351fae960ef56ba118853e91991f",
+      "source_model": "models/modular/neon_r19.glb",
+      "source_sha256": "acd003d87f1f2e15e0d9e8bd8f578010b5adec415e7b0a77a2032bfeac0da49b",
       "capture": "Godot 4.7.2 GL Compatibility / NEXUS_pose / real optical coat from SeraRig / 4x supersampling",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/A10.png",
           "size": 82,
-          "png_sha256": "90475238b3cec20b990e3bf97e00b1dace2984f6afe9b56c6aa85fa98fbe30be"
+          "png_sha256": "f04e47f12504ad692af7d8c4946d6c6681c54e1926a7c469d13567c92f1a9546"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/A10.png",
           "size": 96,
-          "png_sha256": "e8d8a9a6a325cc5f4465134bb351f00dc669826589d6506bce8a523ac000d0f5"
+          "png_sha256": "9f7154378daa5424b717a7ea77279652b9de7a17d0de7b1c45d992e3ca8b0692"
         }
       },
-      "png_sha256": "f7b0f26ed3a4f5b4cd50058621650f5f81d41c0cc93b479f982b87b2641c6759"
+      "png_sha256": "9982d815bb9d46d348e6657fab333bfd7bf4a5cf4dbfc78ceb4cba4430d92119"
     },
     "L11": {
       "name": "ネオン 脚部",
       "slot": "legs",
       "rig_set": "NEON",
-      "source_model": "models/modular/neon_r17.glb",
-      "source_sha256": "4a7262a144ceb613364a34ad3141d9d47c4b351fae960ef56ba118853e91991f",
+      "source_model": "models/modular/neon_r19.glb",
+      "source_sha256": "acd003d87f1f2e15e0d9e8bd8f578010b5adec415e7b0a77a2032bfeac0da49b",
       "capture": "Godot 4.7.2 GL Compatibility / NEXUS_pose / real optical coat from SeraRig / 4x supersampling",
       "variants": {
         "warehouse": {
           "path": "assets/ui/sera_equipment_icons/warehouse/L11.png",
           "size": 82,
-          "png_sha256": "acbe8e99486795c33c0911e4498772f12ca196d3a2633368f71d73b52c46b2e9"
+          "png_sha256": "78e6f71cbd6b345801510b5df081a37432ade60aeba40117ddd660baab37f860"
         },
         "craft": {
           "path": "assets/ui/sera_equipment_icons/craft/L11.png",
           "size": 96,
-          "png_sha256": "8f0444d5b5c3285d9adeda3ce96af02fa4235959f8be9124b1ae688318811a6b"
+          "png_sha256": "9539b45b2e817f985a80c2332691a675b59188adaa05b18af23f9cbadb041f06"
         }
       },
-      "png_sha256": "838e770ab22c62edb9f61ede706faa700ca24ce8c27f93e681810e81c11cebac"
+      "png_sha256": "368b59b2b8d2a613c38fde7b2785ddaa40cd06bbe2396d2f8f9213f38e7bd9d6"
     },
     "H13": {
       "name": "モノリス 頭部",

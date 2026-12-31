@@ -365,7 +365,7 @@ const S04_SHOULDER_BIND := {
     "UpperArm_R": Vector3(0.0636048, -0.03048846, 0.00159783),
 }
 const SOURCES := {
-    NeonArmor.SET: "res://models/modular/neon_r17.glb",
+    NeonArmor.SET: "res://models/modular/neon_r19.glb",
     S04: "res://models/modular/s04_r5.glb",
     "WHT": "res://models/modular/white_r9.glb",
     "D02": "res://models/modular/white_d02.glb",
