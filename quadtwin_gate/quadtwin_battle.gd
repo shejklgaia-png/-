@@ -121,7 +121,7 @@ func _load_part_stats() -> void:
 
 
 func _dodge_first() -> bool:
-	return _live and _moves.menacing()
+	return _live and _moves.pressing()
 
 
 func _start_attack() -> bool:

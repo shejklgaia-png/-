@@ -3,7 +3,7 @@ extends RefCounted
 ## 値は、腕前を固定した仮想プレイヤー(tools/quadtwin/bots/players.gd)の勝率と時間の目標に合わせて決める。1つだけ変えると釣り合いが崩れる。
 ## 自機の回避・EN・盾の手触りは、ビットタラン戦と同じ物(bittaran_tuning.gd)を借りる。
 const SETTINGS := "user://quadtwin_tuning.cfg"
-const NORMAL := {"sera_hp": 800.0, "guard_cost": 0.6, "guard_heavy": 2.0, "boss_hp": 2000.0, "power": 1.55, "rest": 1.0, "feint": 0.12, "tempo": 1.0}
+const NORMAL := {"sera_hp": 800.0, "guard_cost": 0.45, "guard_heavy": 1.7, "boss_hp": 2000.0, "power": 1.65, "rest": 1.0, "feint": 0.12, "tempo": 1.0}
 const HARD := {"sera_hp": 600.0, "guard_cost": 0.5, "guard_heavy": 2.6, "boss_hp": 1950.0, "power": 1.5, "rest": 0.9, "feint": 0.26, "tempo": 1.06}
 static var level := "normal"
 static var force := ""             # 試行の道具だけが使う。入っていれば、選んだ難しさより先に効く

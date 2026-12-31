@@ -260,6 +260,11 @@ func clear() -> void:
 	_waves.clear()
 
 
+## 飛んでいる弾が残っているか
+func inbound() -> bool:
+	return not _live.is_empty()
+
+
 ## 空から落ちてくる弾。仮想プレイヤーが、見えている物として読む
 func falling() -> Array[Dictionary]:
 	return _live.filter(func(s: Dictionary) -> bool: return s.kind == "lob")

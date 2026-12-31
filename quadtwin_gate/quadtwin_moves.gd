@@ -1811,12 +1811,20 @@ func arriving() -> bool:
 	return phase in ["wait", "stopped"] or phase == "entry" and clip_time < 1.6
 
 
-## 当たる攻撃がこの後に残っているか。避けの入力を先に通す合図
-func menacing() -> bool:
+## 当たりが間近か。斬っている間の払いも、横蹴りや派生に取られず回避になる
+func pressing() -> bool:
 	for a in alerts:
 		if float(a.eta) < 1.4:
 			return true
 	return false
+
+
+## ボスの攻撃が来ているか。構え始めから、最後の当たりと、撃った弾が消えるまで(scripts/boss_threat.gd が聞く)。
+## 攻撃の後に歩いてからの払いは、この間は必ず回避になる
+func menacing() -> bool:
+	if _over or phase != "attack":
+		return fire.inbound()
+	return not alerts.is_empty() or clip_time < 0.05 or id == 9 and clip_time < 2.0 or fire.inbound()
 
 
 ## 砲身のすぐ前に相手がいて、砲を下ろしている間だけ、カメラを回す側。0 は回さない
