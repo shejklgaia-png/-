@@ -1991,10 +1991,12 @@ func _foresee() -> void:
 ## 描くコマごとの、噴流、風、弾、影
 func draw(dt: float) -> void:
 	var i := 0
+	var thrust := 0.0
 	for n: String in Actor.SIDES:
 		var from := _actor.nozzle(n)
 		var p := float(_val["jet" + n])
 		fire.jet(i, from, p, 0.92)
+		thrust += p * 0.5
 		i += 1
 		# 噴流が床を打つ所から、低く外へ流れる土ぼこり
 		if p > 0.15 and from.basis.y.y > 0.3:
