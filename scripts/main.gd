@@ -442,6 +442,8 @@ var vitals_hud: Control
 var clean_training_hud: Control
 var angle_debug_overlay: Control
 var angle_debug_button: Button
+const WalkTrial = preload("res://scripts/sera_walk_trial.gd")
+var walk_trial: Node = null    # 開発用: 歩く速さの切り替え
 var visual_torso_screen: Vector2 = Vector2.ZERO
 var visual_torso_screen_initialized: bool = false
 const TARGET_HP_BAR_WIDTH: float = 246.0
@@ -1729,6 +1731,13 @@ func _build_overlay() -> void:
     angle_debug_button.offset_top = 52.0
     angle_debug_button.offset_bottom = 82.0
     angle_debug_button.visible = Edition.dev()
+    if Edition.dev():
+        walk_trial = WalkTrial.new()
+        walk_trial.setup(self, layer)
+
+## いま指を倒し切った時の走る速さ(m/s)
+func run_speed_now() -> float:
+    return float(part_stats.get("run_speed", 4.0625)) * (walk_trial.speed() if is_instance_valid(walk_trial) else 1.0)
 
 func _build_lock_switch_buttons(layer: CanvasLayer) -> void:
     # Three lock controls sit on the lower floor portion of the portrait
@@ -6010,8 +6019,10 @@ func _advance_combat_frame(delta: float) -> void:
         # Keep v9 camera-relative input and choose animation relative to the
         # target-facing character, not to the camera or the screen.
         var world_move: Vector3 = _screen_drag_to_ground(direction_input) if running else Vector3.ZERO
-        var maximum: float = float(part_stats.get("run_speed", 4.0625))
+        var maximum: float = run_speed_now()
         var wanted_velocity: Vector3 = world_move * maximum
+        if is_instance_valid(walk_trial):
+            wanted_velocity *= walk_trial.tilt(world_move.length())
         var applied_velocity: Vector3 = wanted_velocity
         if rig != null:
             var target_forward: Vector3 = _locked_target_facing_direction()
