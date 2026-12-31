@@ -404,6 +404,7 @@ const OWN_PROFILES := {
         "abdomen": {"pivots": [Vector3(0.0, 0.14720738, -0.0189945),
             Vector3(0.0, 0.2105, -0.016), Vector3(0.0, 0.264, -0.0127)],
             "stages": [[0.5, 0.2], [0.5, 0.3], [0.0, 0.5]]},
+        "shoulder_armor": {"share": [1.0]}, # 上腕の形から分けた肩アーマー(sera_shoulder_cut.gd)
     },
 }
 static var PROFILES: Dictionary = OWN_PROFILES.merged(Letters.SPLIT)
@@ -757,6 +758,7 @@ var film_shoulder := 1.0
 func present_film() -> void:
     # 上映中は hold のまま。途中で装備側が apply() を呼んでも、計算中の骨を触らせない。
     on_film = true
+    _film_rest = AFTER_FILM
     _pad_now.clear()
     hold = false
     apply()
@@ -799,6 +801,60 @@ func _limit_arms() -> void:
             held.append(heavy.get("sword"))
     arm_limits.apply(rig, _nodes, _source, weapon, String(equipment.call("current_for", "arms")), held)
 
+const ShoulderSlide = preload("res://scripts/sera_shoulder_slide.gd")
+const ShoulderLink = preload("res://scripts/sera_shoulder_link.gd")
+var shoulder_slide: RefCounted = ShoulderSlide.new()
+var shoulder_link: RefCounted = ShoulderLink.new()
+var _new_shoulders := false
+## 握り直しと、肩の引き出し。映像は場面ごとに決めた形のまま。
+func _slide_shoulders() -> void:
+    var arms := String(equipment.call("current_for", "arms"))
+    _new_shoulders = not on_film and ShoulderSlide.moves(arms)
+    if not _new_shoulders:
+        return
+    var weapon := String(equipment.call("current_for", "weapon_r"))
+    var held: Array = []
+    if HandRules.swings_greatsword(weapon):
+        var heavy := rig.get("greatsword") as RefCounted
+        if heavy != null and is_instance_valid(heavy.get("sword")):
+            held.append(heavy.get("sword"))
+    shoulder_slide.apply(_nodes, _source, arms, String(equipment.call("current_for", "torso")), held, float(equipment.call("_cover_share_now")))
+
+## 映像の体がそのまま戦闘へ移る時は、肩アーマーを映像の終わりの向きから、この秒数で新しい向きへ移す。
+const AFTER_FILM := 0.6
+var _film_rest := 0.0
+var _film_frame := -1
+func _film_gone() -> float:
+    var now := Engine.get_process_frames()
+    if now != _film_frame:
+        _film_frame = now
+        _film_rest = maxf(_film_rest - rig.get_process_delta_time(), 0.0)
+    return 1.0 - smoothstep(0.0, AFTER_FILM, _film_rest)
+
+func _hinge(side: String, pad: Node3D, arms: String, gone: float) -> void:
+    if pad == null:
+        return
+    var was := pad.transform
+    shoulder_slide.hinge_pad(_nodes, side, pad, arms)
+    if gone < 1.0:
+        pad.transform = was.interpolate_with(pad.transform, gone)
+
+## 肩アーマーを、胴体の左右の軸だけで回す。
+func _hinge_shoulders() -> void:
+    var arms := String(equipment.call("current_for", "arms"))
+    if _new_shoulders:
+        var gone := _film_gone()
+        for side in ["L", "R"]:
+            var shoulder := _nodes["Shoulder_" + side] as Node3D
+            if arms in ShoulderSlide.WHOLE:
+                for piece in shoulder.get_children():
+                    if piece is MeshInstance3D and piece.visible and str(piece.get_meta("sera_equipment_slot", "")) == "arms":
+                        _hinge(side, piece, arms, gone)
+                continue
+            for kind in ["Pauldron_", SHOULDER_ARMOR_LINK]:
+                _hinge(side, shoulder.get_node_or_null("SPLIT_%s_%s%s" % [arms, kind, side]) as Node3D, arms, gone)
+    shoulder_link.present(_nodes, String(equipment.call("current_for", "torso")), arms if _new_shoulders else "", shoulder_slide.out)
+
 func apply() -> void:
     if hold or not is_instance_valid(rig):
         return
@@ -814,6 +870,7 @@ func apply() -> void:
     if PROFILES.has(lower) and PROFILES[lower].has("stance"):
         _rise(float(PROFILES[lower]["stance"]["rise"]))
     _limit_arms()
+    _slide_shoulders()
     for kind: String in LIMBS:
         var limb: Dictionary = LIMBS[kind]
         var set_id := String(equipment.call("current_for", limb["slot"]))
@@ -838,6 +895,7 @@ func apply() -> void:
         _follow_thighs(legs, PROFILES[legs])
     if PROFILES.has(arms) and PROFILES[arms].has("pauldron"):
         _follow_upper_arms(arms, PROFILES[arms]["pauldron"])
+    _hinge_shoulders()
     for kind: String in FOLLOWERS:
         var limb: Dictionary = FOLLOWERS[kind]
         var set_id := String(equipment.call("current_for", limb["slot"]))

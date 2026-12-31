@@ -693,6 +693,7 @@ static func _read_templates(set_id: String, source_override: String = "") -> Arr
         result = SplitJoints.divide(set_id, result)
         BodyShape.bend(set_id, result)
         preload("res://scripts/sera_groove_width.gd").widen(set_id, result)
+        result = preload("res://scripts/sera_shoulder_cut.gd").divide(set_id, result)
     _templates[key_id] = result
     return result
 
@@ -815,7 +816,7 @@ static func install(rig: Node3D, register: Callable, only_sets: Variant = null) 
             piece.set_meta("sera_equipment_slot", part["slot"])
             piece.set_meta("sera_equipment_set", set_id)
             piece.set_meta("sera_graphics_outline_category", "part")
-            piece.set_meta("sera_paint_region_id", part["label"])
+            piece.set_meta("sera_paint_region_id", part.get("region", part["label"]))
             piece.set_meta("sera_paint_material_id", "native")
             piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             piece.visible = false
