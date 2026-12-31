@@ -6,6 +6,10 @@ const RENDER_ORDER = preload("res://scripts/render_order_policy.gd")
 const COAT = preload("res://shaders/sera_neon_armor.gdshader")
 const WALL = preload("res://shaders/sera_neon_wall.gdshader")
 const BONE = preload("res://shaders/sera_neon_bone.gdshader")
+const SOLID = preload("res://shaders/sera_neon_solid.gdshader")
+const ENAMEL = preload("res://shaders/sera_neon_enamel.gdshader")
+const VISOR = preload("res://shaders/sera_neon_visor.gdshader")
+const GLASS = preload("res://assets/neon_glass.png")
 const SET := Profile.SET
 const CHEST := "Waist/Torso/Chest"
 # Chest-local deltas from each existing shoulder bind (right side).
@@ -36,6 +40,9 @@ const NEON_SOCKET_ON := {
 const SWORD_CONTACT := Vector3(0.108, -0.045, 0.0)
 const OPTICAL := &"sera_neon_optical_native_tint"
 const BONE_TAG := &"sera_neon_bone_native_tint"
+const SOLID_TAG := &"sera_neon_solid_native_tint"
+const LOOK := &"sera_neon_solid_look"
+const SOLID_NODE := &"NEON_SolidGlass"
 const DENSITY := &"sera_neon_shell_density"
 const ACROSS := &"sera_neon_bone_across"
 const COAT_NODE := &"NEON_OpticalColor"
@@ -43,6 +50,7 @@ const BONE_NODE := &"NEON_BoneDepth"
 const WALL_NODE := &"NEON_InnerWall"
 static var _materials: Dictionary = {}
 static var _walls: Dictionary = {}
+static var _solids: Dictionary = {}
 
 
 static func with_aux_axes(bones: Dictionary) -> Dictionary:
@@ -71,6 +79,13 @@ static func tag_panel(piece: MeshInstance3D, label: String, material: StandardMa
             piece.set_meta(OPTICAL, material.albedo_color)
             if Profile.SHELL_DENSITY.has(_panel_name(label)):
                 piece.set_meta(DENSITY, Profile.SHELL_DENSITY[_panel_name(label)])
+    for suffix: String in Profile.SOLID_GLASS:
+        if label.ends_with(suffix):
+            piece.set_meta(SOLID_TAG, material.albedo_color)
+    for suffix: String in Profile.ENAMEL:
+        if label.ends_with(suffix):
+            piece.set_meta(SOLID_TAG, material.albedo_color)
+            piece.set_meta(LOOK, VISOR if suffix == "_Visor" else ENAMEL)
     for suffix: String in Profile.BONE_MATERIALS:
         if label.ends_with(suffix):
             piece.set_meta(BONE_TAG, material.albedo_color)
@@ -90,7 +105,7 @@ static func _tint(piece: MeshInstance3D) -> Color:
             return painted
         if original is Color:
             return original
-    return piece.get_meta(OPTICAL, piece.get_meta(BONE_TAG, Color.WHITE))
+    return piece.get_meta(OPTICAL, piece.get_meta(SOLID_TAG, piece.get_meta(BONE_TAG, Color.WHITE)))
 
 
 static func _visual_material(tint: Color, density := 0.0) -> ShaderMaterial:
@@ -103,6 +118,7 @@ static func _visual_material(tint: Color, density := 0.0) -> ShaderMaterial:
     coating.shader = COAT
     coating.render_priority = RENDER_ORDER.PHYSICAL_TINTED_ARMOR
     coating.set_shader_parameter("shell_tint", tint)
+    coating.set_shader_parameter("inner_glass", GLASS)
     if density >= 1.0:
         coating.set_shader_parameter("backed", 1.0)
     elif density > 0.0:
@@ -144,6 +160,9 @@ static func refresh_coat(piece: MeshInstance3D) -> void:
     if piece.has_meta(BONE_TAG) and piece.visible:
         _refresh_bone(piece)
         return
+    if piece.has_meta(SOLID_TAG) and piece.visible:
+        _refresh_solid(piece)
+        return
     if not piece.has_meta(OPTICAL) or not piece.visible:
         return
     var coating := piece.get_node_or_null(NodePath(COAT_NODE)) as MeshInstance3D
@@ -158,6 +177,31 @@ static func refresh_coat(piece: MeshInstance3D) -> void:
         coating.material_override = _visual_material(tint, float(piece.get_meta(DENSITY, 0.0)))
         wall.material_override = _wall_material(tint)
         coating.set_meta(&"sera_neon_tint", tint)
+
+
+## 厚い色ガラス(襟、円盤、髪の先)は、不透明の1枚で描く。
+static func _refresh_solid(piece: MeshInstance3D) -> void:
+    var solid := piece.get_node_or_null(NodePath(SOLID_NODE)) as MeshInstance3D
+    if solid == null:
+        solid = _layer(piece, SOLID_NODE)
+        piece.layers = 0
+    var tint := _tint(piece)
+    tint.a = 1.0
+    if solid.has_meta(&"sera_neon_tint") and solid.get_meta(&"sera_neon_tint") == tint:
+        return
+    var look: Shader = piece.get_meta(LOOK, SOLID)
+    var key := [look, tint]
+    if not _solids.has(key):
+        var material := ShaderMaterial.new()
+        material.shader = look
+        material.set_shader_parameter("shell_tint" if look == SOLID else "body_tint", tint)
+        if look == SOLID:
+            material.set_shader_parameter("inner_glass", GLASS)
+        if _solids.size() >= 64:
+            _solids.clear()
+        _solids[key] = material
+    solid.material_override = _solids[key]
+    solid.set_meta(&"sera_neon_tint", tint)
 
 
 ## 骨は1枚で描く。中心より手前を明るく、奥を暗くする。

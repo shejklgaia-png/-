@@ -50,7 +50,7 @@ const MATERIALS := {
     "SHR": {"shr_glow": 6, "shr_glowsub": 6, "shr_lens": 6},
     "FLR": {"accent": 7, "armor": 1, "armorsub": 2, "frame": 3, "framesub": 4, "glow": 6, "key": 5},
     "LPS": {"lps_armor": 1, "lps_crystal": 5, "lps_crystaldeep": 5, "lps_crystallight": 5, "lps_deepdome": 3, "lps_deepgem": 5, "lps_deeplamp": 6, "lps_dome": 3, "lps_frame": 3, "lps_framesub": 4, "lps_glow": 6, "lps_metal": 7, "lps_void": 3, "lps_window": 2},
-    "NEON": {"Amber": 6, "BoneCyan": 4, "BoneRose": 4, "Cyan": 2, "CyanLit": 2, "Frame": 3, "Ink": 7, "Iron": 4, "Lemon": 5, "Rose": 1, "RoseLit": 1, "Steel": 4, "Visor": 6},
+    "NEON": {"Amber": 6, "BoneCyan": 4, "BoneRose": 4, "Brass": 6, "Cyan": 2, "CyanLit": 2, "Frame": 3, "Ink": 7, "Iron": 4, "Lemon": 5, "Rose": 1, "RoseLit": 1, "Steel": 4, "Visor": 6},
     "S01": {"amber": 6, "azure": 5, "black": 7, "blue": 5, "copper": 6, "frame": 3, "glass": 6, "glint": 6, "gray": 2, "ice": 2, "ivory": 1, "navy": 5, "steel": 4, "white": 1},
     "DME": {"Armor": 1, "ArmorSub": 2, "Frame": 3, "FrameLink": 7, "FrameSub": 4, "Glow": 6, "KeyColor": 5, "Visor": 6, "dme_lens": 6},
     "MAR": {"mar_armor": 1, "mar_armorsub": 2, "mar_core": 7, "mar_eye": 6, "mar_frame": 3, "mar_framesub": 4, "mar_glow": 6, "mar_glowdim": 5, "mar_steel": 4, "mar_visor": 3, "mar_lens": 6},
