@@ -11,14 +11,14 @@ const ModularArmor = preload("res://scripts/sera_modular_armor.gd")
 ## 肩アーマーを軸に付ける角度。腕を下ろした時に外側が下がる量(度)。動いている間は変わらない。
 ## 新しい機体は、頭と胸に当たらない角度を決めてから足す。まだ無い機体: ORG(上腕と頭に当たるので、前の肩のまま)
 const ROLL := {
-    "WHT": 30.0, "R07": 55.0, "AST": 31.0, "BAN": 0.0, "BEN": 26.0, "BLD": 57.0, "CRW": 0.0, "DME": 36.0, "DOM": 59.0, "FIN": 10.0, "FLR": 36.0, "GAI": 36.0,
-    "HKG": 56.0, "HWK": 59.0, "IVR": 36.0, "KRG": 36.0, "MAR": 36.0, "MNO": 29.72, "NEON": 37.5, "OBS": 59.0, "PAK": 62.0, "RBA": 33.0, "RBC": 28.5, "RBH": 19.5,
-    "RIN": 39.0, "RNG": 37.48, "S04": 25.0, "S13": 35.0, "SHR": 36.0, "SND": 39.0, "SOH": 56.0, "SPK": 54.0, "SUI": 56.0, "SWF": 39.0, "TIN": 10.0, "VAL": 39.0,
-    "WHL": 40.01, "TAL": 55.0, "RBD": 22.5, "TWN": 36.0, "KAM": 36.0, "MAK": 56.0, "RAI": 31.7, "TAR": 27.3, "FUJ": 29.5, "D02": 25.0,
-    "VSP": 0.0, "GRN": 25.0, "LPS": 55.0, "LNX": 50.0, "RBG": 28.0,
+    "WHT": 0.0, "R07": 55.0, "AST": 31.0, "BAN": 0.0, "BEN": 26.0, "BLD": 37.64, "CRW": 0.0, "DME": 36.0, "DOM": 39.0, "FIN": 0.0, "FLR": 36.0, "GAI": 36.0,
+    "HKG": 36.0, "HWK": 39.0, "IVR": 36.0, "KRG": 36.0, "MAR": 36.0, "MNO": 29.72, "NEON": 37.5, "OBS": 39.0, "PAK": 62.0, "RBA": 33.0, "RBC": 28.5, "RBH": 19.5,
+    "RIN": 39.0, "RNG": 37.48, "S04": 0.0, "S13": 35.0, "SHR": 36.0, "SND": 39.0, "SOH": 36.0, "SPK": 33.63, "SUI": 36.0, "SWF": 39.0, "TIN": 0.0, "VAL": 39.0,
+    "WHL": 40.01, "TAL": 34.87, "RBD": 22.5, "TWN": 36.0, "KAM": 36.0, "MAK": 36.0, "RAI": 31.7, "TAR": 27.3, "FUJ": 29.5, "D02": 0.0, "VSP": 0.0, "GRN": 25.0,
+    "LPS": 55.0, "LNX": 36.0, "RBG": 24.5,
 }
-const LIGHT := {"WHT": 15.0, "D02": 15.0} # 通常版は肩の形がハイモデル版と違うので、角度も別。引き出しは、黒い関節の寸法が合わないので行わない
-const NUDGE := {"RBD": 0.012, "GRN": 0.015, "LPS": 0.035, "LNX": 0.015, "RBG": 0.015} # 頭や胸、上腕に当たる機体だけ、軸の上で外へ寄せる量(m)
+const LIGHT := {"WHT": 0.0, "D02": 0.0} # 通常版は肩の形がハイモデル版と違うので、角度も別。引き出しは、黒い関節の寸法が合わないので行わない
+const NUDGE := {"DOM": 0.02, "OBS": 0.02, "MAK": 0.03, "TAL": 0.01, "SPK": 0.012, "SOH": 0.01, "RBD": 0.012, "GRN": 0.015, "LPS": 0.035, "LNX": 0.015, "RBG": 0.015} # 頭や胸、上腕に当たる機体だけ、軸の上で外へ寄せる量(m)
 const FACE := {"RBG": 7.0, "LPS": -30.0} # 腕の軸のまわりに、付ける向きをずらす角度(度)。動いている間は変わらない
 const LEAN := {"LPS": 40.0} # 付ける時に、外へ張り出した先を後ろへ向ける角度(度)。動いている間は変わらない。横へ長い形の張り出しを、前の肩と同じ向きに残す
 const PIVOT := {"VSP": Vector3(0.0257, 0.0614, -0.0403)} # 胸の受けの軸で回す機体の、肩の骨から見た軸の場所（右、m）。受けが胸から離れない
@@ -208,6 +208,10 @@ static func _fit(move: Vector3, s: float) -> Vector3:
 
 const STOP := 45.0 # ここで緩く止める(度)。先は上腕だけが動く
 const STOPS := {"LNX": 90.0, "RBG": 35.0} # 90度は、45度で止めると上腕が肩アーマーを突き抜ける機体。35度は、構えた時に肩の裏が前から見える機体
+## 普段(構え、走り、ガード、回避)は、腕を振っても肩アーマーは立てたまま。攻撃の間だけ、上腕に従って回す(2026-12-31 ユーザー指示「肩は基本的にしっかり立たせて」)。
+const DODGE := {"RBD": 1.0, "S13": 1.0, "LPS": 1.0, "GRN": 1.0, "MAK": 1.0} # 回避で腕を大きく振り、立てたままだと腕が肩アーマーへ入る機体だけ、回避の間も従わせる割合
+const WAKE := 0.18 # 攻撃に入って、従い始めるまでの秒数
+const REST := 0.35 # 攻撃の後、立つまでの秒数
 const FREE := 0.45 # 止まる角度のこの割合までは、上腕とぴったり同じに回る
 const TURN := deg_to_rad(22.0) # 上腕を追う角度の、1コマの上限
 const STOP_TURN := deg_to_rad(12.0) # 止めた後の角度の、1コマの上限
@@ -215,7 +219,10 @@ const BLIND := Vector2(0.12, 0.35) # 腕が真横へ近いほど、前後の角�
 const SWITCH := deg_to_rad(50.0) # 前の解き方を離れるのに要る差
 var stopped := {"R": 0.0, "L": 0.0} # 止めた後の角度。測る道具が読む
 var _turn_next := {}
+var _awake := 0.0 # 上腕に従う重さ(0〜1)
 var _turn_was := {}
+var striking := false # 攻撃の動きの間。戻りは含まない
+var dodging := false # 回避の間
 var _turn_tick := -9
 
 ## 角の無い止め。手前から効き始め、止まる角度を超えない
@@ -235,6 +242,8 @@ func hinge_pad(nodes: Dictionary, side: String, pad: Node3D, arms: String) -> vo
     if tick != _turn_tick:
         _turn_was = _turn_next.duplicate() if tick - _turn_tick <= 2 else {}
         _turn_next = {}
+        var goal := 1.0 if striking else float(DODGE.get(arms, 0.0)) if dodging else 0.0
+        _awake = move_toward(_awake, goal, _delta / (WAKE if goal > _awake else REST)) if tick - _turn_tick <= 2 else goal
         _turn_tick = tick
     var s := 1.0 if side == "R" else -1.0
     var chest := (nodes["Chest"] as Node3D).global_basis.orthonormalized()
@@ -263,7 +272,7 @@ func hinge_pad(nodes: Dictionary, side: String, pad: Node3D, arms: String) -> vo
     now = wrapf(now, -PI * 0.75, PI * 1.25) # 真上は前から回した扱い。後ろへは下げた腕の135度まで
     _turn_next[side] = now
     # 止めた後の角度も、1コマの回りを抑える。腕が真上から後ろへ抜けた時に、前の止めから後ろの止めへ跳ばない
-    var turned := ease_stop(now, deg_to_rad(float(STOPS.get(arms, STOP))))
+    var turned := ease_stop(now, deg_to_rad(float(STOPS.get(arms, STOP)))) * smoothstep(0.0, 1.0, _awake)
     if _turn_was.has(side + "stop") and _delta < 0.2:
         var last: float = _turn_was[side + "stop"]
         turned = last + clampf(turned - last, -STOP_TURN, STOP_TURN)
