@@ -2681,7 +2681,7 @@ func _register_side_kick_hit() -> void:
     var damages: Array = part_stats.get("attack_damage", STRIKE_DAMAGE)
     var breaks: Array = part_stats.get("break_damage", [14, 14, 32])
     var staggers: Array = part_stats.get("stagger_gain", [10.0, 10.0, 24.0])
-    var damage: int = roundi(float(damages[0]) *
+    var damage: int = roundi(float(part_stats.get("kick_damage", damages[0])) *
         float(part_stats.get("attack_mult", 1.0)))
     var result: Dictionary = _apply_target_part_damage("melee", damage,
         float(breaks[0]), float(staggers[0]),
@@ -5375,7 +5375,8 @@ func _check_arms_contact() -> void:
 
 func _register_arms_hit(info: Dictionary, index: int) -> void:
     var part := locked_target_part_id
-    var base: Array = part_stats.get("attack_damage", STRIKE_DAMAGE)
+    # 大剣のヘヴィとフロウは、もともとの3段と別の威力(combo_damage)を持つ
+    var base: Array = part_stats.get("combo_damage", part_stats.get("attack_damage", STRIKE_DAMAGE))
     var whole := maxf(1.0, float(base[0]) + float(base[1]) + float(base[2]))
     # 表の威力は標準の剣(12+12+26)が基準。武器の攻撃力・破壊力・よろめきの合計に合わせて伸ばす
     var portion := float(info.damage[index]) / 50.0 * arms_power

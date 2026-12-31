@@ -75,22 +75,27 @@ const PROFILES = {
         "B": {"weight_pct": 150.0, "attack_damage": [17, 17, 36], "break_damage": [22, 22, 46],
             "stagger_gain": [18.0, 18.0, 35.0],
             "stagger_extend": 0.07},
-        # WR05 uses the heavy blade baseline until separate balancing.
-        "GS": {"weight_pct": 150.0, "attack_damage": [17, 17, 36], "break_damage": [22, 22, 46],
+        # 大剣・斧・ハンマーは、もともとの3段(attack_damage)だけ3割5分強い。大剣ヘヴィとフロウは combo_damage、蹴りは kick_damage で、前と同じ威力のまま。
+        "GS": {"weight_pct": 150.0, "attack_damage": [23, 23, 49], "combo_damage": [17, 17, 36], "kick_damage": 17,
+            "break_damage": [22, 22, 46],
             "stagger_gain": [18.0, 18.0, 35.0],
             "stagger_extend": 0.07},
         # WR15 shares the WR05 values.
-        "AXH": {"weight_pct": 150.0, "attack_damage": [17, 17, 36], "break_damage": [22, 22, 46],
+        "AXH": {"weight_pct": 150.0, "attack_damage": [23, 23, 49], "combo_damage": [17, 17, 36], "kick_damage": 17,
+            "break_damage": [22, 22, 46],
             "stagger_gain": [18.0, 18.0, 35.0],
             "stagger_extend": 0.07},
         # WR41-WR43 share the WR05 values.
-        "GSA": {"weight_pct": 150.0, "attack_damage": [17, 17, 36], "break_damage": [22, 22, 46],
+        "GSA": {"weight_pct": 150.0, "attack_damage": [23, 23, 49], "combo_damage": [17, 17, 36], "kick_damage": 17,
+            "break_damage": [22, 22, 46],
             "stagger_gain": [18.0, 18.0, 35.0],
             "stagger_extend": 0.07},
-        "GSB": {"weight_pct": 150.0, "attack_damage": [17, 17, 36], "break_damage": [22, 22, 46],
+        "GSB": {"weight_pct": 150.0, "attack_damage": [23, 23, 49], "combo_damage": [17, 17, 36], "kick_damage": 17,
+            "break_damage": [22, 22, 46],
             "stagger_gain": [18.0, 18.0, 35.0],
             "stagger_extend": 0.07},
-        "GSC": {"weight_pct": 150.0, "attack_damage": [17, 17, 36], "break_damage": [22, 22, 46],
+        "GSC": {"weight_pct": 150.0, "attack_damage": [23, 23, 49], "combo_damage": [17, 17, 36], "kick_damage": 17,
+            "break_damage": [22, 22, 46],
             "stagger_gain": [18.0, 18.0, 35.0],
             "stagger_extend": 0.07},
         # WR61-WR68 (long swords) share the WR05 values until separate balancing.
@@ -119,7 +124,8 @@ const PROFILES = {
             "stagger_gain": [18.0, 18.0, 35.0],
             "stagger_extend": 0.07},
         # WR44 uses the WR05 values until separate balancing.
-        "HMA": {"weight_pct": 150.0, "attack_damage": [17, 17, 36], "break_damage": [22, 22, 46],
+        "HMA": {"weight_pct": 150.0, "attack_damage": [23, 23, 49], "combo_damage": [17, 17, 36], "kick_damage": 17,
+            "break_damage": [22, 22, 46],
             "stagger_gain": [18.0, 18.0, 35.0],
             "stagger_extend": 0.07},
         # Katana K retains the established A combat baseline until authored
@@ -133,7 +139,20 @@ const PROFILES = {
             "stagger_extend": 0.18},
         "KTB": {"weight_pct": 135.0, "attack_damage": [12, 12, 26],
             "break_damage": [14, 14, 32], "stagger_gain": [10.0, 10.0, 24.0],
-            "stagger_extend": 0.18}
+            "stagger_extend": 0.18},
+        # パイルバンカー(WR75〜WR80)。杭の威力(attack_damage)のほかは片手剣と同じ。
+        "PBA": {"weight_pct": 100.0, "attack_damage": [16, 16, 35], "kick_damage": 12, "break_damage": [14, 14, 32],
+            "stagger_gain": [10.0, 10.0, 24.0], "stagger_extend": 0.18},
+        "PBB": {"weight_pct": 100.0, "attack_damage": [16, 16, 35], "kick_damage": 12, "break_damage": [14, 14, 32],
+            "stagger_gain": [10.0, 10.0, 24.0], "stagger_extend": 0.18},
+        "PBC": {"weight_pct": 100.0, "attack_damage": [16, 16, 35], "kick_damage": 12, "break_damage": [14, 14, 32],
+            "stagger_gain": [10.0, 10.0, 24.0], "stagger_extend": 0.18},
+        "PBD": {"weight_pct": 100.0, "attack_damage": [16, 16, 35], "kick_damage": 12, "break_damage": [14, 14, 32],
+            "stagger_gain": [10.0, 10.0, 24.0], "stagger_extend": 0.18},
+        "PBE": {"weight_pct": 100.0, "attack_damage": [16, 16, 35], "kick_damage": 12, "break_damage": [14, 14, 32],
+            "stagger_gain": [10.0, 10.0, 24.0], "stagger_extend": 0.18},
+        "PBF": {"weight_pct": 100.0, "attack_damage": [16, 16, 35], "kick_damage": 12, "break_damage": [14, 14, 32],
+            "stagger_gain": [10.0, 10.0, 24.0], "stagger_extend": 0.18}
     },
     "weapon_l": {
         "A": {"weight_pct": 100.0, "guard_cost_mult": 1.0, "guard_transition": 0.095,

@@ -137,7 +137,7 @@ static func complete_profile_text(blueprint: String) -> String:
     for key in profile.keys():
         # Legacy shield CHARGE fields have no combat consumer. Keep their
         # serialized source data; do not advertise an unavailable attack.
-        if key in ["charge_damage", "charge_break", "charge_guard_mult", "boost_speed", "boost_speed_mult"]:
+        if key in ["charge_damage", "charge_break", "charge_guard_mult", "boost_speed", "boost_speed_mult", "combo_damage", "kick_damage"]:
             continue
         var raw: Variant = profile[key]
         var printed: String = ""
