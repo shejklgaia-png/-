@@ -1421,7 +1421,7 @@ func _leap(by: Vector3, dur: float, high: float, bite := false) -> void:
 	fire.sound("jump")
 	var g := ground()
 	# 跳んでいる間に、相手の居る方へ向き直る。回り込む相手にも、着いた時に砲が向く
-	var see := _flat(_player + _run * (dur * 0.6)) - _flat(g.origin + by)
+	var see := _flat(_ahead_of(dur * 0.6) if Tuning.foresee > 0.0 else _player + _run * (dur * 0.6)) - _flat(g.origin + by)
 	var turn := clampf(_flat(g.basis.z).signed_angle_to(see, Vector3.UP), -deg_to_rad(55.0), deg_to_rad(55.0))
 	_slide = {"by": by, "t": 0.0, "dur": dur, "from": g.origin, "yaw": _root.rotation.y, "turn": turn}
 	var there := Transform3D(Basis(Vector3.UP, _root.rotation.y + turn), g.origin + by)
@@ -2023,7 +2023,7 @@ func _choices() -> Array:
 	if round_and > 0.0:                                 # 回る人に一番よく刺さるのは、足元まで届く前傾の砲
 		for c: Array in out:
 			if int(c[0]) in [1, 9]:
-				c[1] = float(c[1]) * (1.0 + 1.2 * round_and)
+				c[1] = float(c[1]) * (1.0 + (1.2 + Tuning.foresee) * round_and)
 	if _sprung <= 0.0 and gap < 3.0 and off < 80.0:
 		# 貼り付かれている時間が長いほど、体当たりか飛び退きで間を空ける
 		var eager := 0.5 + 0.9 * minf(_since_far, 5.0)
@@ -2529,7 +2529,7 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 	_clock += dt
 	if _player_last.is_finite():
 		var run := _flat(player - _player_last) / dt
-		_run = _run.lerp(run.limit_length(5.0), 1.0 - exp(-dt * 9.0))
+		_run = _run.lerp(run.limit_length(5.0), 1.0 - exp(-dt * 9.0 * Tuning.aim))
 		var was := _flat(_player_last - _root.global_position)
 		if was.length() > 1.0 and _slide.is_empty() and _ram.is_empty():
 			_orbit += rad_to_deg(was.signed_angle_to(_flat(player - _root.global_position), Vector3.UP))
@@ -2543,6 +2543,8 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 	if phase == "attack" and not id in [4, 11, 12, 17] and _bullets.is_empty() and _ram.is_empty() and _sweep.is_empty() and _slide.is_empty() and not _swinging() and chase.spent(_strikes, clip_time):
 		_cut()
 	var pace := Tuning.tempo * (Tuning.fury_tempo if furious else 1.0) if phase == "attack" else 1.0
+	if phase == "attack" and Tuning.foresee > 0.0 and _landed_all():
+		pace *= 1.0 + 0.4 * Tuning.foresee * _circled()      # 回り続ける相手には、撃った後の構え直しを急ぐ。当たる前の構えの長さは変えない
 	slack = maxf(0.0, slack - dt)
 	_cling = _cling + dt if _gap(player) < 3.0 and absf(_bearing(player)) > 62.0 else maxf(0.0, _cling - dt * 0.7)
 	_sprung = maxf(0.0, _sprung - dt)
@@ -2627,14 +2629,14 @@ func _think(dt: float, stunned: bool) -> void:
 	# 鋤を1本失うごとに、向き直りも遅くなる
 	# 同じ向きに回り続ける相手には、先回りして向く。切り返されると、置いて行かれる
 	var led := _circled()
-	var rate := deg_to_rad(TURN * (1.15 if furious else 1.0) * (1.0 - 0.2 * _lost()) * (1.0 + 0.9 * led))
+	var rate := deg_to_rad(TURN * Tuning.turn * (1.15 if furious else 1.0) * (1.0 - 0.2 * _lost()) * (1.0 + 0.9 * led))
 	turn += 14.0 * led * signf(_orbit)
 	if _lame("L" if turn > 0.0 else "R"):
 		rate *= lerpf(0.65, 1.0, led)      # 壊れた側へは、踏み替えが遅れる。回り続ける相手には、残った3本で踏ん張って追う
 	var spin := clampf(deg_to_rad(turn) * 1.6, -rate, rate) if absf(turn) > 5.0 else 0.0
 	if drones.guarding():                 # 背中は子機に任せ、本体は向き直らない
 		spin = 0.0
-	_spin = move_toward(_spin, spin, dt * 1.6)
+	_spin = move_toward(_spin, spin, dt * 1.6 * Tuning.turn)
 	_gait = true
 	var stuck := _sprung <= 0.0 and _since_far > PATIENCE and _gap(_player) < 3.0 and absf(_bearing(_player)) < 80.0      # 後ろは死角。回り込んだ相手からは、すぐには離れられない
 	if _wait > 0.0 and not stuck:
@@ -2731,11 +2733,11 @@ func _steer(dt: float) -> void:
 			spin = 0.0
 			if _track.has("face"):
 				if clip_time < float(_track.face[1]):
-					var goal := _ahead_of(float(_track.get("lead", 0.0)))
+					var goal := _ahead_of(float(_track.get("lead", 0.0)) + _until_hit() * Tuning.foresee * _circled())
 					# 撃つ砲は胴の中心から2m横にあるので、その分だけ機体を斜めに向ける
 					var skew := asin(clampf(Actor.MOUNT.x * float(_track.get("skew", 0.0)) / maxf(3.0, _flat(goal - _root.global_position).length()), -0.6, 0.6))
 					var gap := deg_to_rad(_bearing(goal)) - skew
-					var most := deg_to_rad(float(_track.face[0])) * (0.6 if _lame("L" if gap > 0.0 else "R") else 1.0)
+					var most := deg_to_rad(float(_track.face[0]) * Tuning.turn) * (0.6 if _lame("L" if gap > 0.0 else "R") else 1.0)
 					spin = clampf(gap * 5.0, -most, most)
 				else:
 					_track.erase("face")
@@ -2749,6 +2751,16 @@ func _steer(dt: float) -> void:
 			_lay(dt)
 		elif clip_time <= float(_track.get("steady", -1.0)):
 			_lay(dt)                             # 狙う所はもう決めた。沈む体の分だけ、砲を合わせ続ける
+
+
+## 今の技の当たりが、もう全部済んだか
+func _landed_all() -> bool:
+	return not _strikes.is_empty() and _strikes.all(func(s: Dictionary) -> bool: return clip_time > float(s.until))
+
+
+## 今の技の、最初の当たりまでの秒
+func _until_hit() -> float:
+	return maxf(0.0, float(_strikes[0].t) - clip_time) if not _strikes.is_empty() else 0.0
 
 
 ## 相手が、この秒の後に居る所。同じ向きに回り続ける相手は、まっすぐでなく、機体のまわりの弧に沿って先へ行くと読む
@@ -2777,16 +2789,18 @@ func _lay(dt: float) -> void:
 		# 胴の傾きも入った、今の砲口の向きから、足りない分だけ回す
 		var one := g * _actor.bore(guns[0])
 		yaw = float(_val.yaw) + rad_to_deg(_flat(one.basis.z).signed_angle_to(_flat(aim - one.origin), Vector3.UP))
+	if float(_val.pitch) >= -15.0 and guns.size() == 1:      # 回り続ける相手には、胴をもっとひねって追う
+		most = lerpf(most, maxf(most, 30.0), Tuning.foresee * _circled())
 	yaw = clampf(yaw, -most, most)
 	_tween.erase("yaw")
-	_val.yaw = lerpf(_val.yaw, yaw, 1.0 - exp(-dt * float(_track.get("quick", 9.0))))
+	_val.yaw = lerpf(_val.yaw, yaw, 1.0 - exp(-dt * float(_track.get("quick", 9.0)) * Tuning.aim))
 	for s: String in guns:
 		var bore := g * _actor.bore(s)
 		var flat := maxf(0.5, _flat(aim - bore.origin).length())
 		# 近い相手には砲口が下がり切らず、頭の上を越える
 		var want := rad_to_deg(atan2(aim.y - bore.origin.y, flat)) - float(_val.pitch) - float(_spring.pitch[0])
 		_tween.erase(s + ".el")
-		_val[s + ".el"] = lerpf(_val[s + ".el"], clampf(want, -8.0, 60.0), 1.0 - exp(-dt * float(_track.get("quick", 10.0))))
+		_val[s + ".el"] = lerpf(_val[s + ".el"], clampf(want, -8.0, 60.0), 1.0 - exp(-dt * float(_track.get("quick", 10.0)) * Tuning.aim))
 
 
 func _pose() -> void:
