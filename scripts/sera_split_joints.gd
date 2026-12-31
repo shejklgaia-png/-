@@ -792,8 +792,11 @@ func probe(look: Callable) -> Variant:
 
 const ArmLimits = preload("res://scripts/sera_arm_limits.gd")
 var arm_limits: RefCounted = ArmLimits.new()
+const ArmReach = preload("res://scripts/sera_arm_reach.gd")
+var arm_reach: RefCounted = ArmReach.new()
 func _limit_arms() -> void:
     var weapon := String(equipment.call("current_for", "weapon_r"))
+    arm_reach.apply(String(rig.get("current_clip")), float(rig.get("clip_time")), _nodes, _source, weapon, String(equipment.call("current_for", "arms")))
     var held: Array = []
     if HandRules.swings_greatsword(weapon):
         var heavy := rig.get("greatsword") as RefCounted
