@@ -341,6 +341,21 @@ func _advance_gait(dt: float) -> void:
 	_gait_wait = PAUSE if swing == SWING else 0.02
 
 
+## 向き直った後に置き遅れた対角の2本を、立ち位置へ踏み直す。胴を大きくひねる前に使う
+func _square() -> void:
+	var worst := 0.25
+	var pair: Array = []
+	for two: Array in [["L", "r"], ["R", "l"]]:
+		for k: String in two:
+			var off := (_foot[k].at as Vector3).distance_to(_home(k, ground())) if float(_foot[k].dur) <= 0.0 else 0.0
+			if off > worst:
+				worst = off
+				pair = two
+	for k: String in pair:
+		if float(_foot[k].dur) <= 0.0:
+			_step(k, _home(k, ground()), Actor.home_yaw(k) + _root.rotation.y, 0.26, 0.35, 0.0, _stepped.bind(k))
+
+
 func _stepped(k: String) -> void:
 	fire.dust.thud(_foot[k].at, 0.62 if not Actor.is_spade(k) else 0.42)
 	if not Actor.is_spade(k):
@@ -1204,6 +1219,7 @@ func _m_strafe() -> void:
 	_face(50.0, 0.55)
 	_at(0.55, func() -> void:
 		_gait = false
+		_square()
 		_to("yaw", way * (35.0 if _lost() == 0 else 20.0), 0.44, "back")      # 胴を大きくひねり、砲を高くどけて、胴の機銃だけを残す
 		_to("roll", -8.0 * way, 0.44)
 		_to("y", 0.10, 0.45)
