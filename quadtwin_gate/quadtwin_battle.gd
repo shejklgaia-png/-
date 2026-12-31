@@ -501,8 +501,17 @@ func _current_lock_aim_world() -> Vector3:
 	return camera_target_render_position + _parts.get_part_local_aim(locked_target_part_id)
 
 
+var _aside := 0.0
+
+
 func _adaptive_camera_yaw(player_bearing: float, delta: float) -> float:
-	return rotate_toward(camera_yaw, super._adaptive_camera_yaw(player_bearing, delta), deg_to_rad(115.0) * delta)
+	# 目の前で砲を下ろす時は、横へ回り込む。正面のままだと、自機が砲身の裏に隠れる
+	var now := camera_yaw
+	camera_yaw = now - _aside                    # 足した角度を除いた向きで、ふだんの追い方を計算する
+	var plain := rotate_toward(camera_yaw, super._adaptive_camera_yaw(player_bearing, delta), deg_to_rad(115.0) * delta)
+	camera_yaw = now
+	_aside = move_toward(_aside, _moves.barrel_side() * deg_to_rad(26.0), deg_to_rad(60.0) * delta)
+	return plain + _aside
 
 
 func _stable_shoulder_camera_yaw(player_bearing: float, delta: float) -> float:

@@ -84,6 +84,7 @@ var _wait := 0.0
 var _down_for := 0.0
 var _delay := 0.0
 var _near := 0.0                     # 貼り付かれている秒
+var _silent := 0.0                   # 主砲を撃っていない秒
 var _spun := 0                       # 貼り付きを、独楽回りで何回はがしたか。2回の次は、必ず反動跳び
 var _bound := {}                     # 車輪のまま宙にある間
 var _left := 2                       # 今の姿で、あと何技出すか
@@ -342,7 +343,7 @@ func _tuck_at(t: float) -> float:
 		_to("x", 0.0, SQUAT + TUCK)
 		_to("z", 0.0, SQUAT + TUCK)
 		_to("tyaw", 0.0, 0.4)
-		_to("el", 2.0, 0.4)
+		_to("el", Actor.LOWEST, 0.2)
 		_to("arm", 0.0, 0.4)
 		_to("pod", 0.0, 0.3)
 		for n: String in Actor.LEGS:
@@ -357,7 +358,7 @@ func _tuck_at(t: float) -> float:
 		_spin.R = 0.0
 		_tween.erase("high")
 		_hop = {"t": 0.0, "dur": TUCK, "from": minf(_val.high, float(_actor.hull.high)), "to": Actor.WHEEL, "peak": 0.80}
-		_to("pitch", 5.0, TUCK * 0.45)
+		_to("pitch", -3.0, TUCK * 0.45)           # 砲を水平より下に保ったまま畳む(上の文字へ被らない)
 		_at_late(TUCK * 0.5, func() -> void: _to("pitch", 0.0, TUCK * 0.5))
 		for n: String in Actor.LEGS:
 			fire.dust.dust(_flat(_foot[n].at), 0.8, Vector3.ZERO)
@@ -374,7 +375,7 @@ func _spread_at(t: float, stop := 12.0) -> float:
 		_fold = {"u": 1.0, "closing": false}
 		_tween.erase("high")
 		_val.roll = _actor.hull.roll
-		_hop = {"t": 0.0, "dur": SPREAD, "from": float(_actor.hull.high), "to": 2.97, "peak": 1.10}
+		_hop = {"t": 0.0, "dur": SPREAD, "from": float(_actor.hull.high), "to": 2.97, "peak": 1.10} if not _dying else {"t": 0.0, "dur": SPREAD, "from": float(_actor.hull.high), "to": 2.6, "peak": 0.45}
 		_wind_down = {}
 		for s: String in ["L", "R"]:
 			var rate := (speed + (-1.0 if s == "L" else 1.0) * _yaw_rate * Actor.WX) / Actor.WHEEL * 57.2958 + float(_burn[s])
@@ -407,7 +408,7 @@ func _advance_shift(dt: float) -> void:
 		if mode == "tuck":                          # 脚の先が床をこすらない高さを、体が稼ぐ
 			_val.high += 1.05 * sin(PI * pow(clampf(u / 0.82, 0.0, 1.0), 0.72))
 		elif mode == "spread":
-			_val.high += 0.64 * sin(PI * clampf((u - 0.22) / 0.78, 0.0, 1.0))
+			_val.high += (0.2 if _dying else 0.64) * sin(PI * clampf((u - 0.22) / 0.78, 0.0, 1.0))
 		if u >= 1.0:
 			var end := _hop
 			_hop = {}
@@ -651,8 +652,6 @@ func _begin(n: int, side := "") -> void:
 	chart[clip] = int(chart.get(clip, 0)) + 1
 	if n == 3:
 		_spun += 1
-	elif n == 11:
-		_spun = 0
 	call(CALL[n])
 	_sort()
 
@@ -667,7 +666,7 @@ func _finish() -> void:
 		_near = 0.0
 	_rest(0.55)
 	if _chain > 0:
-		if sprang or mode == "stand" and _away() > 5.5 and absf(_bearing(_player)) < 60.0:
+		if sprang or mode == "stand" and _away() > 4.6 and absf(_bearing(_player)) < 70.0:
 			_wait = 0.02
 		else:
 			_chain = 0
@@ -919,9 +918,9 @@ func _m_spin() -> void:
 		_speed(0.0, 24.0)
 		_turn_to(0.0, 14.0)
 		_burn_out(-520.0 * way, 520.0 * way)
-		_to("yaw", -24.0 * way, 0.52, "back")          # 回る向きと逆へ、車体をねじって溜める
+		_to("yaw", -37.0 * way, 0.50, "back")          # 回る向きと逆へ、車体をねじって溜める
 		_to("pitch", 6.0, 0.45)
-		_to("roll", 5.0 * way + _lame(), 0.45)
+		_to("roll", 11.0 * way + _lame(), 0.45, "back")
 		_to("tyaw", -14.0 * way, 0.45)
 		_lights_to = 2.4
 		fire.sound("rev", 0.0, 0.8)
@@ -1027,6 +1026,14 @@ func _m_strafe() -> void:
 		_turn_to(way * deg_to_rad(66.0), 6.0)
 		_bullets = {"left": 1.30, "due": 0.0, "hits": 0, "cool": 0.0})
 	_at(t + 2.10, func() -> void:
+		if _gap(_player) < 2.0:                    # 懐に入られたら、帰りの掃射をやめて次の技へ
+			_events = _events.slice(0, _next_event)
+			_strikes = []
+			_track.erase("floor")
+			_turn_to(0.0, 9.0)
+			_open(0.35, 1.0)
+			_length = clip_time + 0.40
+			return
 		_turn_to(0.0, 9.0)
 		_to("roll", -6.0 * way + _lame(), 0.3)
 		fire.sound("latch"))
@@ -1165,6 +1172,7 @@ func _muzzle() -> Transform3D:
 
 ## 主砲。反動は砲身、砲塔、車体、足の順に伝わる
 func _cannon(damage: float) -> void:
+	_silent = 0.0
 	var m := _muzzle()
 	var way := m.basis.z
 	fire.shell(m.origin, way, 60.0, 0.34, damage, true, "shell", damage * 0.75, clip)
@@ -1493,7 +1501,7 @@ func _crashed() -> void:
 ## 車輪で下がりながら鼻先を伏せ、足元の床へ主砲を撃ち、その反動で後ろへ飛び退く。離れた所から、必ず機関砲か主砲へつなぐ
 func _m_recoil() -> void:
 	var t := _on_wheels(0.05)
-	var shot := t + 1.06
+	var shot := t + 1.16
 	_at(t, func() -> void:
 		_speed(0.0, 24.0)
 		# 舞台の外へ飛ばないように、中心から遠い時は斜めに下がる
@@ -1504,25 +1512,23 @@ func _m_recoil() -> void:
 			var b := (_flat(_root.global_position) + back.rotated(Vector3.UP, deg_to_rad(30.0)) * 12.0).length()
 			skew = 30.0 if a < b else -30.0
 		_face(420.0, t + 0.62, {"skew": skew, "slow": t + 0.46})
-		_burn_out(-300.0, -300.0)
-		_to("pitch", 7.0, 0.24, "out")
-		_to("z", 0.30, 0.24, "out")
+		_to("pitch", 6.0, 0.20, "out")
 		_to("el", 6.0, 0.24, "out")               # 一度砲を上げてから、床へ下ろす
 		_to("tyaw", clampf(skew, -Actor.SWING, Actor.SWING), 0.4)
 		_lights_to = 2.6
 		fire.sound("latch"))
-	_at(t + 0.30, func() -> void:                 # 下がり始め、砲口を足元の床へ下ろす
-		_speed(-6.0, 15.0)
-		_burn_out(-420.0, -420.0)
-		_to("pitch", -21.0, 0.46, "back")
-		_to("el", Actor.LOWEST, 0.40, "back")
-		_to("z", 0.62, 0.46, "back")
+	_at(t + 0.20, func() -> void:                 # まず、急に後ろへ転がる
+		_speed(-7.5, 30.0)
+		_to("pitch", -7.0, 0.22, "out")
 		fire.sound("squeal", -2.0, 0.8)
 		fire.sound("rev", 1.0, 0.85))
-	_at(t + 0.80, func() -> void:                 # 撃つ直前、砲身を前へせり出して止める
-		_to("kick", -0.10, 0.20, "out")
-		_burn_out(0.0, 0.0)
-		_to("pitch", -24.0, 0.24)
+	_at(t + 0.54, func() -> void:                 # 転がりながら、砲口を床へ下ろす
+		_to("pitch", -24.0, 0.36, "back")
+		_to("el", Actor.LOWEST, 0.30, "back")
+		fire.sound("servo", 2.0))
+	_at(t + 0.80, func() -> void:                 # 撃つ直前、制動して、砲身を前へせり出して止める
+		_speed(-1.5, 22.0)
+		_to("kick", -0.10, 0.18, "out")
 		fire.sound("latch", 3.0, 1.15))
 	_hold_at = shot - 0.10
 	_at(shot, _blast_off)
@@ -1532,6 +1538,8 @@ func _m_recoil() -> void:
 
 ## 砲口が火を噴く → 砲身が下がる → 砲塔と胴がのけぞる → 車輪が床を離れる、の順に伝わる
 func _blast_off() -> void:
+	_silent = 0.0
+	_spun = 0                                # 撃つ前によろけた時は、次の張り付きでまた出す
 	var m := _muzzle()
 	var way := m.basis.z
 	var spot := _floor_spot()
@@ -1542,11 +1550,13 @@ func _blast_off() -> void:
 	fire.dust.shards(spot, 10)
 	_to("kick", 1.0, 0.05, "out")
 	_at_late(0.30, func() -> void: _to("kick", 0.0, 0.75))
-	_to("pitch", 6.0, 0.10, "out")
-	_to("z", -0.75, 0.10, "out")
-	_kick("sway", -230.0)
+	# 砲口を床へ向けたまま火と爆発を見せてから、のけぞる
+	_at_late(0.07, func() -> void:
+		_to("pitch", 6.0, 0.10, "out")
+		_to("z", -0.75, 0.10, "out")
+		_kick("sway", -230.0))
 	jolts.append([_flat(m.origin), 0.8])
-	_at_late(0.05, func() -> void:
+	_at_late(0.12, func() -> void:
 		leaps += 1
 		speed = -11.5
 		_speed(-11.5, 60.0)
@@ -1605,7 +1615,7 @@ func _come_down() -> void:
 		_lights_to = 1.25 if furious else 1.0
 		_vent(0.8))
 	var r := _rng.randf()
-	_chain = 5 if r < 0.5 else (7 if furious and r > 0.75 else 6)
+	_chain = 5 if r < 0.55 and _away() > 7.5 else (7 if furious and r > 0.75 else 6)      # 近くまで追われていたら、掃射では外れる
 	_length = clip_time + 1.18
 
 
@@ -1667,7 +1677,7 @@ func _choices() -> Array:
 	if mode == "wheel":
 		if _left > 0:
 			if gap < 3.4:
-				out.append([3, 1.7, side])
+				out.append([3, 0.5, side])
 				out.append([4, 0.9 if off > 96.0 else 0.35, ""])
 			out.append([2, 1.2 if furious else 0.9, ""])
 			if gap > 2.4:
@@ -1697,6 +1707,8 @@ func _choices() -> Array:
 	if far > 6.2 and off < 50.0:
 		out.append([6, 1.7, ""])
 		out.append([7, 1.5 if furious else 0.8, ""])
+	elif gap > 1.2 and off < 70.0 and _silent > 10.0:          # 自走砲なので、主砲を長く黙らせない
+		out.append([6, minf(4.0, (_silent - 10.0) * 0.35), ""])
 	if gap > 3.0:
 		out.append([9, 1.0, ""])
 	if gap < 3.4:
@@ -1805,6 +1817,13 @@ func menacing() -> bool:
 		if float(a.eta) < 1.4:
 			return true
 	return false
+
+
+## 砲身のすぐ前に相手がいて、砲を下ろしている間だけ、カメラを回す側。0 は回さない
+func barrel_side() -> float:
+	if phase != "attack" or id not in [6, 7] or _gap(_player) > 3.6 or absf(_bearing(_player)) > 60.0:
+		return 0.0
+	return 1.0 if _bearing(_player) >= 0.0 else -1.0
 
 
 ## 速く大きく動いていて、カメラを引いておきたい間
@@ -1920,11 +1939,16 @@ func fall() -> void:
 	var t := 0.0
 	for e: Array in _events:
 		t = maxf(t, float(e[0])) if mode != "stand" else 0.0
-	if mode != "stand":
-		t = clampf(t - 0.55, 0.0, 1.4)
+	if mode == "wheel":
+		_clear_plan()
+		_dying = true
+		t = _spread_at(0.05) - 0.45
+	elif mode != "stand":
+		t = clampf(t - 0.85, 0.0, 1.2)            # 立ち上がらせず、脚が開き切らないうちに崩れる
 	else:
 		_clear_plan()
 	phase = "fall"
+	_dying = true
 	clip = "撃破"
 	_length = 99.0
 	_lights = 1.8
@@ -1934,8 +1958,9 @@ func fall() -> void:
 	if mode == "stand":
 		_to("pitch", 9.0, 0.20, "out")
 		_to("roll", 7.0, 0.20, "out")
-		_to("tyaw", 14.0, 0.3, "out")
+		_to("tyaw", -14.0 if _bearing(_player) > 0.0 else 14.0, 0.3, "out")
 	_fall_from = t
+	var away := -1.0 if _bearing(_player) > 0.0 else 1.0       # 砲は自機のいない側へ振れて落ちる
 	t -= 0.22
 	_at(t + 0.40, func() -> void:             # 左の前脚が外へ滑って抜ける
 		_gait = false
@@ -1943,10 +1968,10 @@ func fall() -> void:
 		_step("FL", _home("FL", ground(), 1.0) + ground().basis * Vector3(0.55, 0.0, 0.5), 0.44, 0.0, Callable(), "in")
 		_to("pitch", -13.0, 0.46, "in")
 		_to("roll", -13.0, 0.46, "in")
-		_to("yaw", 6.0, 0.46, "in")
+		_to("yaw", 9.0 * away, 0.46, "in")
 		_to("high", 2.45, 0.46, "in")
 		_to("el", -3.0, 0.4)
-		_to("tyaw", 15.0, 0.4)
+		_to("tyaw", 17.0 * away, 0.4)
 		fire.sound("squeal", 0.0, 0.7)
 		fire.dust.shatter(_foot["FL"].at, ground().basis.x))
 	_at(t + 0.88, func() -> void:             # 耐えかけて一度止まり、右の前脚も折れる
@@ -2002,11 +2027,12 @@ func fall() -> void:
 	_sort()
 
 
+var _dying := false
 var _fall_from := 0.0
 
 
 func fall_time() -> float:
-	return 4.4 + _fall_from
+	return 3.7 + _fall_from
 
 
 ## 自機が倒れた後。今の技を終えたら、砲を下ろして見下ろす
@@ -2035,6 +2061,7 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 	_player_last = player
 	_player = player
 	var gap := _gap(player)
+	_silent += dt
 	_near = _near + dt if gap < 2.4 and phase in ["idle", "attack"] else maxf(0.0, _near - dt * 1.5)
 	var pace := Tuning.tempo * (Tuning.fury_tempo if furious else 1.0) if phase == "attack" else 1.0
 	slack = maxf(0.0, slack - dt)
@@ -2062,6 +2089,8 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 		up = 2.1
 	elif phase == "attack" and id == 11 and (_strikes.is_empty() or clip_time > float(_strikes[0].t) - 0.25) and _chain == 0:
 		up = 1.3
+	if mode == "tuck" or phase == "attack" and mode == "stand" and id in WHEEL_MOVES:
+		up = maxf(up, 0.9)
 	rise = move_toward(rise, up, (5.0 if up > rise else 2.5) * dt)
 	_advance_case(dt)
 	_pose()
