@@ -2076,14 +2076,16 @@ func _fall_on_legs(t: float, near: String) -> void:
 	_at(t + 1.28, _lose_gun.bind(-g))
 	_at(t + 1.93, func() -> void:             # 機関部が爆ぜ、残る脚も力を失って外へ滑り、胴が腹から落ちる
 		_blow_up()
-		for n: String in ["R" + near, "R" + far, "F" + far]:
-			var s: float = Actor.SIDE[n]
-			_step(n, _home(n, ground(), 1.0) + ground().basis * Vector3((0.45 if n == "F" + far else 0.65) * s, 0.10, 0.40 * Actor.FORE[n]), 0.40, 0.0, Callable(), "in")
-			_to("limp" + n, 0.7, 0.40, "in")
-			_to("toe" + n, 0.0, 0.3)
+		for one: Array in [["R" + near, 0.0], ["F" + far, 0.06], ["R" + far, 0.20]]:      # 残る脚も、少しずつ遅れて外へ抜け、伸び切って床に寝る
+			var n: String = one[0]
+			_at_late(one[1], func() -> void:
+				_step(n, _home(n, ground(), 1.0) + ground().basis * Vector3(1.5 * Actor.SIDE[n], 0.10, 0.9 * Actor.FORE[n]), 0.42, 0.0, Callable(), "in")
+				_to("limp" + n, 0.8, 0.42, "in")
+				_to("toe" + n, 0.0, 0.3))
+			_at_late(float(one[1]) + 0.42, func() -> void: fire.dust.thud(_actor.part("Shin_" + n).origin, 1.1))
 		_at_late(0.10, func() -> void:
 			_to("pitch", -13.0, 0.36, "in")
-			_to("roll", -17.0 * g, 0.36, "in")
+			_to("roll", -3.0 * g, 0.36, "in")
 			_to("tyaw", 17.0 * g, 0.5, "in")
 			_to("high", 1.2, 0.36, "in")))
 	_at(t + 2.39, func() -> void:

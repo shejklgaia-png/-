@@ -10,12 +10,14 @@ var out: Array = []
 
 func _initialize() -> void:
     job = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
-    if OS.has_environment("SERA_GEAR"):   # 右手の武器だけを替えて測る(保存の無い新しい場所で走るので、ほかは標準のまま)
-        var cfg := ConfigFile.new(); cfg.set_value("equipment", "schema_version", 2); cfg.set_value("equipment", "legs", "WHT"); cfg.set_value("equipment", "weapon_r", OS.get_environment("SERA_GEAR"))
-        cfg.save("user://sera_equipment.cfg")
     _run.call_deferred()
 
 func _run() -> void:
+    if OS.has_environment("SERA_GEAR"):   # 右手の武器だけを替えて測る(保存の無い新しい場所で走るので、ほかは標準のまま)
+        var gear := OS.get_environment("SERA_GEAR"); var kit := ConfigFile.new()
+        kit.set_value("equipment", "schema_version", 2); kit.set_value("equipment", "weapon_r", gear)
+        if load("res://scripts/sera_hand_equipment_rules.gd").get_script_constant_map().TWO_HANDED.has(gear): kit.set_value("equipment", "weapon_l", "NONE")
+        kit.save("user://sera_equipment.cfg")
     for f: Dictionary in job.fights:
         out.append(await _fight(f))
         print("FIGHT ", JSON.stringify(out[-1]))
