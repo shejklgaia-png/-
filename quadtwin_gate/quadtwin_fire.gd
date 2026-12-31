@@ -2,6 +2,7 @@ extends Node3D
 ## クアッド・アウトリガーの弾、ロケット、砲口の火、床の影、音。弾と光は1回、砲弾は1回、影は1回の描画にまとめる。
 ## 床に範囲は描かない。当たるのは、見えている弾と光そのものと、砲弾がはじけた周り(白い縁の衝撃波の内側)だけ。
 const Ground = preload("res://quadtwin_gate/quadtwin_ground.gd")
+const Ruin = preload("res://quadtwin_gate/quadtwin_ruin.gd")
 const Order = preload("res://scripts/render_order_policy.gd")
 const STREAK := preload("res://quadtwin_gate/quadtwin_streak.gdshader")
 const SHADE := preload("res://quadtwin_gate/quadtwin_shade.gdshader")
@@ -10,7 +11,7 @@ const SOUNDS := {"cannon": -1.0, "gun": -13.0, "rocket": -7.0, "blast": -4.0, "s
 	"load": -8.0, "case": -10.0, "servo": -16.0, "rev": -7.0, "roll": -11.0, "squeal": -9.0, "whistle": -15.0, "steam": -7.0, "crash": -1.0, "rush": -6.0}
 const VOICES := 14
 const RADIUS := 0.29            # 自機の体
-const STREAKS := 64
+const STREAKS := 96
 const SHELLS := 14
 const SHADES := 24
 const AMBER := Color(1.0, 0.62, 0.16)
@@ -33,6 +34,7 @@ var _next := {}
 var dust: Node3D                     # 当たりの無い土煙と砲煙
 var steam: Node3D                    # 放熱の白い蒸気
 var soot: Node3D                     # 撃破の黒い煙
+var ruin: Node3D                     # 撃破で、もげた根元に出る物
 var _voices: Array[AudioStreamPlayer] = []
 var _voice := 0
 var _streams := {}
@@ -67,6 +69,9 @@ func setup(world: Node3D) -> void:
 	world.add_child(steam)
 	soot = Ground.new(1.0, 0.8, [Color("#4a4846"), Color("#33322f"), Color("#201f1e")])
 	world.add_child(soot)
+	ruin = Ruin.new()
+	ruin.fire = self
+	world.add_child(ruin)
 	for key: String in SOUNDS:
 		var path := SOUND % key
 		if ResourceLoader.exists(path):
