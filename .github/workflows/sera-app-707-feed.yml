@@ -14,7 +14,7 @@ env:
   LIST_SHA: 3f359ca9cbfdf6b7cd3976234a4df685008f8979301c3d6d5452071467509d1b
 jobs:
   check:
-    if: github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer' && github.event.before == 'd6426f3a16c46b5d0b45c841930895707cca64b9' && github.event.after == github.sha
+    if: github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer' && github.event.before == '411be6c8909a241c88c6cc49ba8abc868c8a6279' && github.event.after == github.sha
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
