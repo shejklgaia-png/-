@@ -79,7 +79,7 @@ func wear(k: String, left: float) -> bool:
 	worn[k] = now
 	actor.look.crack(["Greave_" + k, "Cap_" + k, "Toe_" + k], 0.5 * now)
 	var knee: Vector3 = _knee(k) * Vector3(0.0, -0.5, 0.5)
-	_shards(knee, _out(k), 5 + 5 * now)
+	shards(knee, _out(k), 5 + 5 * now)
 	fire.sparks(knee, _out(k), 8 + 6 * now)
 	fire.sound("peel", -3.0 if now == 1 else 1.0, 1.35 - 0.15 * now)
 	_due[k] = 0.0
@@ -105,7 +105,7 @@ func tear(k: String) -> void:
 	fire.burst(at, out)
 	fire.sparks(at, out * 1.6, 26)
 	fire.sparks(at, Vector3.UP * 1.2 + out * 0.4, 14)
-	_shards(at, out, 22)
+	shards(at, out, 22)
 	fire.soot.wisp(at, out * 2.6 + Vector3.UP * 1.0, 0.62, 9, 0.12)      # 閃光を隠さないよう、消える頃に広がる
 
 
@@ -118,7 +118,8 @@ func _out(k: String) -> Vector3:
 	return Vector3(way.x, 0.0, way.z).normalized()
 
 
-func _shards(at: Vector3, out: Vector3, count: int) -> void:
+## 飛び散る破片。撃破の爆発でも使う
+func shards(at: Vector3, out: Vector3, count: int) -> void:
 	for i in count:
 		_bits.append({"at": at, "fly": out * _dice.randf_range(1.0, 7.0) + Vector3(_dice.randfn(), 0.0, _dice.randfn()) * 1.6 + Vector3.UP * _dice.randf_range(1.5, 7.0),
 			"axis": Vector3(_dice.randfn(), _dice.randfn(), _dice.randfn() + 0.01).normalized(), "turn": _dice.randf() * TAU, "spin": _dice.randf_range(6.0, 22.0),

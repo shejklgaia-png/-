@@ -55,6 +55,10 @@ func box_of(key: String) -> AABB:
 	return _boxes[_row[key]]
 
 
+func keys() -> Array:
+	return _row.keys()
+
+
 ## 部品の光の強さ。1 が元の明るさ
 func lamp(key: String, level: float) -> void:
 	_mark(key, 0, level)
@@ -73,7 +77,8 @@ func flash(keys: Array) -> void:
 
 func burn(keys: Array, level: float) -> void:
 	for key: String in keys:
-		_mark(key, 2, level)
+		if _row.has(key):
+			_mark(key, 2, level)
 
 
 ## 装甲のヒビ。0 なし、0.5 1段目、1 残りわずか

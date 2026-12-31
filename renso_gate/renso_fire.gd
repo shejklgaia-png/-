@@ -229,11 +229,12 @@ func sparks(at: Vector3, way: Vector3, count: int) -> void:
 
 
 ## 装甲が弾け飛ぶ瞬間の閃光。白い芯と、放射に走る光の針
-func burst(at: Vector3, way: Vector3) -> void:
-	_glow.append({"kind": "ball", "at": at, "way": Vector3.UP, "age": 0.0, "life": 0.17})
-	for i in 11:
+func burst(at: Vector3, way: Vector3, size := 1.0) -> void:
+	var last := 1.0 if size < 2.0 else 1.6      # 大きな爆発は、少し長く残る
+	_glow.append({"kind": "ball", "at": at, "way": Vector3.UP, "age": 0.0, "life": 0.17 * last, "size": size})
+	for i in 11 if size < 2.0 else 18:
 		var out := (Vector3(_rng.randfn(), _rng.randfn(), _rng.randfn()).normalized() + way * 0.55).normalized()
-		_glow.append({"kind": "flame", "at": at + out * 0.25, "way": out, "long": _rng.randf_range(1.8, 4.2), "wide": _rng.randf_range(0.20, 0.38), "age": 0.0, "life": _rng.randf_range(0.13, 0.22)})
+		_glow.append({"kind": "flame", "at": at + out * 0.25 * size, "way": out, "long": _rng.randf_range(1.8, 4.2) * size, "wide": _rng.randf_range(0.20, 0.38) * size, "age": 0.0, "life": _rng.randf_range(0.13, 0.22) * last})
 
 
 ## 床の油の溜まり。縁のはっきりした、形の崩れた円
@@ -398,7 +399,7 @@ func start_draw(dt: float) -> void:
 				var head: Vector3 = g.at + (g.way as Vector3) * float(g.gone)
 				streak(head - (g.way as Vector3) * minf(2.8, float(g.gone)), head, 0.065, Color(HOT, 0.95), 0.0, 0.8, 0.0, 0.8)
 			"ball":
-				var big := (0.80 + 0.70 * minf(1.0, u * 4.0)) * sqrt(1.0 - u)
+				var big := (0.80 + 0.70 * minf(1.0, u * 4.0)) * sqrt(1.0 - u) * float(g.get("size", 1.0))
 				streak((g.at as Vector3) + Vector3.DOWN * big, (g.at as Vector3) + Vector3.UP * big, big, Color(HOT, 1.0 - u * u * u * u), 0.0, 0.0, 0.0, 1.0)
 			"spark":
 				var fly: Vector3 = g.way

@@ -2387,10 +2387,12 @@ func wear(k: String, left: float) -> void:
 
 
 func _throw(plates: Dictionary, k: String, hard: float) -> void:
-	var out := (ground().basis * Vector3(0, 0, 1).rotated(Vector3.UP, Actor.home_yaw(k))).normalized()
+	var out := (ground().basis * Vector3(0, 0, 1).rotated(Vector3.UP, Actor.home_yaw(k))).normalized() if k != "" else Vector3.ZERO
 	for key: String in plates:
-		var push: float = {"G": 4.2, "C": 2.6, "T": 3.4}[key[0]]
-		var up: float = {"G": 5.5, "C": 8.0, "T": 3.0}[key[0]]
+		var push: float = {"G": 4.2, "C": 2.6, "T": 3.4, "S": 3.6}[key[0]]
+		var up: float = {"G": 5.5, "C": 8.0, "T": 3.0, "S": 6.5}[key[0]]
+		if k == "":                           # 撃破の時は、付いていた側の真横へ
+			out = ground().basis.x * Actor.foot_side(key.right(1))
 		var box: AABB = _actor.look.box_of(key)
 		var middle := box.get_center()
 		_plates.append({"key": key, "basis": (plates[key] as Transform3D).basis, "middle": middle, "at": plates[key] * middle,
@@ -2446,7 +2448,11 @@ func _advance_plates(dt: float) -> void:
 				fire.soot.wisp(_actor.part("Knee_" + k).origin, Vector3.UP * 2.0, 0.42, 2)
 
 
-## 撃破。灯が消え、子機が落ち、前脚から崩れて胴が床に着く
+## 撃破。斬られて仰け反り、体のあちこちが順に弾け、最後に胴の芯が爆ぜて、4本の脚が開いたまま床まで落ちる。
+## 砲は、自機から遠い方が床へ倒れ、近い方は空を指したまま止まる(自機の上へは倒さない)
+const BLASTS := [[0.26, "Hip_", Vector3(0.0, 0.2, 0.9)], [0.50, "Boom_", Vector3(0.0, 0.3, 0.9)], [0.72, "Mount_", Vector3(0.0, 0.0, 0.6)], [0.90, "Vent_", Vector3(0.0, 0.1, 0.4)]]
+const CORE_AT := 1.14
+const FALLEN := 1.76
 func fall() -> void:
 	interrupt(_spade.l, _spade.r, _leg.L, _leg.R)
 	phase = "fall"
@@ -2455,54 +2461,133 @@ func fall() -> void:
 	_next_event = 0
 	clip_time = 0.0
 	_tween.clear()
-	_lights = 1.6
-	_lights_to = 0.0
+	halt = 0.24                               # とどめの一太刀。普通の手応えより長く、全体を止める
+	var near := "L" if (ground().affine_inverse() * _player).x > 0.0 else "R"
+	var far := "R" if near == "L" else "L"
+	var way := Actor.foot_side(far)
+	_lights = 2.2
+	_lights_to = 0.35
 	drones.drop_all()
 	fire.clear()
-	_to("pitch", 8.0, 0.25, "out")
+	_to("pitch", 10.0, 0.22, "out")
+	_to("y", 0.10, 0.22, "out")
+	_to("yaw", 0.0, 0.5)
+	_to(near + ".el", 46.0, 0.9, "back")
+	_to(far + ".el", 30.0, 0.7, "back")
 	fire.sound("tear", -3.0, 0.78)
-	_to("R.el", 46.0, 0.9, "back")            # 右の砲は撃ち上げかけた姿のまま止まる
-	_at(0.42, func() -> void:                 # 先に左の前脚が折れて、左前へ大きく傾く
-		_to("pitch", -8.5, 0.70, "in")
-		_to("roll", 11.0, 0.70, "in")
-		_to("y", -0.60, 0.70, "in")
-		# 左の前脚は踏ん張れず、外へ滑って開く
+	jolts.append([_flat(_player), 0.8])
+	for i in BLASTS.size():
+		var one: Array = BLASTS[i]
+		_at(one[0], _pop.bind(i, String(one[1]) + ("L" + far if one[1] == "Vent_" else (far if i % 2 == 0 else near)), one[2]))
+	_at(0.55, func() -> void:                 # 膝が笑って、一度踏みこたえる
+		_to("pitch", 3.0, 0.42)
+		_to("y", -0.35, 0.42)
+		_to("roll", -5.0 * way, 0.45))
+	_at(CORE_AT, _core_out.bind(far, near))
+	_at(CORE_AT + 0.10, func() -> void:       # 4本の脚が、支えを失って外へ開く
 		_gait = false
-		_step("L", _within_leg("L", _home("L", ground()) + ground().basis * Vector3(1.25, 0.0, 0.55), -0.60, -8.0, 9.0), Actor.home_yaw("L") + _root.rotation.y + 0.35, 0.70, 0.0, 0.0, Callable(), "in"))
-	_at(1.12, func() -> void:
-		_kick("pitch", 30.0)
-		_kick("roll", -34.0)
-		_kick("y", 1.2)
-		fire.sound("stomp")
-		fire.dust.thud(ground() * Vector3(-1.6, 0, 3.0), 1.7)
-		jolts.append([_flat(_root.global_position), 0.9])
-		fire.sound("core")
-		drones.shed("L")                      # 左の砲身の外板が、衝撃で外れて落ちる
-		_to("L.el", -10.0, 0.42, "in"))
-	_at(1.75, func() -> void:                 # 残りの脚も支えきれず、車体ごと床に落ちる
-		_to("y", -1.16, 0.36, "in")
-		_to("roll", 7.0, 0.36, "in")
-		_to("pitch", -3.0, 0.36, "in")
+		_to("y", SUNK, FALLEN - CORE_AT - 0.10, "in")
+		_to("pitch", -6.0, 0.52, "in")
+		_to("roll", 7.0 * way, 0.52, "in")
+		_actor.hang = 22.0
+		for k: String in ["L", "R"]:
+			_step(k, _within_leg(k, _home(k, ground()) + ground().basis * Vector3(1.15 * Actor.foot_side(k), 0.0, 0.35), SUNK, -6.0, 7.0 * way), Actor.home_yaw(k) + _root.rotation.y + 0.30 * Actor.foot_side(k), 0.52, 0.0, 0.0, Callable(), "in")
+		for k: String in ["l", "r"]:
+			var out := _flat(_foot[k].at) - _flat(ground().origin)
+			_step(k, (_foot[k].at as Vector3) * Vector3(1, 0, 1) + Vector3.UP * _home(k, ground()).y + out.normalized() * 0.7, float(_foot[k].yaw), 0.52, 0.0, 0.0, Callable(), "in")
 		for s: String in ["L", "R"]:
-			_to(s + ".shield", 36.0, 0.5, "in"))
-	_at(2.11, func() -> void:
-		fire.sound("crash", -2.0, 0.85)
+			_to(s + ".rec", 0.55, 0.40, "in"))
+	_at(FALLEN, func() -> void:               # 胴が床を打つ
+		fire.sound("crash", 1.0, 0.80)
+		fire.sound("stomp", 2.0, 0.7)
 		fire.sound("vent", -1.0, 0.82)
 		fire.dust.collapse(ground() * Vector3(0, 0, MIDDLE), Vector2(3.0, 3.6))
-		_kick("y", 1.0)
-		_kick("roll", 16.0)
-		_to("R.vent", 55.0, 0.10, "out")      # 抜けた圧で右の砲の放熱板が開く。砲は空を指したまま残る
-		_to("R.collar", 30.0, 0.16, "out")
-		jolts.append([_flat(_root.global_position), 1.0]))
-	for i in 26:                              # 左の砲の付け根から、黒い煙が立ち続ける
-		_at(1.15 + 0.17 * i, func() -> void:
-			var body := ground() * _actor.body_frame()
-			fire.soot.plume(body * (Actor.TURRET + Vector3(1.7, 1.5, -0.4)), Vector3(0.12, 1.0, -0.1).normalized(), 1.5))
+		for spot: Vector3 in [Vector3(2.4, 0, 2.6), Vector3(-2.4, 0, 2.6), Vector3(2.8, 0, -2.4), Vector3(-2.8, 0, -2.4)]:
+			fire.dust.thud(ground() * spot, 1.6)
+		_kick("y", 1.6)
+		_kick("roll", 26.0 * way)
+		_kick("pitch", 16.0)
+		jolts.append([_flat(_player), 1.5])
+		_to(near + ".vent", 55.0, 0.10, "out")      # 抜けた圧で、残った砲の放熱板が開く
+		_to(near + ".collar", 30.0, 0.16, "out")
+		_to(near + ".el", 34.0, 0.7, "back")
+		_to("sight", 24.0 * way, 0.5, "out")
+		_lights = 0.0)
+	_at(FALLEN + 0.55, func() -> void: _lights = 1.4)       # 一度だけまたたいて、消える
+	_at(FALLEN + 0.72, func() -> void: _lights = 0.0)
+	_at(FALLEN + 0.22, func() -> void: _to(far + ".el", DROPPED, 0.62, "in"))
+	_at(FALLEN + 0.84, func() -> void:        # 遅れて、砲身が床へ倒れる
+		_kick("roll", 14.0 * way)
+		_kick("pitch", -10.0)
+		var tip := ground() * _actor.bore(far) * Vector3(0, 0, Actor.MUZZLE - 0.7)
+		fire.dust.thud(_flat(tip), 1.3)
+		fire.sound("crash", -5.0, 1.2)
+		fire.sound("clatter")
+		jolts.append([_flat(_player), 0.7]))
+	for i in 30:                              # 爆ぜた胴の芯から、黒い煙が立ち続ける
+		_at(CORE_AT + 0.12 + 0.14 * i, func() -> void:
+			fire.soot.plume(ground() * _actor.body_frame() * (Actor.TURRET + Vector3(1.0 * way, 1.7, 0.1)), Vector3(0.12, 1.0, -0.1).normalized(), 2.6 if i < 18 else 1.6))
+	for i in 4:                               # 倒れた後も、ときどき火花が漏れる
+		_at(FALLEN + 0.5 + 0.55 * i, func() -> void:
+			fire.sparks(_actor.part(["Hip_", "Boom_", "Mount_", "Hip_"][i] + (far if i % 2 == 0 else near)).origin, Vector3.UP * 0.8 + _ahead() * 0.5, 8))
 	_length = 99.0
 
 
+const SUNK := -1.26                         # 胴の底が床に着く深さ
+const DROPPED := -30.0                      # 倒れた砲の角。砲口が床に着く
+
+
+## 順に弾ける1つ。閃光、火花、黒煙で、体が反対へ振れる
+func _pop(i: int, key: String, off: Vector3) -> void:
+	var at: Vector3 = _actor.part(key) * off
+	var out := _flat(at - _root.global_position).normalized()
+	fire.burst(at, out + Vector3.UP * 0.3, 1.15)
+	fire.sparks(at, out * 1.3, 14)
+	fire.soot.wisp(at, out * 1.8 + Vector3.UP * 1.6, 0.6, 6, 0.10)
+	wound.shards(at, out, 9)
+	fire.sound("blast", -3.0 + i, 1.25 - 0.08 * i)
+	_actor.look.burn([key], 0.3)
+	_lights = 2.0 if i % 2 == 0 else 0.1
+	var push := signf((ground().affine_inverse() * at).x)
+	_kick("roll", -46.0 * push)
+	_kick("y", 1.3)
+	_kick("pitch", -20.0 if i % 2 == 0 else 24.0)
+	jolts.append([_flat(_player), 0.45])
+
+
+## 胴の芯が爆ぜる。大きな閃光で一度止まり、防盾と膝の板、砲の外板が飛び、全身が焦げて灯が消える
+func _core_out(far: String, near: String) -> void:
+	var at := ground() * _actor.body_frame() * (Actor.TURRET + Vector3(0.0, 0.7, 0.2))
+	halt = 0.18
+	fire.burst(at, Vector3.UP * 0.4, 3.0)
+	fire.sparks(at, Vector3.UP * 1.8, 30)
+	for i in 8:
+		var a := TAU * i / 8.0
+		var out := Vector3(sin(a), 0.0, cos(a))
+		fire.soot.wisp(at + out * 1.2, out * 6.0 + Vector3.UP * 0.6, 1.0, 4, 0.10)
+		fire.dust.dust(_flat(at) + out * 3.0, 1.4, out * 2.2)
+	wound.shards(at, Vector3.UP * 0.8, 26)
+	fire.sound("core", 2.0)
+	fire.sound("blast", 3.0, 0.62)
+	fire.sound("tear", 0.0, 0.7)
+	jolts.append([_flat(_player), 1.5])
+	drones.shed("L")
+	drones.shed("R")
+	var plates := {}
+	for s: String in [far, near]:
+		for key: String in ["Shield_" + s, "Cap_" + s]:
+			if not _actor.torn.has(key) and (_actor.joints[key] as Node3D).visible:
+				plates[key] = _actor.part(key)
+	_throw(plates, "", 1.5)
+	_actor.look.burn(_actor.look.keys(), 0.34)
+	_lights = 3.0
+	_lights_to = 0.0
+	_kick("y", 2.6)
+	_kick("pitch", 30.0)
+
+
 func fall_time() -> float:
-	return 4.2
+	return 4.9
 
 
 ## 自機が倒れた後。今の技を終えたら、砲を下ろして見下ろす
@@ -2891,10 +2976,10 @@ func _foresee() -> void:
 func draw(dt: float) -> void:
 	fire.start_draw(dt)
 	drones.draw()
-	wound.draw(dt, phase != "fall" or clip_time < 3.0)
+	wound.draw(dt, phase != "fall" or clip_time < CORE_AT)
 	fire.commit()
-	if phase == "fall" and clip_time > 1.95:
+	if phase == "fall" and clip_time > FALLEN + 0.2:
 		_smoke_due -= dt
-		if _smoke_due <= 0.0 and clip_time < 3.6:
+		if _smoke_due <= 0.0 and clip_time < FALLEN + 1.6:
 			_smoke_due = 0.16
 			fire.dust.dust(ground() * Vector3(_rng.randf_range(-2.6, 2.6), 0, _rng.randf_range(-3, 3)), 0.5, Vector3.ZERO)

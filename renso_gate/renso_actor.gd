@@ -51,6 +51,8 @@ var feet := {}
 var loose := {}
 ## 壊れた前脚。L R。油圧の筒が外れて垂れる
 var lame := {}
+## 垂れた油圧の筒の角。胴が床に着いた時は、床の上へ寝かせる
+var hang := 74.0
 ## 外れて飛んだ装甲の、世界の置き場所
 var torn := {}
 const PLATES := ["Greave_", "Toe_", "Cap_"]
@@ -189,7 +191,7 @@ func _leg(s: String, back: Transform3D, turn: Basis) -> void:
 	_turn("Knee_" + s, knee)
 	_turn("Foot_" + s, (turn * hip * knee).inverse() * _ry(foot.yaw) * _rx(deg_to_rad(foot.tip)))
 	if lame.has(s):                       # 抜けた油圧の筒は、腿から床へ垂れる。すね側の棒は外を向いたまま
-		_turn("DampCyl_" + s, hip.inverse() * _body.basis.inverse() * _rx(deg_to_rad(74.0)))
+		_turn("DampCyl_" + s, hip.inverse() * _body.basis.inverse() * _rx(deg_to_rad(hang)))
 		_turn("DampRod_" + s, _rx(deg_to_rad(38.0)))
 		return
 	var v := KNEE + knee * DAMP_B - DAMP_A

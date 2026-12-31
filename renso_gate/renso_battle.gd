@@ -30,6 +30,9 @@ var _last_text := ["?", "?"]
 var _jolt := 0.0
 var _jolt_t := 0.0
 var _frozen := 0.0
+var _still := 0.0                 # 決着の間の、一瞬の止め(秒)
+var _end_from := {}               # 撃破の時のカメラ。始めの置き場所と、回り込む先
+var _end_t := 0.0
 var _posts := {}
 var _corners := PackedVector3Array()
 var _drawn := false
@@ -332,6 +335,7 @@ func _update_enemy_fire_eligibility() -> void:
 		if _live and not _returning_to_nexus and target_hp > 0 and player_hp > 0.0:
 			incoming_blow = hit.blow
 			last_blow_tag = hit.tag
+			_last_way = hit.direction
 			# 砲と鋤の重い一撃は、盾で受けると大きく削られる
 			BittaranTuning.guard_cost = Tuning.guard_cost * (Tuning.guard_heavy if hit.blow else 1.0)
 			var hp_before := player_hp
@@ -366,6 +370,7 @@ func _damage_knockback_distance() -> float:
 
 ## 最後に受けた技の名前(試行の集計)
 var last_blow_tag := ""
+var _last_way := Vector3.BACK      # 最後に受けた攻撃の向き
 
 
 func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float, weak_stagger: float, extension: float) -> Dictionary:
@@ -405,6 +410,27 @@ func _begin_training_ko() -> void:
 	if not _finished:
 		super._begin_training_ko()
 		_finish_sortie("作戦終了")
+		_drop_player()
+
+
+## 体力が尽きた自機。立ったまま固まらせず、受けた攻撃の方向へ飛ばされ、うつ伏せに倒れたまま起きない
+const DOWN_HOLD := 36.0 / 60.0           # 吹っ飛びの動きの、床に伏せて起き始める前のコマ
+func _drop_player() -> void:
+	training_ko_remaining = 99.0          # 訓練用の復活はさせない。出撃は、この後そのまま終わる
+	rig.call("set_training_ko", false)
+	damage_reaction_active = false
+	_begin_damage_reaction(_last_way, Blowback.BLOW)
+
+
+func _advance_player_down(delta: float) -> void:
+	rig.call("update_back_thruster_fx", false, Vector3.BACK, delta)      # 走っていた噴射は、すぐ消す
+	if not damage_reaction_active or damage_blow != Blowback.BLOW:
+		return
+	var left := DOWN_HOLD - damage_knockback_elapsed
+	if left > 0.0:
+		_advance_damage_knockback(minf(delta, left))
+	if float(rig.call("get_clip_time")) >= DOWN_HOLD:
+		rig.call("set_combat_paused", true)
 
 
 func _finish_sortie(message: String, defeated: bool = false) -> void:
@@ -428,7 +454,7 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
 	_caption.text = message
 	set_process_input(false)
 	set_process_unhandled_key_input(false)
-	await get_tree().create_timer(_moves.fall_time() + 0.8 if defeated else 2.6, false).timeout
+	await get_tree().create_timer(_moves.fall_time() + 0.8 if defeated else 3.4, false).timeout
 	if is_inside_tree() and not _returning_to_nexus:
 		_request_return_to_nexus()
 
@@ -439,6 +465,15 @@ func _physics_process(delta: float) -> void:
 		if not _returning_to_nexus:
 			if target_hp <= 0:
 				super._physics_process(delta)
+			else:
+				_advance_player_down(delta)
+			if _moves.halt > 0.0:                 # とどめと、胴の芯が爆ぜた瞬間は、敵だけでなく火花まで止まる
+				_frozen = maxf(_frozen, _moves.halt)
+				_still = _moves.halt
+				_moves.halt = 0.0
+			_still = maxf(0.0, _still - delta)
+			if _still > 0.0:
+				return
 			_moves.advance(delta, player.global_position, false)
 			_moves.fire.hits.clear()
 			_sample()
@@ -457,9 +492,57 @@ func _process(delta: float) -> void:
 			_moves.fire.se.clear()
 		_frozen = maxf(0.0, _frozen - delta)
 		_moves.draw(delta * (0.22 if _frozen > 0.0 else 1.0))      # 止めている間は、閃光と火花も宙に止まりかける
+		if _finished:
+			_end_view(delta, target_hp > 0)
 		_shake(delta)
-		if _finished and target_hp <= 0 and touch_ui != null:
+		if _finished and touch_ui != null:
 			touch_ui.call("set_target_marker_projection", Vector2.ZERO, false)
+
+
+## 決着のカメラ。どこで斬り終えても、機体の正面の斜めへ低く回り込み、崩れ落ちる全身を収める
+const END_TURN := 1.25                # 回り込む秒数
+const END_SIDE := [22.0, 50.0]        # 正面からずらす角度。自機が後ろに居るほど、そちらへ大きくずらす
+const END_FOCUS := 1.75               # 見る高さ
+const END_LOW := 0.20                 # 見下ろす傾き(距離に対する高さ)
+const LOST_SIDE := [12.0, 80.0]       # 敗北の時は、自機の側へもっと回り、低い所から敵を見上げる
+const LOST_LOW := 0.02
+const LOST_WAIT := 0.55               # 自機が床に伏せるまで待つ秒数
+const END_WIDE := 5.4                 # 画面の横に収める、機体の中心からの幅
+func _end_view(delta: float, lost: bool) -> void:
+	if camera == null:
+		return
+	var g := _moves.ground()
+	var centre := g.origin + Vector3.UP * END_FOCUS
+	var off := camera.global_position - centre
+	if _end_from.is_empty():
+		var face := atan2(g.basis.z.x, g.basis.z.z)
+		var now := atan2(off.x, off.z)
+		var me := g.affine_inverse() * player.global_position
+		var round_ := atan2(me.x, me.z)
+		var wide := absf(rad_to_deg(round_))
+		wide = clampf(wide - 14.0, LOST_SIDE[0], LOST_SIDE[1]) if lost else clampf(wide * 0.4, END_SIDE[0], END_SIDE[1])
+		var side := deg_to_rad(wide) * (signf(round_) if round_ != 0.0 else 1.0)
+		var room := 2.4 if lost else 1.3                                    # 伏せた自機は横に長い
+		var aside := Vector2(me.x, me.z).length() * sin(round_ - side)      # 画面の横での、機体から自機までのずれ
+		var size := get_viewport().get_visible_rect().size
+		var half := atan(tan(deg_to_rad(camera.fov) * 0.5) * size.x / maxf(1.0, size.y))
+		var nearer := Vector2(me.x, me.z).length() * cos(round_ - side) * tan(half) / END_WIDE
+		aside *= clampf(1.0 / (1.0 - nearer), 1.0, 1.8)                     # 手前に居るほど、画面では外へ大きく映る
+		var left := minf(-END_WIDE, aside - room)
+		var right := maxf(END_WIDE, aside + room)
+		_end_from = {"yaw": now, "turn": wrapf(face + side - now, -PI, PI), "far": Vector2(off.x, off.z).length(), "high": off.y,
+			"look": camera.global_position - camera.global_basis.z * off.length(), "to": (right - left) * 0.5 / tan(half), "slide": Vector3(cos(face + side), 0.0, -sin(face + side)) * (left + right) * 0.5}
+	_end_t += delta * (0.25 if _still > 0.0 else 1.0)
+	var u := smoothstep(0.0, 1.0, (_end_t - (LOST_WAIT if lost else 0.0)) / END_TURN)
+	if u <= 0.0:
+		_end_from.clear()                 # 待つ間は、ふだんのカメラのまま
+		return
+	centre += (_end_from.slide as Vector3) * u      # 機体と自機の、両方の真ん中へ寄せる
+	var yaw: float = float(_end_from.yaw) + float(_end_from.turn) * u
+	var far := lerpf(_end_from.far, _end_from.to, u)
+	var high := lerpf(_end_from.high, float(_end_from.to) * (LOST_LOW if lost else END_LOW), u)
+	camera.global_position = centre + Vector3(sin(yaw) * far, high, cos(yaw) * far)
+	camera.look_at((_end_from.look as Vector3).lerp(centre + Vector3.DOWN * float(_end_from.to) * (0.04 if lost else 0.10), u), Vector3.UP)
 
 
 ## 強い着地で、画面が一度沈んで上下に弾む。自機から離れた着地ほど弱い
