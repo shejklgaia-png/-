@@ -47,7 +47,7 @@ func _ready() -> void:
         _build_menu()
     else:
         # 配布用は、通常モードを始めるボタンだけ
-        var start := _tile("はじめる", 40, _choose.bind(false), "", "main")
+        var start := _tile("体験版をはじめる" if Edition.demo() else "はじめる", 40, _choose.bind(false, false, Edition.demo()), "", "main")
         start.name = "PublicStart"
         _row("main", 156.0, [start])
         version_line.text = str(ProjectSettings.get_setting("application/config/name", "")).trim_prefix("SERA ")

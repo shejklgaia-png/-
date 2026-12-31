@@ -7,6 +7,7 @@ extends Control
 ## 押した場所の判定は、NEXUSのほかの画面と同じく command_nexus.gd から tap() で受け取る。
 signal page_changed
 
+const Edition = preload("res://scripts/sera_edition.gd")
 const Areas = preload("res://scripts/sera_battle_areas.gd")
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
 ## 難しさを選べるボス。場面と、選んだ難しさを覚えて戦闘に渡す台本(picked と pick を持つ)
@@ -54,6 +55,8 @@ func setup(entries: Array) -> void:
     for area in Areas.AREAS:
         _groups.append({"id": area["id"], "name": area["name"], "code": area["code"], "bosses": []})
         _want(_area_path(area["id"]))
+    if Edition.demo():
+        entries = entries.filter(func(entry: Dictionary) -> bool: return entry["scene"] in Edition.DEMO_BATTLES)
     for entry in entries:
         var home := others
         for group in _groups:
@@ -119,9 +122,11 @@ func tap(local: Vector2) -> String:
             if card.has("level"):
                 LEVELS[card["scene"]].pick(card["level"])
                 return str(card["scene"])
-            if _bosses:
+            if card.has("boss"):
                 if not LEVELS.has(card["scene"]):
                     return str(card["scene"])
+                if Edition.demo():
+                    _group = card["group"]
                 _show_levels(card["boss"])
                 return ""
             _show_bosses(card["group"])
@@ -134,7 +139,10 @@ func step_back() -> bool:
     if not visible or not _bosses:
         return false
     if not _boss.is_empty():
-        _show_bosses(_group)
+        if Edition.demo():
+            _show_areas()
+        else:
+            _show_bosses(_group)
         return true
     _show_areas()
     return true
@@ -142,8 +150,25 @@ func step_back() -> bool:
 
 func _show_areas() -> void:
     _clear()
-    _heading = _text(self, "エリア選択  /  SELECT AREA", LaboSkin.title_font(), NOTE_SIZE, Color("#b7cbd6"))
+    var heading := "体験版  /  ボス選択" if Edition.demo() else "エリア選択  /  SELECT AREA"
+    _heading = _text(self, heading, LaboSkin.title_font(), NOTE_SIZE, Color("#b7cbd6"))
     _heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    if Edition.demo():
+        # 各地域の背景と難易度の選択を残し、体験版は直接6戦を並べる。
+        for scene: String in Edition.DEMO_BATTLES:
+            for area in _groups:
+                for entry in area["bosses"]:
+                    if entry["scene"] != scene:
+                        continue
+                    var row := _card(_picture(_area_path(area["id"])), entry["name"], entry["code"],
+                        "難易度選択  >" if LEVELS.has(scene) else "出撃  >")
+                    row["group"] = area
+                    row["scene"] = scene
+                    row["boss"] = entry
+                    _stand(row, scene)
+                    _cards.append(row)
+        _turned()
+        return
     for group in _groups:
         var card := _card(_picture(_area_path(group["id"])), str(group["name"]), str(group["code"]),
             "ボス  %d体" % group["bosses"].size())

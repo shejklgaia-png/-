@@ -7,6 +7,8 @@ func _init() -> void:
 
 
 func _description(item: Dictionary) -> String:
+    if Catalog.Edition.demo() and item["id"] == "WR04":
+        return "ソード＋シールド"
     if item["slot"] == "weapon_l":
         return "左手　" + str(item["kind"])
     return ("両手　" if item["two_handed"] else "片手　") + str(item["kind"])

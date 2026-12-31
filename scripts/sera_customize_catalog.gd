@@ -1,6 +1,7 @@
 extends RefCounted
 ## パーツ、武装、一式を共通の候補に変換する。装備変更時にのみ作り直す。
 const Parts = preload("res://scripts/sera_customize_parts.gd")
+const Edition = preload("res://scripts/sera_edition.gd")
 const BOOK := "user://sera_customize_pins.cfg"
 const MARKS := ["すべて", "お気に入り", "倉庫", "装備中", "装備可能"]
 const SORTS := ["標準順", "名前順", "追加性能順"]
@@ -20,7 +21,7 @@ var _cursor := 0
 
 
 func reset(part := "") -> void:
-    slot = part
+    slot = "" if armed and Edition.demo() else part
     kind = ""
     order = 0
     mark = 0
@@ -35,12 +36,17 @@ func load_items(sheet: Control) -> void:
     singles.clear()
     kinds.clear()
     var gear: Dictionary = sheet.gear()
-    var owned := SeraSave.get_visible_owned_prototypes()
+    var owned: Array = [] if Edition.demo() else SeraSave.get_visible_owned_prototypes()
     var blocked: Array[String] = sheet.closed_slots()
     var slots: Array = Parts.HAND_LABELS.keys() if armed else Parts.BODY
+    # 体験版では右手の選択だけで盾も連動する。塗装では左右の部位を残す。
+    if armed and Edition.demo():
+        slots = ["weapon_r"]
     for part: String in slots:
         var items := Parts.items_for(part, gear, owned)
         for item in items:
+            if Edition.demo() and item["id"] == "WR04":
+                item["name"] = "メカニカルシリーズ"
             item["usable"] = item["usable"] and not blocked.has(part)
             item["worn"] = sheet.is_worn(item)
             if not kinds.has(_class_of(item)):

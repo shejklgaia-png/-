@@ -5,6 +5,7 @@ extends RefCounted
 ## The manufacturing letters are mesh reference keys, never equipment sets.
 ## Existing H01/H02/T01/A01/L01/B01/WR01/WL01 IDs and UIDs are preserved;
 ## obsolete image-only prototype records have been replaced by real parts.
+const Edition = preload("res://scripts/sera_edition.gd")
 const ORDER = ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08", "H09", "H10", "H11", "H12", "H13", "H14", "H15", "H16", "H17", "H18", "H19", "H20", "H21", "H22", "H23", "H24", "H25", "H26", "H27", "H28", "H29", "H30", "H31", "H32", "H33", "H34", "H35", "H36", "H37", "H38", "H39", "H40", "H41", "H42", "H43", "H44", "H45", "H46", "H47", "H48", "H49", "H50", "H51", "H52", "H53", "H54", "H55", "H56", "H59", "H57", "H58", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "T26", "T27", "T28", "T29", "T30", "T31", "T32", "T33", "T34", "T35", "T36", "T37", "T38", "T39", "T40", "T41", "T42", "T43", "T44", "T45", "T46", "T47", "T48", "T49", "T50", "T51", "T52", "T53", "T54", "T57", "T55", "T56", "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18", "A19", "A20", "A21", "A22", "A23", "A24", "A25", "A26", "A27", "A28", "A29", "A30", "A31", "A32", "A33", "A34", "A35", "A36", "A37", "A38", "A39", "A40", "A41", "A42", "A43", "A44", "A45", "A46", "A47", "A48", "A49", "A50", "A51", "A52", "A53", "A54", "A57", "A55", "A56", "L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "L19", "L20", "L21", "L22", "L23", "L24", "L25", "L26", "L27", "L28", "L29", "L30", "L31", "L32", "L33", "L34", "L35", "L36", "L37", "L38", "L39", "L40", "L41", "L42", "L43", "L44", "L45", "L46", "L47", "L48", "L49", "L50", "L51", "L52", "L53", "L54", "L55", "L58", "L56", "L57", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "B15", "B16", "B17", "B18", "B19", "B20", "B21", "B22", "B23", "B24", "B25", "B26", "B27", "B28", "B29", "B30", "B31", "B32", "B33", "B34", "WR01", "WR02", "WR03", "WR04", "WR05", "WR06", "WR07", "WR08", "WR09", "WR10", "WR11", "WR12", "WR13", "WR14", "WR15", "WR16", "WR17", "WR18", "WR19", "WR20", "WR21", "WR22", "WR23", "WR24", "WR25", "WR26", "WR27", "WR28", "WR29", "WR30", "WR31", "WR32", "WR33", "WR34", "WR35", "WR36", "WR37", "WR38", "WR39", "WR40", "WR41", "WR42", "WR43", "WR44", "WR45", "WR46", "WR47", "WR48", "WR49", "WR50", "WR51", "WR52", "WR53", "WR54", "WR55", "WR56", "WR57", "WR58", "WR59", "WR60", "WR61", "WR62", "WR63", "WR64", "WR65", "WR66", "WR67", "WR68", "WR69", "WR70", "WR71", "WR72", "WR73", "WR74", "WR75", "WR76", "WR77", "WR78", "WR79", "WR80", "WL01", "WL02", "WL03", "WL04", "WL05", "WL06", "WL07", "WL08", "WL09", "WL10", "WL11", "WL12", "WL13", "WL14", "WL15", "WL16", "WL17", "WL18", "WL19", "WL20", "WL21"]
 # Valid owned UIDs, never free model choices, starter issues or LAB recipes.
 const OWNED_ONLY := ["B07"]
@@ -1179,6 +1180,10 @@ static func is_high_model(set_id: String) -> bool:
 
 ## ハイモデル版で見せない品か。武器と盾は隠さない。
 static func is_hidden(id: String) -> bool:
+    if Edition.demo() and PROTOTYPES.has(id):
+        var item: Dictionary = PROTOTYPES[id]
+        if not Edition.demo_allows(item["slot"], item["rig_set"]):
+            return true
     return high_models_only and PROTOTYPES.has(id) and PART_LABELS.has(PROTOTYPES[id]["slot"]) and (
         not is_high_model(PROTOTYPES[id]["rig_set"]))
 
@@ -1188,7 +1193,7 @@ static func with_high_models(gear: Dictionary) -> Dictionary:
     for slot: String in ["torso", "head", "arms", "legs", "booster"]:
         if is_high_model(str(gear.get(slot, ""))):
             continue
-        fitted[slot] = HIGH_MODEL_START
+        fitted[slot] = "WHT" if Edition.demo() else HIGH_MODEL_START
         for id: String in PROTOTYPES:
             if slot != "torso" and PROTOTYPES[id]["slot"] == slot and PROTOTYPES[id]["rig_set"] == fitted["torso"]:
                 fitted[slot] = fitted["torso"]
@@ -1209,6 +1214,8 @@ static func default_rig_set(slot: String) -> String:
     return "WHT" if slot == "booster" else "AMB"
 
 static func live_rig_set(slot: String, set_id: String) -> String:
+    if Edition.demo() and not Edition.demo_allows(slot, set_id):
+        return default_rig_set(slot)
     set_id = SUCCESSOR_SETS.get(set_id, set_id)
     if set_id.begins_with("CRW"): return set_id
     if is_retired_set(slot, set_id) or set_id.is_empty() or (
