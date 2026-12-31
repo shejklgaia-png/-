@@ -3,7 +3,7 @@ extends RefCounted
 ## 値は、腕前を固定した仮想プレイヤー(tools/quadtwin/bots/players.gd)の勝率と時間の目標に合わせて決める。1つだけ変えると釣り合いが崩れる。
 ## 自機の回避・EN・盾の手触りは、ビットタラン戦と同じ物(bittaran_tuning.gd)を借りる。
 const SETTINGS := "user://quadtwin_tuning.cfg"
-const NORMAL := {"sera_hp": 800.0, "guard_cost": 0.6, "guard_heavy": 2.0, "boss_hp": 2000.0, "power": 1.35, "rest": 1.0, "feint": 0.12, "tempo": 1.0}
+const NORMAL := {"sera_hp": 800.0, "guard_cost": 0.6, "guard_heavy": 2.0, "boss_hp": 2000.0, "power": 1.5, "rest": 1.0, "feint": 0.12, "tempo": 1.0}
 const HARD := {"sera_hp": 600.0, "guard_cost": 0.5, "guard_heavy": 2.6, "boss_hp": 1950.0, "power": 1.45, "rest": 0.9, "feint": 0.26, "tempo": 1.06}
 static var level := "normal"
 static var force := ""             # 試行の道具だけが使う。入っていれば、選んだ難しさより先に効く
@@ -12,8 +12,8 @@ static var guard_cost := 0.6
 static var guard_heavy := 2.0     # 重い一撃を盾で受けた時の、削られる倍率
 static var boss_hp := 2000.0
 static var track_hp := 340.0       # 履帯1本の耐久
-static var track_burst := 200.0    # 履帯が切れた時に本体へ入る損傷
-static var power := 1.35           # 攻撃の威力
+static var track_burst := 110.0    # 履帯が切れた時に本体へ入る損傷
+static var power := 1.5            # 攻撃の威力
 static var rest := 1.0             # 技と技の間の長さ
 static var feint := 0.12           # 溜めを伸ばす最大の秒数
 static var tempo := 1.0            # 技の速さ

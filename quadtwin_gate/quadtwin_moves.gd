@@ -295,7 +295,7 @@ func _advance_gait(dt: float) -> void:
 		return
 	var quick := absf(_yaw_rate) > deg_to_rad(35.0)
 	var swing := 0.24 if quick else SWING_TIME
-	var ahead := swing * 2.6
+	var ahead := swing * 1.75
 	var g := ground()
 	var there := Transform3D(Basis(Vector3.UP, _root.rotation.y + _yaw_rate * ahead), g.origin + _ahead() * speed * ahead)
 	var worst := 0.10 if absf(speed) + absf(_yaw_rate) > 0.05 else 0.06
@@ -311,7 +311,10 @@ func _advance_gait(dt: float) -> void:
 		_gait_last = ""
 		return
 	_gait_last = pick
-	_step(pick, _home(pick, there), swing, 0.26 + 0.20 * minf(worst, 1.2), _stepped.bind(pick))
+	# 置く所は、足が着く時の体に合わせた所から0.7mまで。遠くへ置くと、向きが変わった時に胴が引き落とされる
+	var land := Transform3D(Basis(Vector3.UP, _root.rotation.y + _yaw_rate * swing), g.origin + _ahead() * speed * swing)
+	var base := _home(pick, land)
+	_step(pick, base + (_home(pick, there) - base).limit_length(0.7), swing, 0.26 + 0.20 * minf(worst, 1.2), _stepped.bind(pick))
 	_to("roll", -1.8 * Actor.SIDE[pick], swing * 0.6)
 	_to("pitch", 1.0 * Actor.FORE[pick], swing * 0.6)
 	_gait_wait = 0.0 if quick else 0.03
@@ -1084,11 +1087,21 @@ func _m_double() -> void:
 
 
 func _shoot(count: int) -> void:
-	var t := _on_feet()
-	var look := t + (0.12 if _hurry else 0.30)
-	_at(t, func() -> void: _face(80.0, look))
-	if _hurry:                               # 滑って止まった足のまま、すぐ杭を打つ
-		t -= 0.45
+	var t := 0.0
+	var off := absf(_bearing(_player))
+	if mode == "wheel":                      # 車輪のうちに、素早く向き直ってから開く
+		var spun := clampf(off / 200.0, 0.05, 0.75) if off > 8.0 else 0.0
+		if spun > 0.0:
+			_face(270.0, spun)
+		t = _spread_at(spun) + 0.24
+		_at(t, func() -> void: _face(40.0, t + 0.26))
+		_hurry = false
+	else:
+		if off > 22.0:                       # 大きく向き直る時は、回り終えてから足を開く
+			_hurry = false
+		var look := 0.12 if _hurry else clampf(off / 48.0, 0.24, 1.4) + 0.06
+		_face(48.0, look)
+		t = -0.45 if _hurry else look - 0.20
 	_hurry = false
 	_brace(t + 0.30)
 	for i in 4:
