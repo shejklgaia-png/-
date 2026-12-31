@@ -821,8 +821,10 @@ func _slide_shoulders() -> void:
         var heavy := rig.get("greatsword") as RefCounted
         if heavy != null and is_instance_valid(heavy.get("sword")):
             held.append(heavy.get("sword"))
+    shoulder_slide.striking = bool(rig.get("combat_playback")) and not String(rig.get("current_clip")).contains("Return")
+    shoulder_slide.dodging = bool(rig.get("step_playback"))
     shoulder_slide.apply(_nodes, _source, arms, String(equipment.call("current_for", "torso")), held, float(equipment.call("_cover_share_now")),
-        HandRules.combo_for(weapon) in ArmLimits.REACH)
+        HandRules.combo_for(weapon) in ArmLimits.REACH, arm_reach.stretch("R") if weapon in HandRules.HAMMERS else 0.0)
 
 ## 映像の体がそのまま戦闘へ移る時は、肩アーマーを映像の終わりの向きから、この秒数で新しい向きへ移す。
 const AFTER_FILM := 0.6

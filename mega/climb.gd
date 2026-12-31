@@ -7,7 +7,7 @@ const DIRS = preload("res://scripts/sera_motion_direction.gd")
 const Areas = preload("res://scripts/sera_battle_areas.gd")
 const Boss = preload("res://mega/boss_show.gd")
 const Fx = preload("res://mega/fx.gd")
-const RUN := 4.0625
+const RUN := 4.875
 const STEP := 1.0 / 60.0
 var DT := STEP; var pace := 1.0:      # pace: 時間の流れる速さ。1コマで進む時間そのものを縮めるので、動き・破片・煙・カメラが同じ割合でゆっくりになる
     set(v): pace = v; DT = STEP * v

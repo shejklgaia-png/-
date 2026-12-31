@@ -444,6 +444,8 @@ var vitals_hud: Control
 var clean_training_hud: Control
 var angle_debug_overlay: Control
 var angle_debug_button: Button
+const WalkTrial = preload("res://scripts/sera_walk_trial.gd")
+var walk_trial: Node = null    # 開発用: 歩く速さの切り替え
 var visual_torso_screen: Vector2 = Vector2.ZERO
 var visual_torso_screen_initialized: bool = false
 const TARGET_HP_BAR_WIDTH: float = 246.0
@@ -1746,6 +1748,20 @@ func _build_overlay() -> void:
     angle_debug_button.offset_top = 52.0
     angle_debug_button.offset_bottom = 82.0
     angle_debug_button.visible = Edition.dev()
+    if Edition.dev():
+        walk_trial = WalkTrial.new()
+        walk_trial.setup(self, layer)
+
+## いま指を倒し切った時の走る速さ(m/s)
+func run_speed_now() -> float:
+    return float(part_stats.get("run_speed", 4.875)) * (walk_trial.speed() if is_instance_valid(walk_trial) else 1.0)
+
+## 指の倒し具合(0〜1)ごとの倍率。最高速は1.2倍にしたが、指を3割倒した時は前と同じ遅さ(毎秒1.22m)のまま。細かい位置合わせのため。
+const RUN_GAIN := 1.2
+const RUN_NEAR_TILT := 0.3
+func _run_tilt(amount: float) -> float:
+    var gain: float = RUN_GAIN * (walk_trial.speed() if is_instance_valid(walk_trial) else 1.0)
+    return pow(maxf(amount, 0.001), log(gain) / -log(RUN_NEAR_TILT))
 
 func _build_lock_switch_buttons(layer: CanvasLayer) -> void:
     # Three lock controls sit on the lower floor portion of the portrait
@@ -5392,7 +5408,7 @@ func _check_arms_contact() -> void:
 
 func _register_arms_hit(info: Dictionary, index: int) -> void:
     var part := locked_target_part_id
-    # 大剣のヘヴィとフロウは、もともとの3段と別の威力(combo_damage)を持つ
+    # 大剣のヘヴィとフロウ、刀のイアイとヘビィは、もともとの3段と別の威力(combo_damage)を持つ
     var base: Array = part_stats.get("combo_damage", part_stats.get("attack_damage", STRIKE_DAMAGE))
     var whole := maxf(1.0, float(base[0]) + float(base[1]) + float(base[2]))
     # 表の威力は標準の剣(12+12+26)が基準。武器の攻撃力・破壊力・よろめきの合計に合わせて伸ばす
@@ -6027,8 +6043,8 @@ func _advance_combat_frame(delta: float) -> void:
         # Keep v9 camera-relative input and choose animation relative to the
         # target-facing character, not to the camera or the screen.
         var world_move: Vector3 = _screen_drag_to_ground(direction_input) if running else Vector3.ZERO
-        var maximum: float = float(part_stats.get("run_speed", 4.0625))
-        var wanted_velocity: Vector3 = world_move * maximum
+        var maximum: float = run_speed_now()
+        var wanted_velocity: Vector3 = world_move * maximum * _run_tilt(world_move.length())
         var applied_velocity: Vector3 = wanted_velocity
         if rig != null:
             var target_forward: Vector3 = _locked_target_facing_direction()

@@ -333,6 +333,8 @@ func _ready() -> void:
         _build_fps_label(layer)
     if not SeraSave.validation_mode and Edition.dev():
         _build_tuning(layer)
+    if is_instance_valid(walk_trial):
+        walk_trial.place(446.0)    # 「調整」の下
     _update_bittaran_lock_permissions()
 
 
@@ -2903,8 +2905,7 @@ func _tick_bittaran_railgun(delta: float) -> void:
     var boost_speed_mps: float = (
         float(part_stats.get("boost_speed", 6.09375)) *
         float(part_stats.get("boost_speed_mult", 1.0)))
-    var run_speed_mps: float = float(
-        part_stats.get("run_speed", 4.0625))
+    var run_speed_mps: float = run_speed_now()
     var laser_pulse: bool = bool(bittaran_railgun.call(
         "advance", delta, player.global_position, active,
         # 自由移動のブーストは廃止済み。追う速さは、今の走りを基準にする。
@@ -3150,7 +3151,7 @@ func _finalize_target_pose(delta: float) -> void:
         ground_speed.y = 0.0
         # ステップの速さまでは読まない。読むのは走る速さまで。
         bittaran_r5_pose.player_speed = bittaran_r5_pose.player_speed.lerp(
-            ground_speed.limit_length(float(part_stats.get("run_speed", 4.0625))), 1.0 - exp(-10.0 * delta))
+            ground_speed.limit_length(run_speed_now()), 1.0 - exp(-10.0 * delta))
         bittaran_r5_pose.update(bittaran_visual_r5, target, bittaran_attack_frame,
             bittaran_motion, str(fall[0]), float(fall[1]), look_at_player, delta)
     # No mesh is individually moved in either branch. v433's intact
@@ -3530,7 +3531,7 @@ func _load_part_stats() -> void:
         part_stats["max_hp"] = float(part_stats.get("max_hp",800.0)) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["HP"])
         player_hp = float(part_stats["max_hp"])
     if _validation_supports.has("SPD"):
-        part_stats["run_speed"] = float(part_stats.get("run_speed",4.0625)) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["SPD"])
+        part_stats["run_speed"] = float(part_stats.get("run_speed",4.875)) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["SPD"])
         part_stats["boost_speed"] = float(part_stats.get("boost_speed",6.09375)) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["SPD"])
     if _validation_supports.has("EN"):
         part_stats["en_recovery_per_second"] = float(part_stats.get("en_recovery_per_second",24.0)) * (1.0 + ValidationEconomy.SUPPORT_EFFECT["EN"])

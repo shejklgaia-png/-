@@ -92,6 +92,7 @@ func _line(size: int, top: float, bottom: float, layer: CanvasLayer) -> Label:
 func _make_caption() -> void:
     var layer := CanvasLayer.new(); layer.name = "MegaStatus"; layer.layer = 30; add_child(layer); _caption = _line(20, 186.0, 216.0, layer); _hint = _line(17, 216.0, 262.0, layer); _guide = climb.Guide.new(); _guide.d = climb; layer.add_child(_guide)
     for i in 8: var b := _view_button(["", "＋", "－", "標準", "", "上へ", "下へ", "標準"][i], 276.0 + 68.0 * (i % 4), layer); b.position.x += 118.0 * (i / 4); _view.append(b)
+    if is_instance_valid(walk_trial): walk_trial.place(350.0)      # 「視野」「上下」の下
     _view_text()
 
 # ---- 視野角とカメラの上下。左上の「視野」「上下」を押すと、その下に ＋・－・標準(上へ・下へ・標準) が出る。戦いは止めず、その場で変わる。視野の値は設定の「視野角」と同じ物
@@ -102,6 +103,7 @@ func _view_button(text: String, top: float, layer: CanvasLayer) -> Button:
 func _view_text() -> void: _view[0].text = "視野 %d°" % DisplayProfile.get_battle_fov(); _view[4].text = "上下 %+d" % DisplayProfile.get_battle_rise() if DisplayProfile.get_battle_rise() != 0 else "上下 0"
 func _view_tick(dt: float) -> void:
     _view_left = maxf(0.0, _view_left - dt); var on: bool = _live and not _finished and climb.shot_w < 0.5
+    if is_instance_valid(walk_trial): walk_trial.show_buttons(on and _view_left <= 0.0)      # 「視野」「上下」を開いている間は、同じ場所に出る欄をしまう
     for i in 8: _view[i].visible = on and (i % 4 == 0 or (_view_left > 0.0 and i / 4 == _view_col))
 func _view_press(at: Vector2) -> bool:
     for i in _view.size():
