@@ -1,0 +1,61 @@
+{
+  "base": 707,
+  "base_pck_sha256": "5731fc8c1b48186fa69eaea7191d52781b740d049753584007b6abdffb77f974",
+  "base_entries": 889,
+  "merged_entries": 889,
+  "version": 326,
+  "game_commit": "27153e54d62452d3a7667bfad71a00aadfe1472f",
+  "changed": [
+    {
+      "path": "kite_gate/kite_actor.gdc",
+      "before": "63a9c531f3bb29f80fc000f1d63802e9d98d05b1f5cd27c6db83e444179d51a8",
+      "sha256": "fea2b9d127bd45068140873e7b28d3db92cea275b46868f8a76eff772f0e07cf"
+    },
+    {
+      "path": "kite_gate/kite_battle.gdc",
+      "before": "a4e00a5fcf50b0dafbb1c6c08fd8509e903f2366cbdd1a64a2ad6ceb85a3c4d9",
+      "sha256": "418d07dceac5a31ce1b8eae9e258d1af7c14d89ab1ace5c7587f59fdf0ece477"
+    },
+    {
+      "path": "kite_gate/kite_motion_bank.res",
+      "before": "d105801e7baa4515242ab934442eff4938456d38fd49fda98b5f1b356a85c2af",
+      "sha256": "96fe0d84e219e90d2e8be63747e0084ada0dcdb5973692ebf45a85885409654e"
+    },
+    {
+      "path": "kite_gate/kite_motion_trails.gdc",
+      "before": "929a26e88efc15e3eb3ab59781b13771cea544e85d98e8b1a38a3e0ca69ea4fe",
+      "sha256": "d0d8636c890c68b95b70f3e953394a763ab991872a8af29da1b51d4331877f8c"
+    },
+    {
+      "path": "kite_gate/kite_moves.gdc",
+      "before": "cd41ad25b992575775cc7b643328bcd429bea4b3736931c06709aa7283944678",
+      "sha256": "24e8360a28e15498d152a390b4fee89bda33aeb01310ce6d67760870d95b5bfa"
+    },
+    {
+      "path": "kite_gate/kite_sound.gdc",
+      "before": "6f33e48f485f070fe5dac522526a36cd95df72933231ade453e0dc8e0f986d68",
+      "sha256": "0a6cf450c809a70441d67a2c0af8d42151a5763874bfc4dd9f150f8b360e9a45"
+    },
+    {
+      "path": "kite_gate/kite_tuning.gdc",
+      "before": "a43076708c626e72f936d472133f54cc49c7718f4fb4632ca453381bc94c4454",
+      "sha256": "7da72f966690eafea542d8d11c439fb0042f9ffba6a1b1d265d5b88b990c1fe3"
+    },
+    {
+      "path": "renso_gate/renso_moves.gdc",
+      "before": "fa5fd51afda5a7d712369b9747fce38de2a7f78f4226c100ca8ae22e556823f2",
+      "sha256": "6ad866a65bee3692cda0e9332122ffc28f2627fb3cfedcfccd2db8e96fcc1363"
+    },
+    {
+      "path": "renso_gate/renso_tuning.gdc",
+      "before": "255e0d8a9f38fa324f753a9400904950af5bc9cd5544b844b42aac8a8122ce87",
+      "sha256": "07b1db3e020f7e1233c46cc7df40404bd1f33b21e87522cea97ce5c1e4c17360"
+    },
+    {
+      "path": "scripts/sera_auto_run.gdc",
+      "before": "6b6cee54fc0ff866688f42f82826c7680b269af68867ec419a1df1ff093fca02",
+      "sha256": "8e2230aac5a41a0e213a0116d0a4a66702b92e160cb399dde0068aa81338fe1d"
+    }
+  ],
+  "removed": []
+}
