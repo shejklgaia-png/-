@@ -10,8 +10,6 @@ const WINGS := [LEFT, RIGHT]
 const ALL := [LOWER, LEFT, RIGHT]
 ## 本体を斬った時に、下半身へ回る傷みの割合
 const STRAIN := 0.5
-## 近い方の翼へロックを移すのに要る、距離の差(m)。2枚の間で行き来しない
-const SWAP := 0.6
 const Tuning = preload("res://kite_gate/kite_tuning.gd")
 
 var _chest: Node3D
@@ -22,7 +20,6 @@ var _aims := {}
 var _boxes: Dictionary = {}
 var _impact_meshes: Dictionary = {"": [], LOWER: [], LEFT: [], RIGHT: []}
 var room := INF            # 本体の体力を、今あとどれだけ減らしてよいか。戦闘側が書く
-var _wing_pick := ""
 var look: Node            # まとめて描く見た目(kite_look.gd)。斬られた部位の赤い光を頼む
 var _flashing: String = ""
 var _time_left := 0.0
@@ -136,22 +133,21 @@ func allowed(id: String, from: Vector3) -> String:
         return id
     return LOWER if stage() == 0 else near_wing(from) if stage() == 1 else ""
 
-## 翼の残り耐久は左右の選択に使わない。位置が近い時は踏み込む側を優先し、
-## 指を離しても距離差が SWAP 以内なら同じ翼を保つ。
-func near_wing(from: Vector3, motion: Vector3 = Vector3.ZERO) -> String:
-    if not is_intact(LEFT) or not is_intact(RIGHT):
-        _wing_pick = LEFT if is_intact(LEFT) else RIGHT if is_intact(RIGHT) else ""
-        return _wing_pick
-    var left := (get_part_center(LEFT) - from).slide(Vector3.UP)
-    var right := (get_part_center(RIGHT) - from).slide(Vector3.UP)
-    var side := (left - right).normalized().dot(motion)
-    var gap := left.length() - right.length()
-    # 翼が画面の左右で入れ替わっても、実際の翼を結ぶ方向で判断する。
-    if minf(left.length(), right.length()) < 5.5 and absf(side) > 0.2:
-        gap -= signf(side) * 1.15 * smoothstep(0.2, 0.75, absf(side))
-    if _wing_pick.is_empty() or absf(gap) > SWAP:
-        _wing_pick = LEFT if gap <= 0.0 else RIGHT
-    return _wing_pick
+## 下半身の次は両翼、最後は本体。胸を原点に翼と自機の方位差だけを比べる。
+func near_wing(from: Vector3) -> String:
+    var origin := _chest.global_position
+    var ray := (from - origin).slide(Vector3.UP).normalized()
+    var best := -INF
+    var pick := ""
+    for id: String in WINGS:
+        if not is_intact(id):
+            continue
+        var axis := (get_part_center(id) - origin).slide(Vector3.UP).normalized()
+        var cosine := ray.dot(axis)
+        if cosine > best:
+            best = cosine
+            pick = id
+    return pick
 
 func get_visible_part_ids(_origin: Vector3, _core_box: AABB) -> Array[String]:
     var ids: Array[String] = []
@@ -182,7 +178,7 @@ func _camera_lock_part_volume_distance(a: Vector3, b: Vector3, id: String) -> fl
     return a.distance_squared_to(hit as Vector3)
 
 func select_actor_parallel_lines_part(actor_origin: Vector3, _body_center: Vector3) -> String:
-    # 自動のロック。下半身 → 近い方の翼 → 本体
+    # 自動のロック。下半身 → 方位差の小さい翼 → 本体
     return LOWER if stage() == 0 else near_wing(actor_origin) if stage() == 1 else ""
 
 func get_part_defense(id: String) -> float:
@@ -201,8 +197,6 @@ func apply_part_hit(id: String, raw_attack: float, raw_break: float) -> Dictiona
         raw_break *= STRAIN
     if not is_targetable(struck):
         return result
-    if struck != LOWER:
-        _wing_pick = struck
     var p: Dictionary = parts[struck]
     var before := float(p.integrity)
     p.integrity = maxf(0.0, before - maxf(0.0, raw_break))
@@ -247,7 +241,6 @@ func advance_part_hit_fx(delta: float) -> void:
 
 func reset_parts() -> void:
     _clear_flash()
-    _wing_pick = ""
     for id in ALL:
         parts[id].integrity = Tuning.lower_hp if id == LOWER else Tuning.wing_hp
         parts[id].broken = false

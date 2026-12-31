@@ -587,20 +587,24 @@ func _move_player_swept(motion: Vector3, slide_on_wall: bool) -> void:
 
 
 func _acquire_stable_camera_part(delta: float, current_broken: bool) -> void:
-	if current_broken and not auto_lock_enabled:
+	if player == null or target == null or target_parts == null:
+		return
+	if not auto_lock_enabled:
 		locked_target_part_id = ""
-		auto_lock_initialized = true
-		auto_lock_pending_part = ""
-		auto_lock_pending_elapsed = 0.0
 		return
-	var previous := locked_target_part_id
-	super._acquire_stable_camera_part(delta, false)
-	if not auto_lock_enabled or player == null or target == null or target_parts == null:
-		return
-	locked_target_part_id = LOCK_MANAGEMENT.approach_part(target_parts,
-		player.global_position, target.global_position, _auto_lock_move_direction(),
-		previous, locked_target_part_id, 1.15)
-
+	var frame := _moves.ground()
+	frame.origin += frame.basis.z * Parts.MIDDLE
+	var angle := LOCK_MANAGEMENT.bearing(frame, player.global_position)
+	var side := "_l" if angle > 0.0 else "_r"
+	var id := ""
+	if absf(angle) >= 24.0 and absf(angle) < 97.0:
+		id = "leg" + side
+	elif absf(angle) >= 97.0 and absf(angle) < 160.0:
+		id = "spade" + side
+	locked_target_part_id = id if _parts.is_intact(id) else ""
+	auto_lock_initialized = true
+	auto_lock_pending_part = ""
+	auto_lock_pending_elapsed = 0.0
 
 func _switch_lock_screen_direction(direction: int) -> void:
 	if direction == 0 or auto_lock_enabled or camera == null or not _live:

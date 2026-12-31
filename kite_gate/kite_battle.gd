@@ -1025,14 +1025,12 @@ func _player_slammed() -> void:
     _moves.slam(player.global_position)
 
 func _acquire_stable_camera_part(delta: float, current_broken: bool) -> void:
-    # main.gd calls this only after the last buffered hit/link window.
-    if auto_lock_enabled and player != null and _sockets.stage() == 1:
-        locked_target_part_id = _sockets.near_wing(player.global_position, _auto_lock_move_direction())
-    elif current_broken:
-        locked_target_part_id = _sockets.allowed("?", player.global_position)
-    else:
-        super._acquire_stable_camera_part(delta, false)
+    if player == null or target == null or target_parts == null:
         return
+    if not auto_lock_enabled:
+        locked_target_part_id = _sockets.allowed(locked_target_part_id, player.global_position)
+        return
+    locked_target_part_id = _sockets.select_actor_parallel_lines_part(player.global_position, target.global_position)
     auto_lock_initialized = true
     auto_lock_pending_part = ""
     auto_lock_pending_elapsed = 0.0

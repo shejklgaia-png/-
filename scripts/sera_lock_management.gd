@@ -56,6 +56,20 @@ static func approach_part(parts: Node3D, origin: Vector3, center: Vector3,
     return current
 
 
+## 機体正面が0度。水平面で本体中心から自機への方位だけを使う。
+static func bearing(frame: Transform3D, player_at: Vector3) -> float:
+    var local := frame.affine_inverse() * player_at
+    return rad_to_deg(atan2(local.x, local.z))
+
+
+static func flank(frame: Transform3D, player_at: Vector3, parts: Node3D, prefix: String) -> String:
+    var angle := bearing(frame, player_at)
+    if absf(angle) < 40.0 or absf(angle) >= 140.0:
+        return ""
+    var id := prefix + ("_l" if angle > 0.0 else "_r")
+    return id if bool(parts.call("is_targetable", id)) else ""
+
+
 static func target_facing_direction(player_world: Vector3,
         boss_center: Vector3, parts: Node3D, part_id: String) -> Vector3:
     # Broken part retained during a combo still uses its authored aim point.
