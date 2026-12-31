@@ -2799,10 +2799,67 @@ func _plant_r176_support(delta: float) -> void:
         run_goals.append([foot, goal, side])
     if v107.run176.active_leg_set not in V107Motion.Run176.KEEP_EDGE:
         _share_run_twist(delta)
+        _open_run_feet(run_goals, floor_targets)
         _hold_run_turn(run_goals, floor_targets, delta)
     for pair in run_goals:
         _solve_v107_standard_foot(pair[0], pair[1])
     _blend_neon_race_turn(delta,floor_targets,0.0)
+
+## 左と斜め後ろへ走る時に、左右の足が重なって見える脚。（片側、m）
+## [左走りで足す幅, 左走りで振る足を外へ回す量, 右後ろの幅, 右後ろの回す量, 左後ろの幅, 左後ろの回す量]
+const OPEN_FEET := {
+    "AST": [0.04, 0.05, 0.13, 0.12, 0.09, 0.11], "FLR": [0.07, 0.07, 0.08, 0.10, 0.09, 0.13], "FUJ": [0.08, 0.09, 0.09, 0.12, 0.10, 0.15],
+    "HWK": [0.07, 0.07, 0.08, 0.09, 0.07, 0.15], "RAI": [0.08, 0.08, 0.09, 0.11, 0.10, 0.14], "SUI": [0.07, 0.07, 0.08, 0.09, 0.07, 0.15],
+    "SWF": [0.07, 0.08, 0.08, 0.10, 0.075, 0.16], "TAR": [0.09, 0.10, 0.10, 0.13, 0.11, 0.16], "VAL": [0.07, 0.07, 0.08, 0.09, 0.07, 0.15],
+}
+## すねが太いバニー3体は、前走りでも両足が1本の線に乗って、すねがめり込む。前と斜め前で足す幅
+const OPEN_FRONT := {"FUJ": 0.06, "RAI": 0.05, "TAR": 0.07}
+const OPEN_HIP := 10.0 # 斜め後ろで、腰を敵の正面からこの角度までにそろえる
+const OPEN_HIP_MAX := 45.0
+const OPEN_DROP := 0.02
+const OPEN_LEAD := 0.11 # 左後ろだけ、左足を進む側、右足を残す側へずらす。右後ろの走りは元からこの形
+## 足の行き先を腰の左右へ開く。着いている足は幅が一定なので床を滑らない。
+## 後ろ走りの腰は構えのぶん右を向き、右後ろでは横歩きのように脚が重なる。斜め後ろだけ、腰を敵の正面へ戻す。
+func _open_run_feet(goals: Array, floors: Array[float]) -> void:
+    if not OPEN_FEET.has(v107.run176.active_leg_set):
+        return
+    var amount: Array = OPEN_FEET[v107.run176.active_leg_set]
+    var angle := rad_to_deg(atan2(run_direction_smoothed.x, run_direction_smoothed.y))
+    var weight := clampf(blending_for / maxf(blend_duration, 0.00001), 0.0, 1.0)
+    var left := smoothstep(-78.0, -88.0, angle) * smoothstep(-104.0, -94.0, angle) * weight
+    var rear := smoothstep(108.0, 128.0, absf(angle)) * smoothstep(176.0, 158.0, absf(angle)) * weight
+    var front := float(OPEN_FRONT.get(v107.run176.active_leg_set, 0.0)) * smoothstep(106.0, 92.0, angle) * smoothstep(-88.0, -78.0, angle) * weight
+    if left + rear + front < 0.0001:
+        return
+    var facing := get_parent_node_3d().global_basis.orthonormalized()
+    var way := facing * Vector3(sin(deg_to_rad(angle)), 0.0, -cos(deg_to_rad(angle)))
+    var waist: Node3D = bones[RUN_ROOT_BONE_UUID]
+    var torso: Node3D = bones[RUN_TORSO_BONE_UUID]
+    var turn := 0.0
+    if rear > 0.0:
+        var ahead := facing.inverse() * waist.global_basis * Vector3.FORWARD
+        var yaw := rad_to_deg(atan2(ahead.x, -ahead.z)) # 右向きが正
+        var back := wrapf(angle + 180.0, -180.0, 180.0)
+        turn = -deg_to_rad(clampf(clampf(back, -OPEN_HIP, OPEN_HIP) - yaw, -OPEN_HIP_MAX, OPEN_HIP_MAX)) * rear
+        var keep := torso.global_basis
+        waist.global_basis = Basis(Vector3.UP, turn) * waist.global_basis
+        torso.global_basis = keep
+        waist.global_position.y -= OPEN_DROP * rear # 足を開いた分、伸び切って引きずらないように腰を下げる
+    var right := Vector3(waist.global_basis.x.x, 0.0, waist.global_basis.x.z).normalized()
+    var across := way.cross(Vector3.UP).normalized()
+    var lateral := clampf(right.dot(across) / 0.5, -1.0, 1.0)
+    var lanes := across * lateral + way * signf(right.dot(way)) * sqrt(maxf(0.0, 1.0 - lateral * lateral))
+    var kind := 4 if angle < 0.0 else 2
+    for pair in goals:
+        var goal: Transform3D = pair[1]
+        var sign_of := -1.0 if pair[2] == 0 else 1.0
+        var lift := smoothstep(0.06, 0.17, goal.origin.y - floors[pair[2]])
+        goal.origin += lanes * sign_of * ((float(amount[0]) + float(amount[1]) * lift) * left
+            + (float(amount[kind]) + float(amount[kind + 1]) * lift) * rear + front)
+        if angle < 0.0:
+            goal.origin -= way * sign_of * OPEN_LEAD * rear
+        goal.basis = Basis(Vector3.UP, turn) * goal.basis
+        pair[1] = goal
 
 ## 横や斜め後ろへ走る時、腰だけを真横へ向け切らず、残りを胸と分け合う。足の行き先は変えない。
 var _run_footing: RefCounted = preload("res://scripts/sera_run_footing.gd").new()
@@ -3266,11 +3323,42 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
     waist.global_transform=desired
     if backing*weight>0.0001 or absf(late)+absf(chest_late)>0.0001:
         torso_kept.global_basis=chest_hold
+    _swing_neon_back(goals,enemy_way,backing*weight)
     # Retain the already solved target gaze, not a head dip or sideways aim.
     head.global_basis=gaze
     for side in 2:
         _solve_v107_standard_foot(feet[side],goals[side])
     return true
+
+
+## 後ろ走りの胴と腕。前へ出た足と反対の肩と腕を前へ出す。両手で持つ武器は握りを崩さないよう、胸ごとだけ動かす。
+const NEON_BACK_TORSO := Vector3(8.0,3.5,2.5) # 左右の回り、横の傾き、前後の弾み（度）
+const NEON_BACK_ARMS := Vector2(10.0,17.0) # 左腕、右腕の前後の振り（度）
+func _swing_neon_back(goals: Array[Transform3D],ahead: Vector3,amount: float) -> void:
+    if amount<0.001:
+        return
+    var way:=Vector3(ahead.x,0.0,ahead.z).normalized()
+    var side:=way.cross(Vector3.UP).normalized()
+    var apart:=goals[0].origin-goals[1].origin
+    var swing:=sin(clampf(apart.dot(way)/0.62,-1.0,1.0)*PI*0.5)
+    var torso: Node3D=bones[RUN_TORSO_BONE_UUID]
+    # 足が開いた時に沈み、そろった時に起きる
+    var dip:=absf(swing)-0.5
+    torso.global_basis=Basis(Vector3.UP,deg_to_rad(NEON_BACK_TORSO.x*swing*amount))\
+        *Basis(way,deg_to_rad(NEON_BACK_TORSO.y*swing*amount))\
+        *Basis(side,deg_to_rad(-NEON_BACK_TORSO.z*dip*amount))*torso.global_basis
+    if not equipment_handler.two_handed_blocker("weapon_l").is_empty() or not equipment_handler.two_handed_blocker("weapon_r").is_empty():
+        return
+    for i in 2:
+        var arm: Node3D=_normal_sword_nodes.get("UpperArm_L" if i==0 else "UpperArm_R")
+        if arm==null:
+            continue
+        var turn:=(-NEON_BACK_ARMS.x if i==0 else NEON_BACK_ARMS.y)*swing*amount
+        arm.global_basis=Basis(side,deg_to_rad(turn))*arm.global_basis
+        # ひじで逆へ返し、剣と盾の傾きを構えから大きく変えない
+        var fore: Node3D=_normal_sword_nodes.get("Forearm_L" if i==0 else "Forearm_R")
+        if fore!=null:
+            fore.global_basis=Basis(side,deg_to_rad(-turn*0.75))*fore.global_basis
 
 
 func _plant_narrow_neon_run(delta: float, mix: float, floor_targets: Array[float]) -> bool:
