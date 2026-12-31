@@ -12,3 +12,7 @@
 
 - `rm2.py` の `zone_org.png` は、`assets/paint_zones/org.res` の meta `webp` をPNGにした物。出てきた同名の絵を、可逆のwebpで戻す。
 - 絵を中に持つGLB（オレンジ、モノリス）を替えたら、横に置いてある取り出し済みの絵（`orange_r06_atlas.jpg` など）も一緒に入れる。忘れると、取り込みが古い絵を使う。
+
+## オレンジの前腕（ロゴを消した後の面と溝）
+
+`python3 org_smooth.py 元.glb 途中.glb 32 18` で白い面の向きをならし（形は動かさない）、`python3 org_line.py 途中.glb 出力.glb` で溝の帯3本を外して、つながった輪郭1本と中の段の線1本を張り直す。帯の幅は `scripts/sera_groove_width.gd` がそろえる幅に合わせてある。細切れの三角形で帯を作ると、読み込み時の幅そろえで縁が崩れるので、面へ落とした点の格子で作る。
