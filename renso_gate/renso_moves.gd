@@ -2544,7 +2544,7 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
 		_cut()
 	var pace := Tuning.tempo * (Tuning.fury_tempo if furious else 1.0) if phase == "attack" else 1.0
 	if phase == "attack" and Tuning.foresee > 0.0 and _landed_all():
-		pace *= 1.0 + 0.25 * Tuning.foresee * _circled()      # 回り続ける相手には、撃った後の構え直しを急ぐ。当たる前の構えの長さは変えない
+		pace *= 1.0 + 0.4 * Tuning.foresee * _circled()      # 回り続ける相手には、撃った後の構え直しを急ぐ。当たる前の構えの長さは変えない
 	slack = maxf(0.0, slack - dt)
 	_cling = _cling + dt if _gap(player) < 3.0 and absf(_bearing(player)) > 62.0 else maxf(0.0, _cling - dt * 0.7)
 	_sprung = maxf(0.0, _sprung - dt)
@@ -2745,10 +2745,7 @@ func _steer(dt: float) -> void:
 			_velocity = Vector3.ZERO
 		_root.rotation.y = wrapf(_root.rotation.y + spin * dt, -PI, PI)
 		_root.global_position += _velocity * dt
-	if _track.has("gun") and _hold > 0.0 and Tuning.follow and clip_time < float(_track.until) + 0.05:
-		_mark = _ahead_of(float(_track.get("lead", 0.0)))      # 溜めを伸ばす間に歩いて外されないよう、待ちながら追う
-		_lay(dt)
-	elif _track.has("gun") and _hold <= 0.0:
+	if _track.has("gun") and _hold <= 0.0:
 		if clip_time <= float(_track.until):
 			_mark = _ahead_of(float(_track.get("lead", 0.0)))
 			_lay(dt)

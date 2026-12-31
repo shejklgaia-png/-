@@ -286,9 +286,7 @@ func _chase(s: String, q: Dictionary) -> void:
 				var row := 1.0 if s == "R" else 0.0       # 両方の班が出ている時は、後ろの班が一段高く、半分ずれて待つ
 				out = ahead.rotated(Vector3.UP, turn + deg_to_rad(wide / 5.0) * row)
 				b.goal = _mark + out * (ring + 0.5 * row) + Vector3.UP * (lerpf(4.9, 6.7, open) + 0.9 * row + 0.25 * (i % 2) + 0.10 * sin(t * 2.6 + i))
-		# 3基に1基は、走る先を狙う(ハードだけ)。同じ向きへ走り続けるだけでは抜けられない
-		var read := _run * 0.26 * Tuning.foresee if i % 3 == 2 else Vector3.ZERO
-		_shoot(s, q, i, b, at, _player + read + Vector3.UP * 0.95, SHOT_DAMAGE, "追い撃ち", 14.0)
+		_shoot(s, q, i, b, at, _player + Vector3.UP * 0.95, SHOT_DAMAGE, "追い撃ち", 14.0)
 
 
 ## 1基が灯りを強め、止まり、撃つまで。撃つ瞬間の秒 at
