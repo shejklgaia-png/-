@@ -6,7 +6,7 @@ const Parts = preload("res://renso_gate/renso_parts.gd")
 const Moves = preload("res://renso_gate/renso_moves.gd")
 const Tuning = preload("res://renso_gate/renso_tuning.gd")
 const Stage = preload("res://renso_gate/renso_stage.gd")
-const MUSIC := "res://assets/neural_flow_loop.ogg"
+const BattleMusic = preload("res://renso_gate/renso_music.gd")
 const ENTRY_Z := -12.5
 const STEP_TICK_MAX := 0.5
 ## 強い着地の縦揺れ(RULES_EFFECTS_ja.md の値)
@@ -19,6 +19,7 @@ const POST := {"L": 0.62, "R": 0.62, "l": 0.42, "r": 0.42}
 var _actor := Actor.new()
 var _parts := Parts.new()
 var _moves := Moves.new()
+var _renso_music: BattleMusic
 var _shared_ready := false
 var _live := false
 var _finished := false
@@ -62,6 +63,9 @@ func _ready() -> void:
 		set_process_unhandled_key_input(false)
 		_request_return_to_nexus.call_deferred()
 		return
+	_renso_music = BattleMusic.new()
+	_renso_music.prepare()
+	add_child(_renso_music)
 	_shared_ready = true
 	BittaranTuning.begin(false)
 	Tuning.begin()
@@ -196,16 +200,19 @@ func begin_mission_battle() -> void:
 		return
 	_live = true
 	_moves.begin()
-	var track := ResourceLoader.load(MUSIC, "AudioStream") as AudioStream if ResourceLoader.exists(MUSIC, "AudioStream") else null
-	if track == null:
-		return
-	var music := AudioStreamPlayer.new()
-	music.name = "RensoMusic"
-	music.stream = track
-	music.volume_db = -8.0
-	music.finished.connect(music.play.bind(0.0))
-	add_child(music)
-	music.play()
+	if _renso_music.stream != null:
+		_renso_music.play()
+
+
+func _update_part_music() -> void:
+	var count := 0
+	var lost_front := false
+	for id: String in Parts.ALL:
+		if not _parts.is_intact(id):
+			count += 1
+			if id in Parts.LEGS:
+				lost_front = true
+	_renso_music.parts_changed(count, lost_front)
 
 
 # --- 表示 -------------------------------------------------------------------
@@ -381,6 +388,8 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float, 
 	if target_hp <= 0:
 		_finish_sortie("ドレッドノート   /   撃破", true)
 	elif bool(result.get("broken", false)) or (stagger_remaining > 0.0 and before <= 0.0):
+		if bool(result.get("broken", false)) and _live and not _returning_to_nexus:
+			_update_part_music()
 		_pending.clear()
 		_moves.interrupt(_parts.is_intact(Parts.LEFT), _parts.is_intact(Parts.RIGHT), _parts.is_intact("leg_l"), _parts.is_intact("leg_r"))
 	return result
@@ -403,6 +412,7 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
 		return
 	_finished = true
 	_live = false
+	_renso_music.finish(defeated)
 	for area: Control in [_debug_toggle, _debug_panel]:
 		if area != null:
 			area.hide()
