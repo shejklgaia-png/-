@@ -38,7 +38,7 @@ var _hoses := {}
 var _glow: Array[StandardMaterial3D] = []
 ## 壊れた砲。銃身が曲がり、回ると先が振れる。撃てる形は残る
 var wrecked := {"L": false, "R": false}
-const BENT := 0.15                 # 曲がり(ラジアン)
+const BENT := 0.25                 # 曲がり(ラジアン)
 const SIDES := {"L": 1.0, "R": -1.0}
 
 func load_model(anchor_height: float) -> bool:

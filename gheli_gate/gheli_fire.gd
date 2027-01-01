@@ -12,9 +12,9 @@ const BITS := 150
 const HOT := Color(1.0, 0.86, 0.48, 1.0)
 const EMBER := Color(1.0, 0.48, 0.16, 1.0)
 const DUST := Color(0.66, 0.70, 0.74, 0.75)
-## 壊れた砲から逸れて飛ぶ、当たらない弾。暗い灰色で短く、遅く、回りながら散る
-const DUD := Color(0.50, 0.55, 0.62, 0.95)
-const DUD_SPEED := 24.0
+## 壊れた砲から逸れて飛ぶ、当たらない弾。白っぽい灰色で短く、遅く、曲がりながら散る
+const DUD := Color(0.80, 0.85, 0.90, 0.95)
+const DUD_SPEED := 20.0
 const SOOT := Color(0.13, 0.15, 0.19, 0.80)
 var _tracers: MultiMesh
 var _bits: MultiMesh
@@ -169,7 +169,7 @@ func _dud(at: Transform3D) -> void:
         return
     var side := at.basis.x.normalized() * (1.0 if _rng.randf() < 0.5 else -1.0)
     var way := (at.basis.z.normalized() + side * _rng.randf_range(0.35, 1.1) + Vector3.UP * _rng.randf_range(-0.15, 0.9)).normalized()
-    _rounds.append({"from": at.origin, "way": way, "run": 0.0, "stop": _rng.randf_range(5.0, 9.0), "dud": true, "spin": _rng.randf_range(-16.0, 16.0)})
+    _rounds.append({"from": at.origin, "way": way, "run": 0.0, "stop": _rng.randf_range(6.0, 10.0), "dud": true, "curl": Vector3(_rng.randf_range(-3.0, 3.0), _rng.randf_range(-4.0, 4.0), 0.0)})
 
 
 ## 砲が壊れた瞬間。火花と破片が散り、黒い煙が上がる
@@ -273,7 +273,9 @@ func advance(dt: float, barrel: float, rotor: float) -> void:
     for r in _rounds:
         if r.has("dud"):
             r.run += DUD_SPEED * dt
-            if float(r.run) < float(r.stop) and ((r.from as Vector3) + (r.way as Vector3) * float(r.run)).y > 0.05:
+            r.from += (r.way as Vector3) * DUD_SPEED * dt
+            r.way = (r.way as Vector3).rotated(Vector3.UP, r.curl.y * dt).rotated(Vector3.RIGHT, r.curl.x * dt).normalized()
+            if float(r.run) < float(r.stop) and (r.from as Vector3).y > 0.05:
                 keep.append(r)
             continue
         r.run += SPEED * dt
@@ -291,10 +293,10 @@ func advance(dt: float, barrel: float, rotor: float) -> void:
     for i in _rounds.size():
         var r := _rounds[i]
         if r.has("dud"):
-            # 縦に回りながら飛ぶ、短い塊。先へ行くほど小さくなる
+            # 曲がりながら飛ぶ、短い弾。先へ行くほど細くなる
             var fade := 1.0 - float(r.run) / float(r.stop)
-            _tracers.set_instance_transform(i, Transform3D(Basis(Vector3.UP, float(r.run) * 0.3) * Basis(Vector3.RIGHT, float(r.run) * float(r.spin) * 0.25)
-                * Basis.from_scale(Vector3(1.5, 1.5, 0.34) * (0.5 + 0.5 * fade)), (r.from as Vector3) + (r.way as Vector3) * float(r.run)))
+            _tracers.set_instance_transform(i, Transform3D(Basis.looking_at(-(r.way as Vector3), Vector3.RIGHT if absf(r.way.y) > 0.95 else Vector3.UP)
+                * Basis.from_scale(Vector3(1.3 * fade + 0.3, 1.3 * fade + 0.3, 1.0)), r.from))
             _tracers.set_instance_color(i, DUD)
             continue
         var head := minf(float(r.run), float(r.stop))

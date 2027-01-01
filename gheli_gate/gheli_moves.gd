@@ -613,17 +613,17 @@ func _m_arc() -> void:
     _length = 4.3
     _face(130.0, 0.7)
     _to("roll", 15.0 * _side, 0.6, "out"); _to("y", 3.3, 0.7); _to("pitch", -12.0, 0.55, "out"); _pair("a", 16.0, 0.6); _pair("g", 10.0, 0.6); _pair("h", 6.0, 0.5)
-    _glide(_root.global_position - _ahead() * maxf(2.4, 6.0 - _gap(_player)), 0.9, "out")
+    _glide(_root.global_position - _ahead() * maxf(2.4, 6.7 - _gap(_player)), 0.9, "out")
     _hold_at = 0.9
     _at(0.15, func() -> void: _spin_goal = 1.0)
     _at(1.0, func() -> void:
         solid = false
-        _plot(-2.5, 9.0, 7.5, 2.0)
+        _plot(-3.7, 9.0, 7.5, 2.0)
         _spot = _path.q
         var low := "L" if _side > 0.0 else "R"
         var high := "R" if _side > 0.0 else "L"
         _to("roll", -28.0 * _side, 0.45); _to("y", 2.75, 0.6); _to("pitch", 5.0, 0.4)
-        _pair("a", -24.0, 0.45); _pair("h", 0.0, 0.4); _to("g" + low, 1.0, 0.4); _to("g" + high, 15.0, 0.4))
+        _pair("a", -24.0, 0.45); _pair("h", 0.0, 0.4); _to("g" + low, -2.0, 0.4); _to("g" + high, 7.0, 0.4))
     _at(1.2, func() -> void: _shoot(true))
     _at(2.35, func() -> void:
         _shoot(false)

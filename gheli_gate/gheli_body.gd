@@ -38,7 +38,7 @@ func arm(actor: Node3D) -> void:
     _sooty.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
     _sooty.render_priority = RenderOrder.PHYSICAL_TINTED_ARMOR
     _sooty.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-    _sooty.albedo_color = Color(0.03, 0.025, 0.03, 0.55)
+    _sooty.albedo_color = Color(0.05, 0.035, 0.03, 0.34)
     for id: String in GUNS:
         _own[id] = actor.gun_meshes(GUNS[id])
         parts[id] = {"node": actor.joints["Gun_" + str(GUNS[id])], "display": "GATLING " + str(GUNS[id]),
