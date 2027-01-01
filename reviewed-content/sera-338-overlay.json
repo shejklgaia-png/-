@@ -1,0 +1,71 @@
+{
+  "base": 707,
+  "base_pck_sha256": "18fc0d16105dfbb003b776d63f38a338e0ab0bc5506cc3207395b83a23b1c184",
+  "base_entries": 921,
+  "merged_entries": 931,
+  "version": 338,
+  "game_commit": "1babd8ec8fd123bcb9475c700ec3539324b7f49f",
+  "changed": [
+    {
+      "path": "scripts/bittaran_battle.gdc",
+      "before": "7d2881c16f2cf4d2a1b06909893537ad9f52a43b69b5942c984352eec0c09b82",
+      "sha256": "aa362b4be3195a01bd0d6250873011724e7713192edbca657f0917a01c4fb1c9"
+    },
+    {
+      "path": "scripts/bittaran_works_light.gd.remap",
+      "before": null,
+      "sha256": "946873c340bf40d32859bc80643bbaf78b97916ebf95c1abf42ae5d09ea8db85"
+    },
+    {
+      "path": "scripts/bittaran_works_light.gdc",
+      "before": null,
+      "sha256": "ffa5eb8f05eb45f2e17c322456415babfd6d4015bc01c6485560eccfba518730"
+    },
+    {
+      "path": "shaders/bittaran_lit_wear.gdshader",
+      "before": null,
+      "sha256": "85c1f926df089b9b6f1c2792889a9fc1d4691a05f75aa601c0de99efb9868142"
+    },
+    {
+      "path": "shaders/bittaran_lit_wear_weld.gdshader",
+      "before": null,
+      "sha256": "f8afac1f4bb0e0f14086b190584de95406d377d7bfadfbb2346f229e90dff093"
+    },
+    {
+      "path": "shaders/bittaran_works_floor.gdshader",
+      "before": null,
+      "sha256": "2e215596cc639ddf94d99abac38018840ce90a69f65b07d356b43902f0c40708"
+    },
+    {
+      "path": "shaders/bittaran_works_glass.gdshaderinc",
+      "before": null,
+      "sha256": "62804a0e6382e060ca26e2aa2d317669a7490309ecf8af1e9ece8f6f82666a49"
+    },
+    {
+      "path": "shaders/bittaran_works_metal.gdshaderinc",
+      "before": null,
+      "sha256": "ab2eb92d0681115bf07ae92a552a1f0f29799431efb685dcb94796b9a5b6bfa7"
+    },
+    {
+      "path": "works_gate/bittaran_works_floor.gdshader",
+      "before": null,
+      "sha256": "28426fdb42bb13b6cb44708020695bf0c39404630b29a1faac3d69d236c29e02"
+    },
+    {
+      "path": "works_gate/works_floor_glow.gdc",
+      "before": "9da57f2855ddab374866231a3ed111beb41e471be56d9231f0f3e3c612057a55",
+      "sha256": "3b9060019b27ff54d8d3998d026ea60386edce5e193fc1a0f17c9b0990ef5354"
+    },
+    {
+      "path": "works_gate/works_machine.gdshaderinc",
+      "before": null,
+      "sha256": "555a9e395582163426dec6e698f5ade0630e9876e1689658dab4bb27f7f53c26"
+    },
+    {
+      "path": "works_gate/works_stage.gdshaderinc",
+      "before": null,
+      "sha256": "cb4cfafa848d75ebb85800dd89f0c57423644e74aeded5a4931f884673c1a9c9"
+    }
+  ],
+  "removed": []
+}
