@@ -85,6 +85,7 @@ var _seq := 0
 var _glow := 0.0
 var _landed := 0
 var _burnt := false
+var _over := false                 # 決着した(試行の道具が見る)
 
 
 func setup(world: Node3D, target: Node3D, actor: Actor) -> void:
@@ -341,7 +342,7 @@ func _m_pincer() -> void:
     _at(1.15, func() -> void:
         _shoot(true)
         # 2本は、狙った相手の立っている所で交わる。機首のすぐ下には来ない
-        var cross := rad_to_deg(atan2(1.45, clampf(_flat(_player - _root.global_position).length() - 1.6, 3.0, 9.0)))
+        var cross := rad_to_deg(atan2(1.45, clampf(_flat(_player - _root.global_position).length() - 1.6, 4.0, 9.0)))
         _pair("h", -4.0, 1.35, "io"); _pair("w", -(cross - 4.0), 1.35, "io"))
     _at(2.75, func() -> void:
         _shoot(false)
@@ -469,7 +470,7 @@ func _m_drop() -> void:
     _will(1.86, 1.92, "drop")
 
 
-## 7 銃身突き。何で: 前へそろえた2本の銃身の先で、体ごと突く / 伸び切り: 腕と銃身が前へ一直線 / 限界: 付け根は内へ8度、引きは後ろへ45度
+## 7 銃身突き。何で: 前へそろえた2本の銃身の先で、体ごと突く / 伸び切り: 腕と銃身が前へ一直線 / 限界: 付け根は内へ8度、引きは銃口を上へ36度
 func _m_sting() -> void:
     _length = 2.25 if not furious else 3.35
     _face(150.0, 0.62)
@@ -485,12 +486,12 @@ func _m_sting() -> void:
 
 func _thrust(t0: float, first: bool) -> void:
     _at(t0, func() -> void:
-        _pair("a", 46.0, 0.45, "out"); _pair("e", 22.0, 0.5, "out"); _pair("g", 4.0, 0.45); _pair("h", -2.0, 0.4); _pair("w", -5.0, 0.4)
+        _pair("a", 32.0, 0.45, "out"); _pair("e", 26.0, 0.5, "out"); _pair("g", -36.0, 0.5, "out"); _pair("h", 12.0, 0.4); _pair("w", -4.0, 0.4)
         _to("pitch", -14.0, 0.45, "out"); _to("y", 2.55, 0.5)
         _glide(_root.global_position - _ahead() * (1.0 if first else 1.6), 0.5, "out"))
     _at(t0 + 0.68, func() -> void:
         fire.swish(1.25)
-        _pair("a", -46.0, 0.17, "in"); _pair("e", -20.0, 0.18, "in"); _pair("g", 8.0, 0.15); _to("pitch", 15.0, 0.18, "in"); _to("y", 2.1, 0.18)
+        _pair("a", -50.0, 0.17, "in"); _pair("e", -26.0, 0.18, "in"); _pair("g", 6.0, 0.17, "in"); _pair("h", -4.0, 0.17); _to("pitch", 15.0, 0.18, "in"); _to("y", 2.1, 0.18)
         _glide(_root.global_position + _ahead() * clampf(_gap(_player) + 2.0, 2.6, 5.4), 0.24, "in"))
     _at(t0 + 0.80, func() -> void: _blade = {"kind": "sting", "until": t0 + 0.98, "damage": 78.0})
     _hold_at = t0 + 0.6 if first else _hold_at
@@ -731,6 +732,7 @@ func interrupt() -> void:
 
 
 func fall() -> void:
+    _over = true
     _clear_act()
     alerts.clear()
     phase = "fall"
@@ -741,6 +743,7 @@ func fall() -> void:
 
 ## 自機が倒れた時。車輪を出して引き上げる
 func stand_down() -> void:
+    _over = true
     _clear_act()
     alerts.clear()
     automatic = false
