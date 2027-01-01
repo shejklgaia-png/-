@@ -176,19 +176,17 @@ func _dud(at: Transform3D) -> void:
 func burst(at: Vector3) -> void:
     _boom.pitch_scale = 1.6
     _boom.play()
-    for i in 26:
+    for i in 18:
         var way := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.1, 1.0), _rng.randf_range(-1.0, 1.0)).normalized()
         _bit(at, way * _rng.randf_range(3.0, 7.5), _rng.randf_range(0.07, 0.17), 0.0, _rng.randf_range(0.4, 0.8), HOT if i % 3 == 0 else (EMBER if i % 3 == 1 else SOOT), 11.0)
-    for i in 7:
+    for i in 3:
         _bit(at + Vector3(_rng.randf_range(-0.3, 0.3), 0.0, _rng.randf_range(-0.3, 0.3)), Vector3(_rng.randf_range(-0.8, 0.8), _rng.randf_range(0.8, 2.0), _rng.randf_range(-0.8, 0.8)), 0.22, 0.6, 0.9, SOOT, 0.0)
 
 
-## 壊れた砲から漏れ続ける煙と、たまに飛ぶ火花
+## 壊れた砲から細く上がる煙。砲が隠れない薄さにする
 func leak(at: Vector3, dt: float) -> void:
-    if _rng.randf() < dt * 9.0:
-        _bit(at, Vector3(_rng.randf_range(-0.25, 0.25), _rng.randf_range(0.9, 1.5), _rng.randf_range(-0.25, 0.25)), 0.11, 0.38, 0.9, SOOT, 0.0)
     if _rng.randf() < dt * 3.0:
-        _spark(at, Vector3.DOWN)
+        _bit(at + Vector3.UP * 0.3, Vector3(_rng.randf_range(-0.12, 0.12), _rng.randf_range(0.8, 1.2), _rng.randf_range(-0.12, 0.12)), 0.05, 0.16, 0.9, Color(0.30, 0.31, 0.34, 0.55), 0.0)
 
 
 func cease() -> void:

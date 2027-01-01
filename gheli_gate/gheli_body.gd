@@ -16,7 +16,7 @@ var broke := ""                    # 今の一撃で壊れた砲。戦場が読�
 var _actor: Node3D
 var _boxes := {}
 var _own := {}
-var _sooty := StandardMaterial3D.new()
+var _sooty := ShaderMaterial.new()
 
 
 func _ready() -> void:
@@ -34,11 +34,8 @@ func bind(meshes: Array[MeshInstance3D]) -> void:
 
 func arm(actor: Node3D) -> void:
     _actor = actor
-    _sooty.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    _sooty.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    _sooty.shader = preload("res://gheli_gate/gheli_scorch.gdshader")
     _sooty.render_priority = RenderOrder.PHYSICAL_TINTED_ARMOR
-    _sooty.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-    _sooty.albedo_color = Color(0.05, 0.035, 0.03, 0.34)
     for id: String in GUNS:
         _own[id] = actor.gun_meshes(GUNS[id])
         parts[id] = {"node": actor.joints["Gun_" + str(GUNS[id])], "display": "GATLING " + str(GUNS[id]),
@@ -135,7 +132,7 @@ func _clear_tint() -> void:
     for mesh in _meshes:
         mesh.material_overlay = null
     for id: String in _own:
-        if not is_intact(id):              # 壊れた砲は、すすけたまま
+        if not is_intact(id):              # 壊れた砲は、焦げと割れ目が残る
             for mesh: MeshInstance3D in _own[id]:
                 mesh.material_overlay = _sooty
 

@@ -32,13 +32,15 @@ var _blended := 0.0
 var mirrored := false
 ## 技が決める姿勢(bend() の値)。空なら、動作のまま
 var pose := {}
+var _steady := Transform3D.IDENTITY
+var _steady_on := false
 var _hover_rest := Vector3.ZERO
 var _gear: Array = []              # [関節, 位置の列, 向きの列]
 var _hoses := {}
 var _glow: Array[StandardMaterial3D] = []
-## 壊れた砲。銃身が曲がり、回ると先が振れる。撃てる形は残る
+## 壊れた砲。銃身は止まったまま撃つ。回さず、揺らさない
 var wrecked := {"L": false, "R": false}
-const BENT := 0.25                 # 曲がり(ラジアン)
+var _stopped := {"L": 0.0, "R": 0.0}   # 壊れた時の銃身の角度
 const SIDES := {"L": 1.0, "R": -1.0}
 
 func load_model(anchor_height: float) -> bool:
@@ -124,6 +126,13 @@ func apply_pose(clip: String, time: float, link: float) -> void:
         _swap_sides()
     if not pose.is_empty():
         _bend()
+    elif clip == "Gatling_Sweep":
+        # 撃ち始めと撃ち終わりの反動を、1コマで跳ばさず、数コマに分ける
+        var body := joints["Body"] as Node3D
+        if _steady_on:
+            body.transform = _steady.interpolate_with(body.transform, 0.30)
+        _steady = body.transform
+    _steady_on = clip == "Gatling_Sweep"
     if _source.is_empty():
         return
     if link >= 1.0:
@@ -154,8 +163,7 @@ func spin(delta: float, barrel: float) -> void:
     mast.basis = _disc * mast.basis
     _barrel_angle = fposmod(_barrel_angle + delta * barrel * TAU * 4.0, TAU)
     for part: String in BARRELS:
-        (joints[part] as Node3D).basis = (_barrel_rest[part] as Transform3D).basis * Basis(Vector3.BACK, _barrel_angle * float(BARRELS[part])) \
-            * Basis(Vector3.RIGHT, BENT if wrecked[part.right(1)] else 0.0)
+        (joints[part] as Node3D).basis = (_barrel_rest[part] as Transform3D).basis * Basis(Vector3.BACK, _stopped[part.right(1)] if wrecked[part.right(1)] else _barrel_angle * float(BARRELS[part]))
 
 
 ## 飛ぶ向きへの傾きと、よろけの揺れ。x:機首下げ z:横の傾き(ラジアン)
@@ -170,12 +178,13 @@ func disc(pitch: float, roll: float) -> void:
     _disc = Basis.from_euler(Vector3(clampf(pitch, -0.14, 0.14), 0.0, clampf(roll, -0.14, 0.14)))
 
 
-## 弾の出る所と向き。曲がった銃身の振れは入れない(当たる弾は、壊れる前と同じ線を通る)
 func muzzle(side: String) -> Transform3D:
-    if wrecked[side]:
-        var rest: Transform3D = _barrel_rest["Barrel_" + side]
-        return (joints["Gun_" + side] as Node3D).global_transform * Transform3D(rest.basis, (joints["Barrel_" + side] as Node3D).position) * (joints["Muzzle_" + side] as Node3D).transform
     return (joints["Muzzle_" + side] as Node3D).global_transform
+
+
+func wreck(side: String) -> void:
+    _stopped[side] = fposmod(_barrel_angle * float(BARRELS["Barrel_" + side]), TAU)
+    wrecked[side] = true
 
 
 func gun_point(side: String) -> Vector3:
@@ -301,11 +310,21 @@ func _bend() -> void:
         var gun := joints["Gun_" + side] as Node3D
         var at := _parts.find(gun)
         var rest := _rest[at]
-        # 銃口は床に入れない。低い時は、床に触れる手前で止める
+        # 銃口は床に入れない。低い時は、床に触れる手前で止める。機体の傾きも数える
         var wrist: Vector3 = (body.transform * (joints["Shoulder_" + side] as Node3D).transform * (joints["ShoulderPitch_" + side] as Node3D).transform * elbow.transform) * rest.origin
-        var droop := minf(deg_to_rad(pose["g" + side]), asin(clampf((wrist.y - 0.42) / 2.3, -0.5, 1.0)))
+        var high: float = (transform * (wrist + model.position)).y + _anchor
+        var dip := asin(clampf(-(transform.basis * Vector3.BACK).y, -1.0, 1.0))
+        var droop := minf(deg_to_rad(pose["g" + side]), asin(clampf((high - 0.56) / 2.3, -0.5, 1.0)) - dip)
         var level := droop - deg_to_rad(pose.pitch) - a - e
-        gun.transform = Transform3D(Basis(Vector3.UP, s * deg_to_rad(pose["w" + side])) * Basis(Vector3.RIGHT, level) * Basis(Vector3.BACK, s * 0.2), rest.origin)
+        var swing: float = s * deg_to_rad(pose["w" + side])
+        # 大きく傾いた時も、銃は床から見て決めた向きを狙う(aim が1の時)
+        if float(pose.aim) > 0.001:
+            var goal := Basis(Vector3.UP, deg_to_rad(pose.yaw) + swing) * Basis(Vector3.RIGHT, droop) * Vector3.BACK
+            var arm := turn * (joints["Shoulder_" + side] as Node3D).basis * (joints["ShoulderPitch_" + side] as Node3D).basis * elbow.basis
+            var look := arm.inverse() * goal
+            level = lerpf(level, clampf(-asin(clampf(look.y, -1.0, 1.0)), -0.9, 0.9), pose.aim)
+            swing = lerpf(swing, clampf(atan2(look.x, look.z), -0.75, 0.75), pose.aim)
+        gun.transform = Transform3D(Basis(Vector3.UP, swing) * Basis(Vector3.RIGHT, level) * Basis(Vector3.BACK, s * 0.2), rest.origin)
         # 送弾のホースは、銃に近い節ほど銃に付いて動く
         var moved := gun.transform * rest.affine_inverse()
         var row: Array = _hoses[side]
@@ -327,5 +346,7 @@ func _bend() -> void:
 ## 撃った反動で、銃身が一瞬下がる
 func kick(amount: float) -> void:
     for part: String in BARRELS:
+        if wrecked[part.right(1)]:
+            continue
         var node := joints[part] as Node3D
         node.position = (_barrel_rest[part] as Transform3D).origin - Vector3.BACK * amount
