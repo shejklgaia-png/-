@@ -20,6 +20,10 @@ const KEEP := Vector2(4.6, 7.4)    # 待つ間の間合い(機体の中心から
 const REST := {"x": 0.0, "y": 3.04, "z": 0.0, "pitch": 0.0, "yaw": 0.0, "roll": 0.0, "gear": 0.0, "aim": 0.0,
     "aL": 0.0, "aR": 0.0, "eL": 0.0, "eR": 0.0, "hL": 0.0, "hR": 0.0, "gL": 14.0, "gR": 14.0, "wL": 2.0, "wR": 2.0}
 const SIT := 1.28                  # 車輪が床に着く胴の高さ
+const DIVE_CUT := 42.0             # 傾き斬りで機首を突っ込む角度
+const DIVE_ARC := 30.0             # 弧の掃射で機首を突っ込む角度
+const DIVE_IN := 6.0               # 下がる道から突っ込みへ渡す速さ
+const DIVE_OUT := 5.0              # 抜け終わりに残す速さ
 const CRASH_AT := 1.62
 const DROP_AT := 3.37
 
@@ -60,6 +64,9 @@ var _events: Array = []
 var _strikes: Array[Dictionary] = []
 var _next_event := 0
 var _length := 0.0
+var _hook := {}                    # 下がって折り返す道
+var _share := 1.0                  # 進む向きの変わり方による傾きを、どれだけ混ぜるか
+var _curl := 0.0                   # 抜けた後に流れて曲がる速さ
 var _hold := 0.0
 var _hold_at := -1.0
 var _track := {}
@@ -247,6 +254,8 @@ func _clear_act() -> void:
     _track = {}
     _slide = {}
     _path = {}
+    _hook = {}
+    _curl = 0.0
     _stream = {}
     _blade = {}
     _spin_goal = 0.0
@@ -559,9 +568,7 @@ func _lean_side() -> float:
 
 
 ## 円の弧に沿って飛ぶ道を決める。q で相手の横を通る。相手は、曲がる内側なら beside が+、外側なら-
-func _plot(beside: float, radius: float, after: float, dur: float) -> void:
-    var from := _flat(_root.global_position)
-    var to := _flat(_player)
+func _arc(from: Vector3, to: Vector3, beside: float, radius: float) -> Dictionary:
     var left := Vector3.UP.cross((to - from).normalized())
     var q := to
     var bend := 0.0
@@ -572,90 +579,180 @@ func _plot(beside: float, radius: float, after: float, dur: float) -> void:
         bend = asin(clampf(line.length() / (2.0 * radius), 0.0, 0.9))
         ahead = line.normalized().rotated(Vector3.UP, _side * bend)
         left = Vector3.UP.cross(ahead)
-    var near := 2.0 * bend * radius
-    _path = {"q": q, "ahead": ahead, "radius": radius, "near": near, "long": near + after, "age": 0.0, "dur": dur, "yaw": _root.rotation.y, "x": -near}
+    return {"q": q, "ahead": ahead, "radius": radius, "near": 2.0 * bend * radius, "first": ahead.rotated(Vector3.UP, -_side * 2.0 * bend)}
+
+
+## 下がって折り返し、そのまま突っ込みへつなぐ道。下がる、横へ流れる、突っ込む、を止まらずに1本の線で飛ぶ
+func _hook_back(back: float, drift: float, time: float, beside: float, radius: float, after: float, dur: float) -> void:
+    var from := _flat(_root.global_position)
+    var ahead := _flat(_player - from).normalized()
+    var to := from - ahead * back - Vector3.UP.cross(ahead) * _side * drift
+    _hook = {"from": from, "to": to, "speed": _speed, "aim": _flat(_player), "age": 0.0, "time": time, "beside": beside, "radius": radius, "after": after, "dur": dur}
+
+
+## 相手の横を通るまでの残り時間
+func _until_pass() -> float:
+    if not _path.is_empty():
+        return float(_path.pass) - float(_path.age)
+    var arc := _arc(_hook.to, _hook.aim, _hook.beside, _hook.radius)
+    return float(_hook.time) - float(_hook.age) + _pass_time(arc.near, float(arc.near) + float(_hook.after), _hook.dur)
+
+
+static func _pass_time(near: float, long: float, dur: float) -> float:
+    var low := 0.0
+    var high := 1.0
+    for i in 16:
+        var mid := (low + high) * 0.5
+        if _flow(mid, DIVE_IN * dur / long, DIVE_OUT * dur / long) < near / long:
+            low = mid
+        else:
+            high = mid
+    return low * dur
+
+
+## 0から1へ。始まりと終わりの速さを残して、止まらずにつなぐ
+static func _flow(u: float, first: float, last: float) -> float:
+    return first * (u * u * u - 2.0 * u * u + u) + (3.0 - 2.0 * u) * u * u + last * (u * u * u - u * u)
+
+
+func _advance_hook(dt: float) -> void:
+    if _hook.is_empty() or dt <= 0.0:
+        return
+    _hook.age = float(_hook.age) + dt
+    _hook.aim = (_hook.aim as Vector3).lerp(_flat(_player), 1.0 - exp(-dt * 10.0))
+    var time := float(_hook.time)
+    var u := minf(1.0, float(_hook.age) / time)
+    var first: Vector3 = _arc(_hook.to, _hook.aim, _hook.beside, _hook.radius).first
+    var at: Vector3 = (_hook.from as Vector3) + ((_hook.to as Vector3) - (_hook.from as Vector3)) * (3.0 - 2.0 * u) * u * u
+    at += (_hook.speed as Vector3) * time * (u * u * u - 2.0 * u * u + u) + first * DIVE_IN * time * (u * u * u - u * u)
+    _root.global_position.x = at.x
+    _root.global_position.z = at.z
+    if u >= 1.0:
+        _launch(first, dt)
+
+
+## 下がる道から、相手の横を通る弧へ移る。速さはそのまま
+func _launch(way: Vector3, dt: float) -> void:
+    var arc := _arc(_flat(_root.global_position), _flat(_player), _hook.beside, _hook.radius)
+    arc.long = float(arc.near) + float(_hook.after)
+    arc.dur = _hook.dur
+    arc.age = float(_hook.age) - float(_hook.time) - dt     # この後すぐ1コマ進む
+    arc.yaw = _root.rotation.y
+    arc.x = -float(arc.near)
+    arc.slip = (way - (arc.first as Vector3)) * DIVE_IN      # 狙いが動いた分の速さの差は、少しずつ消す
+    arc.pass = _pass_time(arc.near, arc.long, arc.dur)
+    _path = arc
+    _hook = {}
 
 
 ## 弧の上を進む。x は、相手の横を通る点からの道のり(手前が-)
 func _advance_path(dt: float) -> void:
+    _advance_hook(dt)
     if _path.is_empty():
         return
+    var over := maxf(0.0, float(_path.age) + dt - float(_path.dur))      # 最後の1コマで余った時間も進める
     _path.age = minf(float(_path.age) + dt, _path.dur)
-    var u := float(_path.age) / float(_path.dur)
-    # 滑らかに出て、滑らかに緩める
-    var go := u * u * (3.0 - 2.0 * u)
-    var x := lerpf(-float(_path.near), float(_path.long) - float(_path.near), go)
+    var dur := float(_path.dur)
+    var long := float(_path.long)
+    var go := _flow(float(_path.age) / dur, DIVE_IN * dur / long, DIVE_OUT * dur / long)
+    var x := long * go - float(_path.near)
     var turn := _side * x / float(_path.radius)
     var ahead: Vector3 = _path.ahead
     var center: Vector3 = (_path.q as Vector3) + Vector3.UP.cross(ahead) * _side * float(_path.radius)
     var at: Vector3 = center + ((_path.q as Vector3) - center).rotated(Vector3.UP, turn)
+    at += (_path.slip as Vector3) * _carry(1.0, _path.age, 0.5) + ahead.rotated(Vector3.UP, turn) * DIVE_OUT * over
     _root.global_position.x = at.x
     _root.global_position.z = at.z
     var way := ahead.rotated(Vector3.UP, turn)
-    _root.rotation.y = lerp_angle(_path.yaw, atan2(way.x, way.z), smoothstep(0.0, 0.32, float(_path.age)))
+    _root.rotation.y = lerp_angle(_path.yaw, atan2(way.x, way.z), smoothstep(0.0, 0.75, float(_path.age)))
     _path.x = x
-    if _path.age >= _path.dur:
+    if _path.age >= dur:
+        # 抜けた後も、同じ向きに曲がりながら流れて緩む
+        _velocity = way * DIVE_OUT
+        _curl = _side * DIVE_OUT / float(_path.radius)
         _path = {}
 
 
-## 9 傾き斬り。何で: 横へ倒した回転翼の、いちばん低い縁で、相手の横を飛び抜けながら切る / 伸び切り: 相手の真横で一番深く傾き、一番低い / 限界: 傾きは76度、銃は腹の下へ
+## 溜めの長さの揺れ。止まって待つ代わりに、下がる時間が延びる
+func _feint() -> float:
+    return Tuning.feint * _rng.randf() if _rng.randf() < 0.6 else 0.0
+
+
+## 9 傾き斬り。何で: 横へ倒した回転翼の、いちばん低い縁で、相手の横を飛び抜けながら切る / 伸び切り: 相手の真横で一番深く傾き、機首から突っ込んで一番低い / 限界: 横の傾きは76度、機首下げは42度、腕は胴に沿って後ろへ
 func _m_cut() -> void:
     _side = _lean_side()
-    _length = 3.9
-    _face(130.0, 0.75)
-    # 逆へ傾いて浮き上がり、翼を見せる
-    _to("roll", 34.0 * _side, 0.6, "out"); _to("y", 3.7, 0.6, "out"); _to("pitch", -9.0, 0.5, "out"); _pair("g", 22.0, 0.5); _pair("h", -4.0, 0.5)
-    _glide(_root.global_position - _ahead() * maxf(1.4, 4.2 - _gap(_player)), 0.75, "out")
-    _hold_at = 0.85
+    var wait := _feint()
+    var go := 0.95 + wait
+    _length = 3.9 + wait
+    _face(130.0, go - 0.1)
+    # 機首を上げ、翼を見せながら下がる。下がり切る前に、もう突っ込みへ倒れ始める
+    _hook_back(maxf(1.6, 4.4 - _gap(_player)), 3.0, go, 1.75, 9.0, 6.0, 1.35)
+    _to("roll", 36.0 * _side, go * 0.56); _to("y", 3.6, go * 0.6); _to("pitch", -24.0, go * 0.56)
+    _pair("g", 4.0, 0.5); _pair("h", -4.0, 0.5); _pair("a", -16.0, go * 0.56)
     _at(0.05, func() -> void: _rotor = 1.5)
-    _at(0.72, func() -> void: _to("roll", 38.0 * _side, 0.3))
-    _at(0.95, func() -> void:
+    _at(go * 0.56, func() -> void:
+        _dive(-76.0, DIVE_CUT, 2.5)
+        # 腕は進む向きの後ろへ流し、銃身を胴とそろえて、機首から尾まで一本の線にする
+        _pair("a", 78.0, 0.8); _pair("e", -52.0, 0.8); _pair("g", DIVE_CUT, 0.7); _pair("h", -14.0, 0.6); _pair("w", 0.0, 0.6))
+    _at(go + 0.03, func() -> void:
         solid = false
-        _plot(1.75, 9.0, 7.5, 1.4)
-        _spot = _path.q
+        _spot = _path.q if not _path.is_empty() else _flat(_player)
         fire.swish(0.8)
-        _tween.erase("roll"); _tween.erase("y")
-        _path["roll"] = _val.roll; _path["y"] = _val.y
-        _to("pitch", 8.0, 0.3)
-        _pair("a", -12.0, 0.3)
-        _blade = {"kind": "cut", "until": 2.2, "damage": 88.0})
-    _at(2.15, func() -> void:
-        _blade = {}
-        _to("pitch", -14.0, 0.4, "out"); _pair("a", 0.0, 0.6))
-    _at(2.3, func() -> void:
+        _dive(-76.0, DIVE_CUT, 2.5)
+        _blade = {"kind": "cut", "until": 2.2 + wait, "damage": 88.0}
+        var over := _until_pass()
+        _at_late(over + 0.05, func() -> void: _pull_up(-26.0, 3.5))
+        _at_late(over + 0.25, func() -> void:
+            _pair("a", 0.0, 0.9); _pair("e", 0.0, 0.9); _pair("g", 10.0, 0.8); _pair("h", 0.0, 0.8)))
+    _at(2.15 + wait, func() -> void: _blade = {})
+    _at(2.4 + wait, func() -> void:
         solid = true
-        _turn_back(3.8)
-        _open(1.3))
-    _will(1.42, 1.62, "cut")
+        _turn_back(3.8 + wait)
+        _open(1.2))
+    _will(1.42 + wait, 1.62 + wait, "cut")
 
 
-## 10 弧の掃射。何で: 弧を描く機体の、進む向きの2門の弾の線が、床を斜めになぎながら寄って来る / 伸び切り: 腕を前へ伸ばし、傾いたまま一直線 / 限界: 傾きは52度
+## 相手の横を通る瞬間に向けて倒れ込む。機首が先に突っ込み、横の傾きと高さが後から追う
+func _dive(roll: float, pitch: float, low: float) -> void:
+    var left := _until_pass()
+    _to("pitch", pitch, maxf(0.2, left - 0.14)); _to("roll", roll * _side, maxf(0.25, left)); _to("y", low, maxf(0.25, left + 0.02))
+
+
+## 抜けたら、機首を起こしながら昇る
+func _pull_up(roll: float, high: float) -> void:
+    _to("pitch", -20.0, 0.85); _to("roll", roll * _side, 0.85); _to("y", high, 0.95)
+
+
+## 10 弧の掃射。何で: 弧を描く機体の、進む向きの2門の弾の線が、床を斜めになぎながら寄って来る / 伸び切り: 機首から突っ込み、傾いたまま銃口だけは前を向く / 限界: 横の傾きは52度、機首下げは30度
 func _m_arc() -> void:
     _side = _lean_side()
-    _length = 4.7
-    _face(130.0, 0.7)
-    _to("roll", 24.0 * _side, 0.7, "out"); _to("y", 3.3, 0.7); _to("pitch", -12.0, 0.55, "out"); _pair("a", 16.0, 0.6); _pair("g", 10.0, 0.6); _pair("h", 6.0, 0.5)
-    _glide(_root.global_position - _ahead() * maxf(2.4, 6.7 - _gap(_player)), 0.9, "out")
-    _hold_at = 0.9
+    var wait := _feint()
+    var go := 1.0 + wait
+    _length = 4.7 + wait
+    _face(130.0, go - 0.1)
+    _hook_back(maxf(2.6, 6.9 - _gap(_player)), 4.2, go, -3.7, 7.5, 6.0, 2.4)
+    _to("roll", 30.0 * _side, go * 0.56); _to("y", 3.4, go * 0.6); _to("pitch", -24.0, go * 0.56)
+    _pair("a", -10.0, go * 0.56); _pair("g", 4.0, 0.6); _pair("h", 6.0, 0.5)
     _at(0.15, func() -> void: _spin_goal = 1.0)
-    _at(1.0, func() -> void:
-        solid = false
-        _plot(-3.7, 9.0, 7.5, 2.4)
-        _spot = _path.q
+    _at(go * 0.56, func() -> void:
         var low := "L" if _side > 0.0 else "R"
         var high := "R" if _side > 0.0 else "L"
-        _to("roll", -52.0 * _side, 0.6); _to("y", 3.05, 0.6); _to("aim", 1.0, 0.4); _to("pitch", 5.0, 0.4)
-        _pair("a", -24.0, 0.45); _pair("h", 0.0, 0.4); _to("g" + low, 2.0, 0.4); _to("g" + high, 17.0, 0.4))
-    _at(1.2, func() -> void: _shoot(true))
-    _at(2.7, func() -> void:
+        _to("roll", -52.0 * _side, 1.0); _to("y", 3.05, 1.0); _to("aim", 1.0, 0.6); _to("pitch", DIVE_ARC, 0.85)
+        _pair("a", 30.0, 0.85); _pair("e", -10.0, 0.85); _pair("h", -4.0, 0.7); _to("g" + low, 2.0, 0.6); _to("g" + high, 17.0, 0.6))
+    _at(go + 0.03, func() -> void:
+        solid = false
+        _spot = _path.q if not _path.is_empty() else _flat(_player))
+    _at(1.42 + wait, func() -> void: _shoot(true))
+    _at(2.7 + wait, func() -> void:
         _shoot(false)
         _warm()
-        _to("roll", -30.0 * _side, 0.7); _to("pitch", -10.0, 0.6, "out"); _to("aim", 0.0, 0.6); _pair("g", 26.0, 0.6); _pair("a", 0.0, 0.6))
-    _at(3.25, func() -> void:
+        _pull_up(-30.0, 3.3)
+        _to("aim", 0.0, 0.6); _pair("g", 10.0, 0.7); _pair("a", 0.0, 0.8); _pair("e", 0.0, 0.8); _pair("h", 0.0, 0.7))
+    _at(3.4 + wait, func() -> void:
         solid = true
-        _turn_back(4.5)
-        _open(1.2))
-    _will(1.2, 2.65, "arc")
+        _turn_back(4.5 + wait)
+        _open(1.1))
+    _will(1.42 + wait, 2.65 + wait, "arc")
 
 
 ## 飛び抜けた後、惰性を残しながら、ゆっくり回り始めて向き直る
@@ -663,7 +760,9 @@ func _turn_back(until: float) -> void:
     _face(210.0, until)
     _track["from"] = clip_time
     var way := 1.0 if _bearing(_player) >= 0.0 else -1.0
-    _to("roll", -14.0 * way, 0.45)
+    _to("roll", -14.0 * way, 0.6)
+    if _curl != 0.0:
+        _curl = way * 1.1                      # 流れながら、向き直る側へ回り込む
     _at_late(0.75, func() -> void:
         _to("roll", 0.0, 0.6, "back"); _to("pitch", 2.0, 0.6, "back"); _to("y", 2.9, 0.7))
 
@@ -1059,13 +1158,8 @@ func _steer(dt: float, step: float) -> void:
         _swing(_bearing(_player + _run * float(_track.lead)), rate, step)
     elif phase != "idle" and phase != "entry" and _path.is_empty() and step > 0.0:
         _swing(0.0, 400.0, step)                   # 狙いを決めた後も、勢いを残して止まる
+    var rode := not _hook.is_empty() or not _path.is_empty()
     _advance_path(step)
-    if id == 9 and not _path.is_empty():
-        # 相手の真横で、一番深く傾き、一番低い。離れるほど起きて昇る
-        var x := float(_path.x)
-        var into := smoothstep(-float(_path.near), -1.6, x)
-        _val.roll = lerpf(_path.roll, -76.0 * _side, into) if x < 1.0 else lerpf(-76.0 * _side, -26.0 * _side, smoothstep(1.0, 7.5, x))
-        _val.y = lerpf(_path.y, 2.5, into) if x < 0.0 else lerpf(2.5, 3.5, smoothstep(0.0, 7.5, x))
     if not _slide.is_empty() and step > 0.0:
         _slide.age = minf(float(_slide.age) + step, _slide.dur)
         var at: Vector3 = (_slide.from as Vector3).lerp(_slide.to, _curve(float(_slide.age) / float(_slide.dur), _slide.ease))
@@ -1083,8 +1177,8 @@ func _steer(dt: float, step: float) -> void:
         _root.rotation.y += _turn * dt
         _yaw_rate = rad_to_deg(_turn)
     else:
-        _velocity *= exp(-dt * 3.0)
-        if phase in ["hurt", "fall", "attack"] and _slide.is_empty():
+        _velocity = _velocity.rotated(Vector3.UP, _curl * dt) * exp(-dt * (3.0 if _curl == 0.0 else 1.7))
+        if phase in ["hurt", "fall", "attack"] and _slide.is_empty() and not rode:
             _root.global_position += _velocity * dt
 
 
@@ -1142,9 +1236,9 @@ func _lean(dt: float) -> void:
     var goal := Vector2(gain.z * 0.010 + drift.z * 0.012, -gain.x * 0.011 - drift.x * 0.018)
     if phase == "fall" or _burnt:
         goal = Vector2.ZERO
-    elif not _path.is_empty():
-        goal *= 0.2                            # 傾きは技が決めている
-    goal = goal.limit_length(0.30)
+    # 道の上を飛ぶ間は、傾きは技が決めている。抜けた後に、少しずつ戻す
+    _share = move_toward(_share, 1.0 if _path.is_empty() and _hook.is_empty() else 0.2, dt * 1.2)
+    goal = goal.limit_length(0.30) * _share
     _actor.disc(goal.x - _tilt.x, goal.y - _tilt.y)
     _tilt = _tilt.lerp(goal, 1.0 - exp(-dt * 5.0))
     _actor.lean(_tilt.x, _tilt.y, 0.0)
@@ -1171,7 +1265,7 @@ func _foresee() -> void:
             continue
         var eta := (float(s.t) - clip_time) / pace
         var key := "%s/%d/%d" % [clip, _seq, s.n]
-        var at := _spot if s.kind == "drop" and clip_time > 1.4 or s.kind == "cut" and clip_time > 0.95 else ground().origin
+        var at := _spot if s.kind == "drop" and clip_time > 1.4 or s.kind == "cut" and not _path.is_empty() else ground().origin
         if s.kind in ["sweep", "great", "pincer", "arc"]:
             # 弾の線が届くまでの秒。線の向きと動きから見る
             var lane := line_to(_player)
