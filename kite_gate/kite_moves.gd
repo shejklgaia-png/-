@@ -68,11 +68,11 @@ const TAIL_REACH := 3.4
 const TAIL_TIME := 0.10
 const CLAWS := 12
 ## 部位が壊れた後に増える技。元の技の間に混ぜる。まだ見せていない間は FRESH 倍選ばれやすく、壊した事で相手が変わったと分かる
-const EXTRA := [13, 18, 19, 20, 21, 22]
+const EXTRA := [18, 19, 20, 21]
 const SLAP := 19
 const FRESH := 2.2
 ## 左右を入れ替えただけの技。続けて出さない
-const KIN := {13: 22, 22: 13, 19: 21, 21: 19}
+const KIN := {19: 21, 21: 19}
 ## 爪の二段の後、バク転の前に床を滑って追う速さ(m/秒)。誘導の強さはこの1つで決まる。
 ## 歩いて下がる相手には追いつき、ステップなら振り切れる速さにする。歩く速さを変えたら、ここだけ合わせ直す
 const CHASE := 17.0
@@ -445,6 +445,10 @@ func arriving() -> bool:
 func title() -> String:
     return ("追撃 " if chase.live else "") + ("錐揉み十二連" if id >= RISE and id <= BORE or phase == "away" else name_of(id))
 
+## 左右のラリアットは素材と技番号を残し、本編・体験版の戦闘では使わない。
+static func battle_enabled(n: int) -> bool:
+    return MOVES.has(n) and n != 13 and n != 22
+
 static func name_of(n: int) -> String:
     return "錐揉み十二連" if n == RISE else MOVES[n].get("name", MOVES[n].clip) if MOVES.has(n) else ""
 
@@ -473,7 +477,7 @@ func stand_down() -> void:
 
 ## 技デバッグ: 今の動きが終わりしだい、この技を1回だけ出す
 func select_attack(n: int) -> void:
-    if MOVES.has(n) and phase != "stopped":
+    if battle_enabled(n) and phase != "stopped":
         automatic = false
         _queued = n
         if phase == "idle" or phase == "stage":
@@ -544,6 +548,8 @@ func _plan() -> void:
     _backed += 1
 
 func _allowed(n: int) -> bool:
+    if not battle_enabled(n):
+        return false
     var m: Dictionary = MOVES[n]
     var after := String(m.get("after", ""))
     return not (m.has("fury") and not furious or after == "lower" and legs or after == "wings" and not light())
@@ -605,6 +611,8 @@ func _choose(distance: float, only: Array = []) -> int:
     return pool.back()
 
 func _begin(n: int) -> void:
+    if not battle_enabled(n):
+        return
     id = n
     _m = MOVES[n]
     _recent.append(n)

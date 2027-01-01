@@ -748,6 +748,8 @@ func _toggle_debug() -> void:
         _add_debug_row(_debug_auto)
         _add_debug_row(_debug_button("Close", "閉じる", 17, _toggle_debug))
         for n in range(1, KiteMoves.COUNT + 1):
+            if not KiteMoves.battle_enabled(n):
+                continue
             _add_debug_row(_debug_button("Move%02d" % n, "%02d  %s" % [n, KiteMoves.name_of(n)], 17, _select_move.bind(n)))
     else:
         _debug_panel.visible = not _debug_panel.visible
@@ -763,7 +765,7 @@ func _toggle_automatic() -> void:
     _refresh_debug()
 
 func _select_move(n: int) -> void:
-    if n == 0 or not _live or _finished or _returning_to_nexus:
+    if not KiteMoves.battle_enabled(n) or not _live or _finished or _returning_to_nexus:
         return
     _debug_last = n
     _moves.select_attack(n)
