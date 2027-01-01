@@ -46,7 +46,7 @@ const DEAD := "Down"
 ## 膝をついた後、背中と翼の噴射が本気で点いて体を引き上げる、動作の中の秒
 const RELIGHT := 2.62
 ## 攻撃の後のよろけ。この間は向きを変えず、どこから斬られても効く
-const REELS := ["よろけ・前", "よろけ・横", "よろけ・横・右", "よろけ・着地"]
+const REELS := ["よろけ・前", "よろけ・横", "よろけ・横・右", "よろけ・着地", "よろけ・平手", "よろけ・平手・右", "よろけ・払い", "よろけ・転輪"]
 const SERA_RADIUS := 0.29
 const LINK := 0.26
 ## 歩きと足踏みは、この速さの時に足が床に止まる
@@ -220,29 +220,29 @@ const MOVES := {
         "aim": [[4.05, 4.70, 3.0]], "go": [], "hit": [], "blow": true, "open": [1.90, 3.92, "back", 1.8],
         "burn": [[0.00, 1.06, 1.0], [1.25, 1.54, 0.5], [3.92, 4.28, 0.5]], "beat": [[0.82, "dust", "Shell", 1.0], [1.66, "strike", "Foot_L", 0.9]],
         "skid": [[0.05, 0.80, ["Shell"], 0.8], [1.66, 1.98, ["Foot_L", "Foot_R"], 0.6]], "pass": [[0.00, 4.40]], "air": [[0.00, 1.20]], "trail": [[0.00, 1.10]]},
-    18: {"clip": "転輪爪", "trip": [1.92, "よろけ・横"], "lead": 0.20, "after": "wings", "wind": 0.92, "range": Vector2(1.6, 10.0), "weight": 1.7, "rest": 0.45, "hold": 0.84, "tall": 4.4,
+    18: {"clip": "転輪爪", "trip": [1.92, "よろけ・転輪"], "lead": 0.20, "after": "wings", "wind": 0.92, "range": Vector2(1.6, 10.0), "weight": 1.7, "rest": 0.45, "hold": 0.84, "tall": 4.4,
         "aim": [[0.0, 0.90, 3.0]],
         "go": [{"kind": "pass", "t": [0.92, 1.95], "at": 1.20, "past": 3.6, "z": Vector2(6.0, 14.0)}],
         "hit": [[1.02, 1.60, [["elbow_r", "hand_r"], ["elbow_l", "hand_l"]], 0.28, 36]], "blow": true,
-        "burn": [[0.16, 0.50, 0.7], [0.90, 1.50, 1.0]], "beat": [[1.21, "strike", "Hand_R", 0.7], [1.47, "strike", "Hand_L", 0.7]],
+        "burn": [[0.16, 0.50, 0.7], [0.90, 1.50, 1.0]], "beat": [[0.33, "dust", "Foot_R", 0.5], [0.37, "dust", "Foot_L", 0.6], [1.03, "dust", "Foot_R", 0.9], [1.60, "dust", "Foot_L", 0.9], [1.74, "strike", "Foot_R", 0.6], [1.21, "strike", "Hand_R", 0.7], [1.47, "strike", "Hand_L", 0.7]],
         "pass": [[0.80, 1.95]], "air": [[0.92, 1.60]], "trail": [[1.00, 1.60]]},
-    19: {"clip": "平手落とし", "trip": [1.46, "よろけ・横"], "after": "lower", "wind": 0.90, "range": Vector2(0.0, 6.4), "weight": 1.2, "rest": 0.45, "hold": 0.84, "tall": 3.6,
+    19: {"clip": "平手落とし", "trip": [1.46, "よろけ・平手"], "after": "lower", "wind": 0.90, "range": Vector2(0.0, 6.4), "weight": 1.2, "rest": 0.45, "hold": 0.84, "tall": 3.6,
         "aim": [[0.0, 0.92, 3.0]],
         "go": [{"kind": "reach", "t": [0.86, 1.12], "at": 1.10, "site": 1.10, "x": 0.0, "z": Vector2(0.0, 5.2)}],
         "hit": [[1.02, 1.13, [["elbow_r", "hand_r"]], 0.30, 34]], "shock": [1.10, "hand_r", 1.9, 16], "blow": true,
-        "burn": [[0.30, 0.70, 0.5], [0.90, 1.10, 1.0]], "beat": [[1.10, "strike", "Hand_R", 1.2]],
+        "burn": [[0.30, 0.70, 0.5], [0.90, 1.10, 1.0]], "beat": [[0.27, "dust", "Foot_R", 0.6], [0.97, "dust", "Foot_R", 0.9], [1.09, "dust", "Foot_L", 1.0], [1.10, "strike", "Hand_R", 1.2]],
         "pass": [[0.80, 1.46]], "air": [], "trail": [[0.98, 1.14]]},
-    20: {"clip": "床払い", "trip": [1.70, "よろけ・横"], "after": "wings", "wind": 0.90, "range": Vector2(0.0, 4.4), "weight": 1.3, "rest": 0.45, "hold": 0.84,
+    20: {"clip": "床払い", "trip": [1.70, "よろけ・払い"], "after": "wings", "wind": 0.90, "range": Vector2(0.0, 4.4), "weight": 1.3, "rest": 0.45, "hold": 0.84,
         "aim": [[0.0, 0.92, 3.2]],
         "go": [{"kind": "reach", "t": [0.86, 1.22], "at": 1.12, "site": 1.35, "z": Vector2(0.0, 3.2)}],
         "hit": [[1.02, 1.42, [["elbow_r", "hand_r"], ["elbow_l", "hand_l"]], 0.26, 30]], "blow": true,
-        "burn": [[0.90, 1.45, 0.9]], "beat": [], "skid": [[1.02, 1.40, ["Hand_R", "Hand_L"], 0.45]],
+        "burn": [[0.90, 1.45, 0.9]], "beat": [[0.31, "dust", "Foot_L", 0.6], [0.35, "dust", "Foot_R", 0.6], [0.92, "dust", "Foot_R", 0.8], [1.04, "dust", "Foot_L", 0.9], [1.43, "strike", "Foot_R", 0.5]], "skid": [[1.02, 1.40, ["Hand_R", "Hand_L"], 0.45]],
         "pass": [[0.90, 1.70]], "air": [], "trail": [[1.00, 1.50]]},
-    21: {"clip": "平手落とし・左", "trip": [1.46, "よろけ・横・右"], "after": "wings", "wind": 0.90, "range": Vector2(0.0, 6.4), "weight": 1.2, "rest": 0.45, "hold": 0.84, "tall": 3.6,
+    21: {"clip": "平手落とし・左", "trip": [1.46, "よろけ・平手・右"], "after": "wings", "wind": 0.90, "range": Vector2(0.0, 6.4), "weight": 1.2, "rest": 0.45, "hold": 0.84, "tall": 3.6,
         "aim": [[0.0, 0.92, 3.0]],
         "go": [{"kind": "reach", "t": [0.86, 1.12], "at": 1.10, "site": 1.10, "x": 0.0, "z": Vector2(0.0, 5.2)}],
         "hit": [[1.02, 1.13, [["elbow_l", "hand_l"]], 0.30, 34]], "shock": [1.10, "hand_l", 1.9, 16], "blow": true,
-        "burn": [[0.30, 0.70, 0.5], [0.90, 1.10, 1.0]], "beat": [[1.10, "strike", "Hand_L", 1.2]],
+        "burn": [[0.30, 0.70, 0.5], [0.90, 1.10, 1.0]], "beat": [[0.27, "dust", "Foot_L", 0.6], [0.97, "dust", "Foot_L", 0.9], [1.09, "dust", "Foot_R", 1.0], [1.10, "strike", "Hand_L", 1.2]],
         "pass": [[0.80, 1.46]], "air": [], "trail": [[0.98, 1.14]]},
     22: {"clip": "低い突進・左", "trip": [1.50, "よろけ・前"], "lead": 0.30, "range": Vector2(2.6, 60.0), "after": "wings", "weight": 1.5, "rest": 0.40, "hold": 0.66,
         "aim": [[0.0, 0.72, 3.0], [2.44, 2.86, 3.0]],
@@ -265,6 +265,10 @@ const HURT_BEATS := {
     "よろけ・前": [[0.28, "strike", "Shin_L", 0.7], [0.36, "strike", "Hand_L", 0.5], [0.40, "dust", "Hand_R", 0.5], [1.24, "strike", "Shin_L", 0.4], [1.56, "dust", "Foot_L", 0.9]],
     "よろけ・横": [[0.32, "strike", "Shin_R", 0.7], [0.40, "strike", "Hand_R", 0.6], [1.10, "dust", "Foot_R", 0.8]],
     "よろけ・横・右": [[0.32, "strike", "Shin_L", 0.7], [0.40, "strike", "Hand_L", 0.6], [1.10, "dust", "Foot_L", 0.8]],
+    "よろけ・平手": [[0.38, "strike", "Shin_R", 0.7], [0.66, "dust", "Hand_R", 0.5], [1.10, "dust", "Foot_L", 0.9]],
+    "よろけ・平手・右": [[0.38, "strike", "Shin_L", 0.7], [0.66, "dust", "Hand_L", 0.5], [1.10, "dust", "Foot_R", 0.9]],
+    "よろけ・払い": [[0.34, "strike", "Hand_R", 0.6], [0.38, "strike", "Shin_R", 0.7], [1.10, "dust", "Foot_L", 0.8]],
+    "よろけ・転輪": [[0.30, "strike", "Shin_L", 0.7], [0.34, "strike", "Hand_L", 0.5], [0.40, "dust", "Hand_R", 0.5], [1.10, "strike", "Shin_L", 0.4], [1.38, "dust", "Foot_L", 0.9]],
     "よろけ・着地": [[0.36, "strike", "Shin_R", 0.9], [0.46, "dust", "Hand_R", 0.6], [1.64, "strike", "Shin_R", 0.5], [2.20, "dust", "Foot_L", 1.1]],
     "Down": [[0.36, "strike", "Foot_L", 0.8], [0.38, "dust", "Foot_R", 0.7], [1.42, "strike", "Shin_L", 0.6], [1.46, "strike", "Shin_R", 0.5], [2.90, "strike", "Shell", 1.5], [2.92, "dust", "Pelvis", 1.5], [3.12, "dust", "Shell", 0.7]]}
 ## 盾で受け続ける相手には、振り終わりから崩しへつなぐ。先頭から順に、間合いに合う方を出す
@@ -1036,7 +1040,8 @@ func _hanging() -> float:
         BARE: return 0.0 if t < 2.64 else 1.0 if t < 3.1 else 0.5
         DEAD: return 0.0 if t > 1.9 else 1.0 if t < 0.30 or t > 0.72 and t < 0.92 or t > 1.62 and t < 1.72 else 0.10
         "よろけ・前": return 0.12 if t < 0.94 else 0.6 if t < 1.14 else 0.12 if t < 1.40 else 1.0 if t < 1.86 else 0.5
-        "よろけ・横", "よろけ・横・右": return 0.12 if t < 0.98 else 1.0 if t < 1.40 else 0.5
+        "よろけ・横", "よろけ・横・右", "よろけ・平手", "よろけ・平手・右", "よろけ・払い": return 0.12 if t < 0.98 else 1.0 if t < 1.40 else 0.5
+        "よろけ・転輪": return 0.12 if t < 0.78 else 0.6 if t < 0.98 else 0.12 if t < 1.22 else 1.0 if t < 1.70 else 0.5
         "よろけ・着地": return 0.12 if t < 1.04 else 0.8 if t < 1.34 else 0.0 if t < 2.08 else 1.0 if t < 2.4 else 0.5
         "Hit": return 0.2 if t < 0.30 else 0.8
     if phase == "attack":
