@@ -610,7 +610,7 @@ func _m_cut() -> void:
 ## 10 弧の掃射。何で: 弧を描く機体の、進む向きの2門の弾の線が、床を斜めになぎながら寄って来る / 伸び切り: 腕を前へ伸ばし、傾いたまま一直線 / 限界: 傾きは30度
 func _m_arc() -> void:
     _side = _lean_side()
-    _length = 4.3
+    _length = 4.7
     _face(130.0, 0.7)
     _to("roll", 15.0 * _side, 0.6, "out"); _to("y", 3.3, 0.7); _to("pitch", -12.0, 0.55, "out"); _pair("a", 16.0, 0.6); _pair("g", 10.0, 0.6); _pair("h", 6.0, 0.5)
     _glide(_root.global_position - _ahead() * maxf(2.4, 6.7 - _gap(_player)), 0.9, "out")
@@ -618,22 +618,22 @@ func _m_arc() -> void:
     _at(0.15, func() -> void: _spin_goal = 1.0)
     _at(1.0, func() -> void:
         solid = false
-        _plot(-3.7, 9.0, 7.5, 2.0)
+        _plot(-3.7, 9.0, 7.5, 2.4)
         _spot = _path.q
         var low := "L" if _side > 0.0 else "R"
         var high := "R" if _side > 0.0 else "L"
         _to("roll", -28.0 * _side, 0.45); _to("y", 2.75, 0.6); _to("pitch", 5.0, 0.4)
         _pair("a", -24.0, 0.45); _pair("h", 0.0, 0.4); _to("g" + low, -2.0, 0.4); _to("g" + high, 7.0, 0.4))
     _at(1.2, func() -> void: _shoot(true))
-    _at(2.35, func() -> void:
+    _at(2.7, func() -> void:
         _shoot(false)
         _warm()
         _to("roll", -18.0 * _side, 0.5); _to("pitch", -12.0, 0.5, "out"); _pair("g", 26.0, 0.5); _pair("a", 0.0, 0.6))
-    _at(2.9, func() -> void:
+    _at(3.25, func() -> void:
         solid = true
-        _turn_back(4.1)
+        _turn_back(4.5)
         _open(1.2))
-    _will(1.2, 2.3, "arc")
+    _will(1.2, 2.65, "arc")
 
 
 ## 飛び抜けた後、惰性を残しながら、ゆっくり回り始めて向き直る

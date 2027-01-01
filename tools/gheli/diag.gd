@@ -16,7 +16,7 @@ func _run() -> void:
 		if m.phase == "idle": break
 	w.target.position = Vector3(0, w.target.position.y, -8); w.target.rotation.y = 0
 	w.player.global_position = Vector3(0, 0, -8 + float(a[1]))
-	m.side_wish = 1.0 if a.size() < 3 else float(a[2]); m.furious = int(a[0]) == 8; m._begin(int(a[0])); m.automatic = false
+	m.side_wish = 1.0 if a.size() < 3 else float(a[2]); m.furious = int(a[0]) == 8; m._player = w.player.global_position; m._begin(int(a[0])); m.automatic = false
 	var k := 0
 	while m.phase == "attack" and m.id == int(a[0]):
 		await physics_frame
