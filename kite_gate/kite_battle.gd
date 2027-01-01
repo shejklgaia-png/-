@@ -989,6 +989,9 @@ func _last_sparks() -> void:
         hit_burst.start_burst(at + (camera.global_position - at).normalized() * 0.7, camera.global_basis.x)
         _wreck.spray(at, Vector3.UP * 0.6, 9, 4.5)
 
+func _kite_rising() -> bool:
+    return _moves.phase == "attack" and _moves.id == KiteMoves.RISE and (_moves.spiralling() or _moves.airborne)
+
 ## 強い着地で、画面が一度沈んで上下に弾む。自機から離れた着地ほど弱い
 func _shake(delta: float) -> void:
     for j: Array in _moves.jolts:
@@ -1009,6 +1012,8 @@ func _shake(delta: float) -> void:
     _rise_view = lerpf(_rise_view, goal, 1.0 - exp(-delta * (16.0 if goal < _rise_view else 11.0)))
     if _rise_view < 0.01:
         _rise_view = 0.0
+    if _kite_rising():
+        _jolt = 0.0
     if _jolt <= 0.0:
         camera.v_offset = _rise_view
         return
@@ -1097,7 +1102,8 @@ func _visible_hit_surface(hit: Vector3) -> Vector3:
 func _measure_kite() -> void:
     # Store offsets once per physics sample. A missing tip cannot enlarge the
     # camera envelope after that wing is lost. Add a little armor clearance.
-    if _moves.arriving() and not _corners.is_empty():
+    # 錐揉みの上昇中は回転する翼端でズームが往復しないよう、直前の画角計算用の点を保つ。
+    if (_moves.arriving() or _kite_rising()) and not _corners.is_empty():
         return
     _corners.clear()
     for point in _actor.markers:
