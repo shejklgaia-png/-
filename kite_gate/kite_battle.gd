@@ -1105,6 +1105,72 @@ func _visible_hit_surface(hit: Vector3) -> Vector3:
     var box := _target_hit_aabb()
     return hit.clamp(box.position, box.end)
 
+# 「昇」は0.73秒で向きが決まり、0.80秒から旋回する。
+# 画面の左右軸で軌道を一度だけ測り、見上げ中に翼や機体を追い回さない。
+var _rise_framed := false
+var _rise_start := Vector3.ZERO
+var _rise_center := Vector3.ZERO
+var _rise_end := Vector3.ZERO
+var _rise_edge := Vector3.ZERO
+var _rise_near := Vector3.ZERO
+var _rise_render_target := Vector3.ZERO
+var _rise_camera_active := false
+
+func _frame_rise() -> void:
+    var clip := _moves.clip
+    var yaw := target.rotation.y - _actor.clip_value(clip, _moves.clip_time, "turn")
+    var right := Vector3(cos(camera_yaw), 0.0, -sin(camera_yaw))
+    var near_axis := right.cross(Vector3.UP)
+    var now := _actor.clip_point(clip, _moves.clip_time, "ride")
+    var origin := target.global_position - Vector3(now.x, 0.0, now.z).rotated(Vector3.UP, yaw)
+    var start := _actor.clip_point(clip, 0.80, "ride")
+    _rise_start = origin + Vector3(start.x, 0.0, start.z).rotated(Vector3.UP, yaw)
+    var last := _actor.clip_point(clip, _actor.clip_length(clip), "ride")
+    _rise_end = origin + Vector3(last.x, 0.0, last.z).rotated(Vector3.UP, yaw)
+    var low := Vector2.ZERO
+    var high := Vector2.ZERO
+    # hidden() で姿が消えるまでの60Hzの軌道。奥行きは手前側で余裕を取る。
+    for i in range(roundi(0.80 * KiteActor.HZ), ceili(1.75 * KiteActor.HZ) + 1):
+        var point := _actor.clip_point(clip, i / KiteActor.HZ, "ride")
+        var offset := Vector3(point.x - start.x, 0.0, point.z - start.z).rotated(Vector3.UP, yaw)
+        var projected := Vector2(offset.dot(right), offset.dot(near_axis))
+        low = low.min(projected)
+        high = high.max(projected)
+    var mid := (low + high) * 0.5
+    _rise_center = _rise_start + right * mid.x + near_axis * mid.y
+    var wing := 0.0
+    for corner in _corners:
+        wing = maxf(wing, absf(corner.dot(right)))
+    _rise_edge = right * ((high.x - low.x) * 0.5 + wing)
+    _rise_near = near_axis * (high.y - mid.y)
+    _rise_framed = true
+
+func _advance_camera_follow_focus(delta: float) -> void:
+    # 距離・方位・画角に同じ中心を使う。消えた後は旋回を追わず終点へつなぐ。
+    if not _kite_rising() or _moves.clip_time < 0.73:
+        _rise_framed = false
+    else:
+        if not _rise_framed:
+            _frame_rise()
+        var t := _moves.clip_time
+        var enter := smoothstep(0.73, 0.95, t)
+        var leave := smoothstep(1.75, _actor.clip_length(_moves.clip), t)
+        _rise_render_target = camera_target_render_position
+        _rise_camera_active = true
+        camera_target_render_position = _rise_start.lerp(_rise_center, enter).lerp(_rise_end, leave)
+        var span := enter * (1.0 - leave)
+        _corners.append((_rise_near - _rise_edge) * span)
+        _corners.append((_rise_near + _rise_edge) * span)
+    super._advance_camera_follow_focus(delta)
+
+func _apply_charge_view(delta: float) -> void:
+    super._apply_charge_view(delta)
+    # カメラ配置終了。入力ガイドと部位マーカーは補間された実機位置に戻す。
+    if _rise_camera_active:
+        camera_target_render_position = _rise_render_target
+        _corners.resize(_corners.size() - 2)
+        _rise_camera_active = false
+
 func _measure_kite() -> void:
     # Store offsets once per physics sample. A missing tip cannot enlarge the
     # camera envelope after that wing is lost. Add a little armor clearance.
@@ -1140,6 +1206,8 @@ func _zoom_points() -> PackedVector3Array:
         _seen_way = way.limit_length(40.0) if frame == _seen_frame + 1 else Vector3.ZERO
         _seen_frame = frame
         _seen_at = camera_target_render_position
+    if _rise_camera_active:
+        _seen_way = Vector3.ZERO
     if _seen_way.length_squared() > 36.0 and _camera_turned():
         for i in points.size():
             points.append(points[i] + _seen_way * LOOK_AHEAD)
@@ -1196,6 +1264,8 @@ func _minimum_boost_camera_radius() -> float:
     return safe
 
 func _adaptive_camera_yaw(player_bearing: float, delta: float) -> float:
+    if _rise_camera_active:
+        return camera_yaw
     # Preserve the player's reference direction through the crossing. Track
     # the departing target gradually, using the same continuous frame fit.
     if _moves.airborne and not (camera_zoom.fits and damage_reaction_active and _moves.clip_time > 1.3):
@@ -1215,5 +1285,5 @@ func _stable_shoulder_camera_yaw(player_bearing: float, delta: float) -> float:
     return _adaptive_camera_yaw(player_bearing, delta)
 
 func _enforce_screen_edge(bearing: float, delta: float) -> void:
-    if not _moves.airborne:
+    if not _rise_camera_active and not _moves.airborne:
         super._enforce_screen_edge(bearing, delta)
