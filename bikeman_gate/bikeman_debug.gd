@@ -63,7 +63,7 @@ func opener() -> Rect2:
 
 
 func opened_by(event: InputEvent) -> bool:
-	if opened or not allow or not is_visible_in_tree():
+	if opened or not allow or battle.tuning_open() or not is_visible_in_tree():
 		return false
 	var at := Vector2.INF
 	if event is InputEventScreenTouch and event.pressed:
@@ -276,7 +276,7 @@ func _button(rect: Rect2, words: String, picked: bool, px := 24) -> void:
 
 func _draw() -> void:
 	if not opened:
-		if allow:
+		if allow and not battle.tuning_open():
 			if _volumes:
 				_draw_volumes()
 			_button(opener(), "技デバッグ", moves.frozen or _looping or _pace != 0, 22)

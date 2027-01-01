@@ -282,7 +282,7 @@ func _advance_wing(dt: float) -> void:
     var foot := Vector3(tip.x, 0.10, tip.z)
     var up: Vector3 = -from.basis.y
     var side := Vector3.UP.cross(_wing.away as Vector3).normalized()
-    var flat_way: Vector3 = ((_wing.away as Vector3) + side * 0.7).normalized()
+    var flat_way: Vector3 = ((_wing.away as Vector3) * 0.25 + side).normalized()
     var rest := (flat_way * 0.999 + Vector3.UP * 0.035).normalized()
     var u := clampf((t - 0.10) / 0.95, 0.0, 1.0)
     var now := up.slerp(rest, u * u * u) if up.dot(rest) > -0.99 else rest

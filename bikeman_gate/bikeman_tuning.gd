@@ -3,7 +3,7 @@ extends RefCounted
 ## 自機の回避・EN・盾の手触りは、ビットタラン戦と同じ物(bittaran_tuning.gd)を借りる。
 const SETTINGS := "user://bikeman_tuning.cfg"
 const NORMAL := {"sera_hp": 800.0, "guard_cost": 0.6, "guard_heavy": 2.0, "boss_hp": 1900.0, "power": 1.0, "rest": 1.0, "feint": 0.10, "tempo": 1.0}
-const HARD := {"sera_hp": 600.0, "guard_cost": 0.8, "guard_heavy": 1.55, "boss_hp": 2100.0, "power": 1.25, "rest": 0.6, "feint": 0.20, "tempo": 1.08}
+const HARD := {"sera_hp": 600.0, "guard_cost": 0.8, "guard_heavy": 1.55, "boss_hp": 2100.0, "power": 0.95, "rest": 0.6, "feint": 0.20, "tempo": 1.08}
 static var level := "normal"
 static var force := ""             # 試行の道具だけが使う
 static var sera_hp := 800.0

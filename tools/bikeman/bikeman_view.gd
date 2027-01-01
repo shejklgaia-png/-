@@ -6,20 +6,21 @@ var m: Object
 const ANSWERS := {
 	"drop": [{"act": "step", "lead": 0.30, "way": "off"}],
 	"lance": [{"act": "step", "lead": 0.26, "way": "side"}],
-	"sweep": [{"act": "step", "lead": 0.30, "way": "out"}, {"act": "step", "lead": 0.26, "way": "side"}],
-	"spin": [{"act": "run", "lead": 0.9, "way": "out", "for": 1.6}, {"act": "step", "lead": 0.30, "way": "out"}],
+	"sweep": [{"act": "step", "lead": 0.30, "way": "out"}, {"act": "run", "lead": 0.9, "way": "out", "for": 0.9}],
+	"spin": [{"act": "run", "lead": 1.2, "way": "out", "for": 2.4}, {"act": "step", "lead": 0.30, "way": "out"}],
 	"heel": [{"act": "step", "lead": 0.32, "way": "side"}],
 	"flip": [{"act": "step", "lead": 0.28, "way": "side"}, {"act": "step", "lead": 0.30, "way": "out"}],
 	"comet": [{"act": "step", "lead": 0.30, "way": "side"}],
 	"claw": [{"act": "step", "lead": 0.26, "way": "out"}, {"act": "step", "lead": 0.26, "way": "side"}],
 	"star": [{"act": "step", "lead": 0.28, "way": "off_line"}, {"act": "run", "lead": 0.8, "way": "off_line", "for": 0.7}],
-	"swing": [{"act": "step", "lead": 0.34, "way": "out"}, {"act": "run", "lead": 1.1, "way": "out", "for": 1.4}],
+	"swing": [{"act": "step", "lead": 0.36, "way": "off"}, {"act": "run", "lead": 1.1, "way": "off", "for": 1.4}],
+	"inside": [{"act": "step", "lead": 0.36, "way": "axle"}, {"act": "run", "lead": 0.8, "way": "axle", "for": 0.9}],
 	"slam": [{"act": "step", "lead": 0.34, "way": "side"}],
 	"land": [{"act": "step", "lead": 0.34, "way": "out"}, {"act": "run", "lead": 0.9, "way": "out", "for": 0.9}],
 	"ram": [{"act": "step", "lead": 0.30, "way": "side"}],
 }
 ## この間合いより遠ければ、避けなくてよい
-const FAR := {"sweep": 3.6, "flip": 2.6, "claw": 3.0, "land": 3.0, "swing": 5.0, "spin": 6.5}
+const FAR := {"sweep": 3.6, "flip": 2.6, "claw": 3.0, "land": 3.0, "swing": 6.6, "spin": 6.0}
 var _now := {}
 
 
@@ -33,8 +34,12 @@ func threat() -> Dictionary:
 	for a: Dictionary in m.alerts:
 		if FAR.has(a.kind) and m._gap(b.player.global_position) > FAR[a.kind]: continue
 		_now = a
-		return {"key": a.key, "eta": a.eta, "chained": a.kind in ["spin", "star"], "answers": ANSWERS[a.kind], "guard": true}
+		return {"key": a.key, "eta": a.eta, "chained": a.kind in ["spin", "star"], "answers": ANSWERS["inside" if a.kind == "swing" and _from(a.at) < 2.4 else a.kind], "guard": true}
 	return {}
+
+
+func _from(at: Vector3) -> float:
+	return Vector2(b.player.global_position.x - at.x, b.player.global_position.z - at.z).length()
 
 
 func way(name: String) -> Vector3:
@@ -45,6 +50,8 @@ func way(name: String) -> Vector3:
 	match name:
 		"off":
 			return d.normalized() if d.length() > 0.15 else Vector3.RIGHT
+		"axle":                                  # 軸の手のそばは、基部が頭の上も足元も通らない
+			return -d.normalized() if d.length() > 0.5 else Vector3.ZERO
 		"off_line":
 			var w: Vector3 = _now.way
 			var out := d - w * d.dot(w)

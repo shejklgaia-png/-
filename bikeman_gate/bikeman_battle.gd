@@ -206,7 +206,7 @@ func _make_labels() -> void:
         # 止めてもタッチが届くよう、共通の「調整」と同じく、戦闘の画面の外に置く
         var over := CanvasLayer.new()
         over.name = "BicycleStarDebug"
-        over.layer = 94
+        over.layer = 96
         var screen := get_tree().current_scene
         (screen if screen != null and screen.is_ancestor_of(self) else self).add_child.call_deferred(over)
         over.add_child(_debug)
@@ -275,6 +275,10 @@ func debug_edit(n: int) -> bool:
     _boss_tune.only = rows.map(func(row: Array) -> String: return row[0])
     _boss_panel.open()
     return true
+
+
+func tuning_open() -> bool:
+    return _boss_panel != null and _boss_panel.visible
 
 
 func _whole_panel() -> void:
