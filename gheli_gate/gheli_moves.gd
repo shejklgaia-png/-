@@ -19,7 +19,7 @@ const KEEP := Vector2(4.6, 7.4)    # 待つ間の間合い(機体の中心から
 ## 角度は度。gheli_actor.gd の _bend()
 const REST := {"x": 0.0, "y": 3.04, "z": 0.0, "pitch": 0.0, "yaw": 0.0, "roll": 0.0, "gear": 0.0, "aim": 0.0,
     "aL": 0.0, "aR": 0.0, "eL": 0.0, "eR": 0.0, "hL": 0.0, "hR": 0.0, "gL": 14.0, "gR": 14.0, "wL": 2.0, "wR": 2.0}
-const SIT := 1.30                  # 車輪が床に着く胴の高さ
+const SIT := 1.28                  # 車輪が床に着く胴の高さ
 const CRASH_AT := 1.62
 const DROP_AT := 3.37
 
@@ -1036,6 +1036,10 @@ func _advance_values(dt: float) -> void:
             _tween.erase(key)
     # 8の後など、回したまま残った体の向きを、機体の向きへ移す
     if phase == "attack" and id == BURN and absf(float(_val.yaw)) > 0.01:
+        # 浮きの揺れで胴は中心から少しずれている。向きを移しても、胴の場所は変えない
+        var bob: Vector3 = (_actor.joints["Body"] as Node3D).position
+        bob = Vector3(bob.x, 0.0, bob.z).rotated(Vector3.UP, _root.rotation.y)
+        _root.global_position += bob - bob.rotated(Vector3.UP, deg_to_rad(_val.yaw))
         _root.rotation.y = wrapf(_root.rotation.y + deg_to_rad(_val.yaw), -PI, PI)
         _val.yaw = 0.0
         _tween.erase("yaw")

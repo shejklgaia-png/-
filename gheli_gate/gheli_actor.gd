@@ -314,7 +314,7 @@ func _bend() -> void:
         var wrist: Vector3 = (body.transform * (joints["Shoulder_" + side] as Node3D).transform * (joints["ShoulderPitch_" + side] as Node3D).transform * elbow.transform) * rest.origin
         var high: float = (transform * (wrist + model.position)).y + _anchor
         var dip := asin(clampf(-(transform.basis * Vector3.BACK).y, -1.0, 1.0))
-        var droop := minf(deg_to_rad(pose["g" + side]), asin(clampf((high - 0.56) / 2.3, -0.5, 1.0)) - dip)
+        var droop := minf(deg_to_rad(pose["g" + side]), asin(clampf((high - 0.68) / 2.3, -0.5, 1.0)) - dip)
         var level := droop - deg_to_rad(pose.pitch) - a - e
         var swing: float = s * deg_to_rad(pose["w" + side])
         # 大きく傾いた時も、銃は床から見て決めた向きを狙う(aim が1の時)
