@@ -23,6 +23,8 @@ static var heat_full := 3          # 銃の技を何回で焼き切るか
 static var shut := 0.75            # 隙でない時に斬った時の倍率
 static var bare := 1.5             # 隙の間に斬った時の倍率
 static var burnt := 1.35           # 焼き切れて座り込んだ所を斬った時に、さらに掛かる倍率
+static var gun_hp := 150.0         # ガトリング砲1門の耐久
+static var stray := 0.4            # 壊れた砲の弾のうち、逸れて当たらない弾の割合
 static var soak := 0.13            # 弾の線を、続けて何秒浴びたら当たりになるか。速く横切れば当たらない
 static var _picked := "?"
 

@@ -7,6 +7,8 @@ const ANSWERS := {
 	"sweep": [{"act": "step", "lead": 0.22, "way": "against"}],
 	"great": [{"act": "step", "lead": 0.22, "way": "against"}],
 	"pincer": [{"act": "run", "lead": 1.15, "way": "in", "for": 2.2}, {"act": "step", "lead": 0.22, "way": "against"}],
+	"arc": [{"act": "step", "lead": 0.22, "way": "against"}],
+	"cut": [{"act": "step", "lead": 0.36, "way": "off"}],
 	"pass": [{"act": "step", "lead": 0.30, "way": "side"}, {"act": "run", "lead": 0.55, "way": "side", "for": 0.9}],
 	"rotor": [{"act": "step", "lead": 0.36, "way": "out"}, {"act": "step", "lead": 0.34, "way": "side"}],
 	"tail": [{"act": "step", "lead": 0.34, "way": "out"}, {"act": "run", "lead": 0.8, "way": "out", "for": 0.8}],
@@ -27,9 +29,9 @@ func threat() -> Dictionary:
 		if a.kind == "rotor" and m._gap(b.player.global_position) > 4.0: continue
 		if a.kind == "tail" and m._gap(b.player.global_position) > 3.2: continue
 		if a.kind == "sting" and m._gap(b.player.global_position) > 7.5: continue
-		if a.kind in ["sweep", "great", "pincer"] and float(a.eta) > 5.0: continue
+		if a.kind in ["sweep", "great", "pincer", "arc"] and float(a.eta) > 5.0: continue
 		_now = a
-		return {"key": a.key, "eta": a.eta, "chained": a.kind in ["sweep", "great", "pincer"] and not m._stream.is_empty(), "answers": ANSWERS[a.kind], "guard": true}
+		return {"key": a.key, "eta": a.eta, "chained": a.kind in ["sweep", "great", "pincer", "arc"] and not m._stream.is_empty(), "answers": ANSWERS[a.kind], "guard": true}
 	return {}
 
 

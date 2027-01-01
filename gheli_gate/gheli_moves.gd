@@ -7,9 +7,10 @@ const Actor = preload("res://gheli_gate/gheli_actor.gd")
 const Fire = preload("res://gheli_gate/gheli_fire.gd")
 const Tuning = preload("res://gheli_gate/gheli_tuning.gd")
 const Body = preload("res://gheli_gate/gheli_body.gd")
-const NAMES := {1: "掃射", 2: "挟み撃ち", 3: "航過掃射", 4: "回転翼斬り", 5: "尾の薙ぎ", 6: "脚落とし", 7: "銃身突き", 8: "大掃射", 9: "焼き切れ"}
-const COUNT := 8
-const GUNS := [1, 2, 3, 8]
+const NAMES := {1: "掃射", 2: "挟み撃ち", 3: "航過掃射", 4: "回転翼斬り", 5: "尾の薙ぎ", 6: "脚落とし", 7: "銃身突き", 8: "大掃射", 9: "傾き斬り", 10: "弧の掃射", 11: "焼き切れ"}
+const COUNT := 10
+const BURN := 11
+const GUNS := [1, 2, 3, 8, 10]
 const SIDES := {"L": 1.0, "R": -1.0}
 const LINK := 0.28
 const SERA := 0.29
@@ -85,6 +86,8 @@ var _seq := 0
 var _glow := 0.0
 var _landed := 0
 var _burnt := false
+var side_wish := 0.0                # 撮影と技デバッグで、左右を決める。0なら毎回選ぶ
+var _path := {}                    # 弧を描いて飛ぶ道
 var _over := false                 # 決着した(試行の道具が見る)
 
 
@@ -225,6 +228,7 @@ func _clear_act() -> void:
     _hold_at = -1.0
     _track = {}
     _slide = {}
+    _path = {}
     _stream = {}
     _blade = {}
     _spin_goal = 0.0
@@ -248,18 +252,18 @@ func _begin(n: int) -> void:
     _turn = 0.0
     if n != 1:
         _take()
-    call(["", "_m_sweep", "_m_pincer", "_m_pass", "_m_rotor", "_m_tail", "_m_drop", "_m_sting", "_m_great", "_m_burn"][n])
+    call(["", "_m_sweep", "_m_pincer", "_m_pass", "_m_rotor", "_m_tail", "_m_drop", "_m_sting", "_m_great", "_m_cut", "_m_arc", "_m_burn"][n])
     _events.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
 
 func _finish() -> void:
     var was := id
-    if was != 9:
+    if was != BURN:
         _recent.push_front(was)
         if _recent.size() > 3:
             _recent.pop_back()
     if was in GUNS and (heat >= Tuning.heat_full or was == 8):
-        _begin(9)
+        _begin(BURN)
         return
     _rest_for(0.8)
 
@@ -527,7 +531,133 @@ func _m_great() -> void:
     _will(5.3, 8.05, "great")
 
 
-## 9 焼き切れ。銃身が焼けて撃てず、脚を出して座り込み、冷えるまで動けない
+## 左右どちらへ傾くか。+1 は機体の左を下げて左へ曲がる
+func _lean_side() -> float:
+    return side_wish if side_wish != 0.0 else (1.0 if _rng.randf() < 0.5 else -1.0)
+
+
+## 円の弧に沿って飛ぶ道を決める。q で相手の横を通る。相手は、曲がる内側なら beside が+、外側なら-
+func _plot(beside: float, radius: float, after: float, dur: float) -> void:
+    var from := _flat(_root.global_position)
+    var to := _flat(_player)
+    var left := Vector3.UP.cross((to - from).normalized())
+    var q := to
+    var bend := 0.0
+    var ahead := (to - from).normalized()
+    for i in 6:                                # 通る点と、その時の向きを合わせる
+        q = to - left * _side * beside
+        var line := q - from
+        bend = asin(clampf(line.length() / (2.0 * radius), 0.0, 0.9))
+        ahead = line.normalized().rotated(Vector3.UP, _side * bend)
+        left = Vector3.UP.cross(ahead)
+    var near := 2.0 * bend * radius
+    _path = {"q": q, "ahead": ahead, "radius": radius, "near": near, "long": near + after, "age": 0.0, "dur": dur, "yaw": _root.rotation.y, "x": -near}
+
+
+## 弧の上を進む。x は、相手の横を通る点からの道のり(手前が-)
+func _advance_path(dt: float) -> void:
+    if _path.is_empty():
+        return
+    _path.age = minf(float(_path.age) + dt, _path.dur)
+    var u := float(_path.age) / float(_path.dur)
+    # 滑らかに出て、通り過ぎた後は惰性を残して緩める
+    var go := u * u * (3.0 - 2.0 * u) if u < 0.5 else 0.5 + (1.0 - pow(1.0 - (u - 0.5) * 2.0, 1.6)) * 0.5
+    var x := lerpf(-float(_path.near), float(_path.long) - float(_path.near), go)
+    var turn := _side * x / float(_path.radius)
+    var ahead: Vector3 = _path.ahead
+    var center: Vector3 = (_path.q as Vector3) + Vector3.UP.cross(ahead) * _side * float(_path.radius)
+    var at: Vector3 = center + ((_path.q as Vector3) - center).rotated(Vector3.UP, turn)
+    _root.global_position.x = at.x
+    _root.global_position.z = at.z
+    var way := ahead.rotated(Vector3.UP, turn)
+    _root.rotation.y = lerp_angle(_path.yaw, atan2(way.x, way.z), smoothstep(0.0, 0.32, float(_path.age)))
+    _path.x = x
+    if _path.age >= _path.dur:
+        _path = {}
+
+
+## 9 傾き斬り。何で: 横へ倒した回転翼の、いちばん低い縁で、相手の横を飛び抜けながら切る / 伸び切り: 相手の真横で一番深く傾き、一番低い / 限界: 傾きは58度、銃は腹の下へ
+func _m_cut() -> void:
+    _side = _lean_side()
+    _length = 3.7
+    _face(130.0, 0.75)
+    # 逆へ傾いて浮き上がり、翼を見せる
+    _to("roll", 26.0 * _side, 0.55, "out"); _to("y", 3.7, 0.6, "out"); _to("pitch", -9.0, 0.5, "out"); _pair("g", 22.0, 0.5); _pair("h", -4.0, 0.5)
+    _glide(_root.global_position - _ahead() * maxf(1.4, 4.2 - _gap(_player)), 0.75, "out")
+    _hold_at = 0.85
+    _at(0.05, func() -> void: _rotor = 1.5)
+    _at(0.72, func() -> void: _to("roll", 31.0 * _side, 0.25, "lin"))
+    _at(0.95, func() -> void:
+        solid = false
+        _plot(2.0, 9.0, 6.5, 1.25)
+        _spot = _path.q
+        fire.swish(0.8)
+        _tween.erase("roll"); _tween.erase("y")
+        _path["roll"] = _val.roll; _path["y"] = _val.y
+        _to("pitch", 8.0, 0.3)
+        _pair("a", -12.0, 0.3)
+        _blade = {"kind": "cut", "until": 2.2, "damage": 88.0})
+    _at(2.0, func() -> void:
+        _blade = {}
+        _to("pitch", -14.0, 0.4, "out"); _pair("a", 0.0, 0.6))
+    _at(2.2, func() -> void:
+        solid = true
+        _turn_back(3.6)
+        _open(1.3))
+    _will(1.42, 1.62, "cut")
+
+
+## 10 弧の掃射。何で: 弧を描く機体の、進む向きの2門の弾の線が、床を斜めになぎながら寄って来る / 伸び切り: 腕を前へ伸ばし、傾いたまま一直線 / 限界: 傾きは30度
+func _m_arc() -> void:
+    _side = _lean_side()
+    _length = 4.3
+    _face(130.0, 0.7)
+    _to("roll", 15.0 * _side, 0.6, "out"); _to("y", 3.3, 0.7); _to("pitch", -12.0, 0.55, "out"); _pair("a", 16.0, 0.6); _pair("g", 10.0, 0.6); _pair("h", 6.0, 0.5)
+    _glide(_root.global_position - _ahead() * maxf(2.4, 6.0 - _gap(_player)), 0.9, "out")
+    _hold_at = 0.9
+    _at(0.15, func() -> void: _spin_goal = 1.0)
+    _at(1.0, func() -> void:
+        solid = false
+        _plot(-2.5, 9.0, 7.5, 2.0)
+        _spot = _path.q
+        var low := "L" if _side > 0.0 else "R"
+        var high := "R" if _side > 0.0 else "L"
+        _to("roll", -28.0 * _side, 0.45); _to("y", 2.75, 0.6); _to("pitch", 5.0, 0.4)
+        _pair("a", -24.0, 0.45); _pair("h", 0.0, 0.4); _to("g" + low, 1.0, 0.4); _to("g" + high, 15.0, 0.4))
+    _at(1.2, func() -> void: _shoot(true))
+    _at(2.35, func() -> void:
+        _shoot(false)
+        _warm()
+        _to("roll", -18.0 * _side, 0.5); _to("pitch", -12.0, 0.5, "out"); _pair("g", 26.0, 0.5); _pair("a", 0.0, 0.6))
+    _at(2.9, func() -> void:
+        solid = true
+        _turn_back(4.1)
+        _open(1.2))
+    _will(1.2, 2.3, "arc")
+
+
+## 飛び抜けた後、惰性を残しながら、ゆっくり回り始めて向き直る
+func _turn_back(until: float) -> void:
+    _face(210.0, until)
+    _track["from"] = clip_time
+    var way := 1.0 if _bearing(_player) >= 0.0 else -1.0
+    _to("roll", -14.0 * way, 0.45)
+    _at_late(0.75, func() -> void:
+        _to("roll", 0.0, 0.6, "back"); _to("pitch", 2.0, 0.6, "back"); _to("y", 2.9, 0.7))
+
+
+func _at_late(after: float, what: Callable) -> void:
+    _events.append([clip_time + after, what])
+    _events.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+
+
+## 砲が壊れた。撃ち方は変わらず、弾の一部だけが逸れる
+func wreck(side: String) -> void:
+    _actor.wrecked[side] = true
+    fire.burst(_actor.gun_point(side))
+
+
+## 11 焼き切れ。銃身が焼けて撃てず、脚を出して座り込み、冷えるまで動けない
 func _m_burn() -> void:
     _length = 5.2
     _rotor = 0.8
@@ -584,6 +714,7 @@ func _advance_stream(dt: float) -> void:
     if _stream.is_empty():
         return
     var wet := false
+    var thick := 0.0
     var way := Vector3.ZERO
     for side: String in SIDES:
         var at := _actor.muzzle(side)
@@ -593,12 +724,14 @@ func _advance_stream(dt: float) -> void:
             run = minf(run, maxf(0.5, (at.origin.y - 0.1) / -axis.y))
         var along := clampf(_flat(_player - at.origin).dot(_flat(axis).normalized()), 0.0, run)
         var hit := along > 0.0 and _touch(at.origin, at.origin + axis * run, SERA + 0.12 + 0.035 * along)
-        fire.shoot(side, at, dt, run, along if hit else run)
+        fire.shoot(side, at, dt, run, along if hit else run, Tuning.stray if _actor.wrecked[side] else 0.0)
         if hit:
             wet = true
+            # 壊れた砲は、逸れた分だけ弾が薄い
+            thick = maxf(thick, 1.0 - Tuning.stray if _actor.wrecked[side] else 1.0)
             way += _flat(axis)
     _stream.cool = maxf(0.0, float(_stream.cool) - dt)
-    _soak = _soak + dt if wet else maxf(0.0, _soak - dt * 2.0)
+    _soak = _soak + dt * thick if wet else maxf(0.0, _soak - dt * 2.0)
     if wet and _soak >= Tuning.soak and float(_stream.cool) <= 0.0 and int(_stream.left) > 0:
         _stream.left = int(_stream.left) - 1
         _stream.cool = 0.20
@@ -636,6 +769,13 @@ func _advance_blade() -> void:
                 struck = struck or _touch(tip.origin - tip.basis.z.normalized() * 1.6, tip.origin, SERA + 0.24)
             struck = struck or (absf(off.x) < 1.0 and off.z > 0.8 and off.z < 2.6)
             way = _ahead()
+        "cut":                                  # 倒した回転翼の面そのものが、自機に触れたか
+            var disc := _actor.rotor_disc()
+            for i in 6:
+                var gap: Vector3 = _player + Vector3.UP * lerpf(0.2, 1.75, i / 5.0) - (disc[0] as Vector3)
+                var high := gap.dot(disc[1])
+                struck = struck or absf(high) < SERA + 0.05 and (gap - (disc[1] as Vector3) * high).length() < 2.22 + SERA * 0.7
+            way = way.normalized() * 0.5 + _ahead()
     if struck:
         _hurt(_blade.damage, way, true)
         _blade = {}
@@ -654,6 +794,9 @@ func _choices() -> Array:
             out.append([1, near])
         out.append([2, near])
         out.append([3, near * 0.8 + 0.6 * minf(_far, 3.0)])
+        out.append([10, near * 0.9])
+        if gap > 0.4 and off < 75.0:
+            out.append([9, 1.1])
         if gap < 1.9 and off < 60.0:
             out.append([4, 1.2 + 0.4 * minf(_hug, 3.0)])
         if gap > 0.6 and gap < 4.2 and off < 60.0:
@@ -818,6 +961,9 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
     if _glow > 0.3 and phase != "fall" and _stream.is_empty():
         var tips: Array[Vector3] = [_actor.muzzle("L").origin, _actor.muzzle("R").origin]
         fire.haze(tips, dt * (2.2 if _burnt else _glow))
+    for side: String in SIDES:
+        if _actor.wrecked[side] and phase != "fall":
+            fire.leak(_actor.gun_point(side), dt)
     fire.advance(dt, barrel, _actor.rotor_speed)
     _foresee()
 
@@ -854,7 +1000,7 @@ func _advance_values(dt: float) -> void:
         if w[2] >= w[3]:
             _tween.erase(key)
     # 8の後など、回したまま残った体の向きを、機体の向きへ移す
-    if phase == "attack" and id == 9 and absf(float(_val.yaw)) > 0.01:
+    if phase == "attack" and id == BURN and absf(float(_val.yaw)) > 0.01:
         _root.rotation.y = wrapf(_root.rotation.y + deg_to_rad(_val.yaw), -PI, PI)
         _val.yaw = 0.0
         _tween.erase("yaw")
@@ -866,7 +1012,17 @@ func _swing(gap: float, rate: float, dt: float) -> void:
 
 func _steer(dt: float, step: float) -> void:
     if phase == "attack" and not _track.is_empty() and clip_time < float(_track.until):
-        _swing(_bearing(_player + _run * float(_track.lead)), _track.rate, step)
+        var rate := float(_track.rate)
+        if _track.has("from"):
+            rate *= smoothstep(0.0, 0.5, clip_time - float(_track.from))
+        _swing(_bearing(_player + _run * float(_track.lead)), rate, step)
+    _advance_path(step)
+    if id == 9 and not _path.is_empty():
+        # 相手の真横で、一番深く傾き、一番低い。離れるほど起きて昇る
+        var x := float(_path.x)
+        var into := smoothstep(-float(_path.near), -1.6, x)
+        _val.roll = lerpf(_path.roll, -58.0 * _side, into) if x < 1.2 else lerpf(-58.0 * _side, -20.0 * _side, smoothstep(1.2, 5.5, x))
+        _val.y = lerpf(_path.y, 2.25, into) if x < 0.0 else lerpf(2.25, 3.3, smoothstep(0.0, 5.5, x))
     if not _slide.is_empty() and step > 0.0:
         _slide.age = minf(float(_slide.age) + step, _slide.dur)
         var at: Vector3 = (_slide.from as Vector3).lerp(_slide.to, _curve(float(_slide.age) / float(_slide.dur), _slide.ease))
@@ -937,6 +1093,8 @@ func _lean(dt: float) -> void:
     var goal := Vector2(gain.z * 0.010 + drift.z * 0.012, -gain.x * 0.011 - drift.x * 0.018)
     if phase == "fall" or _burnt:
         goal = Vector2.ZERO
+    elif not _path.is_empty():
+        goal *= 0.2                            # 傾きは技が決めている
     goal = goal.limit_length(0.30)
     _actor.disc(goal.x - _tilt.x, goal.y - _tilt.y)
     _tilt = _tilt.lerp(goal, 1.0 - exp(-dt * 5.0))
@@ -964,8 +1122,8 @@ func _foresee() -> void:
             continue
         var eta := (float(s.t) - clip_time) / pace
         var key := "%s/%d/%d" % [clip, _seq, s.n]
-        var at := _spot if s.kind == "drop" and clip_time > 1.4 else ground().origin
-        if s.kind in ["sweep", "great", "pincer"]:
+        var at := _spot if s.kind == "drop" and clip_time > 1.4 or s.kind == "cut" and clip_time > 0.95 else ground().origin
+        if s.kind in ["sweep", "great", "pincer", "arc"]:
             # 弾の線が届くまでの秒。線の向きと動きから見る
             var lane := line_to(_player)
             if clip_time >= float(s.t):

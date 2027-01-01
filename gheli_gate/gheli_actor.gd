@@ -36,6 +36,9 @@ var _hover_rest := Vector3.ZERO
 var _gear: Array = []              # [関節, 位置の列, 向きの列]
 var _hoses := {}
 var _glow: Array[StandardMaterial3D] = []
+## 壊れた砲。銃身が曲がり、回ると先が振れる。撃てる形は残る
+var wrecked := {"L": false, "R": false}
+const BENT := 0.15                 # 曲がり(ラジアン)
 const SIDES := {"L": 1.0, "R": -1.0}
 
 func load_model(anchor_height: float) -> bool:
@@ -151,7 +154,8 @@ func spin(delta: float, barrel: float) -> void:
     mast.basis = _disc * mast.basis
     _barrel_angle = fposmod(_barrel_angle + delta * barrel * TAU * 4.0, TAU)
     for part: String in BARRELS:
-        (joints[part] as Node3D).basis = (_barrel_rest[part] as Transform3D).basis * Basis(Vector3.BACK, _barrel_angle * float(BARRELS[part]))
+        (joints[part] as Node3D).basis = (_barrel_rest[part] as Transform3D).basis * Basis(Vector3.BACK, _barrel_angle * float(BARRELS[part])) \
+            * Basis(Vector3.RIGHT, BENT if wrecked[part.right(1)] else 0.0)
 
 
 ## 飛ぶ向きへの傾きと、よろけの揺れ。x:機首下げ z:横の傾き(ラジアン)
@@ -166,8 +170,30 @@ func disc(pitch: float, roll: float) -> void:
     _disc = Basis.from_euler(Vector3(clampf(pitch, -0.14, 0.14), 0.0, clampf(roll, -0.14, 0.14)))
 
 
+## 弾の出る所と向き。曲がった銃身の振れは入れない(当たる弾は、壊れる前と同じ線を通る)
 func muzzle(side: String) -> Transform3D:
+    if wrecked[side]:
+        var rest: Transform3D = _barrel_rest["Barrel_" + side]
+        return (joints["Gun_" + side] as Node3D).global_transform * Transform3D(rest.basis, (joints["Barrel_" + side] as Node3D).position) * (joints["Muzzle_" + side] as Node3D).transform
     return (joints["Muzzle_" + side] as Node3D).global_transform
+
+
+func gun_point(side: String) -> Vector3:
+    return (joints["Barrel_" + side] as Node3D).global_position
+
+
+## 回転翼の面。[中心, 面の向き]
+func rotor_disc() -> Array:
+    var mast := joints["MainRotor"] as Node3D
+    return [mast.global_position, mast.global_basis.y.normalized()]
+
+
+func gun_meshes(side: String) -> Array[MeshInstance3D]:
+    var out: Array[MeshInstance3D] = []
+    for mesh in (joints["Gun_" + side] as Node3D).find_children("*", "MeshInstance3D", true, false):
+        if mesh in meshes:
+            out.append(mesh)
+    return out
 
 
 func body_point() -> Vector3:

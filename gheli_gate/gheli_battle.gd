@@ -138,6 +138,7 @@ func _build_target() -> void:
     target_parts = _body
     target.add_child(_body)
     _body.bind(_actor.meshes)
+    _body.arm(_actor)
     for mesh in _actor.meshes:
         WorldCelShading.apply_imported_character_surfaces(mesh)
     var ink := OUTLINE_SCRIPT.new()
@@ -342,7 +343,11 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
         weak_stagger: float, extension: float) -> Dictionary:
     var before := stagger_remaining
     var rate := _moves.open_rate()
+    _body.broke = ""
     var result := super._apply_target_part_damage(kind, roundi(raw_attack * rate), raw_break * rate, weak_stagger, extension)
+    if _body.broke != "":
+        _moves.wreck(Body.GUNS[_body.broke])
+        _body.broke = ""
     if target_hp <= 0:
         _finish_sortie("キラービー   /   撃破", true)
     elif stagger_remaining > 0.0 and before <= 0.0:
@@ -425,6 +430,48 @@ func _move_player_swept(motion: Vector3, slide_on_wall: bool) -> void:
 
 func _target_hit_aabb() -> AABB:
     return _body.get_part_aabb("")
+
+
+## ロックは、機体の中心から見た自機の角度だけで選ぶ。距離、動き、直前のロック先は見ない
+func _acquire_stable_camera_part(_delta: float, _current_broken: bool) -> void:
+    if player == null or target == null or target_parts == null:
+        return
+    if not auto_lock_enabled:
+        locked_target_part_id = ""
+        return
+    locked_target_part_id = LOCK_MANAGEMENT.flank(_moves.ground(), player.global_position, _body, "gun")
+    auto_lock_initialized = true
+    auto_lock_pending_part = ""
+    auto_lock_pending_elapsed = 0.0
+
+
+func _switch_lock_screen_direction(direction: int) -> void:
+    if direction == 0 or auto_lock_enabled or camera == null or not _live:
+        return
+    if _combo_lock_retention_active() or training_ko_remaining > 0.0:
+        return
+    var order: Array[String] = [""]
+    var screen_x := {"": camera.unproject_position(_body.get_part_aim_world("")).x}
+    for id: String in Body.GUNS:
+        var aim := _body.get_part_aim_world(id)
+        if not _body.is_intact(id) or camera.is_position_behind(aim):
+            continue
+        var x := camera.unproject_position(aim).x
+        var index := 0
+        while index < order.size() and screen_x[order[index]] <= x:
+            index += 1
+        order.insert(index, id)
+        screen_x[id] = x
+    var current := order.find(locked_target_part_id)
+    locked_target_part_id = "" if current < 0 else order[posmod(current + signi(direction), order.size())]
+    manual_part_lock_active = true
+    auto_lock_pending_part = ""
+    auto_lock_pending_elapsed = 0.0
+    _update_target_marker_projection()
+
+
+func _current_lock_aim_world() -> Vector3:
+    return camera_target_render_position + _body.get_part_local_aim(locked_target_part_id)
 
 
 func _distance_to_cube_surface(pos: Vector3) -> float:
