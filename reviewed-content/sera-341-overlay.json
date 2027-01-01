@@ -1,0 +1,66 @@
+{
+  "base": 707,
+  "base_pck_sha256": "de9a7a31146a103675a526930c31db1674f7f9b1f4716ad1356384366af17a78",
+  "base_entries": 947,
+  "merged_entries": 957,
+  "version": 341,
+  "game_commit": "45e887b3f2788e496b3049144091e25333d9299a",
+  "changed": [
+    {
+      "path": "assets/sword_fx/smear_AMB0.res",
+      "before": null,
+      "sha256": "9b444d9d2fd8065c91ff338f56b0611d2daa7dfdfab7d445f30d9595a9dc7976"
+    },
+    {
+      "path": "assets/sword_fx/smear_AMB1.res",
+      "before": null,
+      "sha256": "a4bbeecfa01eaec83a2f7bc188a926ee3f49f1ded8c9b496927c7416c7b79f9e"
+    },
+    {
+      "path": "assets/sword_fx/smear_AMB2.res",
+      "before": null,
+      "sha256": "c5a8e0c65cf8fc24d335cfc4405d22617bbc08a89e7d8a6a99554942a5236631"
+    },
+    {
+      "path": "assets/sword_fx/smear_AMB3.res",
+      "before": null,
+      "sha256": "c29db5e5b7ec3df61232df350f6e35bb54f3f80cb0359b74025d45901501321b"
+    },
+    {
+      "path": "assets/sword_fx/smear_AMB4.res",
+      "before": null,
+      "sha256": "ad450e0042323c642dae75b57e1228c0e83c61ec3fa22bed43de787fd8b7fcc7"
+    },
+    {
+      "path": "assets/sword_fx/smear_GS0.res",
+      "before": null,
+      "sha256": "2999c2f1f715913f0884fe59b82c6f5d8b377f8bee954613b4cd19db9424750d"
+    },
+    {
+      "path": "assets/sword_fx/smear_GS1.res",
+      "before": null,
+      "sha256": "0addd4a1296649c50da89ca0442f3f0c270ef304ae08b389d186982ba17ecf88"
+    },
+    {
+      "path": "assets/sword_fx/smear_GS2.res",
+      "before": null,
+      "sha256": "2377c8bd5ea590f0a57f0e130e3cf9b384883ca656f302a9e400e120c72d8cec"
+    },
+    {
+      "path": "assets/sword_fx/smear_GS3.res",
+      "before": null,
+      "sha256": "2dd1d72e5e556619937cbe25248de140a0a95714bd3a5976f04561a0ca7df48f"
+    },
+    {
+      "path": "assets/sword_fx/smear_GS4.res",
+      "before": null,
+      "sha256": "f59ef0cc8b39bbe973b1384135d48e0c9b0373174ba1d6081ae427ea24d38fef"
+    },
+    {
+      "path": "scripts/sera_rig.gdc",
+      "before": "8f8654bd8265f9443b96af2d4926f4c9aec0cb064282fda9b51babceece545a4",
+      "sha256": "6424cfe6e7ea5491e5a49a058c8a8b9101fb63ca2abacad296162ebf873ee6ff"
+    }
+  ],
+  "removed": []
+}
