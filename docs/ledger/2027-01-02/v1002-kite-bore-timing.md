@@ -5,4 +5,12 @@
 - 錐揉み・連に限って初撃から12発目の吹き飛ばしまでを1.50秒とする。動作0.80秒、停止合計0.70秒。1〜11発目の各停止は0.70÷11秒を従来の5段の比で配分し、間の3 msは動作に含める。連撃中は物理側で停止を一度だけ差し引き、累積した動作時間から各打を数える。最終打後は従来の共通停止。
 - コードと差分で、初撃の発生、12発目での拘束解除、通常の停止時間に戻る経路を確認。ダメージ、ガード時の処理、上昇と突進、カメラ、ロック、効果音、火花の生成は変更なし。ゲーム内と実機の時間計測は未実施。
 - SERA_knowledge の 2026-12-16-08-references-manual D-01・D-04 を参照し、威力を固定して連撃中の停止だけ調整。2027-01-01-battle-request-and-winrate-rules に従い追加の補正なし。game_settings/current.md はv954のため直近仕様は本編v1001と台帳を優先。
-- まとめ配信待ち：APK｜カイトの錐揉み十二連｜初撃から最終打まで1.50秒、12ヒット維持
+- まとめ配信済み：APK 更新349（土台708）｜カイトの錐揉み十二連｜初撃から最終打まで1.50秒、12ヒット維持
+
+### 2027-01-02 まとめ配信
+
+- 指示「まとめ配信」。更新348（v1001）から [本編v1002](https://github.com/shejklgaia-png/-/commit/23da6bdbe1f35333e1d3f1423b9e1b5f05ad6102) まで。変更は kite_gate/kite_battle、kite_gate/kite_moves、scripts/main、scripts/sera_contact_impact の書き出し済み4件。全37件、削除なし。v991・v992 は [土台708](../2027-01-01/app-708.md) に収録済み。APK本体の作り直しと体験版の再配布はしていない。
+- [初回](https://github.com/shejklgaia-png/-/actions/runs/53208965648) は除外一覧の確認で停止。旧素材の detail.png と atlas.jpg が別の機体の画像名の末尾と一致していた。装備の参照先は models/modular/ 配下。除外された2件のパスの参照がなく、設定・画像・装備の参照表も更新348から不変と確認。ゲームや除外設定への変更なし。
+- [Godot 4.7.2で書き出し](https://github.com/shejklgaia-png/-/actions/runs/53209122083)。更新348から復元したものと書き出し結果のSHA-256が一致。4件の .gd.remap と .gdc の対応を確認。[署名依頼](https://github.com/shejklgaia-png/-/commit/90e59cb46a03be43324b89c9b5084573147652f5)、[署名と公開](https://github.com/shejklgaia-png/-/actions/runs/53209528640)、[公開コミット](https://github.com/shejklgaia-png/-/commit/b31b09184670177228883500e7e41919ade28cb5)。
+- アプリの取得先 base-708/latest.manifest と sera-349.pck を再取得。公開鍵で署名を確認し、9,402,208バイト全体が復元したファイルと一致。SHA-256 `03383e7b0fa7c5a2b78a1b4d05108930677f1da396653d0ca097ff0c1c5413af`。Android実機での受信とプレイ時間の計測は未確認。
+- 今回の連撃時間は戦闘処理のみ。既存の [スタジオv79候補](../2027-01-01/v967-auto-run-clearance.md) は機体データ全体を取得できず、前回時間切れの7組を確認できていない。[ビットタラン ハイの名称・出撃可否](../2027-01-01/v969-bittaran-high.md) もポータルとスタジオでの同期確認待ちを維持。
