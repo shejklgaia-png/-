@@ -1044,7 +1044,7 @@ func _swing_part(t0: float) -> void:
         _to("aw", 1.0, 0.30)
         # 基部を振る向きと逆へ引き、横向きに転がって、腕を伸ばす
         _pose({"yaw": -42.0 * _side, "turn": -74.0 * _side, "pitch": 84.0, "sp": 8.0, "sy": 14.0 * _side, "ay": 1.84, "az": -1.52}, 0.56, "out")
-        _arm(free, 1.0, 66.0, -50.0, 34.0, 10.0, 0.5, "io", 0.0, 0.0, 0.7)
+        _arm(free, 0.0, 66.0, -30.0, 40.0, 0.0, 0.5, "io")          # 空いた手は、基部の縁をつかんで押し出す
         _scarring = true
         fx.grind(1.0))
     _at(t0 + 1.12, func() -> void: _pose({"yaw": -50.0 * _side}, 0.16, "lin"))
