@@ -1,0 +1,29 @@
+{
+  "base": 708,
+  "version": 344,
+  "bytes": 2926184,
+  "sha256": "ee3ff8daa3c7ce087cf559d196b9a753cc8cdc07987d46721d1d9e8d82f62db4",
+  "paths": {
+    ".godot/imported/r07_fit_split_r07_fit_split_Palette.png-b88305fc65bb362ae5da75b5b605fad2.ctex": "976a75d62fcf7e34af5ad20d1f507d57c61cf9907872211f18fc62356c38c418",
+    "kite_gate/kite_actor.gd.remap": "1facdfa62bb0a38ccc10c5efd87d8a3e411ef5d981112b6f7367f799c705cd91",
+    "kite_gate/kite_actor.gdc": "8cd35a0f8a9b280a77743e96b885107c660999ca3f4518fc5020ee4c803c04f6",
+    "kite_gate/kite_motion_bank.res": "e27352423ea8a269b2cae212a7a8a87c8cd5452c06aecd48970b8931a07d5926",
+    "kite_gate/kite_moves.gd.remap": "f6f7dd856a382bd5075821c7b02fa5ff48a25865250ac1fb19d4fcab27592479",
+    "kite_gate/kite_moves.gdc": "ae7162bcd4f528950c68fd081011c736881699fb8e05057a2131817cfb15b0e0",
+    "kite_gate/kite_sound.gd.remap": "1aee20d12cb36dfbae2e80db066602bffe695d2db0d312f83c3ab32c2ce59022",
+    "kite_gate/kite_sound.gdc": "b31c67168b26a8d1ccec0bd8b992347a0d6ae08e412a879386accf7bbc042a0c",
+    "models/modular/r07_fit_split_r07_fit_split_Palette.png.import": "955a212b6ad825199dbd271d2cb35721718598fd281b49ad6eb5fa3b80e6932d",
+    "scripts/main.gd.remap": "49fa76d6d4c786bc0ffa6e2674ce7fadcd33649ece61eadbd4c2784a6d2e75c9",
+    "scripts/main.gdc": "3765941e017b2290e8caec275afca654ccbeebe8371ec3ae10c1449e871a48b3",
+    "scripts/sera_combo_info.gd.remap": "eea52e200fa1c87461f34f820587da32cdc0a450f16361a8de25b42caefb41b9",
+    "scripts/sera_combo_info.gdc": "3d031cff5faa6a97b5968d9762c48d77e349a4d97c002357acaad390f504711e",
+    "scripts/sera_rig.gd.remap": "bb71c89d8af91d97e950f37aeb68340b76c3646041fec3effd7bb475e211d05d",
+    "scripts/sera_rig.gdc": "403a17b80f338362589ea9d0e7edbb35a15611c2c7c24b476c9aad20bf012573",
+    "scripts/sera_weapon_smear.gd.remap": "be5fe6613a69201d43b3caa9b0d4326e9bc20bf6578737488d4bacfbee93e001",
+    "scripts/sera_weapon_smear.gdc": "bae537069b02ad01c59673f4532662fcc95070a51293c5d69ebdbc66b106a53c",
+    "scripts/sword_trail.gd.remap": "315dd047a45b63aab92feeadd2aa88f4cb568e5199b853864aa142bb1dfc3280",
+    "scripts/sword_trail.gdc": "45df1545bc72703761decf143034d32b3cbdccf4f93b6c92c262982d72991092",
+    "works_gate/works_slim_battle.gd.remap": "f05404b437bcaf0b71e6107be2255d6d7190b04d4e72d299102163a31b836115",
+    "works_gate/works_slim_battle.gdc": "e326216a59c30fcd8730ae4acbef883ca0eb02f51c66f88e418696407919a0d3"
+  }
+}

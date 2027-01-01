@@ -1,0 +1,46 @@
+{
+  "base": 708,
+  "base_pck_sha256": "93852a544a8175c259d5085ea90cb41c7b6e1dea7c3b7dc24de7147b3bcc040b",
+  "base_entries": 14,
+  "merged_entries": 21,
+  "version": 344,
+  "game_commit": "92cdae91c576dffd436ed5033ba9cd4b0a02a309",
+  "changed": [
+    {
+      "path": "kite_gate/kite_actor.gd.remap",
+      "before": null,
+      "sha256": "1facdfa62bb0a38ccc10c5efd87d8a3e411ef5d981112b6f7367f799c705cd91"
+    },
+    {
+      "path": "kite_gate/kite_actor.gdc",
+      "before": null,
+      "sha256": "8cd35a0f8a9b280a77743e96b885107c660999ca3f4518fc5020ee4c803c04f6"
+    },
+    {
+      "path": "kite_gate/kite_motion_bank.res",
+      "before": null,
+      "sha256": "e27352423ea8a269b2cae212a7a8a87c8cd5452c06aecd48970b8931a07d5926"
+    },
+    {
+      "path": "kite_gate/kite_moves.gd.remap",
+      "before": null,
+      "sha256": "f6f7dd856a382bd5075821c7b02fa5ff48a25865250ac1fb19d4fcab27592479"
+    },
+    {
+      "path": "kite_gate/kite_moves.gdc",
+      "before": null,
+      "sha256": "ae7162bcd4f528950c68fd081011c736881699fb8e05057a2131817cfb15b0e0"
+    },
+    {
+      "path": "kite_gate/kite_sound.gd.remap",
+      "before": null,
+      "sha256": "1aee20d12cb36dfbae2e80db066602bffe695d2db0d312f83c3ab32c2ce59022"
+    },
+    {
+      "path": "kite_gate/kite_sound.gdc",
+      "before": null,
+      "sha256": "b31c67168b26a8d1ccec0bd8b992347a0d6ae08e412a879386accf7bbc042a0c"
+    }
+  ],
+  "removed": []
+}
