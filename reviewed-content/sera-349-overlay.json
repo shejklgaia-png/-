@@ -1,0 +1,31 @@
+{
+  "base": 708,
+  "base_pck_sha256": "b9921ae60eb8d917681f7e7d4fe5f0622b4bfc830fcf2af08f777fe9e0c587b6",
+  "base_entries": 37,
+  "merged_entries": 37,
+  "version": 349,
+  "game_commit": "23da6bdbe1f35333e1d3f1423b9e1b5f05ad6102",
+  "changed": [
+    {
+      "path": "kite_gate/kite_battle.gdc",
+      "before": "5bf588e1e4ee7e8026e021e6e7b2277c7f789a9dddbe36c071bc4858a98764fd",
+      "sha256": "cf2095176198e74dc741cc49124209a3490ee23c9e06ee0714ecea6d86cc960c"
+    },
+    {
+      "path": "kite_gate/kite_moves.gdc",
+      "before": "ae7162bcd4f528950c68fd081011c736881699fb8e05057a2131817cfb15b0e0",
+      "sha256": "25a5a96f193758782fcf0f1d16a64a38d7b84de1aeb4a0b5d2688c0f1c40c4ed"
+    },
+    {
+      "path": "scripts/main.gdc",
+      "before": "ce15d6156d7091194d62ae2aff0e6e5f57530b2cb08f84166301c466e96d0f38",
+      "sha256": "b309113c4a1d2ab412ac2a01f56d7c4052ec1988abdf996bfe9962918f9a3f85"
+    },
+    {
+      "path": "scripts/sera_contact_impact.gdc",
+      "before": "31b29bbe701e75cd42520732502c35f8fa46a7c7bab93ef1daa85fc4f30e774e",
+      "sha256": "34a1eff2dc13d7648a09573552cdf2fbc9f13ebbb3d06113498b9510e770a51d"
+    }
+  ],
+  "removed": []
+}
