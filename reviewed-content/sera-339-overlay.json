@@ -1,0 +1,66 @@
+{
+  "base": 707,
+  "base_pck_sha256": "685595656df1641fc9835ef87907a3092eee9c16c0a042c67a09bd4e5dd46ca4",
+  "base_entries": 931,
+  "merged_entries": 938,
+  "version": 339,
+  "game_commit": "3afd70cfdc3396b14697bed7a61bcf0937ad2672",
+  "changed": [
+    {
+      "path": "kite_gate/kite_battle.gdc",
+      "before": "6c717c81eb4fda60396458bf4b1f6505395c31659dbbfcb50ef004814aeb1e66",
+      "sha256": "7f9f9ea5b9c99dcb26c2890a92f5f59627d2ca90c1d9cd608d04313b5300065c"
+    },
+    {
+      "path": "works_gate/works_foundry.gdshaderinc",
+      "before": null,
+      "sha256": "ece858e238aa4b818838653c54dd2fb02b766d43a911ac2297943556f3bf5eff"
+    },
+    {
+      "path": "works_gate/works_grit.res",
+      "before": null,
+      "sha256": "c892aea5c458d628940320e9194bee3ab55f1691556fd0f63c9fc7cee10b8f5b"
+    },
+    {
+      "path": "works_gate/works_machine.gdshaderinc",
+      "before": "555a9e395582163426dec6e698f5ade0630e9876e1689658dab4bb27f7f53c26",
+      "sha256": "2a4ccf8e7ce9eaf46ee045f4d68f4af96135d2f2b098e0629f76a65c5d5d6dc7"
+    },
+    {
+      "path": "works_gate/works_slim_battle.gdc",
+      "before": "d1dbf4ae8a4044654c2dadad6164570ab3aafd51a2cca8fcb561880a18951075",
+      "sha256": "19dae0fac2d59b584a1fcc7e655b67903799395bee97c82f2c3892ebf1bcc7fa"
+    },
+    {
+      "path": "works_gate/works_slim_roof.gdshaderinc",
+      "before": null,
+      "sha256": "82d5b80d2f0121beea63e517c681606a31006218c96c07484e781484e620c41a"
+    },
+    {
+      "path": "works_gate/works_slim_sky.gdshader",
+      "before": null,
+      "sha256": "15841831008eaff160b30a7c9a966c16cb6e2feb67f0a90ef681d11135144220"
+    },
+    {
+      "path": "works_gate/works_slim_stage.gd.remap",
+      "before": null,
+      "sha256": "0261980d2e0d5b2364d2a1ec6bbeb180fccfff080ff7a2168ee15834595b8d84"
+    },
+    {
+      "path": "works_gate/works_slim_stage.gdc",
+      "before": null,
+      "sha256": "a3e031bcfa458c9ed4cfaf35846b96032e22bc945c9aa69e64f2f6131e78a742"
+    },
+    {
+      "path": "works_gate/works_stage.gdshaderinc",
+      "before": "cb4cfafa848d75ebb85800dd89f0c57423644e74aeded5a4931f884673c1a9c9",
+      "sha256": "e7960ac7f45bf45d7bbe86e91fb162f13c599a7ecc67bff1365f3100b6d7f378"
+    },
+    {
+      "path": "works_gate/works_stage_moving.gdshader",
+      "before": null,
+      "sha256": "ec65e03370bb9b049b4f16acda2e0dea43992223913870c7604abc02993e42e4"
+    }
+  ],
+  "removed": []
+}
