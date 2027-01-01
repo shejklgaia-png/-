@@ -4740,6 +4740,13 @@ func _tick_action_buffers() -> void:
         queued_tap = false
         _start_attack()
 
+# フロウでは距離は命中と移動だけに使い、攻撃の受付には使わない。
+func _flow_equipped() -> bool:
+    return _arms_equipped() and _arms().combo_name() == "FLOW"
+
+func _tap_in_range() -> bool:
+    return _flow_equipped() or _distance_to_attack_target_surface(player.position) <= float(part_stats.get("lock_range", 24.0))
+
 func _start_attack() -> bool:
     if _bittaran_tuned() and step_active and not side_kick_active:
         # 踏み出しの後の減速は、斬り始めで打ち切れる。踏み出しの間なら予約する。
@@ -4775,7 +4782,7 @@ func _start_attack() -> bool:
     # STRIKE (during MELEE_APPROACH/DASH), or while a side-step is playing.
     if combat_state != CombatState.IDLE:
         return false
-    if _distance_to_attack_target_surface(player.position) > float(part_stats.get("lock_range", 24.0)):
+    if not _tap_in_range():
         return false
     var late_stage := _wr05_late_followup_stage()
     if late_stage > 0:
@@ -4914,7 +4921,7 @@ func _chain_next_ready() -> bool:
             return false
     elif vespa_chain or _vespa_equipped() or chain_stage + 1 >= _strike_stage_count():
         return false
-    return _distance_to_attack_target_surface(player.position) <= _chain_reach()
+    return _flow_equipped() or _distance_to_attack_target_surface(player.position) <= _chain_reach()
 
 ## 続きの段が届く距離。これより離れたら、いつもどおり1段目の接近から始める
 func _chain_reach() -> float:
@@ -5223,10 +5230,16 @@ func _arms_last_hit() -> float:
 func _arms_has_derives() -> bool:
     return _arms_equipped() and _arms().has_flicks()
 
+# 構え・突進中はまだ arms_clip がない。初段の派生表を直接使う。
+func _flow_approaching() -> bool:
+    return combat_state in [CombatState.MELEE_APPROACH, CombatState.DASH] and _flow_equipped()
+
 # 今フリックしたら派生として受け付けるか
 func _arms_derive_open() -> bool:
     if not _arms_has_derives():
         return false
+    if _flow_approaching():
+        return true
     if _arms_live():
         return _arms().takes_flick(arms_clip, strike_index)
     return _chain_open() and chain_weapon == _chain_weapon() and not arms_last.is_empty() and _arms().takes_flick(arms_last, arms_last_stage)
@@ -5237,9 +5250,9 @@ func _request_arms_derive(sector: int) -> bool:
     var way: String = ["F", "R", "B", "L"][sector]
     # 大剣・長剣フロウの構えと追尾中は、袈裟斬りを当てずに初段を選び直す。
     # 間合いの中から始めても同じように、最初の打点まで受け付ける。
-    if _arms_live() and strike_index == 0 and _arms().combo_name() == "FLOW" \
-            and arms_clip == _arms().first_clip() and arms_hit == 0 and _heavy_frame() < _arms_last_hit():
-        var opening := _arms_route(way)
+    if _flow_approaching() or (_arms_live() and strike_index == 0 and _flow_equipped()
+            and arms_clip == _arms().first_clip() and arms_hit == 0 and _heavy_frame() < _arms_last_hit()):
+        var opening: Array = _arms().route(_arms().first_clip(), 0, way)
         if opening.is_empty():
             return false
         arms_go = opening[0]
@@ -5250,7 +5263,7 @@ func _request_arms_derive(sector: int) -> bool:
 func _arms_route(way: String) -> Array:
     var live := _arms_live()
     return _arms().route(arms_clip if live else arms_last, strike_index if live else arms_last_stage, way,
-        _distance_to_attack_target_surface(player.position) > float(_arms().combo().reach))
+        not _flow_equipped() and _distance_to_attack_target_surface(player.position) > float(_arms().combo().reach))
 
 # タップとフリックを1つだけ先に受け付ける。後から来たフリックは、前の受付を上書きする
 func _request_arms(way: String) -> bool:
@@ -5302,7 +5315,8 @@ func _begin_arms() -> void:
     arms_last = ""
     arms_way = ""
     arms_hit = 0
-    if first:
+    # 構えから直接派生した時も初段。前の連撃の溜めを引き継がない。
+    if first or _flow_approaching():
         arms_taps = [arms_clock]
         _arms().rate = _arms().tap_rate(0.0)
         arms_level = 0
@@ -5848,6 +5862,13 @@ func _land_during_attack() -> void:
         jump_fall_start_height = 0.0
         jump_fall_duration = 0.0
 
+# フロウは追尾が尽きても振る。命中は各打点で _check_arms_contact が判定する。
+func _end_short_dash() -> void:
+    if _flow_approaching():
+        _start_strike()
+    else:
+        _cancel_attack()
+
 func _advance_attack(delta: float) -> void:
     if vespa_chain:
         _advance_vespa(delta)
@@ -5877,16 +5898,16 @@ func _advance_attack(delta: float) -> void:
             var boost_dt: float = COMBAT_FLOW.tracking_slice(
                 delta, melee_boost_elapsed, maximum_duration)
             if boost_dt <= 0.0:
-                _cancel_attack()  # Beyond timed range: no phantom hit.
+                _end_short_dash()
                 return
             if not _advance_homing_toward_target(boost_dt, MELEE_SURFACE_REACH):
-                _cancel_attack()
+                _end_short_dash()
                 return
             melee_boost_elapsed += boost_dt
             if _distance_to_attack_target_surface(player.position) <= MELEE_SURFACE_REACH:
                 _start_strike()
             elif melee_boost_elapsed >= maximum_duration - 0.00001:
-                _cancel_attack()
+                _end_short_dash()
         CombatState.BACK_KICK_TRACK:
             # Share the actual Bash homing function, target, EN and collisions.
             var kick_dt: float = COMBAT_FLOW.tracking_slice(
@@ -6818,8 +6839,7 @@ func _combo_normal_attack_ready() -> bool:
             return arms_way.is_empty() and not _arms_route("N").is_empty()
         return strike_index < _strike_stage_count() - 1 and not combo_queued
     if combat_state == CombatState.IDLE and (_combo_followup_input_window_open() or _chain_next_ready()):
-        return _distance_to_attack_target_surface(player.position) <= float(
-            part_stats.get("lock_range", 24.0))
+        return _tap_in_range()
     return false
 
 
