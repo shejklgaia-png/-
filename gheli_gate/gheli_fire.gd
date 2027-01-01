@@ -1,5 +1,6 @@
 extends Node3D
 ## 銃口の火、弾の筋、床に散る破片と煙、それに銃声と回転音。見た目と音だけで、当たりは持たない。
+## 強い着地は bittaran_ground_fx.gd の白い衝撃と割れる床(RULES_EFFECTS_ja.md)。
 ## 粒はすべて使い回しの箱。音は起動時に一度だけ計算して作る(音声素材は使わない)。
 const ORDER = preload("res://scripts/render_order_policy.gd")
 const RATE := 22050
@@ -11,6 +12,9 @@ const BITS := 150
 const HOT := Color(1.0, 0.86, 0.48, 1.0)
 const EMBER := Color(1.0, 0.48, 0.16, 1.0)
 const DUST := Color(0.66, 0.70, 0.74, 0.75)
+## 壊れた砲から逸れて飛ぶ、当たらない弾。白っぽい灰色で短く、遅く、曲がりながら散る
+const DUD := Color(0.80, 0.85, 0.90, 0.95)
+const DUD_SPEED := 20.0
 const SOOT := Color(0.13, 0.15, 0.19, 0.80)
 var _tracers: MultiMesh
 var _bits: MultiMesh
@@ -25,10 +29,40 @@ var _gun: AudioStreamPlayer
 var _whine: AudioStreamPlayer
 var _rotor: AudioStreamPlayer
 var _boom: AudioStreamPlayer
+var _air: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
+const Ground = preload("res://scripts/bittaran_ground_fx.gd")
+var _ground: Node3D
+
+
+func stomp(at: Transform3D) -> void:
+    _boom.pitch_scale = 0.9
+    _boom.play()
+    _ground.emit_stomp(at)
+
+
+## 床すれすれを通った物が巻き上げる土
+func scuff(at: Vector3, way: Vector3) -> void:
+    _ground.emit_kick(at, way)
+
+
+## 速さの付いた刃や尾の風切り
+func swish(pitch: float) -> void:
+    _air.pitch_scale = pitch
+    _air.play()
+
+
+func seed_with(n: int) -> void:
+    _rng.seed = n
 
 
 func _ready() -> void:
+    _ground = Ground.new()
+    _ground.sole = Vector2(1.5, 1.5)
+    _ground.reach = Vector2(2.3, 2.3)
+    _ground.corner = 2.1
+    add_child(_ground)
+    _air = _voice("Swish", _make_swish(), -6.0)
     physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     var streak := BoxMesh.new()
     streak.size = Vector3(0.07, 0.07, 1.0)
@@ -97,7 +131,7 @@ func _star() -> ArrayMesh:
 
 # --- 撃つ ---------------------------------------------------------------
 
-func shoot(side: String, at: Transform3D, dt: float, reach: float, wall: float) -> void:
+func shoot(side: String, at: Transform3D, dt: float, reach: float, wall: float, stray := 0.0) -> void:
     if not _firing:
         _firing = true
         _gun.play()
@@ -111,6 +145,9 @@ func shoot(side: String, at: Transform3D, dt: float, reach: float, wall: float) 
         _due[side] += 1.0 / ROUNDS
         _count += 1
         var way := axis
+        if stray > 0.0 and _rng.randf() < stray:
+            _dud(at)
+            continue
         if _count % 3 == 0:
             # 散った弾。床で跳ねて、今どこを撃っているかを見せる。
             var flat := Vector3(axis.x, 0.0, axis.z).normalized().rotated(Vector3.UP, _rng.randf_range(-0.03, 0.03))
@@ -125,6 +162,31 @@ func shoot(side: String, at: Transform3D, dt: float, reach: float, wall: float) 
             stop = minf(stop, at.origin.y / -way.y)
         if _rounds.size() < TRACERS:
             _rounds.append({"from": at.origin, "way": way, "run": _rng.randf() * SPEED * dt, "stop": stop})
+
+
+func _dud(at: Transform3D) -> void:
+    if _rounds.size() >= TRACERS:
+        return
+    var side := at.basis.x.normalized() * (1.0 if _rng.randf() < 0.5 else -1.0)
+    var way := (at.basis.z.normalized() + side * _rng.randf_range(0.35, 1.1) + Vector3.UP * _rng.randf_range(-0.15, 0.9)).normalized()
+    _rounds.append({"from": at.origin, "way": way, "run": 0.0, "stop": _rng.randf_range(6.0, 10.0), "dud": true, "curl": Vector3(_rng.randf_range(-3.0, 3.0), _rng.randf_range(-4.0, 4.0), 0.0)})
+
+
+## 砲が壊れた瞬間。火花と破片が散り、黒い煙が上がる
+func burst(at: Vector3) -> void:
+    _boom.pitch_scale = 1.6
+    _boom.play()
+    for i in 18:
+        var way := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.1, 1.0), _rng.randf_range(-1.0, 1.0)).normalized()
+        _bit(at, way * _rng.randf_range(3.0, 7.5), _rng.randf_range(0.07, 0.17), 0.0, _rng.randf_range(0.4, 0.8), HOT if i % 3 == 0 else (EMBER if i % 3 == 1 else SOOT), 11.0)
+    for i in 3:
+        _bit(at + Vector3(_rng.randf_range(-0.3, 0.3), 0.0, _rng.randf_range(-0.3, 0.3)), Vector3(_rng.randf_range(-0.8, 0.8), _rng.randf_range(0.8, 2.0), _rng.randf_range(-0.8, 0.8)), 0.22, 0.6, 0.9, SOOT, 0.0)
+
+
+## 壊れた砲から細く上がる煙。砲が隠れない薄さにする
+func leak(at: Vector3, dt: float) -> void:
+    if _rng.randf() < dt * 3.0:
+        _bit(at + Vector3.UP * 0.3, Vector3(_rng.randf_range(-0.12, 0.12), _rng.randf_range(0.8, 1.2), _rng.randf_range(-0.12, 0.12)), 0.05, 0.16, 0.9, Color(0.30, 0.31, 0.34, 0.55), 0.0)
 
 
 func cease() -> void:
@@ -207,6 +269,13 @@ func smoke(at: Vector3, dt: float) -> void:
 func advance(dt: float, barrel: float, rotor: float) -> void:
     var keep: Array[Dictionary] = []
     for r in _rounds:
+        if r.has("dud"):
+            r.run += DUD_SPEED * dt
+            r.from += (r.way as Vector3) * DUD_SPEED * dt
+            r.way = (r.way as Vector3).rotated(Vector3.UP, r.curl.y * dt).rotated(Vector3.RIGHT, r.curl.x * dt).normalized()
+            if float(r.run) < float(r.stop) and (r.from as Vector3).y > 0.05:
+                keep.append(r)
+            continue
         r.run += SPEED * dt
         if float(r.run) - LENGTH < float(r.stop):
             keep.append(r)
@@ -221,6 +290,13 @@ func advance(dt: float, barrel: float, rotor: float) -> void:
     _tracers.visible_instance_count = _rounds.size()
     for i in _rounds.size():
         var r := _rounds[i]
+        if r.has("dud"):
+            # 曲がりながら飛ぶ、短い弾。先へ行くほど細くなる
+            var fade := 1.0 - float(r.run) / float(r.stop)
+            _tracers.set_instance_transform(i, Transform3D(Basis.looking_at(-(r.way as Vector3), Vector3.RIGHT if absf(r.way.y) > 0.95 else Vector3.UP)
+                * Basis.from_scale(Vector3(1.3 * fade + 0.3, 1.3 * fade + 0.3, 1.0)), r.from))
+            _tracers.set_instance_color(i, DUD)
+            continue
         var head := minf(float(r.run), float(r.stop))
         var tail := maxf(0.0, float(r.run) - LENGTH)
         var way: Vector3 = r.way
@@ -334,4 +410,18 @@ func _make_boom() -> AudioStreamWAV:
         var t := float(i) / RATE
         soft = lerpf(soft, noise.randf_range(-1.0, 1.0), 0.22)
         frames[i] = sin(TAU * (52.0 * t - 9.0 * t * t)) * exp(-t * 6.0) * 0.72 + soft * exp(-t * 9.0) * 0.75
+    return _wave(frames, false)
+
+
+func _make_swish() -> AudioStreamWAV:
+    var frames := PackedFloat32Array()
+    frames.resize(roundi(RATE * 0.5))
+    var noise := RandomNumberGenerator.new()
+    noise.seed = 31
+    var soft := 0.0
+    for i in frames.size():
+        var t := float(i) / RATE
+        var u := t / 0.5
+        soft = lerpf(soft, noise.randf_range(-1.0, 1.0), 0.10 + 0.25 * sin(PI * u))
+        frames[i] = soft * pow(sin(PI * u), 2.0) * 1.3 * (0.7 + 0.3 * sin(TAU * 30.0 * t))
     return _wave(frames, false)
