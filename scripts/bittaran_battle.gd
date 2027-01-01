@@ -336,6 +336,7 @@ func _ready() -> void:
     if not SeraSave.validation_mode and Edition.dev() and not Edition.demo():
         _build_tuning(layer)
     _update_bittaran_lock_permissions()
+    preload("res://scripts/bittaran_works_light.gd").install(self)
 
 
 func _bittaran_title() -> String:

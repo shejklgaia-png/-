@@ -18,7 +18,10 @@ const float GRAIN = 0.011;          // 傷のドットの大きさ(m)
 varying vec3 at;
 varying vec3 facing;
 
+#include "res://shaders/bittaran_works_metal.gdshaderinc"
+
 void vertex() {
+    BT_WORKS_METAL
     at = VERTEX * metres;
     facing = abs(NORMAL);
 }
@@ -92,4 +95,5 @@ void fragment() {
     ALBEDO = mix(paint, hit_tint.rgb, hit * 0.8);
     ROUGHNESS = roughness;
     EMISSION = hit_glow * hit * 0.52;
+    EMISSION += roof_fill * (0.42 + 0.58 * paint) * (1.0 - hit) * (1.0 - cold);
 }

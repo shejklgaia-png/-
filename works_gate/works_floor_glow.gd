@@ -14,6 +14,7 @@ var _integrated: RefCounted
 var _gun: Node3D
 var _splash: Node3D
 var _look: RefCounted
+var _beam: MeshInstance3D
 
 
 ## 初回描画の準備にも、床の光と同じ噴射口を使う。
@@ -45,6 +46,8 @@ func _bind_jet(rig: Node3D) -> void:
 func _ready() -> void:
     _eye = (_battle.get("bittaran_visual_r5") as Node).find_child("EyePivot__Eye", true, false)
     _gun = _battle.get("bittaran_railgun")
+    if _battle.has_node("BittaranWorksLight"):
+        _beam = _gun.get("inner_beam")
     _splash = _gun.find_child("BeamSplash", true, false) as Node3D
 
 
@@ -84,7 +87,12 @@ func _process(_delta: float) -> void:
             _put(at, tone, 2, Vector2(spot.x, spot.z), Vector2.RIGHT, 5.5, 5.5, SHOT * clampf(ball.scale.x, 0.0, 1.2) * 0.34)
             near_at = spot
             near = Vector3(0.30, 0.62, 0.95) * clampf(ball.scale.x, 0.0, 1.2)
-        if _splash != null and _splash.visible:
+        # 発射中に消える砲口球の位置を使う。装甲の照明を1コマに2回送らない。
+        if _beam != null and _beam.is_visible_in_tree():
+            near_at = ball.get_global_transform_interpolated().origin - _gun.get("elevation").global_basis.z.normalized() * 0.14
+            near = Vector3(0.28, 0.65, 1.0) * 0.91
+        # 着弾の光と飛沫が重なる間は、方向を持つ反射にまとめる。
+        if _splash != null and _splash.visible and (_beam == null or not _beam.is_visible_in_tree()):
             _put(at, tone, 2, Vector2(_splash.global_position.x, _splash.global_position.z), Vector2.RIGHT, 8.0, 8.0, SHOT * 0.60)
     if _look != null:
         _look.call("set_near", near_at, near)

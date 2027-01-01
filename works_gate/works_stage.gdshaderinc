@@ -6,6 +6,9 @@ render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
 uniform vec3 horizon = vec3(0.36, 0.42, 0.45);
 uniform vec3 top = vec3(0.215, 0.267, 0.294);
 uniform vec3 plate = vec3(0.274, 0.290, 0.298);
+#ifdef BITTARAN_ROOF
+#include "res://shaders/bittaran_works_glass.gdshaderinc"
+#endif
 varying mediump vec3 tone;
 #ifdef FLOOR
 varying vec3 spot;            // 床の上の位置(x,z)と、天窓の光を受ける強さ
@@ -86,11 +89,15 @@ void fragment() {
     vec2 at = vec2(spot.x + spot.y * 0.42, spot.y - spot.x * 0.18);
     vec2 grain = fwidth(spot.xy);
     float px = max(length(grain), 0.0005);
+#ifdef BITTARAN_ROOF
+    mediump vec3 col = tone;
+#else
     vec2 pane = abs(fract(at * vec2(0.27, 0.105)) - 0.5);
     vec2 soft = vec2(0.010, 0.004) + px * vec2(0.27, 0.105);
     mediump vec2 inside = smoothstep(vec2(0.455, 0.478) + soft, vec2(0.455, 0.478) - soft, pane);
     mediump float bay = smoothstep(0.02, 0.10, sin(at.x * 0.2121 + 0.9) * 0.55 + sin(at.y * 0.165 + 2.1) * 0.45 - 0.25);
     mediump vec3 col = tone * (1.0 + spot.z * 0.24 * (inside.x * inside.y * bay - 0.35));
+#endif
     // 工場の白線。48m ごとの丸い作業場と通路、24m ごとの置き場の角。すり減らしてある
     vec2 yard = abs(mod(spot.xy + 24.0, 48.0) - 24.0);
     float far_out = length(yard);
@@ -102,7 +109,30 @@ void fragment() {
         float worn = 0.72 + 0.28 * sin(spot.x * 3.1 + sin(spot.y * 1.7) * 2.0) * sin(spot.y * 2.7 + spot.x * 0.9);
         col = mix(col, col * 0.45 + vec3(0.300, 0.315, 0.318), min(lines, 1.0) * worn * 0.62 * step(0.01, spot.z) * smoothstep(0.17, 0.24, tone.g));
     }
+#ifdef BITTARAN_ROOF
+    col = works_roof(col, spot.xy, at, spot.z);
+#endif
     // 磨かれた床へ映る光
+#ifdef BITTARAN_ROOF
+    // 目だけが楕円。噴射・斬撃・着弾は正円なので方向の復元を省く。
+    float reflection = 0.25 + tone.g * 2.4;
+    if (pool_tone[0].b > 0.0) {
+        vec2 off = spot.xy - pool_at[0].xy;
+        vec2 way = pool_at[0].zw;
+        float along = dot(off, way);
+        float side = dot(off, vec2(way.y,-way.x)) * inversesqrt(max(dot(way, way),0.00001)) * pool_tone[0].w;
+        float q = max(0.0, 1.0 - along*along - side*side);
+        col += pool_tone[0].rgb * q*q * reflection;
+    }
+    for (int j = 1; j < 3; j++) {
+        if (pool_tone[j].b > 0.0) {
+            vec2 off = (spot.xy - pool_at[j].xy) * pool_tone[j].w;
+            float q = max(0.0, 1.0 - dot(off,off));
+            vec3 reflected = pool_tone[j].rgb * q*q * reflection;
+            col += reflected * max(vec3(0.0), 1.0 - 0.81 * col);
+        }
+    }
+#else
     for (int i = 0; i < 3; i++) {
         vec2 off = spot.xy - pool_at[i].xy;
         vec2 way = pool_at[i].zw;
@@ -113,6 +143,7 @@ void fragment() {
             col += pool_tone[i].rgb * near * near * (0.25 + tone.g * 2.4);
         }
     }
+#endif
     ALBEDO = col;
 #else
     ALBEDO = tone;

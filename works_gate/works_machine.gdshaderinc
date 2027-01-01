@@ -268,6 +268,17 @@ void fragment() {
         float seen = 1.0 - smoothstep(0.35, 0.75, max(soft.x, soft.y));
         col = col * (1.0 - 0.42 * mix(0.30, frame, seen)) + (vec3(1.0) - col) * wave * wave * 0.45 * mix(1.0, 1.0 - frame, seen) * clamp(lamp_power, 0.0, 1.0);
     }
+#ifdef TRIM
+    // 工廠の北側の天窓。発光面、斬り返しと命中の色は保護する。
+    mediump vec3 north_normal = normalize(bend);
+    mediump vec3 roof_axis = mat3(VIEW_MATRIX) * vec3(0.71,0.54,-0.45);
+    mediump float north = smoothstep(0.08,0.94,dot(north_normal,roof_axis));
+    mediump float contour = 1.0 - clamp(north_normal.z,0.0,1.0);
+    contour *= contour;
+    mediump float cover = (1.0-kind.y)*(1.0-clamp(open_glow+hit_tint.a,0.0,1.0));
+    mediump vec3 steel_blue = col*vec3(0.84,0.91,0.99) + vec3(0.086,0.205,0.258)*north*(0.44+contour);
+    col = mix(col,steel_blue,cover);
+#endif
     col += near_light * (0.30 + col);
     ALBEDO = clamp(col, vec3(0.0), vec3(1.0));
 }
