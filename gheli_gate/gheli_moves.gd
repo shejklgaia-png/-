@@ -587,7 +587,7 @@ func _hook_back(back: float, drift: float, time: float, beside: float, radius: f
     var from := _flat(_root.global_position)
     var ahead := _flat(_player - from).normalized()
     var to := from - ahead * back - Vector3.UP.cross(ahead) * _side * drift
-    _hook = {"from": from, "to": to, "speed": _speed, "aim": _flat(_player), "age": 0.0, "time": time, "beside": beside, "radius": radius, "after": after, "dur": dur}
+    _hook = {"from": from, "to": to, "speed": _speed, "start": _player, "aim": _flat(_player), "age": 0.0, "time": time, "beside": beside, "radius": radius, "after": after, "dur": dur}
 
 
 ## 相手の横を通るまでの残り時間
@@ -625,10 +625,39 @@ func _advance_hook(dt: float) -> void:
     var first: Vector3 = _arc(_hook.to, _hook.aim, _hook.beside, _hook.radius).first
     var at: Vector3 = (_hook.from as Vector3) + ((_hook.to as Vector3) - (_hook.from as Vector3)) * (3.0 - 2.0 * u) * u * u
     at += (_hook.speed as Vector3) * time * (u * u * u - 2.0 * u * u + u) + first * DIVE_IN * time * (u * u * u - u * u)
+    if _hook.has("loop"):
+        at = _round(first, time, u)
     _root.global_position.x = at.x
     _root.global_position.z = at.z
     if u >= 1.0:
         _launch(first, dt)
+
+
+## 大きく回り込んで折り返す道。線の形と進む速さを分けて決めるので、折り返しでも速さが落ちない
+func _round(first: Vector3, time: float, u: float) -> Vector3:
+    var from: Vector3 = _hook.from
+    var to: Vector3 = _hook.to
+    var loop := float(_hook.loop)
+    var away := -(_flat(_hook.start) - from).normalized()
+    var curve := [from, from + away * (maxf(0.0, (to - from).dot(away)) + loop), to - first * loop * 0.5, to]
+    var marks := PackedFloat32Array([0.0])
+    var was := from
+    for i in 24:
+        var now := _bezier(curve, (i + 1) / 24.0)
+        marks.append(marks[i] + was.distance_to(now))
+        was = now
+    var long := marks[24]
+    var pace := maxf(0.0, (_hook.speed as Vector3).dot(away))
+    var gone := long * (3.0 - 2.0 * u) * u * u + pace * time * (u * u * u - 2.0 * u * u + u) + DIVE_IN * time * (u * u * u - u * u)
+    var i := 0
+    while i < 23 and marks[i + 1] < gone:
+        i += 1
+    var at := _bezier(curve, (i + clampf((gone - marks[i]) / maxf(0.001, marks[i + 1] - marks[i]), 0.0, 1.0)) / 24.0)
+    return at + ((_hook.speed as Vector3) - away * pace) * _carry(1.0, _hook.age, 0.35)
+
+
+static func _bezier(p: Array, u: float) -> Vector3:
+    return (p[0] as Vector3).bezier_interpolate(p[1], p[2], p[3], u)
 
 
 ## 下がる道から、相手の横を通る弧へ移る。速さはそのまま
@@ -731,6 +760,7 @@ func _m_arc() -> void:
     _length = 4.7 + wait
     _face(130.0, go - 0.1)
     _hook_back(maxf(2.6, 6.9 - _gap(_player)), 4.2, go, -3.7, 7.5, 6.0, 2.4)
+    _hook["loop"] = 3.0
     _to("roll", 30.0 * _side, go * 0.56); _to("y", 3.4, go * 0.6); _to("pitch", -24.0, go * 0.56)
     _pair("a", -10.0, go * 0.56); _pair("g", 4.0, 0.6); _pair("h", 6.0, 0.5)
     _at(0.15, func() -> void: _spin_goal = 1.0)
