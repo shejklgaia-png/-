@@ -1,0 +1,46 @@
+{
+  "base": 708,
+  "base_pck_sha256": "5f8c81f98d292b0fdf650c7730213d95d40f7273bb4d389766df31292f02067b",
+  "base_entries": 33,
+  "merged_entries": 37,
+  "version": 348,
+  "game_commit": "fd5fbd85634f6e749541c39ffa2d5fe7584855e6",
+  "changed": [
+    {
+      "path": "kite_gate/kite_battle.gdc",
+      "before": "fc33b05341f5aa3bb08516cdd4a702e6d2f406dbd64e003b9902f3bba8fc0054",
+      "sha256": "5bf588e1e4ee7e8026e021e6e7b2277c7f789a9dddbe36c071bc4858a98764fd"
+    },
+    {
+      "path": "scripts/bittaran_battle.gd.remap",
+      "before": null,
+      "sha256": "20d94079c2c0a9953aa4996d1910de24abef7477731d726d45611dd61c81f794"
+    },
+    {
+      "path": "scripts/bittaran_battle.gdc",
+      "before": null,
+      "sha256": "a351617ea5dfaf64d33369252ab58c4dbae8e5625d27b8a7702a9453c36347cf"
+    },
+    {
+      "path": "scripts/main.gdc",
+      "before": "b34e20354ba1b6e1fbe86be4ba234c5b713b9a735ece694bb9774226df5f0deb",
+      "sha256": "ce15d6156d7091194d62ae2aff0e6e5f57530b2cb08f84166301c466e96d0f38"
+    },
+    {
+      "path": "scripts/sera_contact_impact.gd.remap",
+      "before": null,
+      "sha256": "59db90e41bdcdeb42e34a54f9be762332b540c44425be4619232101551112ac6"
+    },
+    {
+      "path": "scripts/sera_contact_impact.gdc",
+      "before": null,
+      "sha256": "31b29bbe701e75cd42520732502c35f8fa46a7c7bab93ef1daa85fc4f30e774e"
+    },
+    {
+      "path": "scripts/sera_rig.gdc",
+      "before": "403a17b80f338362589ea9d0e7edbb35a15611c2c7c24b476c9aad20bf012573",
+      "sha256": "783744f4a66fcac36c1ac969de7350db3552d374efdb5fe7f57d06b719015374"
+    }
+  ],
+  "removed": []
+}
