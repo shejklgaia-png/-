@@ -1,0 +1,61 @@
+{
+  "base": 708,
+  "base_pck_sha256": "ee3ff8daa3c7ce087cf559d196b9a753cc8cdc07987d46721d1d9e8d82f62db4",
+  "base_entries": 21,
+  "merged_entries": 29,
+  "version": 345,
+  "game_commit": "5307abbff7e0826e907263317d10408e2aa3e046",
+  "changed": [
+    {
+      "path": ".godot/imported/sera_downburst_160.ogg-db9b1a3329e6fdec068a25642ba64630.oggvorbisstr",
+      "before": null,
+      "sha256": "6f2eb652c33841ee9845118639101921e56cb9b58993bf779a04aac444c9dfa9"
+    },
+    {
+      "path": ".godot/imported/sera_quad_150.ogg-98bf85c08549b97bbcdf53beea27264b.oggvorbisstr",
+      "before": null,
+      "sha256": "8e9a1c73a518d3a6b5fa13be9051345a952032fd1b6e8214482e0c9a522a9571"
+    },
+    {
+      "path": "downburst_gate/downburst_battle.gd.remap",
+      "before": null,
+      "sha256": "7b01cdd4f1a6d77b20fe54df6988db899975b4ba8ec6d5eedae3d320bb93b462"
+    },
+    {
+      "path": "downburst_gate/downburst_battle.gdc",
+      "before": null,
+      "sha256": "523d6579ca66341cf4bdf4699fd7542e198f47f472f226e9323366a42b088da6"
+    },
+    {
+      "path": "quadtwin_gate/quadtwin_battle.gd.remap",
+      "before": null,
+      "sha256": "7c36c3aaea591aa7aea7f8ca2c3a8be1ca25d8c279155ab203ac5ed64e7a2158"
+    },
+    {
+      "path": "quadtwin_gate/quadtwin_battle.gdc",
+      "before": null,
+      "sha256": "6b901d07dbaeab307bc0d042404db57170da46d7abb8511fdcec88d44c0de9d5"
+    },
+    {
+      "path": "scripts/main.gdc",
+      "before": "3765941e017b2290e8caec275afca654ccbeebe8371ec3ae10c1449e871a48b3",
+      "sha256": "b34e20354ba1b6e1fbe86be4ba234c5b713b9a735ece694bb9774226df5f0deb"
+    },
+    {
+      "path": "scripts/sera_combo_info.gdc",
+      "before": "3d031cff5faa6a97b5968d9762c48d77e349a4d97c002357acaad390f504711e",
+      "sha256": "ce91e44549e675416b42f098c3b7b0549ef796f6d1d9421d7c479da5f63ed288"
+    },
+    {
+      "path": "sera_boss_cyber/sera_downburst_160.ogg.import",
+      "before": null,
+      "sha256": "a62e504fd2c61d9c4a6780e57424c2b4fd77b8c047884c274f7b0cb7ebd788fb"
+    },
+    {
+      "path": "sera_boss_cyber/sera_quad_150.ogg.import",
+      "before": null,
+      "sha256": "d3205c15ab4e0cff5f3bb381d743918565735f411eb505c9f5b7674242865d8a"
+    }
+  ],
+  "removed": []
+}
