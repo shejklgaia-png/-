@@ -3,8 +3,7 @@ extends "res://works_gate/works_ink.gd"
 ## 毎コマの置き場所を表にして、装甲の1枚、灯りの1枚、輪郭線の番号の1枚へ渡す(works_ink.gd)。絵は部品ごとに描いた時と同じ。
 const Book := preload("res://works_gate/works_mesh_book.gd")
 const ARMOR := preload("res://kite_gate/kite_armor_join.gdshader")
-const DemoLight = preload("res://scripts/sera_demo_light.gd")
-static var FINE := DemoLight.surface(preload("res://kite_gate/kite_armor_fine.gdshader"))
+const FINE := preload("res://kite_gate/kite_armor_fine.gdshader")
 const HI := "res://kite_gate/kite_hi.res"
 const LAMP := preload("res://kite_gate/kite_lamp_join.gdshader")
 const LAMP_FINE := preload("res://kite_gate/kite_lamp_fine.gdshader")      # ハイ版の灯り。バイザーの奥で目が光る

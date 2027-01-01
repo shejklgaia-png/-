@@ -1,6 +1,5 @@
 // 砲火と噴射の反射。合わせて2か所、照明ノード・画面の読み込みは不要。
-#ifdef SERA_DEMO_LIGHT
-uniform highp vec3 day_axis = vec3(0.0, 1.0, 0.0);
+uniform highp vec3 day_axis = vec3(0.0);
 uniform vec3 day_tint = vec3(1.0);
 uniform vec3 sky_fill = vec3(1.0);
 uniform highp vec4 source_a = vec4(0.0);
@@ -28,6 +27,8 @@ vec3 bounce_light(vec3 point, vec3 n) {
 #ifndef DEMO_GROUND
 // 装甲の面の明暗は広く、鋼の反射だけ細くする。黒い隙間と焦げには反射を乗せない。
 vec3 demo_steel(vec3 paint, vec3 normal_view, vec3 view_point, mat4 to_world) {
+    // 背景の太陽が登録されていない単体表示では従来の塗りを保つ。
+    if (day_axis.y <= 0.0) return paint;
     vec3 n = mat3(to_world) * normal_view;
     vec3 eye = mat3(to_world) * normalize(-view_point);
     vec3 point = (to_world * vec4(view_point, 1.0)).xyz;
@@ -44,5 +45,4 @@ vec3 demo_steel(vec3 paint, vec3 normal_view, vec3 view_point, mat4 to_world) {
     vec3 returned = sheen + 0.65 * bounce_light(point, n);
     return body + returned * steel * clamp(1.0 - body, 0.0, 1.0);
 }
-#endif
 #endif

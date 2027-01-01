@@ -31,9 +31,7 @@ void vertex() {
 }
 void fragment() {
     vec3 paint = lamp > 0.5 ? mix(pigment * 0.12, pigment * 1.2, mood.x) : sera_armor_cel(pigment * (1.0 - 0.70 * mood.z), normalize(NORMAL), 0.32, 1.0, 1.0, false);
-#ifdef SERA_DEMO_LIGHT
     if (lamp <= 0.5) paint = demo_steel(paint, normalize(NORMAL), VERTEX, INV_VIEW_MATRIX);
-#endif
     paint = mix(paint, hit_tint.rgb, hit_tint.a * mood.y);
     ALBEDO = sera_far_side(clamp(paint, vec3(0.0), vec3(1.0)));
 }

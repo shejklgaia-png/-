@@ -2,8 +2,7 @@ extends Node
 ## ダウンバーストの見た目。GLBから作った model へ1回だけ attach() する。輪郭線(ViewEdges)はその後に足す。
 ## 機体は1枚にまとめてあり、部品の置き場所を毎コマの表で塗りと輪郭線へ渡す(works_gate/works_ink.gd と同じ考え)。
 ## 塗りはここで付くので、apply_imported_character_surfaces は掛けない(まとめた形の塗りが外れる)。
-const DemoLight = preload("res://scripts/sera_demo_light.gd")
-static var PAINT := DemoLight.surface(preload("res://downburst_gate/downburst_paint.gdshader"))
+const PAINT := preload("res://downburst_gate/downburst_paint.gdshader")
 const EYE = preload("res://downburst_gate/downburst_eye.gdshader")
 const HALO = preload("res://downburst_gate/downburst_halo.gdshader")
 const INK = preload("res://works_gate/works_ink.gdshader")

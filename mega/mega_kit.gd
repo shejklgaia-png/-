@@ -8,8 +8,6 @@ static func shade(kind := "OUT") -> Shader:
     if not shaders.has(kind):
         var s := Shader.new()
         var defines := "#define %s\n" % kind
-        if preload("res://scripts/sera_edition.gd").demo():
-            defines += "#define SERA_DEMO_LIGHT\n"
         s.code = defines + (load("res://mega/mega.gdshader") as Shader).code
         shaders[kind] = s
     return shaders[kind]

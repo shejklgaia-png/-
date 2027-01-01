@@ -159,7 +159,6 @@ void vertex() {
     vec3 rf = reflect(eye, n); rl.z = 1.0 - abs(dot(n, eye)); rl.w = rf.y + 0.22 * rf.x;
 #endif
 #endif
-#ifdef SERA_DEMO_LIGHT
     // 屋外は日陰に空の青、稜線に砂ぼこり越しの夕光。影の判定は同じ深度画像を使う。
 #ifdef OUT
     float grazing = 1.0 - clamp(abs(dot(eye, n)), 0.0, 1.0);
@@ -179,7 +178,6 @@ void vertex() {
         pb += vec3(0.035, 0.112, 0.146) * (pulse * occ * min(1.0, rl.x + rl.z));
 #endif
     }
-#endif
 #endif
     float hz = 1.0 - clamp((away - haze_range.x) / (haze_range.y - haze_range.x), 0.0, 1.0); hz = (1.0 - hz * hz) * haze_max * (1.0 - 0.7 * emit * (1.0 - burn) * power); vec3 hc = haze_color;
 #ifndef OUT

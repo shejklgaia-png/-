@@ -17,8 +17,6 @@ void vertex() {
 
 void fragment() {
     vec3 paint = sera_armor_cel(skin, normalize(NORMAL), 0.32, 1.0, 1.0, false);
-#ifdef SERA_DEMO_LIGHT
     paint = demo_steel(paint, normalize(NORMAL), VERTEX, INV_VIEW_MATRIX);
-#endif
     ALBEDO = clamp(paint, vec3(0.0), vec3(1.0));
 }

@@ -35,9 +35,7 @@ void fragment() {
 		paint = mix(vec3(0.030, 0.024, 0.022), lit, clamp(now.x, 0.0, 1.0));
 	} else {
 		paint = sera_armor_cel(skin * worn * (1.0 - 0.72 * now.z), shaped, 0.32, 1.0, 1.0, false);
-#ifdef SERA_DEMO_LIGHT
 		paint = demo_steel(paint, shaped, VERTEX, INV_VIEW_MATRIX);
-#endif
 	}
 	ALBEDO = clamp(mix(paint, hit_tint.rgb, hit_tint.a * now.y), vec3(0.0), vec3(1.0));
 }

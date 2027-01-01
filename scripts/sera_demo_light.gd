@@ -1,6 +1,5 @@
 extends RefCounted
-## 体験版の屋外戦。1戦の床と装甲だけが同じ光を参照する。白色工廠は専用のF案。
-const Edition = preload("res://scripts/sera_edition.gd")
+## 体験版に収録した屋外戦の、本編と共通の照明。1戦の床と装甲だけが同じ光を参照する。白色工廠は専用のF案。
 const GROUND := "res://shaders/sera_demo_ground.gdshader"
 const SKY := "res://shaders/sera_demo_sky.gdshader"
 
@@ -33,15 +32,6 @@ var _first := Vector4.ZERO
 var _second := Vector4.ZERO
 var _last_a := Vector4.ZERO
 var _last_b := Vector4.ZERO
-
-
-## 本編では追加の計算をコンパイルしない。各機体の装甲シェーダーを読み込む時に一度だけ選ぶ。
-static func surface(base: Shader) -> Shader:
-    if not Edition.demo():
-        return base
-    var lit_shader := Shader.new()
-    lit_shader.code = "#define SERA_DEMO_LIGHT\n" + base.code
-    return lit_shader
 
 
 func dress(ground: ShaderMaterial, scenery: ShaderMaterial, area: Dictionary) -> void:
