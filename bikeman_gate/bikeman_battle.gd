@@ -351,7 +351,8 @@ func _finalize_target_pose(delta: float) -> void:
     _sync_body()
     _push_out(delta)
     if target_floor_mark != null:
-        target_floor_mark.position = Vector3(target.position.x, -0.026, target.position.z)
+        var under := _hub()
+        target_floor_mark.position = Vector3(under.x, -0.026, under.z)
     _refresh_caption()
 
 

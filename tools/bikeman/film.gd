@@ -23,7 +23,9 @@ func _load(r: Dictionary) -> void:
 			w = current_scene.get_node_or_null("CompletedFrameContainer/CompletedBattleFrame/BittaranBattleWorld")
 			if w != null and w.get("_live") == true: break
 	w._moves.seed_with(int(r.get("seed", 1)) * 7 + 1)
-	if job.get("clean", true): w.set("show_dev", false)
+	if job.get("clean", true):
+		w.set("show_dev", false)
+		if w.get("_boss_panel") != null: w._boss_panel.opener = null; w._boss_button.hide()
 
 func _shot(path: String, cam: String) -> void:
 	if cam != "":

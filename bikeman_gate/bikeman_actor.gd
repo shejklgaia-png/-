@@ -45,6 +45,7 @@ var pulled := 0.0                        # 手が届く所まで体を動かし�
 const ARM_A := 0.834               # 肩からひじ
 const ARM_B := 1.073               # ひじから手首
 const ARM_MOST := 1.875            # 伸ばし切る少し手前
+const FLAT := [6.0, 10.0, 8.0]      # 床に広げる時に、指の節を伸ばす度
 const WRIST := 0.10                # 手のひらを床に付けた時の手首の高さ
 const PALM := 0.16                 # 手首から手のひらの真ん中まで
 var leg_mesh: MeshInstance3D
@@ -391,9 +392,12 @@ func _plant_arm(s: String, w: float) -> void:
     _ease("upperarm_" + s, collar.inverse() * arm_b, whole)
     _ease("forearm_" + s, skeleton.get_bone_global_pose(_bone["upperarm_" + s]).basis.orthonormalized().inverse() * fore_b, whole)
     _ease("hand_" + s, skeleton.get_bone_global_pose(_bone["forearm_" + s]).basis.orthonormalized().inverse() * Basis(free.basis.get_rotation_quaternion().slerp(hand_b.get_rotation_quaternion(), w)), 1.0)
+    # 縁を握っていた指を開いて、床に広げる
     for n: String in FINGERS:
         for j in 3:
-            _turn("%s%d_%s" % [n, j + 1, s], Basis(Vector3.RIGHT, deg_to_rad(w * ([4.0, 12.0, 12.0][j]) * (0.5 if n == "thumb" else 1.0))))
+            var i: int = _bone["%s%d_%s" % [n, j + 1, s]]
+            var flat := skeleton.get_bone_rest(i).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, deg_to_rad(FLAT[j] * (0.4 if n == "thumb" else 1.0)))
+            skeleton.set_bone_pose_rotation(i, skeleton.get_bone_pose_rotation(i).slerp(flat, w))
 
 
 ## 主翼が外れた後は描かない

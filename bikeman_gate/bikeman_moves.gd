@@ -1044,7 +1044,7 @@ func _swing_part(t0: float) -> void:
         _to("aw", 1.0, 0.30)
         # 基部を振る向きと逆へ引き、横向きに転がって、腕を伸ばす
         _pose({"yaw": -42.0 * _side, "turn": -74.0 * _side, "pitch": 84.0, "sp": 8.0, "sy": 14.0 * _side, "ay": 1.84, "az": -1.52}, 0.56, "out")
-        _arm(free, 1.0, 96.0, -30.0, 20.0, 20.0, 0.5, "io", 0.0, 0.0, 1.0)
+        _arm(free, 1.0, 66.0, -50.0, 34.0, 10.0, 0.5, "io", 0.0, 0.0, 0.7)
         _scarring = true
         fx.grind(1.0))
     _at(t0 + 1.12, func() -> void: _pose({"yaw": -50.0 * _side}, 0.16, "lin"))
@@ -1828,6 +1828,24 @@ func _begin_chase() -> void:
     _opened = INF
 
 
+## 横振りの基部が、相手の向きを通る時刻
+func _sweep_time() -> float:
+    var out := _flat(_player - _actor.pivot)
+    var hull := _flat(_hull - _actor.pivot)
+    var gone := float(_val.yaw) * _side
+    var ahead := fposmod(rad_to_deg(atan2(out.x, out.z) - atan2(hull.x, hull.z)) * _side, 360.0) - 18.0
+    if clip_time < 1.24:
+        ahead += gone + 50.0                     # まだ引いている途中。引き切った所から数える
+        gone = -50.0
+    var goal := (gone + maxf(ahead, 0.0) + 50.0) / (Tuning.swing_wide + 30.0)
+    if goal > 1.0:
+        return INF
+    var u := 0.0
+    while u < 1.0 and _curve(u, "swing") < goal:
+        u += 0.02
+    return 1.24 + 1.02 * u
+
+
 func _foresee() -> void:
     alerts.clear()
     if phase != "attack":
@@ -1842,6 +1860,11 @@ func _foresee() -> void:
             a.at = _spot if id != STAR else _star.center
         elif s.kind == "swing" and _axle != "":
             a.at = _flat(_actor.pivot)
+            var when := _sweep_time()
+            if when < clip_time or is_inf(when):
+                continue                         # もう通り過ぎたか、回り切っても届かない向き
+            a.eta = _until(when) / pace
+            a.end = a.eta + 0.12
         elif s.kind == "star":
             var from: Vector3 = _star.corners[s.leg]
             a.way = ((_star.corners[s.leg + 1] as Vector3) - from).normalized()
