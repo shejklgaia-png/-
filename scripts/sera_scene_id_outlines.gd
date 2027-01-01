@@ -17,6 +17,8 @@ const NEXUS_CONTACT_OPEN = preload("res://shaders/sera_nexus_mesh_contact_open.g
 const SHARED_INK = preload("res://shaders/sera_bittaran_visible_mesh_id_ink.gdshader")
 const ConvexInk = preload("res://scripts/sera_scene_convex_ink.gd")
 const OutlineStandard = preload("res://scripts/sera_outline_standard.gd")
+const BattleAreas = preload("res://scripts/sera_battle_areas.gd")
+const BattleIDs = preload("res://scripts/sera_battle_ids.gd")
 const CombatInk = preload("res://scripts/sera_combat_ink.gd")
 # Same Shader resource, not a visually similar replacement.
 const BITTARAN_ID_INK = SHARED_INK
@@ -113,7 +115,12 @@ var _screen_quad: MeshInstance3D
 var _screen_material: ShaderMaterial
 var _screen_camera: Camera3D
 var _only_actors: bool = false # 線を引く相手が機体(役1と6)だけ。軽い塗り(CombatInk)を使ってよい
-var _tiled_ink: bool = false # 戦闘の根元に印(sera_tiled_ink)がある時だけ、軽い塗りを升目の板で塗る
+var _tiled_ink: bool = false
+var _battle_path := ""
+var _crop_tiles := false
+var _tile_cache := {}
+var _rigid_ids := BattleIDs.new()
+var _culled_ids := {}
 var _tiled_for := Vector2i.ZERO # 今の板が覆っている番号の絵の大きさ。0 = 1枚の板
 var _convex_ink: Node
 var _styled_sources: Dictionary = {} # Visible IDs, excludes background depth masks.
@@ -209,6 +216,7 @@ func _refresh_part_preview_canvas_mode() -> void:
 func _refresh_combat_viewport_mode() -> void:
     var combat: bool = false
     _tiled_ink = false
+    var battle := ""
     for entry in _root_refs.values():
         var ref: WeakRef = entry as WeakRef
         if ref == null:
@@ -216,8 +224,17 @@ func _refresh_combat_viewport_mode() -> void:
         var root: Node3D = ref.get_ref() as Node3D
         if is_instance_valid(root) and _is_combat_descendant(root):
             combat = true
+            battle = BattleAreas.scene_of(root)
             _tiled_ink = _is_combat_descendant(root, &"sera_tiled_ink")
             break
+    if battle != _battle_path:
+        _restore_culled_ids()
+        _rigid_ids.clear()
+        _battle_path = battle
+        _tile_cache.clear()
+        _tiled_for = Vector2i(-1, -1)
+    _crop_tiles = not battle.is_empty() and not _tiled_ink
+    _tiled_ink = _tiled_ink or _crop_tiles
     _combat_scene_mode = combat
     _recheck_visibility = true
     # The actor rig evaluates before the main combat camera (priority 0).
@@ -452,6 +469,8 @@ func _commit_visible_render_pose(
         _update_nexus_exhibit_bounds(source_camera, source_viewport.get_visible_rect().size)
     if dirty:
         _update_shared_screen_bounds(source_camera)
+        if _only_actors and BattleIDs.ALLOWED.has(_battle_path):
+            _rigid_ids.sync(id_viewport, _combat_records, _drawn_keys)
         _bittaran_pose_dirty_frame = frame
         _redraw_requests += 1
     if id_viewport.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
@@ -553,7 +572,26 @@ func _choose_ink() -> void:
     var cover: Vector2i = id_viewport.size if tiled else Vector2i.ZERO
     if _tiled_for != cover and is_instance_valid(_screen_quad):
         _tiled_for = cover
+        _tile_cache.clear()
+        if tiled:
+            _screen_material.set_shader_parameter(&"tile_origin", Vector2.ZERO)
         _screen_quad.mesh = CombatInk.tiles(cover) if tiled else QuadMesh.new()
+
+
+# 元の升目の位置を変えずに、画面内で必要な列と行だけを描く。
+# 残す升目を8個単位に丸め、カメラが動くたびにメッシュを作り直さない。
+func _fit_tiles(bounds: Vector4) -> void:
+    var unit := Vector2(_tiled_for) / float(CombatInk.TILE)
+    var origin := (Vector2(bounds.x, bounds.y) * unit - Vector2.ONE * 0.0625).floor().max(Vector2.ZERO)
+    var high := (Vector2(bounds.z, bounds.w) * unit + Vector2.ONE * 0.0625).ceil()
+    var count := Vector2i(((high - origin).max(Vector2.ONE) / 8.0).ceil()) * 8
+    var grid: ArrayMesh = _tile_cache.get(count)
+    if grid == null:
+        grid = CombatInk.tiles(count * CombatInk.TILE)
+        _tile_cache[count] = grid
+    if _screen_quad.mesh != grid:
+        _screen_quad.mesh = grid
+    _screen_material.set_shader_parameter(&"tile_origin", origin)
 
 
 func _refresh_shared_ink_color() -> void:
@@ -959,6 +997,8 @@ func _update_nexus_sera_screen_bounds(camera: Camera3D) -> void:
 func _set_shared_screen_bounds(bounds: Vector4) -> void:
     if _screen_material != null:
         _screen_material.set_shader_parameter("ink_screen_bounds", bounds)
+        if _crop_tiles and _tiled_for.x > 0 and is_instance_valid(_screen_quad) and not _part_preview_canvas_mode:
+            _fit_tiles(bounds)
     if _part_preview_canvas_mode and is_instance_valid(ink) and (
             ink.material is ShaderMaterial):
         (ink.material as ShaderMaterial).set_shader_parameter(
@@ -989,6 +1029,16 @@ func _update_combat_bounds(camera: Camera3D, screen: Vector2) -> void:
     var eye: Transform3D = camera.get_camera_transform().affine_inverse()
     var lens: Projection = camera.get_camera_projection()
     var near: float = camera.near
+    var id_size := Vector2(id_viewport.size)
+    var half := id_size * 0.5
+    var slope := Vector2(lens.x.x, lens.y.y) * half
+    var center := half - Vector2(lens.z.x, lens.z.y) * half
+    var start := (Vector2(-0.125, -0.125) - center) / slope
+    var limit := (id_size + Vector2.ONE * 0.125 - center) / slope
+    var pixel := Vector2.ONE / slope
+    var cull := not _battle_path.is_empty() and id_viewport.msaa_3d == Viewport.MSAA_DISABLED
+    if not _culled_ids.is_empty():
+        _restore_culled_ids()
     var low := Vector2(INF, INF)
     var high := Vector2(-INF, -INF)
     var own_low := Vector2(INF, INF)
@@ -1004,13 +1054,29 @@ func _update_combat_bounds(camera: Camera3D, screen: Vector2) -> void:
         var from: Vector3 = box.position
         var to: Vector3 = box.end
         var player_source: bool = record[5]
-        if -to.z < near:       # カメラの前の面にかかる
+        if -to.z < near:
             near_plane = true
             own_near_plane = own_near_plane or player_source
             continue
         # 左端は、負なら一番近い面で、正なら一番遠い面で、最も外になる。右端、上下も同じ。
         var a := Vector2(from.x / (-to.z if from.x < 0.0 else -from.z), from.y / (-to.z if from.y < 0.0 else -from.z))
         var b := Vector2(to.x / (-to.z if to.x > 0.0 else -from.z), to.y / (-to.z if to.y > 0.0 else -from.z))
+        # 番号の絵はMSAAなし。部品箱が画面外か、画素の中心に一つも
+        # 掛からない場合だけ省く。骨、変形、独自の頂点移動は元のまま。
+        if cull and record[4] and not record[7]:
+            var skip := b.x < start.x or b.y < start.y or a.x > limit.x or a.y > limit.y
+            if not skip and (b.x - a.x < pixel.x or b.y - a.y < pixel.y):
+                var lo := a * slope + center - Vector2.ONE * 0.125
+                var hi := b * slope + center + Vector2.ONE * 0.125
+                skip = ceilf(lo.x - 0.5) > floorf(hi.x - 0.5) or ceilf(lo.y - 0.5) > floorf(hi.y - 0.5)
+            if skip and not _rigid_ids.owns(key):
+                var copy := record[1] as MeshInstance3D
+                var shape := copy.mesh as ArrayMesh
+                var mat := copy.material_override as ShaderMaterial
+                if copy.skin == null and shape != null and shape.get_blend_shape_count() == 0 and mat != null and mat.shader == SHARED_ID_OPEN:
+                    copy.layers = 0
+                    _culled_ids[key] = copy
+                    continue
         low = low.min(a)
         high = high.max(b)
         if player_source:
@@ -1439,7 +1505,16 @@ func _release_ids(record: Dictionary) -> void:
     _free_ranges = packed
 
 
+func _restore_culled_ids() -> void:
+    for node: MeshInstance3D in _culled_ids.values():
+        if is_instance_valid(node):
+            node.layers = 1
+    _culled_ids.clear()
+
+
 func _rescan() -> bool:
+    _restore_culled_ids()
+    _rigid_ids.clear()
     var desired: Dictionary = {}
     _recheck_visibility = true
     _player_source_keys.clear()
@@ -2126,6 +2201,8 @@ func _sync_copies() -> bool:
 
 
 func _clear_copies() -> void:
+    _restore_culled_ids()
+    _rigid_ids.clear()
     for key in _copies:
         _stop_watching(key)
     for clone in _copies.values():

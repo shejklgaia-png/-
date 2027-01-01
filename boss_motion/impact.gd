@@ -49,7 +49,7 @@ func _fill(node: MultiMeshInstance3D, mesh: PrimitiveMesh, count: int, soft: boo
     many.use_colors = true
     many.mesh = mesh
     many.instance_count = count
-    many.visible_instance_count = count
+    many.visible_instance_count = 0
     for i in count:
         many.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3.DOWN * 9.0))
     node.multimesh = many
@@ -87,11 +87,16 @@ func advance(dt: float) -> void:
     if not _busy:
         return
     _busy = false
+    # 生存中のものを元の順で先頭へ詰める。物理と乱数には元のスロット番号を使う。
+    var chips := 0
+    var smoke := 0
     for i in SHARDS:
         var b := _bits[i]
         if b[0] <= 0.0:
             continue
         b[0] -= dt
+        if b[0] <= 0.0:
+            continue
         b[3] += Vector3.DOWN * FALL * dt
         b[2] += b[3] * dt
         if b[2].y < 0.03 and b[3].y < 0.0:
@@ -99,19 +104,26 @@ func advance(dt: float) -> void:
             b[3] = Vector3(b[3].x * 0.35, -b[3].y * 0.25, b[3].z * 0.35)
         var left := clampf(b[0] / 0.25, 0.0, 1.0)
         var spin := Basis(b[5], (b[1] - b[0]) * 9.0)
-        _put(_shards, i, spin.scaled(Vector3.ONE * maxf(0.0001, b[4] * left)), b[2], STONE.lightened(0.10 * (i % 3)))
-        _busy = _busy or b[0] > 0.0
+        _put(_shards, chips, spin.scaled(Vector3.ONE * maxf(0.0001, b[4] * left)), b[2], STONE.lightened(0.10 * (i % 3)))
+        chips += 1
     for i in PUFFS:
         var p := _smoke[i]
         if p[0] <= 0.0:
             continue
         p[0] -= dt
+        if p[0] <= 0.0:
+            continue
         p[3] *= exp(-dt * 4.5)
         p[2] += p[3] * dt
         var u := clampf(1.0 - p[0] / p[1], 0.0, 1.0)
         var size: float = p[4] * lerpf(0.45, 1.5, 1.0 - (1.0 - u) * (1.0 - u))
-        _put(_puffs, i, Basis.from_scale(Vector3(size, size * 0.62, size) if p[0] > 0.0 else Vector3.ONE * 0.0001), p[2], Color(DUST, 0.42 * (1.0 - u) * (1.0 - u)))
-        _busy = _busy or p[0] > 0.0
+        _put(_puffs, smoke, Basis.from_scale(Vector3(size, size * 0.62, size)), p[2], Color(DUST, 0.42 * (1.0 - u) * (1.0 - u)))
+        smoke += 1
+    if _shards.multimesh.visible_instance_count != chips:
+        _shards.multimesh.visible_instance_count = chips
+    if _puffs.multimesh.visible_instance_count != smoke:
+        _puffs.multimesh.visible_instance_count = smoke
+    _busy = chips + smoke > 0
     if not _busy:
         hide()
 
@@ -126,7 +138,6 @@ func clear() -> void:
         for one in list:
             one[0] = 0.0
     for node: MultiMeshInstance3D in [_shards, _puffs]:
-        for i in node.multimesh.instance_count:
-            node.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3.DOWN * 9.0))
+        node.multimesh.visible_instance_count = 0
     _busy = false
     hide()

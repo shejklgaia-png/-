@@ -154,16 +154,18 @@ const WHOLE_VERTEX := """void vertex() {
 }"""
 
 const TILE_VERTEX := """varying flat float near_player;
+uniform vec2 tile_origin = vec2(0.0);
 
 void vertex() {
     // 機体が映る四角の中の、線が届く範囲に機体がある升目だけを塗る。点のつなぎ目を1つおきに読むと、4点ずつ、もれなく調べられる。
     vec2 size = vec2(textureSize(mesh_id_texture, 0));
-    vec2 low = max(UV * TILE.0 / size, ink_screen_bounds.xy);
-    vec2 high = min((UV + 1.0) * TILE.0 / size, ink_screen_bounds.zw);
+    vec2 tile = UV + tile_origin;
+    vec2 low = max(tile * TILE.0 / size, ink_screen_bounds.xy);
+    vec2 high = min((tile + 1.0) * TILE.0 / size, ink_screen_bounds.zw);
     bool found = false;
     bool own = false;      // 自機があるかもしれない。どの平均も相手の値(0.1255)か0なら、無いと言い切れる(相手の縁は背景が混じるので、ある側に入れる)
     if (low.x < high.x && low.y < high.y) {
-        vec2 first = UV * TILE.0 - REACH.0 + 1.0;
+        vec2 first = tile * TILE.0 - REACH.0 + 1.0;
         vec2 body_low = vec2(100000.0);      // 機体がある範囲
         vec2 body_high = vec2(-100000.0);
         for (int y = 0; y < READS; y++) {
