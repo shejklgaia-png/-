@@ -5,4 +5,8 @@
 - カイトとカイト ハイの共通Oggだけを差し替えた。48 kHzステレオ、176 BPM、120秒。冒頭8小節は初回のみで、523,636サンプルから反復。ゲーム側の音量は従来の−8 dB。ほかのボスの音源、効果音、動作、装備制限に変更なし。
 - SERA_knowledge の game_settings/current.md と 2026-12-30-18-references-manual-bittaran-se81、v998の記録を参照。他の音を一緒に下げないよう、採用済みのWAVを使用した。
 - 旧版と新版のOggを復号して比較。旋律が鳴る区間の510〜545 Hzは約10 dB、773〜812 Hzは約12 dB低下。全曲の25〜300 Hzの変化は0.1 dB未満。音源の試聴、曲末からのつながり、全5,760,000サンプルと反復タグを確認。ゲーム内再生と実機音量は未確認。
-- まとめ配信待ち：APK｜カイト戦の弦の音量調整｜更新346と体験版v998は第4稿。体験版は次回の作成時に反映。
+
+### 配信結果
+
+- まとめ配信済み。土台708のAPKへ更新347（v1000）を配信。対象 [69b6e328](https://github.com/shejklgaia-png/-/commit/69b6e328c465920f479b25dced8fcd162c7eaa91)、[署名・公開 53139890726](https://github.com/shejklgaia-png/-/actions/runs/53139890726)、公開コミット [690bcbc6](https://github.com/shejklgaia-png/-/commit/690bcbc6e81cf264e136abf0c8ad68aebacc919e)。カイト戦の錐揉みカメラ修正と「Storm Dive」第5稿を収録。
+- 指示「本編と体験版で配信」。SERA_knowledge の game_settings/current.md、2026-12-30-18-references-manual-bittaran-se81、v998配信記録を参照。通常の受信先から更新情報と sera-347.pck を再取得して署名と全バイト一致を確認。9,299,776バイト、SHA-256 5f8c81f98d292b0fdf650c7730213d95d40f7273bb4d389766df31292f02067b。第5稿の全音声パケットと反復位置523,636サンプルを照合。ゲームの実行・実機での再生は未確認。
