@@ -35,15 +35,13 @@ const StatUI = preload("res://scripts/sera_status_column_ui.gd")
 const PreviewRim = preload("res://scripts/sera_tech_preview_frame.gd")
 const WarehouseStatsTable = preload("res://scripts/sera_warehouse_stats_table.gd")
 const LaboMaterialCardScene = preload("res://ui/labo/LaboMaterialCard.tscn")
-const LaboEquipmentCardScene = preload("res://ui/labo/LaboEquipmentCard.tscn")
+const CraftGrid = preload("res://scripts/sera_labo_craft_grid.gd")
 const LaboSectionTabScene = preload("res://ui/labo/LaboSectionTab.tscn")
 # Shared portrait touch-target scale (Godot Control pixels, no extra sprites).
 const LABO_NAV_HEIGHT: float = 64.0
 const LABO_SLOT_HEIGHT: float = 58.0
 const LABO_BACK_HEIGHT: float = 66.0
 const LABO_CONFIRM_HEIGHT: float = 70.0
-const LABO_CRAFT_CARD_HEIGHT: float = 160.0
-const CRAFT_CATALOG_SLOTS: int = 20
 const LABO_CONVERSION_HEIGHT: float = 84.0
 const MATERIAL_CARD_HEIGHT: float = 108.0
 const MATERIAL_ICON_WIDTH: int = 54
@@ -159,7 +157,7 @@ const HERO_SCENE_PATH := "res://scenes/labo_hero_stage.tscn"
 const HERO_PREWARM_KEYS: Array[String] = ["LABO", "SMELTER", "STORAGE"]
 var hero_load_requested: bool = false
 var hero_scene_resource: PackedScene
-# Static craft/refinery cards retain native controls, artwork and signal bindings.
+# One shared scrolling craft list and a fixed set of refinery cards.
 var resident_card_pages: Dictionary = {}
 var card_cache_root: Control
 var resident_warehouse_grids: Dictionary = {}
@@ -2156,6 +2154,22 @@ func _diag_update() -> void:
         for grid_node in item_layer.get_children():
             if grid_node is not Control:
                 continue
+            if grid_node is CraftGrid:
+                virtual_total += grid_node.entries.size()
+                row_count += grid_node.virtual_slots
+                var view_rect: Rect2 = grid_node.get_global_rect()
+                for card: Button in grid_node.pool:
+                    card_count += 1
+                    if card.is_visible_in_tree() and view_rect.intersects(card.get_global_rect()):
+                        visible_count += 1
+                        if first_card == null or card.global_position.y < first_card.global_position.y:
+                            first_card = card
+                    if (card.get_node("CardContent/Row/ItemArt") as TextureRect).texture != null:
+                        real_icons += 1
+                diag_expected = grid_node.virtual_slots
+                diag_created = grid_node.pool.size()
+                diag_icon_count = real_icons
+                continue
             if grid_node is ScrollContainer and grid_node.has_method("configure"):
                 var entries: Array = grid_node.get("entries")
                 var cards: Array = grid_node.get("pool")
@@ -2384,7 +2398,9 @@ func _sync_section_tabs() -> void:
                 module_caption.text = "SERA / FIELD TERMINAL"
     if module_status != null:
         module_status.visible = get_viewport().get_visible_rect().size.x >= 580.0
-        module_status.text = ("READY / 20 SLOTS" if current == "TabCraft" else
+        var grid := resident_card_pages.get("craft") as CraftGrid
+        var slot_count := grid.virtual_slots if grid != null else CraftGrid.MIN_SLOTS
+        module_status.text = ("READY / %d SLOTS" % slot_count if current == "TabCraft" else
             "REFINE / ONLINE" if current == "TabMaterials" else
             "STORAGE / ONLINE" if current == "TabWarehouse" else
             "SYSTEM / ONLINE")
@@ -3454,30 +3470,27 @@ func _apply_card_skin(card: Button) -> void:
         _diag_step("skin " + card.name + " ready")
 
 
-func _queue_card_icon(card: Button, item_id: String, equipment: bool = false) -> void:
+func _queue_card_icon(card: Button, item_id: String) -> void:
     # Cards and their hit areas exist before any import-dependent icon load.
-    # A failed editor texture import cannot abort the entire 7/12-card loop.
-    if bool(get_parent().get_meta("sera_base_boot_complete", false)) and not IconAtlas.card_icon_cached(item_id, equipment):
-        SeraRuntimePerf.enqueue_ui_job(card, Callable(self,"_apply_card_icon").bind(card,item_id,equipment))
+    # A failed editor texture import cannot abort the entire material grid.
+    if bool(get_parent().get_meta("sera_base_boot_complete", false)) and not IconAtlas.card_icon_cached(item_id, false):
+        SeraRuntimePerf.enqueue_ui_job(card, Callable(self,"_apply_card_icon").bind(card,item_id))
     else:
-        call_deferred("_apply_card_icon", card, item_id, equipment)
+        call_deferred("_apply_card_icon", card, item_id)
 
 
-func _apply_card_icon(card: Button, item_id: String, equipment: bool = false) -> void:
+func _apply_card_icon(card: Button, item_id: String) -> void:
     if not is_instance_valid(card) or card.is_queued_for_deletion() or (
             not card.is_inside_tree()):
         return
     if diagnostic_button.visible:
         _diag_step("icon " + item_id + " loading")
-    var texture: Texture2D = (IconAtlas.equipment_icon(item_id, "craft")
-        if equipment else IconAtlas.material_icon(item_id))
+    var texture: Texture2D = IconAtlas.material_icon(item_id)
     # Native root Button receives input and background, not the bitmap.
     # The independent, clipped TextureRect is guaranteed to fit the card.
     var art: TextureRect = card.find_child("ItemArt", true, false) as TextureRect
     if art != null:
         art.texture = texture
-        art.texture_filter = (CanvasItem.TEXTURE_FILTER_LINEAR if equipment
-            else CanvasItem.TEXTURE_FILTER_NEAREST)
     if texture != null:
         diag_icon_count += 1
         if diagnostic_button.visible:
@@ -3496,18 +3509,15 @@ func _new_grid(grid_name: String, columns: int = 3) -> VBoxContainer:
     grid.add_theme_constant_override("separation", 9)
     grid.set_meta("card_columns", columns)
     grid.set_meta("card_count", 0)
-    if grid_name in ["PrototypeGrid", "MaterialFamilyGrid"]:
-        var scroll := LaboTouchScroll.new()
-        scroll.name = grid_name + "Scroll"
-        scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-        scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-        scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-        scroll.mouse_filter = Control.MOUSE_FILTER_STOP
-        item_layer.add_child(scroll)
-        scroll.add_child(grid)
-    else:
-        item_layer.add_child(grid)
+    var scroll := LaboTouchScroll.new()
+    scroll.name = grid_name + "Scroll"
+    scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+    scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+    item_layer.add_child(scroll)
+    scroll.add_child(grid)
     if diagnostic_button.visible:
         _diag_step("grid " + grid_name + " ready")
     return grid
@@ -3534,7 +3544,7 @@ func _finish_grid(grid: VBoxContainer) -> void:
         last_row.add_child(spacer)
 
 
-func _new_slot(parent: Control, key: String, icon: Texture2D,
+func _new_material_slot(parent: Control, key: String,
         title: String, info: String, action: Callable = Callable(),
         action_name: String = "") -> Control:
     if diagnostic_button.visible:
@@ -3551,174 +3561,84 @@ func _new_slot(parent: Control, key: String, icon: Texture2D,
         parent.add_child(row)
     else:
         row = parent.get_child(parent.get_child_count() - 1) as HBoxContainer
-    var material_choice: bool = (parent.name == "MaterialFamilyGrid")
-    # Both reusable scenes have a standard Button as their root, because
-    # custom PanelContainer hit testing previously failed in Android Editor.
-    var card: Button
-    if material_choice:
-        card = LaboMaterialCardScene.instantiate() as Button
-    else:
-        card = LaboEquipmentCardScene.instantiate() as Button
+    var card := LaboMaterialCardScene.instantiate() as Button
     card.name = key
     card.clip_contents = true
-    card.icon = null
-    card.text = title + "\n" + info  # semantic/accessibility metadata
+    card.set_accessibility_name(title + "\n" + info)
     card.tooltip_text = title + " / " + info
-    card.custom_minimum_size = Vector2(108,
-        MATERIAL_CARD_HEIGHT if material_choice else LABO_CRAFT_CARD_HEIGHT)
+    card.custom_minimum_size = Vector2(108, MATERIAL_CARD_HEIGHT)
     card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     card.mouse_filter = Control.MOUSE_FILTER_STOP
-    card.alignment = HORIZONTAL_ALIGNMENT_LEFT
-    # The Button no longer draws textual content itself. The child labels
-    # have independent width, wrapping, contrast and padding.
-    card.add_theme_font_size_override("font_size", 1)
-    for state in ["font_color", "font_hover_color", "font_pressed_color",
-            "font_disabled_color", "font_focus_color"]:
-        card.add_theme_color_override(state, Color.TRANSPARENT)
     var art: TextureRect = card.get_node("CardContent/Row/ItemArt") as TextureRect
-    art.texture = icon
     art.clip_contents = true
-    art.texture_filter = (CanvasItem.TEXTURE_FILTER_NEAREST if material_choice
-        else CanvasItem.TEXTURE_FILTER_LINEAR)
+    art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
     var title_label: Label = card.get_node(
         "CardContent/Row/TextStack/ItemTitle") as Label
     var info_label: Label = card.get_node(
         "CardContent/Row/TextStack/ItemInfo") as Label
     title_label.text = title
-    # Japanese names share one cohesive face; Latin-only locked slots are
-    # intentionally condensed while Japanese stats never use a mono fallback.
-    title_label.add_theme_font_override("font", (
-        LaboSkin.ui_font() if material_choice else
-        LaboSkin.tracked_display_font() if key.begins_with("LockedCraftSlot_") else
-        LaboSkin.equipment_font()))
-    info_label.add_theme_font_override("font", (
-        LaboSkin.tracked_data_font() if key.begins_with("LockedCraftSlot_") else
-        LaboSkin.stats_font()))
-    if material_choice:
-        # Slight left/down shift, without stretching or clipping pixel art.
-        # This wrapper is only allocated for the twelve refinery tiles.
-        var material_row: HBoxContainer = art.get_parent() as HBoxContainer
-        var material_padding: MarginContainer = material_row.get_parent() as MarginContainer
-        # The icon is inset 12px from the left, and its gap to text is
-        # also 12px (the tier rail is outside this content area).
-        material_padding.add_theme_constant_override("margin_left", 12)
-        material_padding.add_theme_constant_override("margin_right", 5)
-        material_row.add_theme_constant_override("separation", 12)
-        var art_dock := MarginContainer.new()
-        art_dock.name = "MaterialArtOffset"
-        art_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        art_dock.add_theme_constant_override("margin_top", 7)
-        material_row.add_child(art_dock)
-        material_row.move_child(art_dock, 0)
-        art.reparent(art_dock, false)
-        art.custom_minimum_size = Vector2(_material_icon_side(), _material_icon_side())
-        art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-        title_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-        title_label.max_lines_visible = 2
-        title_label.add_theme_constant_override("line_spacing", 0)
-        title_label.clip_text = true
-        title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-        title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        title_label.add_theme_font_size_override(
-            "font_size", _material_card_font_size())
-        info_label.add_theme_font_size_override(
-            "font_size", maxi(15, _material_card_font_size() - 4))
-        title_label.add_theme_color_override("font_color", Color("#eaf3f5"))
-        info_label.add_theme_color_override("font_color", Color("#9cdbe4"))
-    else:
-        title_label.add_theme_font_size_override("font_size",
-            (24 if get_viewport().get_visible_rect().size.x >= 500.0 else 22)
-            if key.begins_with("LockedCraftSlot_") else
-            (28 if get_viewport().get_visible_rect().size.x >= 500.0 else 24))
-        info_label.add_theme_font_size_override(
-            "font_size", 17 if key.begins_with("LockedCraftSlot_") else 20)
-        info_label.add_theme_constant_override("line_spacing", 3)
-        title_label.add_theme_color_override("font_color",
-            Color("#8da9b5") if key.begins_with("LockedCraftSlot_") else
-            Color("#eaf4f5"))
-        info_label.add_theme_color_override("font_color",
-            Color("#587786") if key.begins_with("LockedCraftSlot_") else
-            Color("#e0f4f6"))
-        if key.begins_with("LockedCraftSlot_"):
-            art.visible = false
-            art.custom_minimum_size = Vector2.ZERO
-    info_label.text = (info if material_choice else
-        info.replace("基礎ステータス / ", ""))
+    title_label.add_theme_font_override("font", LaboSkin.ui_font())
+    info_label.add_theme_font_override("font", LaboSkin.stats_font())
+    # Slight left/down shift, without stretching or clipping pixel art.
+    # This wrapper is only allocated for the twelve refinery tiles.
+    var material_row: HBoxContainer = art.get_parent() as HBoxContainer
+    var material_padding: MarginContainer = material_row.get_parent() as MarginContainer
+    # The icon is inset 12px from the left, and its gap to text is
+    # also 12px (the tier rail is outside this content area).
+    material_padding.add_theme_constant_override("margin_left", 12)
+    material_padding.add_theme_constant_override("margin_right", 5)
+    material_row.add_theme_constant_override("separation", 12)
+    var art_dock := MarginContainer.new()
+    art_dock.name = "MaterialArtOffset"
+    art_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    art_dock.add_theme_constant_override("margin_top", 7)
+    material_row.add_child(art_dock)
+    material_row.move_child(art_dock, 0)
+    art.reparent(art_dock, false)
+    art.custom_minimum_size = Vector2(_material_icon_side(), _material_icon_side())
+    art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    title_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+    title_label.max_lines_visible = 2
+    title_label.add_theme_constant_override("line_spacing", 0)
+    title_label.clip_text = true
+    title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    title_label.add_theme_font_size_override(
+        "font_size", _material_card_font_size())
+    info_label.add_theme_font_size_override(
+        "font_size", maxi(15, _material_card_font_size() - 4))
+    title_label.add_theme_color_override("font_color", Color("#eaf3f5"))
+    info_label.add_theme_color_override("font_color", Color("#9cdbe4"))
+    info_label.text = info
     row.add_child(card)
-    if not key.begins_with("LockedCraftSlot_"):
-        LaboSkin.attach_name_underline(title_label)
+    LaboSkin.attach_name_underline(title_label)
     parent.set_meta("card_count", index + 1)
     diag_created += 1
     # Small overlay accents distinguish purpose and quality without using
     # per-frame shaders or stealing touches from the native card.
-    if material_choice:
-        var tier_rail := ColorRect.new()
-        tier_rail.name = "TierRail"
-        tier_rail.color = Color("#79b6c2")
-        tier_rail.position = Vector2(3.0, 18.0)
-        tier_rail.size = Vector2(3.0, MATERIAL_CARD_HEIGHT - 36.0)
-        tier_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        card.add_child(tier_rail)
-        var grade_tag := Label.new()
-        grade_tag.name = "MaterialGradeTag"
-        grade_tag.text = ("R1" if key.ends_with("_low") else
-            "R2" if key.ends_with("_mid") else "R3")
-        grade_tag.anchor_left = 1.0
-        grade_tag.anchor_right = 1.0
-        grade_tag.offset_left = -42.0
-        grade_tag.offset_right = -9.0
-        grade_tag.offset_top = 1.0
-        grade_tag.offset_bottom = 17.0
-        grade_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-        grade_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        grade_tag.add_theme_font_override("font", LaboSkin.tracked_data_font())
-        grade_tag.add_theme_font_size_override("font_size", 12)
-        grade_tag.add_theme_color_override("font_color", Color("#90cbd3"))
-        card.add_child(grade_tag)
-    else:
-        var serial := Label.new()
-        serial.name = "UnitSerial"
-        serial.text = ("SLOT / " + key.trim_prefix("LockedCraftSlot_")
-            if key.begins_with("LockedCraftSlot_") else
-            "UNIT / " + key.trim_prefix("PrototypeIcon_"))
-        serial.anchor_left = 1.0
-        serial.anchor_right = 1.0
-        serial.offset_left = -128.0
-        serial.offset_right = -10.0
-        serial.offset_top = 3.0
-        serial.offset_bottom = 19.0
-        serial.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-        serial.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        serial.add_theme_font_override("font", LaboSkin.tracked_data_font())
-        serial.add_theme_font_size_override("font_size", 12)
-        serial.add_theme_color_override("font_color", Color("#a5c8d3"))
-        card.add_child(serial)
-        var locked: bool = key.begins_with("LockedCraftSlot_")
-        var edge := ColorRect.new()
-        edge.name = "CardSignalRail"
-        edge.color = Color("#3b5a66") if locked else Color("#90eeea")
-        edge.position = Vector2(3.0, 23.0)
-        edge.size = Vector2(4.0, LABO_CRAFT_CARD_HEIGHT - 46.0)
-        edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        card.add_child(edge)
-        var footer := Label.new()
-        footer.name = "CardSystemState"
-        footer.text = "ACCESS / LOCKED" if locked else "SCHEMATIC / AVAILABLE"
-        footer.anchor_left = 1.0
-        footer.anchor_right = 1.0
-        footer.anchor_top = 1.0
-        footer.anchor_bottom = 1.0
-        footer.offset_left = -251.0
-        footer.offset_right = -15.0
-        footer.offset_top = -27.0
-        footer.offset_bottom = -8.0
-        footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-        footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        footer.add_theme_font_override("font", LaboSkin.tracked_data_font())
-        footer.add_theme_font_size_override("font_size", 12)
-        footer.add_theme_color_override("font_color",
-            Color("#5a7c89") if locked else Color("#80d9db"))
-        card.add_child(footer)
+    var tier_rail := ColorRect.new()
+    tier_rail.name = "TierRail"
+    tier_rail.color = Color("#79b6c2")
+    tier_rail.position = Vector2(3.0, 18.0)
+    tier_rail.size = Vector2(3.0, MATERIAL_CARD_HEIGHT - 36.0)
+    tier_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    card.add_child(tier_rail)
+    var grade_tag := Label.new()
+    grade_tag.name = "MaterialGradeTag"
+    grade_tag.text = ("R1" if key.ends_with("_low") else
+        "R2" if key.ends_with("_mid") else "R3")
+    grade_tag.anchor_left = 1.0
+    grade_tag.anchor_right = 1.0
+    grade_tag.offset_left = -42.0
+    grade_tag.offset_right = -9.0
+    grade_tag.offset_top = 1.0
+    grade_tag.offset_bottom = 17.0
+    grade_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    grade_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    grade_tag.add_theme_font_override("font", LaboSkin.tracked_data_font())
+    grade_tag.add_theme_font_size_override("font_size", 12)
+    grade_tag.add_theme_color_override("font_color", Color("#90cbd3"))
+    card.add_child(grade_tag)
     # Styles and artwork are deferred until all native Buttons exist.
     call_deferred("_apply_card_skin", card)
     card.disabled = not action.is_valid()
@@ -4070,7 +3990,7 @@ func _delete_warehouse_junk(slot: String, confirmed: Dictionary,
 func _show_prototype_catalog() -> void:
     page = "prototypes"
     _clear_actions()
-    _diag_begin("craft", CRAFT_CATALOG_SLOTS)
+    _diag_begin("craft", CraftGrid.MIN_SLOTS)
     modal_title.text = "装備製作"
     modal_body.text = "部位と装備を選択してください。完成品は倉庫に登録されます。"
     if SeraSave.active_slot == 0:
@@ -4255,33 +4175,16 @@ func _register_card_page(key: String, grid: VBoxContainer) -> Control:
     resident_card_pages[key] = scroll
     return scroll
 
-func _show_resident_craft_grid(slot_id: String) -> Control:
-    var cache_key: String = "craft_" + slot_id + "|" + _card_width_key()
-    var cached := _restore_card_page(cache_key)
-    if cached != null:
-        return cached
-    var grid := _new_grid("PrototypeGrid", 1)
-    for bp in PrototypeCatalog.selectable_order(SeraSave.validation_mode):
-        if PrototypeCatalog.FIELD_ISSUE_D02.has(bp):
-            continue
-        var id: String = str(bp)
-        var entry: Dictionary = PrototypeCatalog.spec(id)
-        if str(entry.get("slot", "")) != slot_id:
-            continue
-        var card: Button = _new_slot(grid, "PrototypeIcon_" + id,
-            null, str(entry["name"]),
-            LaboStats.baseline(id).replace("\n", " / "),
-            _select_prototype.bind(id), "Choose_" + id) as Button
-        _queue_card_icon(card, id, true)
-    # Each part has twenty positions; unknown blueprints remain locked.
-    for slot_number in range(int(grid.get_meta("card_count", 0)) + 1,
-            CRAFT_CATALOG_SLOTS + 1):
-        _new_slot(grid, "LockedCraftSlot_%02d" % slot_number,
-            null, "—  LOCKED SLOT  —",
-            "POSITION %02d  /  UNAVAILABLE" % slot_number)
-    _finish_grid(grid)
-
-    return _register_card_page(cache_key, grid)
+func _show_resident_craft_grid(slot_id: String) -> void:
+    var grid := _restore_card_page("craft") as CraftGrid
+    if grid == null:
+        grid = CraftGrid.new()
+        grid.set_meta("resident_card_page", "craft")
+        grid.blueprint_pressed.connect(_select_prototype)
+        resident_card_pages["craft"] = grid
+        item_layer.add_child(grid)
+    grid.show_slot(slot_id)
+    _diag_step("craft list ready")
 
 func _show_resident_material_grid(inventory: Dictionary) -> Control:
     var cache_key: String = "materials|" + _card_width_key()
@@ -4296,7 +4199,7 @@ func _show_resident_material_grid(inventory: Dictionary) -> Control:
                     continue
                 var count: int = int(inventory.get(id, 0))
                 var info: String = "所持 %d" % count
-                card.text = BaseMaterials.display_lines(id) + "\n" + info
+                card.set_accessibility_name(BaseMaterials.display_lines(id) + "\n" + info)
                 card.tooltip_text = "%s / 所持 %d" % [BaseMaterials.display_name(id), count]
                 card.set_meta("out_of_stock", count == 0)
                 card.modulate = Color(0.56,0.56,0.56,1.0) if count == 0 else Color.WHITE
@@ -4314,8 +4217,8 @@ func _show_resident_material_grid(inventory: Dictionary) -> Control:
             if diagnostic_button.visible:
                 _diag_step("materials " + id + " slot")
             var count: int = int(inventory[id])
-            var card: Control = _new_slot(grid, "MaterialIcon_" + id,
-                null, BaseMaterials.display_lines(id),
+            var card: Control = _new_material_slot(grid, "MaterialIcon_" + id,
+                BaseMaterials.display_lines(id),
                 "所持 %d" % count,
                 _select_conversion_family.bind(str(family)), button_name)
             card.tooltip_text = "%s / 所持 %d" % [
@@ -4333,10 +4236,8 @@ func _show_resident_material_grid(inventory: Dictionary) -> Control:
 func _prewarm_card_pages(budget: Variant) -> void:
     # Hidden BASE boot only. No page selection, save writes or craft actions.
     var atlas_enabled: bool = preload("res://scripts/sera_graphics_settings.gd").get_enabled("compact_ui_atlas")
-    await IconAtlas.prewarm_card_icons(PrototypeCatalog.selectable_order(SeraSave.validation_mode), budget, atlas_enabled)
-    for slot in SeraSave.EQUIPMENT_SLOTS:
-        _park_card_page(_show_resident_craft_grid(str(slot)))
-        await budget.checkpoint("craft UI " + str(slot))
+    # Only fixed refinery materials are warmed. Equipment is loaded on demand.
+    await IconAtlas.prewarm_material_icons(budget, atlas_enabled)
     _park_card_page(_show_resident_material_grid(SeraSave.get_material_inventory()))
     await budget.checkpoint("refine UI")
     for section in ["materials", "equipment"]:
@@ -4435,13 +4336,9 @@ func _render_conversion() -> void:
         bar.custom_minimum_size.y = LABO_CONVERSION_HEIGHT
         bar.clip_contents = true
         bar.mouse_filter = Control.MOUSE_FILTER_STOP
-        bar.text = "%s ×%d  »  %s ×%d" % [
+        bar.set_accessibility_name("%s ×%d  »  %s ×%d" % [
             BaseMaterials.display_name(source_id), int(plan["input_count"]),
-            BaseMaterials.display_name(target_id), int(plan["output_count"])]
-        bar.add_theme_font_size_override("font_size", 1)
-        for text_state in ["font_color", "font_hover_color",
-                "font_pressed_color", "font_disabled_color"]:
-            bar.add_theme_color_override(text_state, Color.TRANSPARENT)
+            BaseMaterials.display_name(target_id), int(plan["output_count"])])
         var source_icon: TextureRect = bar.get_node(
             "CardContent/Row/ItemArt") as TextureRect
         source_icon.name = "ConvertInputIcon_" + str(rank)

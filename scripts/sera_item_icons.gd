@@ -15,7 +15,8 @@ const Catalog = preload("res://scripts/sera_prototype_catalog.gd")
 const HIGH_LOOKS := ["H06", "T04", "A04", "L05", "B09", "H08", "T06", "A06", "L07", "B07"]
 static var _shown_high := false
 static var _custom_equipment_icon_cache: Dictionary = {}
-static var _small_atlases_ready: Dictionary = {}
+static var _use_small_atlas := false
+static var _open_atlas_pages: Dictionary = {}
 const SMALL_ATLAS_PAD: int = 4
 const SMALL_ATLAS_COLUMNS: int = 8
 
@@ -192,7 +193,7 @@ static func _fit_mode() -> void:
     for id: String in HIGH_LOOKS:
         for profile: String in ["full", "warehouse", "craft"]:
             _presented_equipment_cache.erase(id + ":" + profile)
-    _small_atlases_ready.clear()
+    _open_atlas_pages.clear()
 
 static func _native_equipment_bitmap(blueprint_id: String,
         profile: String = "full") -> Image:
@@ -265,7 +266,11 @@ static func equipment_icon(blueprint_id: String,
         bitmap = _native_equipment_bitmap(source_id)
     var presented: Texture2D
     if bitmap != null and (not bitmap.is_compressed() or bitmap.decompress() == OK):
-        presented = IconBackground.composite_image(bitmap)
+        var side := 96 if selected_profile == "craft" else 82
+        if _use_small_atlas and selected_profile != "full" and bitmap.get_size() == Vector2i(side, side):
+            presented = _append_card_icon(IconBackground.composite_pixels(bitmap), selected_profile)
+        else:
+            presented = IconBackground.composite_image(bitmap)
     elif bitmap != null:
         presented = ImageTexture.create_from_image(bitmap)
     elif source_id == "H02":
@@ -292,72 +297,57 @@ static func card_icon_cached(id: String, equipment: bool) -> bool:
         return _presented_equipment_cache.has(id + ":craft")
     return MATERIAL_INDICES.has(id) and _material_frame_cache.has(int(MATERIAL_INDICES[id]))
 
-static func prewarm_card_icons(ids: Array, budget: Variant, use_atlas: bool) -> void:
-    # Turning the optional atlas OFF must restore independent textures on the
-    # next BASE visit, even within the same process.
-    if not use_atlas and not _small_atlases_ready.is_empty():
-        for key in _presented_equipment_cache.keys():
-            if _presented_equipment_cache[key] is AtlasTexture:
+static func prewarm_material_icons(budget: Variant, use_atlas: bool) -> void:
+    # A setting change replaces only the two small profiles on next use.
+    if _use_small_atlas != use_atlas:
+        _use_small_atlas = use_atlas
+        for key: String in _presented_equipment_cache.keys():
+            if key.ends_with(":craft") or key.ends_with(":warehouse"):
                 _presented_equipment_cache.erase(key)
-        _small_atlases_ready.clear()
-    # All decoding/compositing takes place under the BASE loading cover.
+        _open_atlas_pages.clear()
     for id in MATERIAL_INDICES:
         material_icon(str(id))
         await budget.checkpoint("material icon " + str(id))
-    for profile in ["craft", "warehouse"]:
-        for id in ids:
-            equipment_icon(str(id), profile)
-            await budget.checkpoint("equipment icon " + str(id) + " " + profile)
-        if use_atlas and not _small_atlases_ready.has(profile):
-            _pack_small_atlas(ids, profile)
-            await budget.checkpoint("padded UI atlas " + profile)
 
-static func _pack_small_atlas(ids: Array, profile: String) -> void:
-    # Previous material atlas had Android bleed: do not replace that
-    # independent-tile path. Small equipment portraits have padded slots,
-    # filter_clip and exact-size checks; 512px full fallback is never packed.
-    var side: int = 96 if profile == "craft" else 82
-    var stride: int = side + SMALL_ATLAS_PAD*2
-    var tiles: Array[Dictionary] = []
-    for id in ids:
-        var key: String = str(id) + ":" + profile
-        var texture := _presented_equipment_cache.get(key) as Texture2D
-        if texture == null or texture is AtlasTexture or texture.get_size() != Vector2(side,side):
-            continue
-        var pixels := texture.get_image()
-        if pixels == null or pixels.is_empty():
-            continue
-        if pixels.is_compressed() and pixels.decompress() != OK:
-            continue
-        pixels = pixels.duplicate() as Image
-        pixels.convert(Image.FORMAT_RGBA8)
-        tiles.append({"key":key, "pixels":pixels})
-    if tiles.is_empty():
-        return
-    var rows: int = ceili(float(tiles.size())/float(SMALL_ATLAS_COLUMNS))
-    var atlas := Image.create(SMALL_ATLAS_COLUMNS*stride, rows*stride, false, Image.FORMAT_RGBA8)
-    atlas.fill(Color.TRANSPARENT)
-    var regions: Dictionary = {}
-    for i in range(tiles.size()):
-        var origin := Vector2i((i%SMALL_ATLAS_COLUMNS)*stride+SMALL_ATLAS_PAD,
-            int(i/SMALL_ATLAS_COLUMNS)*stride+SMALL_ATLAS_PAD)
-        var pixels: Image = tiles[i]["pixels"]
-        # Extrude actual edge colors into the four-pixel gutters.
-        atlas.blit_rect(pixels, Rect2i(Vector2i.ZERO, Vector2i(side,side)), origin)
-        for y in range(-SMALL_ATLAS_PAD, side+SMALL_ATLAS_PAD):
-            for x in range(-SMALL_ATLAS_PAD, side+SMALL_ATLAS_PAD):
-                if x >= 0 and x < side and y >= 0 and y < side:
-                    continue
-                atlas.set_pixelv(origin+Vector2i(x,y),pixels.get_pixel(clampi(x,0,side-1),clampi(y,0,side-1)))
-        regions[tiles[i]["key"]] = Rect2(Vector2(origin),Vector2(side,side))
-    var shared := ImageTexture.create_from_image(atlas)
-    for key in regions:
-        var region := AtlasTexture.new()
-        region.atlas = shared
-        region.region = regions[key]
-        region.filter_clip = true
-        _presented_equipment_cache[key] = region
-    _small_atlases_ready[profile] = true
+static func _append_card_icon(pixels: Image, profile: String) -> AtlasTexture:
+    # Append only a requested portrait. Completed strips are owned by their
+    # AtlasTextures, so each profile keeps just one partial strip on the CPU.
+    var side := pixels.get_width()
+    var stride := side + SMALL_ATLAS_PAD * 2
+    if not _open_atlas_pages.has(profile):
+        var blank := Image.create(SMALL_ATLAS_COLUMNS * stride, stride, false, Image.FORMAT_RGBA8)
+        blank.fill(Color.TRANSPARENT)
+        _open_atlas_pages[profile] = {"pixels": blank, "count": 0, "texture": null}
+    var page: Dictionary = _open_atlas_pages[profile]
+    var atlas: Image = page["pixels"]
+    var index: int = page["count"]
+    var origin := Vector2i(index * stride + SMALL_ATLAS_PAD, SMALL_ATLAS_PAD)
+    atlas.blit_rect(pixels, Rect2i(0, 0, side, side), origin)
+    # Extrude actual edge colors into all four gutters and corners for Android.
+    for i in range(SMALL_ATLAS_PAD):
+        atlas.blit_rect(pixels, Rect2i(0, 0, side, 1), origin + Vector2i(0, -1 - i))
+        atlas.blit_rect(pixels, Rect2i(0, side - 1, side, 1), origin + Vector2i(0, side + i))
+        atlas.blit_rect(pixels, Rect2i(0, 0, 1, side), origin + Vector2i(-1 - i, 0))
+        atlas.blit_rect(pixels, Rect2i(side - 1, 0, 1, side), origin + Vector2i(side + i, 0))
+    var pad := Vector2i(SMALL_ATLAS_PAD, SMALL_ATLAS_PAD)
+    for x: int in [-SMALL_ATLAS_PAD, side]:
+        for y: int in [-SMALL_ATLAS_PAD, side]:
+            atlas.fill_rect(Rect2i(origin + Vector2i(x, y), pad),
+                pixels.get_pixel(clampi(x, 0, side - 1), clampi(y, 0, side - 1)))
+    var shared := page["texture"] as ImageTexture
+    if shared == null:
+        shared = ImageTexture.create_from_image(atlas)
+        page["texture"] = shared
+    else:
+        shared.update(atlas)
+    page["count"] = index + 1
+    if index + 1 == SMALL_ATLAS_COLUMNS:
+        _open_atlas_pages.erase(profile)
+    var region := AtlasTexture.new()
+    region.atlas = shared
+    region.region = Rect2(Vector2(origin), Vector2(side, side))
+    region.filter_clip = true
+    return region
 
 static func icon_for(item_id: String) -> Texture2D:
     if MATERIAL_INDICES.has(item_id):

@@ -1085,7 +1085,7 @@ func _process(delta: float) -> void:
     _update_system_confirmation_blink(delta)
     _update_training_start_pulse(delta)
     _update_customization_part_blink(delta)
-    if focused_target == "DATA ARCHIVE" and not in_transition:
+    if focused_target == "DATA ARCHIVE" and not in_transition and not archive_model_active:
         archive_refresh_elapsed += delta
         if archive_refresh_elapsed >= 1.0:
             archive_refresh_elapsed = 0.0
@@ -3852,8 +3852,10 @@ func _route_nexus_diag(event: InputEvent) -> bool:
 
 
 func _open_nexus_diag() -> void:
-    if not is_instance_valid(nexus_diag_panel):
+    if not Edition.dev():
         return
+    if not is_instance_valid(nexus_diag_panel):
+        _install_nexus_diag()
     nexus_diag_full_report = _nexus_diag_report()
     nexus_diag_text.text = nexus_diag_full_report.split("--- ENGINE LOG (local) ---")[0] + "\nCOPY: full engine log"
     _set_nexus_diag_visible(true)
@@ -3890,8 +3892,7 @@ func _hud() -> void:
     explore_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     explore_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     explore_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    explore_label.add_theme_font_size_override("font_size", 19)
-    explore_label.add_theme_color_override("font_color", Color("#ddfaff"))
+    _skin_label(explore_label, LaboSkin.tracked_display_font(), 20, Color("#d7e6ed"))
     explore_panel.add_child(explore_label)
     # The basic exit control is sized before more complex menu work begins.
     var hud_view: Vector2 = hud.size
@@ -3909,8 +3910,6 @@ func _hud() -> void:
     else:
         version_label.text += " / OLD"
         version_label.add_theme_color_override("font_color", Color("#ffcb73"))
-    if Edition.dev():
-        _install_nexus_diag()
     # The launchers use precisely the same Panel HUD and raw hit-test as EXIT.
     # Bilingual fallback keeps the entry legible if a Japanese glyph is absent.
     placement_entry_button = _placement_launcher_panel(
@@ -3927,6 +3926,35 @@ func _hud() -> void:
     hud.add_child(outline)
     outline.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+    _create_nexus_ambience_ui()
+    _layout_hud()
+
+
+# BASE との往復では、行き先を選ぶまで共通のメニュー枠も作らない。
+# 通常のカメラ移動と、移動なしの直接表示の両方から呼べる。
+func _ensure_focus_controls(target_name: String) -> void:
+    if focus_panel == null:
+        _create_focus_panel()
+    match target_name:
+        "CUSTOMIZE":
+            if customize_right_panel == null:
+                _create_customization_controls()
+        "TRAINING":
+            if training_heading == null:
+                _create_training_controls()
+        "DEPLOYMENT":
+            if gate_menu == null:
+                _create_deployment_controls()
+        "SYSTEM":
+            if system_status == null:
+                _create_system_controls()
+        "DATA ARCHIVE":
+            if archive_record_body == null:
+                _create_archive_records()
+
+
+func _create_focus_panel() -> void:
+    var display: Font = LaboSkin.tracked_display_font()
     back_panel = Panel.new()
     back_panel.name = "BackToOverview"
     back_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3938,8 +3966,7 @@ func _hud() -> void:
     back_arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     back_arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     back_arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    back_arrow.add_theme_font_size_override("font_size", 32)
-    back_arrow.add_theme_color_override("font_color", Color("#a6f0ff"))
+    _skin_label(back_arrow, display, 32, Color("#d7e6ed"))
     back_panel.add_child(back_arrow)
 
     focus_panel = Panel.new()
@@ -3957,9 +3984,12 @@ func _hud() -> void:
     focus_title.name = "DestinationTitle"
     focus_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
     focus_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    focus_title.add_theme_font_size_override("font_size", 21)
-    focus_title.add_theme_color_override("font_color", Color("#e1f3fd"))
+    _skin_label(focus_title, display, 24, Color("#d7e6ed"))
     focus_header.add_child(focus_title)
+    LaboSkin.attach_name_underline(focus_title)
+
+
+func _create_customization_controls() -> void:
     _create_customization_stats()
     _create_customize_mode_tabs()
     # CUSTOMIZE's second, tall right-side menu scaffold. No fabricated
@@ -3980,7 +4010,17 @@ func _hud() -> void:
     _create_fullbody_preview_frame()
     _create_customization_part_stats()
     _create_customization_part_picker()
+    if Edition.dev():
+        _create_outline_debug()
+
+
+# TRAINING target defaults are global preferences, not save-slot equipment data.
+# The touch hit zones use the same raw screen input as the other NEXUS menus.
+func _create_training_controls() -> void:
+    var display: Font = LaboSkin.tracked_display_font()
+    var stats: Font = LaboSkin.stats_font()
     action_panel = Panel.new()
+    action_panel.visible = false
     action_panel.name = "DestinationAction"
     action_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
     training_start_style = _action_style()
@@ -3990,30 +4030,14 @@ func _hud() -> void:
     action_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     action_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     action_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    action_label.add_theme_font_size_override("font_size", 21)
-    action_label.add_theme_color_override("font_color", Color("#ffffff"))
+    action_label.text = ">>  TRAINING START  <<"
+    _skin_label(action_label, display, 22, Color("#e1f1f2"))
     action_panel.add_child(action_label)
-    _create_training_controls()
-    _create_deployment_controls()
-    _create_system_controls()
-    _create_archive_records()
-    _apply_labo_typography()
-    _refresh_customization_stats()
-    _create_outline_debug()
-    _create_nexus_ambience_ui()
-    _layout_hud()
-    _update_projected_silhouettes()
-
-# TRAINING target defaults are global preferences, not save-slot equipment data.
-# The touch hit zones use the same raw screen input as the other NEXUS menus.
-func _create_training_controls() -> void:
-    training_settings = TrainingDefaults.load_defaults()
     training_heading = Label.new()
     training_heading.name = "TrainingDefaultsHeading"
     training_heading.text = "TRAINING  /  TAP TO CHANGE"
     training_heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    training_heading.add_theme_font_size_override("font_size", 14)
-    training_heading.add_theme_color_override("font_color", Color("#bdeaff"))
+    _skin_label(training_heading, display, 15, Color("#b7cbd6"))
     training_heading.visible = false
     focus_panel.add_child(training_heading)
     for option_name in ["TARGET MOTION", "AUTO ATTACK", "ATTACK TYPE", "WR05 SPEED"]:
@@ -4026,14 +4050,12 @@ func _create_training_controls() -> void:
         var caption := Label.new()
         caption.text = option_name
         caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        caption.add_theme_font_size_override("font_size", 13)
-        caption.add_theme_color_override("font_color", Color("#8fbbcf"))
+        _skin_label(caption, display, 16, Color("#b7cbd6"))
         row.add_child(caption)
         var value := Label.new()
         value.mouse_filter = Control.MOUSE_FILTER_IGNORE
         value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-        value.add_theme_font_size_override("font_size", 19)
-        value.add_theme_color_override("font_color", Color("#e4faff"))
+        _skin_label(value, stats, 20, Color("#d7e6ed"))
         row.add_child(value)
         training_option_rows.append({"panel": row, "label": caption, "value": value})
     training_footer = Label.new()
@@ -4041,11 +4063,9 @@ func _create_training_controls() -> void:
     training_footer.text = "SAVED AUTOMATICALLY"
     training_footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
     training_footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    training_footer.add_theme_font_size_override("font_size", 12)
-    training_footer.add_theme_color_override("font_color", Color("#8bc9da"))
+    _skin_label(training_footer, stats, 13, Color("#b7cbd6"))
     training_footer.visible = false
     focus_panel.add_child(training_footer)
-    _refresh_training_controls()
 
 ## 出撃ゲートの画面(地域を選ぶ→ボスを選ぶ)。中身は sera_gate_menu.gd。
 func _create_deployment_controls() -> void:
@@ -4091,6 +4111,9 @@ func recover_mission_departure() -> void:
     _focus_arrived("DEPLOYMENT")
 
 func _set_training_visible(show: bool) -> void:
+    if training_heading == null:
+        return
+    action_panel.visible = show
     training_heading.visible = show
     training_footer.visible = show
     for entry in training_option_rows:
@@ -4159,7 +4182,7 @@ func _tap_training_control(point: Vector2) -> bool:
     return false
 
 func _update_training_start_pulse(delta: float) -> void:
-    if focused_target != "TRAINING" or in_transition or not action_panel.visible:
+    if focused_target != "TRAINING" or in_transition or action_panel == null or not action_panel.visible:
         return
     training_start_pulse = fposmod(training_start_pulse + delta, 1.8)
     var wave: float = 0.5 + 0.5 * sin(training_start_pulse * TAU / 1.8)
@@ -4354,6 +4377,8 @@ func _layout_customization_stats() -> void:
     var show: bool = focused_target == "CUSTOMIZE" and customize_display_mode == 0
     customize_stats_panel.visible = show
     customize_stats_scroll.visible = show
+    if not show:
+        return
     var view: Vector2 = hud.size
     var width: float = maxf(180.0, view.x * 0.93)
     var left: float = (view.x - width) * 0.5
@@ -4383,6 +4408,8 @@ func _layout_customization_stats() -> void:
     for i in range(customize_stat_cells.size()):
         var entry: Dictionary = customize_stat_cells[i]
         var cell: Panel = entry["panel"]
+        if not cell.visible:
+            continue
         cell.custom_minimum_size = Vector2(cell_width, cell_height)
         var label: Label = entry["name"]
         var value: Label = entry["value"]
@@ -4416,7 +4443,6 @@ func _refresh_customization_stats() -> void:
         if str(entries[row_index].get("group", "")) == "weapon":
             customize_weapon_first_index = row_index
             break
-    var columns: int = maxi(1, customize_stats_grid.columns)
     for i in range(customize_stat_cells.size()):
         var cell: Dictionary = customize_stat_cells[i]
         var show: bool = i < entries.size()
@@ -4425,10 +4451,6 @@ func _refresh_customization_stats() -> void:
         if show:
             (cell["name"] as Label).text = str(entries[i]["label"])
             (cell["value"] as Label).text = str(entries[i]["value"])
-            var row: Panel = cell["panel"] as Panel
-            StatUI.layout_metric_pair(
-                cell["name"] as Label, cell["value"] as Label,
-                row.custom_minimum_size.x, 44.0, 19, 25, 16, 20)
     _layout_customization_stats()
 
 
@@ -4529,6 +4551,7 @@ func _create_equipment_controls() -> void:
             _skin_label(tag, LaboSkin.title_font(), 18, Color("#80d2e9"))
             button.add_child(tag)
             customize_equipment_rows[slot]["tag"] = tag
+    _skin_customization_controls()
     _refresh_equipment_controls()
 
 
@@ -4696,6 +4719,9 @@ func _layout_equipment_name(slot: String) -> void:
 
 
 func _refresh_equipment_controls() -> void:
+    # SYSTEM can load a different slot before CUSTOMIZE has ever opened.
+    if customize_equipment_rows.is_empty():
+        return
     for slot in CUSTOMIZE_SLOTS:
         if not customize_equipment_rows.has(slot):
             continue
@@ -4913,6 +4939,10 @@ func _route_fullscreen_preview_input(event: InputEvent) -> bool:
 func _layout_single_part_preview() -> void:
     if customize_single_part_preview == null:
         return
+    if focused_target != "CUSTOMIZE":
+        customize_body_rotate_cue.visible = false
+        customize_part_preview_frame.visible = false
+        return
     var view: Vector2 = hud.size
     # In normal mode the focus panel itself is a centered square, so the
     # part SubViewport and its technical rim keep the same aspect ratio.
@@ -5047,6 +5077,8 @@ func _layout_customization_part_stats() -> void:
     if customize_part_stats_panel == null:
         return
     customize_part_stats_panel.visible = focused_target == "CUSTOMIZE" and customize_display_mode == 1
+    if not customize_part_stats_panel.visible:
+        return
     var area: Rect2 = _customize_part_stats_rect(hud.size)
     customize_part_stats_panel.position = area.position
     customize_part_stats_panel.size = area.size
@@ -5070,6 +5102,8 @@ func _layout_customization_part_stats() -> void:
         (customize_part_stats_scroll.size.x - 22.0) / 3.0)
     for entry in customize_part_stat_cells:
         var row: Panel = entry["panel"]
+        if not row.visible:
+            continue
         row.custom_minimum_size = Vector2(row_width, 44)
         var label: Label = entry["name"]
         var value: Label = entry["value"]
@@ -5128,10 +5162,6 @@ func _refresh_customization_part_stats(slot: String) -> void:
         if show:
             (cell["name"] as Label).text = str(rows[i]["label"])
             (cell["value"] as Label).text = str(rows[i]["value"])
-            var row: Panel = cell["panel"] as Panel
-            StatUI.layout_metric_pair(
-                cell["name"] as Label, cell["value"] as Label,
-                row.custom_minimum_size.x, 44.0, 19, 24, 16, 20)
     # Reflow only the two linked lower windows, after the real number of
     # equipped-part stats/UID affixes is known. No font-size change.
     if hud != null:
@@ -5231,6 +5261,7 @@ func _update_customization_part_blink(delta: float) -> void:
 func _inspect_customization_part(slot: String) -> void:
     if focused_target != "CUSTOMIZE":
         return
+    _ensure_focus_controls("CUSTOMIZE")
     customize_part_preview_slot = slot
     _refresh_single_part_preview(slot)
     _refresh_customization_part_stats(slot)
@@ -5327,7 +5358,6 @@ func _create_system_controls() -> void:
     system_handedness_label.add_theme_font_size_override("font_size", 16)
     system_handedness_label.add_theme_color_override("font_color", Color("#ccf3ff"))
     system_handedness_row.add_child(system_handedness_label)
-    _load_system_lock_preference()
     system_status = Label.new()
     system_status.name = "ArchiveStatus"
     system_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -5337,10 +5367,6 @@ func _create_system_controls() -> void:
     system_status.add_theme_color_override("font_color", Color("#a5e4ff"))
     system_status.visible = false
     focus_panel.add_child(system_status)
-    _create_fps_option_controls()
-    _refresh_system_controls()
-
-func _create_fps_option_controls() -> void:
     # A separate SYSTEM subpage avoids shrinking SAVE/LOAD and touch targets.
     system_fps_button = Panel.new()
     system_fps_button.name = "SystemFPSSettings"
@@ -5355,7 +5381,10 @@ func _create_fps_option_controls() -> void:
     system_fps_button_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     system_fps_button_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     system_fps_button.add_child(system_fps_button_label)
+    _skin_system_controls()
 
+
+func _create_fps_option_controls() -> void:
     for title in ["画質・表示", "FPS", "軽量化", "サウンド", "視野角"]:
         var tab := Panel.new()
         tab.name = "GraphicsTab%d" % system_graphics_tabs.size()
@@ -5370,6 +5399,42 @@ func _create_fps_option_controls() -> void:
         tab.add_child(caption)
         system_graphics_tabs.append({"panel": tab, "label": caption})
 
+    system_fps_back_button = Panel.new()
+    system_fps_back_button.name = "FPSOptionsBack"
+    system_fps_back_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    system_fps_back_button.add_theme_stylebox_override(
+        "panel", LaboSkin.card_style("normal"))
+    system_fps_back_button.visible = false
+    focus_panel.add_child(system_fps_back_button)
+    system_fps_back_label = Label.new()
+    system_fps_back_label.name = "FPSOptionsBackLabel"
+    system_fps_back_label.text = "‹  BACK TO SYSTEM"
+    system_fps_back_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    system_fps_back_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    system_fps_back_button.add_child(system_fps_back_label)
+    system_fps_note = Label.new()
+    system_fps_note.name = "FPSOptionsNotice"
+    system_fps_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    system_fps_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    system_fps_note.add_theme_color_override(
+        "font_color", Color("#a5e4ff"))
+    system_fps_note.visible = false
+    focus_panel.add_child(system_fps_note)
+    var ui: Font = LaboSkin.ui_font()
+    for entry in system_graphics_tabs:
+        _skin_label(entry["label"] as Label, ui, 23, Color("#d7e6ed"))
+    _skin_label(system_fps_back_label, LaboSkin.tracked_display_font(), 23, Color("#d7e6ed"))
+    _skin_label(system_fps_note, ui, 17, Color("#b7cbd6"))
+
+
+# Each tab owns a fixed set of rows. Build it once on its first visit.
+func _ensure_fps_tab_rows() -> void:
+    for entry in system_fps_rows:
+        if int(entry["group"]) == system_graphics_tab:
+            return
+    var stats: Font = LaboSkin.stats_font()
+    var ui: Font = LaboSkin.ui_font()
+    var accent: Color = Color("#d7e6ed")
     for spec in [
         {"scope": "cel_strength", "title": "セルシェーダー強度", "group": 0},
         {"scope": "display", "title": "画面表示", "group": 0},
@@ -5393,6 +5458,8 @@ func _create_fps_option_controls() -> void:
         {"scope": "se", "title": "効果音（SE）", "group": SOUND_TAB},
         {"scope": "audition", "title": "重機戦の試聴", "group": SOUND_TAB},
     ]:
+        if int(spec["group"]) != system_graphics_tab:
+            continue
         if spec["scope"] == "nexus_diag" and not Edition.dev():
             continue
         var panel := Panel.new()
@@ -5406,14 +5473,14 @@ func _create_fps_option_controls() -> void:
         label.name = "FPSValue_" + str(spec["scope"])
         label.mouse_filter = Control.MOUSE_FILTER_IGNORE
         label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-        label.add_theme_font_size_override("font_size", 14)
+        _skin_label(label, ui if system_graphics_tab in [SOUND_TAB, VIEW_TAB] else stats, 23, accent)
         panel.add_child(label)
         var value := Label.new()
         value.name = "FPSSelected_" + str(spec["scope"])
         value.mouse_filter = Control.MOUSE_FILTER_IGNORE
         value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
         value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-        value.add_theme_font_size_override("font_size", 14)
+        _skin_label(value, stats, 24, accent)
         panel.add_child(value)
         system_fps_rows.append({
             "scope": str(spec["scope"]),
@@ -5429,28 +5496,9 @@ func _create_fps_option_controls() -> void:
                 GraphicsSettings.RESOLUTION_LEVELS, system_resolution_buttons)
         elif _sound_controls.has(scope):
             _make_sound_controls(panel, scope)
-    system_fps_back_button = Panel.new()
-    system_fps_back_button.name = "FPSOptionsBack"
-    system_fps_back_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    system_fps_back_button.add_theme_stylebox_override(
-        "panel", LaboSkin.card_style("normal"))
-    system_fps_back_button.visible = false
-    focus_panel.add_child(system_fps_back_button)
-    system_fps_back_label = Label.new()
-    system_fps_back_label.name = "FPSOptionsBackLabel"
-    system_fps_back_label.text = "‹  BACK TO SYSTEM"
-    system_fps_back_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    system_fps_back_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    system_fps_back_button.add_child(system_fps_back_label)
-    system_fps_note = Label.new()
-    system_fps_note.name = "FPSOptionsNotice"
-    system_fps_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    system_fps_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    system_fps_note.add_theme_color_override(
-        "font_color", Color("#a5e4ff"))
-    system_fps_note.visible = false
-    focus_panel.add_child(system_fps_note)
-    _refresh_fps_option_controls()
+    # Keep the footer above the rows, including on small displays.
+    system_fps_back_button.move_to_front()
+    system_fps_note.move_to_front()
 
 
 func _create_graphics_percentage_buttons(panel: Panel, name_prefix: String,
@@ -5465,6 +5513,7 @@ func _create_graphics_percentage_buttons(panel: Panel, name_prefix: String,
         caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
         caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        _skin_label(caption, LaboSkin.stats_font(), 23, Color("#d7e6ed"))
         segment.add_child(caption)
         buttons.append({"panel": segment, "label": caption, "percent": percent})
 
@@ -5483,6 +5532,7 @@ func _make_sound_controls(panel: Panel, scope: String) -> void:
         text.text = caption
         text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        _skin_label(text, LaboSkin.ui_font(), 22, Color("#d7e6ed"))
         button.add_child(text)
         _sound_controls[scope].append({"panel": button, "label": text})
 
@@ -5583,21 +5633,25 @@ func _layout_fps_option_controls() -> void:
 
 
 func _refresh_fps_option_controls() -> void:
-    var cel_percent: int = GraphicsSettings.get_cel_strength()
-    var resolution_percent: int = GraphicsSettings.get_resolution_percent()
+    var cel_percent: int = GraphicsSettings.get_cel_strength() if system_graphics_tab == 0 else 0
+    var resolution_percent: int = GraphicsSettings.get_resolution_percent() if system_graphics_tab == 2 else 0
     for i in range(system_graphics_tabs.size()):
         var tab: Panel = system_graphics_tabs[i]["panel"]
         tab.add_theme_stylebox_override("panel", LaboSkin.card_style(
             "selected" if i == system_graphics_tab else "normal"))
-    for entry in system_cel_buttons:
-        var segment: Panel = entry["panel"]
-        segment.add_theme_stylebox_override("panel", LaboSkin.card_style(
-            "selected" if int(entry["percent"]) == cel_percent else "normal"))
-    for entry in system_resolution_buttons:
-        var segment: Panel = entry["panel"]
-        segment.add_theme_stylebox_override("panel", LaboSkin.card_style(
-            "selected" if int(entry["percent"]) == resolution_percent else "normal"))
+    if system_graphics_tab == 0:
+        for entry in system_cel_buttons:
+            var segment: Panel = entry["panel"]
+            segment.add_theme_stylebox_override("panel", LaboSkin.card_style(
+                "selected" if int(entry["percent"]) == cel_percent else "normal"))
+    elif system_graphics_tab == 2:
+        for entry in system_resolution_buttons:
+            var segment: Panel = entry["panel"]
+            segment.add_theme_stylebox_override("panel", LaboSkin.card_style(
+                "selected" if int(entry["percent"]) == resolution_percent else "normal"))
     for entry in system_fps_rows:
+        if int(entry["group"]) != system_graphics_tab:
+            continue
         var scope: String = str(entry["scope"])
         var label: Label = entry["label"]
         label.text = str(entry["title"])
@@ -5646,8 +5700,11 @@ func _refresh_fps_option_controls() -> void:
 func _open_fps_option_controls() -> void:
     if focused_target != "SYSTEM" or system_fps_options_open:
         return
+    if system_fps_back_button == null:
+        _create_fps_option_controls()
     system_fps_options_open = true
     system_graphics_tab = 0
+    _ensure_fps_tab_rows()
     focus_title.text = "OPTIONS"
     LaboSkin.refresh_name_underline(focus_title)
     _refresh_fps_option_controls()
@@ -5676,6 +5733,7 @@ func _tap_fps_option_control(point: Vector2) -> void:
         var tab: Panel = system_graphics_tabs[i]["panel"]
         if Rect2(tab.position, tab.size).has_point(local):
             system_graphics_tab = i
+            _ensure_fps_tab_rows()
             _refresh_fps_option_controls()
             _set_system_visible(true)
             _layout_fps_option_controls()
@@ -5756,6 +5814,8 @@ func _tap_fps_option_control(point: Vector2) -> void:
 
 
 func _set_system_visible(show: bool) -> void:
+    if system_status == null:
+        return
     var regular: bool = show and not system_fps_options_open
     for entry in system_slot_rows:
         (entry["panel"] as Panel).visible = regular
@@ -5765,6 +5825,8 @@ func _set_system_visible(show: bool) -> void:
     system_lock_mode_row.visible = regular
     system_handedness_row.visible = regular
     system_fps_button.visible = regular
+    if system_fps_back_button == null:
+        return
     var graphics_open: bool = show and system_fps_options_open
     if _sound_preview != null and (not graphics_open or system_graphics_tab != SOUND_TAB):
         _sound_preview.stop()
@@ -5777,6 +5839,9 @@ func _set_system_visible(show: bool) -> void:
 
 func _layout_system_controls() -> void:
     if system_status == null:
+        return
+    if system_fps_options_open:
+        _layout_fps_option_controls()
         return
     var width: float = focus_panel.size.x
     var margin: float = 12.0
@@ -5826,7 +5891,6 @@ func _layout_system_controls() -> void:
         actions_top + (224.0 if compact else 276.0))
     system_status.size = Vector2(width - margin * 2.0,
         maxf(24.0, focus_panel.size.y - system_status.position.y - 10.0))
-    _layout_fps_option_controls()
 
 func _refresh_system_controls() -> void:
     if system_status == null:
@@ -6102,9 +6166,14 @@ func _create_archive_records() -> void:
     archive_model_button.visible = false
     focus_panel.add_child(archive_model_button)
     archive_model_button.pressed.connect(_request_archive_model_viewer)
-    _refresh_archive_records()
+    var display: Font = LaboSkin.tracked_display_font()
+    for entry in archive_record_tabs:
+        _skin_label(entry["label"] as Label, display, 14, Color("#d7e6ed"))
+    _skin_label(archive_record_body, LaboSkin.stats_font(), 17, Color("#d7e6ed"))
 
 func _set_archive_records_visible(show: bool) -> void:
+    if archive_record_body == null:
+        return
     for entry in archive_record_tabs:
         (entry["panel"] as Panel).visible = show
     archive_record_body.visible = show
@@ -7083,33 +7152,25 @@ func _skin_label(label: Label, font: Font, text_size: int, color: Color) -> void
     label.add_theme_color_override("font_color", color)
 
 
-## LABO typography is cached and bundled for Android; no SystemFont requests.
-## All five NEXUS destinations share the same label hierarchy.
-func _apply_labo_typography() -> void:
-    var display: Font = LaboSkin.tracked_display_font()
-    var stats: Font = LaboSkin.stats_font()
-    var ui: Font = LaboSkin.ui_font()
+## Apply LABO fonts once, when each destination gets its controls.
+func _skin_customization_controls() -> void:
     var equipment: Font = LaboSkin.equipment_font()
     var accent: Color = Color("#d7e6ed")
-    var secondary: Color = Color("#b7cbd6")
-    _skin_label(focus_title, display, 24, accent)
-    LaboSkin.attach_name_underline(focus_title)
-    _skin_label(customize_equipment_header, display, 21, accent)
-    _skin_label(back_arrow, display, 32, accent)
-    _skin_label(explore_label, display, 20, accent)
-    _skin_label(action_label, display, 22, Color("#e1f1f2"))
-    _skin_label(training_heading, display, 15, secondary)
-    _skin_label(training_footer, stats, 13, secondary)
-    for entry in training_option_rows:
-        _skin_label(entry["label"] as Label, display, 16, secondary)
-        _skin_label(entry["value"] as Label, stats, 20, accent)
+    _skin_label(customize_equipment_header, LaboSkin.tracked_display_font(), 21, accent)
     for slot in CUSTOMIZE_SLOTS:
         var caption: Label = customize_equipment_rows[slot]["caption"]
         _skin_label(caption, equipment, EQUIPMENT_NAME_SIZE, accent)
-        _layout_equipment_name(slot)
     for cell in customize_stat_cells:
         StatUI.style_stat_labels(
             cell["name"] as Label, cell["value"] as Label, 19, 25)
+
+
+func _skin_system_controls() -> void:
+    var display: Font = LaboSkin.tracked_display_font()
+    var stats: Font = LaboSkin.stats_font()
+    var ui: Font = LaboSkin.ui_font()
+    var accent: Color = Color("#d7e6ed")
+    var secondary: Color = Color("#b7cbd6")
     for entry in system_slot_rows:
         _skin_label(entry["label"] as Label, stats, 16, accent)
     for entry in system_action_rows:
@@ -7118,21 +7179,7 @@ func _apply_labo_typography() -> void:
     _skin_label(system_handedness_label, stats, 17, accent)
     _skin_label(system_status, ui, 15, secondary)
     _skin_label(system_fps_button_label, ui, 20, accent)
-    for scope in _sound_controls:
-        for choice in _sound_controls[scope]:
-            _skin_label(choice["label"] as Label, ui, 22, accent)
-    for entry in system_graphics_tabs:
-        _skin_label(entry["label"] as Label, ui, 23, accent)
-    for entry in system_cel_buttons + system_resolution_buttons:
-        _skin_label(entry["label"] as Label, stats, 23, accent)
-    for entry in system_fps_rows:
-        _skin_label(entry["label"] as Label, ui if int(entry["group"]) in [SOUND_TAB, VIEW_TAB] else stats, 23, accent)
-        _skin_label(entry["value"] as Label, stats, 24, accent)
-    _skin_label(system_fps_back_label, display, 23, accent)
-    _skin_label(system_fps_note, ui, 17, secondary)
-    for entry in archive_record_tabs:
-        _skin_label(entry["label"] as Label, display, 14, accent)
-    _skin_label(archive_record_body, stats, 17, accent)
+
 
 # CUSTOMIZE: one active status window above one large preview.
 # The individual inspector retains its seven-slot column. Only the full
@@ -7450,11 +7497,19 @@ func _layout_hud() -> void:
         explore_label.position = Vector2.ZERO
         explore_label.size = explore_panel.size
         explore_panel.visible = focused_target.is_empty() if Edition.demo() else focused_target != "CUSTOMIZE"
-    if back_panel == null or focus_panel == null:
+    _layout_nexus_ambience(view)
+    _update_projected_silhouettes()
+    if focused_target.is_empty() or back_panel == null or focus_panel == null:
         return
     var margin := maxf(16.0, view.x * 0.04)
-    _layout_nexus_ambience(view)
-    _layout_outline_debug(view)
+    if focused_target == "CUSTOMIZE":
+        _layout_outline_debug(view)
+        # The parts sheet owns the full-body view. Skip reflowing the
+        # covered equipment and status windows on resize or rack motion.
+        if customize_part_picker != null and customize_part_picker.opened and (
+                customize_display_mode == 0 and not CUSTOMIZE_SPECIAL_PRESENTATION_ENABLED):
+            customize_part_picker.after_host_layout()
+            return
     # CUSTOMIZE moves it into the bottom control bar below.
     back_panel.position = Vector2(view.x - margin - 62.0, view.y - margin - 62.0)
     back_panel.size = Vector2(62.0, 62.0)
@@ -7489,8 +7544,8 @@ func _layout_hud() -> void:
                 view.y - focus_panel.position.y - margin - 82.0)
         focus_panel.size.y = minf(menu_height,
             view.y - focus_panel.position.y - margin - 82.0)
-    _layout_customize_mode_tabs()
     if focused_target == "CUSTOMIZE":
+        _layout_customize_mode_tabs()
         var square: Rect2 = _customize_square_menu_rect(view)
         var tall: Rect2 = _customize_tall_menu_rect(view)
         var part_square: Rect2 = _customize_single_part_rect(view)
@@ -7524,17 +7579,22 @@ func _layout_hud() -> void:
     _layout_customization_stats()
     _layout_customization_part_stats()
     _layout_single_part_preview()
-    action_panel.position = Vector2(16.0, focus_panel.size.y - 84.0)
-    action_panel.size = Vector2(focus_panel.size.x - 32.0, 60.0)
-    action_label.position = Vector2.ZERO
-    action_label.size = action_panel.size
-    _layout_training_controls()
-    gate_menu.arrange(focus_header.size.y, focus_panel.size)
-    _layout_system_controls()
-    _layout_archive_records()
-    if customize_part_picker != null:
-        customize_part_picker.after_host_layout()
-    _update_projected_silhouettes()
+    match focused_target:
+        "TRAINING":
+            action_panel.position = Vector2(16.0, focus_panel.size.y - 84.0)
+            action_panel.size = Vector2(focus_panel.size.x - 32.0, 60.0)
+            action_label.position = Vector2.ZERO
+            action_label.size = action_panel.size
+            _layout_training_controls()
+        "DEPLOYMENT":
+            gate_menu.arrange(focus_header.size.y, focus_panel.size)
+        "SYSTEM":
+            _layout_system_controls()
+        "DATA ARCHIVE":
+            _layout_archive_records()
+        "CUSTOMIZE":
+            if customize_part_picker != null:
+                customize_part_picker.after_host_layout()
     if customize_preview_active:
         _update_customization_glow()
 
@@ -9084,6 +9144,7 @@ func _select_target(target_name: String) -> void:
 
 
 func _begin_target_focus(target_name: String) -> void:
+    _ensure_focus_controls(target_name)
     focused_target = target_name
     explore_panel.visible = not Edition.demo() and target_name != "CUSTOMIZE"
     _nexus_set_room_mark_visible(false)
@@ -9136,6 +9197,7 @@ func _begin_target_focus(target_name: String) -> void:
 func _focus_arrived(target_name: String) -> void:
     if focused_target != target_name:
         return
+    _ensure_focus_controls(target_name)
     # Either tween may finish first. Finalize the CUSTOMIZE model and reveal
     # the backdrop only after BOTH are finished, not at the early 0.26s mark.
     if target_name == "CUSTOMIZE" and customize_preview_active:
@@ -9160,8 +9222,6 @@ func _focus_arrived(target_name: String) -> void:
         _reset_system_confirmation_blink()
         system_message = ""
         _refresh_system_controls()
-    action_label.text = ">>  TRAINING START  <<" if target_name == "TRAINING" else ""
-    action_panel.visible = target_name == "TRAINING"
     if target_name == "TRAINING":
         training_settings = TrainingDefaults.load_defaults()
         _refresh_training_controls()
@@ -9170,7 +9230,8 @@ func _focus_arrived(target_name: String) -> void:
     _set_deployment_visible(target_name == "DEPLOYMENT")
     _layout_hud()
     focus_panel.visible = target_name != "CUSTOMIZE" or customize_display_mode == 1
-    customize_right_panel.visible = target_name == "CUSTOMIZE"
+    if customize_right_panel != null:
+        customize_right_panel.visible = target_name == "CUSTOMIZE"
     if outline_debug_button != null:
         outline_debug_button.visible = target_name == "CUSTOMIZE" and Edition.dev()
     if target_name != "CUSTOMIZE":
@@ -9241,7 +9302,8 @@ func _begin_overview_return() -> void:
     if customize_body_rotate_cue != null:
         customize_body_rotate_cue.visible = false
     focus_panel.visible = false
-    customize_right_panel.visible = false
+    if customize_right_panel != null:
+        customize_right_panel.visible = false
     _hide_outline_debug()
     if outline_debug_button != null:
         outline_debug_button.visible = false

@@ -159,6 +159,9 @@ static func composite(source: Texture2D, mode: String = DEFAULT_MODE) -> Texture
     return composite_image(art, mode)
 
 static func composite_image(art: Image, mode: String = DEFAULT_MODE) -> Texture2D:
+    return ImageTexture.create_from_image(composite_pixels(art, mode))
+
+static func composite_pixels(art: Image, mode: String = DEFAULT_MODE) -> Image:
     # ImageTexture.get_image() may share an Image buffer with the source.
     # Resize must never change that original between grid and solid views.
     art = art.duplicate() as Image
@@ -178,4 +181,4 @@ static func composite_image(art: Image, mode: String = DEFAULT_MODE) -> Texture2
     # Frames are overlaid LAST, so icons retain the same exact contour in
     # LABO, Warehouse and NEXUS even when the source screenshot is opaque.
     draw_tech_frame(bg)
-    return ImageTexture.create_from_image(bg)
+    return bg

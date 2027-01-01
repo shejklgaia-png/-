@@ -1,4 +1,4 @@
-extends CanvasLayer
+extends "res://scripts/sera_nexus_transition.gd"
 const LOAD_TIMEOUT_MS: int = 60000
 const RECOVERY_SCENE := "res://scenes/sera_startup_mode.tscn"
 ## Root-window overlay survives removal of the BASE completed-frame viewport.
@@ -6,8 +6,6 @@ const NexusR6Interior = preload("res://scripts/nexus_r6_interior.gd")
 const OPEN_SECONDS := 0.65
 const ZOOM_SECONDS := 0.95
 const REVEAL_SECONDS := 0.8
-const BGM_FADE_OUT_SECONDS := 2.4
-var _bgm_fade: Tween
 const SOFT_WHITE := Color("#dce4e8")
 const SHUTTER_FEATURES := ["NexusBlastDoor", "NexusBlastShutterSlat"]
 const SHUTTER_SFX_PATH := "res://BGM/巨大シャッターが開く.mp3"
@@ -20,11 +18,9 @@ var _model: Node3D
 var _camera: Camera3D
 var _base: Node3D
 var _hud: Control
-var _music: AudioStreamPlayer
 var _shutter_sfx: AudioStreamPlayer
 var _start_pose: Transform3D
 var _start_size: float
-var _start_volume: float
 var _hud_visible: bool
 var _covered_viewport: SubViewport
 var _covered_update_mode := SubViewport.UPDATE_ALWAYS
@@ -35,7 +31,6 @@ func run(base: Node3D, camera: Camera3D, model: Node3D, hud: Control,
     _camera = camera
     _model = model
     _hud = hud
-    _music = music
     _start_pose = camera.global_transform
     _start_size = camera.size
     _hud_visible = hud.visible
@@ -47,9 +42,7 @@ func run(base: Node3D, camera: Camera3D, model: Node3D, hud: Control,
     _cover.mouse_filter = Control.MOUSE_FILTER_STOP
     add_child(_cover)
     _cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    if is_instance_valid(_music):
-        _start_volume = _music.volume_db
-        _begin_bgm_fade()
+    _begin_bgm_fade(music)
     _play_shutter_sfx(shutter_clip)
     var warming_room := NexusR6Interior.begin_prefetch()
     var opening := create_tween()
@@ -72,7 +65,12 @@ func run(base: Node3D, camera: Camera3D, model: Node3D, hud: Control,
     _stop_shutter_sfx()
     _cover.modulate.a = 1.0
     var tree := get_tree()
-    # Wait for a fully white frame before loading the world and joining the room request.
+    # The visible camera move is over. Read the world during the covered
+    # frames and join the earlier R6 room request below.
+    var request: Error = OK
+    var previous_status := ResourceLoader.load_threaded_get_status(scene_path)
+    if previous_status not in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
+        request = ResourceLoader.load_threaded_request(scene_path, "PackedScene")
     await tree.process_frame
     await tree.process_frame
     # The overlay is a root-window CanvasLayer, not a child of BASE's
@@ -82,12 +80,6 @@ func run(base: Node3D, camera: Camera3D, model: Node3D, hud: Control,
     if is_instance_valid(_covered_viewport):
         _covered_update_mode = _covered_viewport.render_target_update_mode
         _covered_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-    # The world is fully covered. Let the destination resource overlap
-    # any still-running R6 room read, never the visible camera move.
-    var request: Error = OK
-    var previous_status := ResourceLoader.load_threaded_get_status(scene_path)
-    if previous_status not in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
-        request = ResourceLoader.load_threaded_request(scene_path, "PackedScene")
     if warming_room:
         var room_ready: bool = await NexusR6Interior.finish_prefetch(tree, Time.get_ticks_msec() + LOAD_TIMEOUT_MS)
         if not room_ready:
@@ -111,12 +103,7 @@ func run(base: Node3D, camera: Camera3D, model: Node3D, hud: Control,
     if packed == null:
         await _recover("NEXUS loaded scene is invalid")
         return
-    # The real load proceeds concurrently with the sound tail. Do not free
-    # the outgoing scene (and its player) before the fade is finished.
-    if _bgm_fade != null and _bgm_fade.is_running():
-        await _bgm_fade.finished
-    if is_instance_valid(_music):
-        _music.stop()
+    _carry_bgm()
     var error := tree.change_scene_to_packed(packed)
     if error != OK:
         await _recover("NEXUS scene change failed: %d" % error)
@@ -135,6 +122,7 @@ func run(base: Node3D, camera: Camera3D, model: Node3D, hud: Control,
         return
     await tree.process_frame
     await tree.process_frame
+    await _finish_bgm()
     if is_instance_valid(world) and world.has_method("start_entry_bgm"):
         world.call("start_entry_bgm")
     var reveal := create_tween()
@@ -216,22 +204,10 @@ func _zoom_camera(progress: float, end_position: Vector3) -> void:
         _start_pose.origin.lerp(end_position, pan))
     _camera.size = size
 
-func _begin_bgm_fade() -> void:
-    if not is_instance_valid(_music) or not _music.playing:
-        return
-    _bgm_fade = create_tween()
-    # Interpolate audible amplitude, not dB. A dB-linear sweep loses most
-    # perceived volume early. A sine ease preserves the opening tail.
-    _bgm_fade.tween_method(_set_bgm_gain, db_to_linear(_start_volume), 0.0,
-        BGM_FADE_OUT_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-
-func _set_bgm_gain(gain: float) -> void:
-    if is_instance_valid(_music):
-        _music.volume_db = linear_to_db(maxf(gain, 0.0001))
-
 # The previous scene is already gone; return to a working menu instead of
 # leaving a permanent loading overlay above a partially constructed world.
 func _recover_after_scene_change() -> void:
+    _stop_bgm()
     push_error("NEXUS: world did not finish startup")
     var tree := get_tree()
     SeraSave.requested_nexus_target = ""
@@ -244,8 +220,7 @@ func _recover_after_scene_change() -> void:
 
 
 func _recover(message: String) -> void:
-    if _bgm_fade != null and _bgm_fade.is_valid():
-        _bgm_fade.kill()
+    _restore_bgm()
     _stop_shutter_sfx()
     push_error(message)
     if is_instance_valid(_covered_viewport):
@@ -255,10 +230,6 @@ func _recover(message: String) -> void:
         _camera.size = _start_size
         _set_shutter(0.0)
         _hud.visible = _hud_visible
-        if is_instance_valid(_music):
-            _music.volume_db = _start_volume
-            if not _music.playing:
-                _music.play()
     var fade := create_tween()
     fade.tween_property(_cover, "modulate:a", 0.0, 0.35)
     await fade.finished
