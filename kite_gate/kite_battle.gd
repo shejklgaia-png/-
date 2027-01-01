@@ -349,7 +349,8 @@ func _advance_target_motion(delta: float) -> void:
     _pending_contact = {}
     _keep_lock_valid()
     _visual_dt = 0.0
-    if not _live or _returning_to_nexus or hit_stop_remaining > 0.0:
+    # 連の間は共通の物理時計が停止分を引いた後。描画側の残り時間で二重に止めない。
+    if not _live or _returning_to_nexus or (hit_stop_remaining > 0.0 and not _bored):
         return
     _moves.legs = _sockets.is_intact(KiteParts.LOWER)
     if _shove.length_squared() > 0.0004 and not _held:
@@ -542,7 +543,8 @@ func _advance_bore(delta: float) -> void:
         # The last impact already uses the common incoming hit path.
         if _bore_hits < KiteMoves.BORE_HITS:
             _take_test_damage(float(move.tick) * _moves.might())
-            _begin_contact_impact(spark + (camera.global_position - spark).normalized() * 0.6, camera.global_basis.x)
+            _begin_contact_impact(spark + (camera.global_position - spark).normalized() * 0.6,
+                camera.global_basis.x, KiteMoves.BORE_STOP)
             if player_hp <= 0.0 or _finished:
                 return
         else:

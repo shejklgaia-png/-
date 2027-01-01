@@ -19,11 +19,11 @@ const GRAB := 10
 const RISE := 15
 const PIERCE := 16
 const BORE := 17
-## 連: この秒の間に、この回数当たる。最後の1回で吹き飛ばす
-const BORE_TIME := 0.80       # 止まっている間を除いた、進む秒の合計。止まりを足すと1.5秒
-const BORE_STOP := 0.05       # 当たるたびに、機体も自機もその場で止まる秒
-const BORE_LAST := 0.12       # 12回目だけ長く止まる
+## 連: 初撃から吹き飛ばしまで。最終打の後の停止は含めない。
 const BORE_HITS := 12
+const BORE_DURATION := 1.50
+const BORE_TIME := 0.80       # 連のクリップ上で最終打が当たる時刻
+const BORE_STOP := (BORE_DURATION - BORE_TIME) / (BORE_HITS - 1)
 ## 消えてから突っ込むまで。欠片が落ちて静まり、カタカタ鳴り、止み、片側から風に押され、来る
 const AWAY := {"shade": 0.40, "gust": 0.42, "dash": 0.92}
 ## 画面の左から来る時の動作。天面がいつも画面の方を向くように、左右を入れ替えてある
@@ -1502,7 +1502,6 @@ func bore() -> void:
 func boring() -> bool:
     return phase == "attack" and id == BORE and holding
 
-## 今までに当たった回数(1〜12)
 ## 錐揉みの当たりの止まり
 func halt(seconds: float) -> void:
     _stall = seconds
@@ -1510,8 +1509,12 @@ func halt(seconds: float) -> void:
 func stopped() -> bool:
     return _stall > 0.0
 
+## 初撃は時刻0。物理刻みの累積誤差で境界上の一打を次の刻みに送らない。
 func bore_count() -> int:
-    return clampi(floori(clip_time / (BORE_TIME / (BORE_HITS - 1))) + 1, 1, BORE_HITS) if id == BORE else 0
+    if id != BORE:
+        return 0
+    var intervals := floori((clip_time + 1e-7) * (BORE_HITS - 1) / BORE_TIME)
+    return clampi(intervals + 1, 1, BORE_HITS)
 
 func nose() -> Vector3:
     return _place("nose", clip_time, _here(), _root.rotation.y, lift)

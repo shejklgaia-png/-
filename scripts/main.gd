@@ -2887,8 +2887,8 @@ func _visible_hit_surface(hit: Vector3) -> Vector3:
         visible.z = target.global_position.z + signf(toward_camera.z) * (TARGET_BODY_HALF_DEPTH + 0.035)
     return visible
 
-func _begin_contact_impact(point: Vector3, sweep: Vector3) -> void:
-    _contact_impact.begin(point, sweep, camera)
+func _begin_contact_impact(point: Vector3, sweep: Vector3, hold_seconds: float = 0.0) -> void:
+    _contact_impact.begin(point, sweep, camera, hold_seconds)
     hit_stop_remaining = maxf(hit_stop_remaining, _contact_impact.remaining())
 
 

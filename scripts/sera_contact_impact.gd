@@ -7,6 +7,8 @@ const ORDER = preload("res://scripts/render_order_policy.gd")
 const END_FX := 0.55
 const POOL := 3
 var duration := 0.0
+var _normal_hold := 0.0
+var _hold_scale := 1.0
 var _starts := PackedFloat64Array()
 var _pose_age := END_FX
 var _physics_age := END_FX
@@ -18,10 +20,20 @@ var _next := 0
 
 func _init() -> void:
     for hold: float in HOLDS:
+        _normal_hold += hold
+    _set_timing(1.0)
+
+
+## Change only the five holds. The four 3 ms releases still advance motion.
+func _set_timing(hold_scale: float) -> void:
+    _hold_scale = hold_scale
+    _starts.clear()
+    duration = 0.0
+    for hold: float in HOLDS:
         if not _starts.is_empty():
             duration += GAP
         _starts.append(duration)
-        duration += hold
+        duration += hold * _hold_scale
 
 
 ## Integrate the fraction inside every window, even at 30 Hz or on a long frame.
@@ -32,7 +44,7 @@ func _free_seconds(at: float, dt: float) -> float:
     var unheld := dt
     for i in HOLDS.size():
         var start := _starts[i]
-        unheld -= maxf(0.0, minf(at + dt, start + float(HOLDS[i])) - maxf(at, start))
+        unheld -= maxf(0.0, minf(at + dt, start + float(HOLDS[i]) * _hold_scale) - maxf(at, start))
     return clampf(unheld, 0.0, dt) if unheld > 0.0000001 else 0.0
 
 
@@ -55,9 +67,13 @@ func remaining() -> float:
     return maxf(0.0, duration - _pose_age)
 
 
-func begin(at: Vector3, sweep: Vector3, camera: Camera3D) -> void:
-    # A simultaneous cluster can light several points without stacking pauses.
-    if _pose_age >= duration:
+func begin(at: Vector3, sweep: Vector3, camera: Camera3D, hold_seconds: float = 0.0) -> void:
+    # Timed hits are distinct physics events even if the render clock lags.
+    # Ordinary simultaneous contacts still share a single pause.
+    if hold_seconds > 0.0 or _pose_age >= duration:
+        var factor := hold_seconds / _normal_hold if hold_seconds > 0.0 else 1.0
+        if factor != _hold_scale:
+            _set_timing(factor)
         _pose_age = 0.0
         _physics_age = 0.0
     if camera == null or _instances.is_empty():
