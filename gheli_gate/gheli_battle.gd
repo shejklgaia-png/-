@@ -30,6 +30,10 @@ var _jolt_t := 0.0
 var last_blow_tag := ""            # 最後に受けた技の名前(試行の集計)
 var _caption: Label
 var _music: AudioStreamPlayer
+var show_dev := Edition.dev():       # 技の名前と技デバッグ。見せる動画では消す
+    set(on):
+        show_dev = on
+        if _debug_toggle != null: _debug_toggle.visible = on
 var _debug_toggle: Button
 var _debug_panel: VBoxContainer
 var _debug_auto: Button
@@ -191,7 +195,7 @@ func _make_labels() -> void:
     _debug_toggle = _debug_button("HeliDebugToggle", "技デバッグ", _toggle_debug)
     layer.add_child(_debug_toggle)
     _pin(_debug_toggle, -146.0, 239.0, 285.0)
-    _debug_toggle.visible = Edition.dev()
+    _debug_toggle.visible = show_dev
     _debug_panel = VBoxContainer.new()
     _debug_panel.name = "HeliDebugPanel"
     _debug_panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -208,7 +212,7 @@ func _refresh_caption() -> void:
     if _caption == null or _finished:
         return
     var action := "よろけ" if stagger_remaining > 0.0 else _moves.title()
-    var line := "キラービー" + ("  HARD" if Tuning.level == "hard" else "") + ("   /   " + action if Edition.dev() and not action.is_empty() else "")
+    var line := "キラービー" + ("  HARD" if Tuning.level == "hard" else "") + ("   /   " + action if show_dev and not action.is_empty() else "")
     if _caption.text != line:
         _caption.text = line
 

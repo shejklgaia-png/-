@@ -6,11 +6,11 @@ var m: Object
 const ANSWERS := {
 	"sweep": [{"act": "step", "lead": 0.22, "way": "against"}],
 	"great": [{"act": "step", "lead": 0.22, "way": "against"}],
-	"pincer": [{"act": "run", "lead": 0.9, "way": "in", "for": 0.9}, {"act": "step", "lead": 0.22, "way": "against"}],
+	"pincer": [{"act": "run", "lead": 1.15, "way": "in", "for": 2.2}, {"act": "step", "lead": 0.22, "way": "against"}],
 	"pass": [{"act": "step", "lead": 0.30, "way": "side"}, {"act": "run", "lead": 0.55, "way": "side", "for": 0.9}],
 	"rotor": [{"act": "step", "lead": 0.36, "way": "out"}, {"act": "step", "lead": 0.34, "way": "side"}],
 	"tail": [{"act": "step", "lead": 0.34, "way": "out"}, {"act": "run", "lead": 0.8, "way": "out", "for": 0.8}],
-	"drop": [{"act": "step", "lead": 0.36, "way": "off"}, {"act": "run", "lead": 0.55, "way": "off", "for": 0.7}],
+	"drop": [{"act": "step", "lead": 0.36, "way": "off"}],
 	"sting": [{"act": "step", "lead": 0.26, "way": "side"}],
 }
 var _now := {}

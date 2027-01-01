@@ -275,7 +275,10 @@ func _bend() -> void:
         var gun := joints["Gun_" + side] as Node3D
         var at := _parts.find(gun)
         var rest := _rest[at]
-        var level := deg_to_rad(float(pose["g" + side]) - float(pose.pitch)) - a - e
+        # 銃口は床に入れない。低い時は、床に触れる手前で止める
+        var wrist: Vector3 = (body.transform * (joints["Shoulder_" + side] as Node3D).transform * (joints["ShoulderPitch_" + side] as Node3D).transform * elbow.transform) * rest.origin
+        var droop := minf(deg_to_rad(pose["g" + side]), asin(clampf((wrist.y - 0.42) / 2.3, -0.5, 1.0)))
+        var level := droop - deg_to_rad(pose.pitch) - a - e
         gun.transform = Transform3D(Basis(Vector3.UP, s * deg_to_rad(pose["w" + side])) * Basis(Vector3.RIGHT, level) * Basis(Vector3.BACK, s * 0.2), rest.origin)
         # 送弾のホースは、銃に近い節ほど銃に付いて動く
         var moved := gun.transform * rest.affine_inverse()

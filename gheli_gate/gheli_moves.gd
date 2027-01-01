@@ -315,7 +315,8 @@ func _m_sweep() -> void:
     _actor.mirrored = _rng.randf() < 0.5
     _bent = false
     _length = 5.0
-    _face(70.0, 0.95)
+    _face(90.0, 0.95)
+    _back_off(3.6, 0.95)
     _hold_at = 1.0
     _at(0.15, func() -> void: _spin_goal = 1.0)
     _at(1.35, func() -> void: _shoot(true))
@@ -329,17 +330,19 @@ func _m_sweep() -> void:
 ## 2 挟み撃ち。何で: 左右の弾の線を鋏のように閉じる / 伸び切り: 腕を真横へ開いた形から、2門が前でそろう / 限界: 付け根は外へ40度
 func _m_pincer() -> void:
     _length = 3.75
-    _face(80.0, 0.9)
+    _face(100.0, 1.0)
+    _back_off(4.2, 0.95)
     _pair("h", 40.0, 0.65, "out"); _pair("w", 16.0, 0.75, "out"); _pair("a", -14.0, 0.6); _pair("g", 16.0, 0.6)
     _to("y", 2.95, 0.6); _to("pitch", -9.0, 0.45, "out")
     _hold_at = 0.95
     _at(0.1, func() -> void: _spin_goal = 1.0)
     _at(0.7, func() -> void:
-        _pair("h", 44.0, 0.5, "lin"); _to("pitch", 7.0, 0.4); _to("y", 2.6, 0.5); _pair("g", 7.0, 0.35))
+        _pair("h", 44.0, 0.5, "lin"); _to("pitch", 7.0, 0.4); _to("y", 2.6, 0.5); _pair("g", 3.0, 0.35))
     _at(1.15, func() -> void:
         _shoot(true)
-        _pair("h", -3.0, 1.35, "io"); _pair("w", 1.0, 1.35, "io"))
-    _at(2.5, func() -> void: _pair("g", 3.0, 0.2))
+        # 2本は、狙った相手の立っている所で交わる。機首のすぐ下には来ない
+        var cross := rad_to_deg(atan2(1.45, clampf(_flat(_player - _root.global_position).length() - 1.6, 3.0, 9.0)))
+        _pair("h", -4.0, 1.35, "io"); _pair("w", -(cross - 4.0), 1.35, "io"))
     _at(2.75, func() -> void:
         _shoot(false)
         _warm()
@@ -350,11 +353,11 @@ func _m_pincer() -> void:
 
 ## 3 航過掃射。何で: 前下へそろえた2門が、飛ぶ先の床を縫う / 伸び切り: 機首を下げ、銃口から着弾まで一直線 / 限界: 銃は下へ35度
 func _m_pass() -> void:
-    _length = 4.3
+    _length = 4.7
     _face(110.0, 1.05, 0.10)
     solid = true
-    _to("y", 3.9, 0.9); _to("pitch", -15.0, 0.7, "out"); _pair("a", -10.0, 0.7); _pair("h", -4.0, 0.5); _pair("w", -6.0, 0.6); _pair("g", 24.0, 0.8)
-    _glide(_root.global_position - _ahead() * 2.2, 0.95, "out")
+    _to("y", 3.9, 0.9); _to("pitch", -15.0, 0.7, "out"); _pair("a", -10.0, 0.7); _pair("h", -7.0, 0.6); _pair("w", -9.0, 0.7); _pair("g", 17.0, 0.8)
+    _glide(_root.global_position - _ahead() * maxf(2.0, 5.0 - _gap(_player)), 0.95, "out")
     _hold_at = 1.05
     _at(0.2, func() -> void: _spin_goal = 1.0)
     _at(1.0, func() -> void: _to("pitch", 20.0, 0.35))
@@ -362,21 +365,21 @@ func _m_pass() -> void:
         solid = false
         _spot = _ahead()
         var far := clampf(_flat(_player - _root.global_position).length() + 7.5, 11.0, 18.0)
-        _glide(_root.global_position + _spot * far, 1.5, "io")
+        _glide(_root.global_position + _spot * far, 1.9, "io")
         _shoot(true))
-    _at(2.45, func() -> void:
+    _at(2.85, func() -> void:
         _shoot(false)
         _warm()
         _to("pitch", -20.0, 0.35, "out"); _to("y", 2.7, 0.8); _pair("g", 30.0, 0.4))
     # 通り過ぎた先で機首を起こし、尾を振って向き直る
-    _at(2.75, func() -> void:
+    _at(3.15, func() -> void:
         solid = true
-        _face(260.0, 3.6)
+        _face(260.0, 4.0)
         _to("roll", -16.0 * _side, 0.35))
-    _at(3.0, func() -> void: _open(1.3))
-    _at(3.3, func() -> void:
+    _at(3.4, func() -> void: _open(1.3))
+    _at(3.7, func() -> void:
         _to("pitch", 2.0, 0.6, "back"); _to("roll", 0.0, 0.5, "back"))
-    _will(1.35, 2.35, "pass")
+    _will(1.45, 2.75, "pass")
 
 
 ## 4 回転翼斬り。何で: 前へ倒した回転翼の、いちばん前の刃で上から刻む / 伸び切り: 機首を52度下げ、翼の前の縁が一番遠く低い / 限界: 銃は体の横に垂らし、翼に当てない
@@ -442,14 +445,14 @@ func _m_drop() -> void:
     _rotor = 1.5
     _at(0.3, func() -> void:
         solid = false
-        _to("y", 6.6, 0.75, "out"); _to("pitch", -8.0, 0.6); _pair("h", 20.0, 0.6); _pair("g", 30.0, 0.6)
+        _to("y", 5.3, 0.75, "out"); _to("pitch", -8.0, 0.6); _pair("h", 20.0, 0.6); _pair("g", 30.0, 0.6)
         _stream = {"chase": true, "until": 1.32})
     _hold_at = 1.35
     _at(1.36, func() -> void:
         _stream = {}
         _spot = _flat(_root.global_position)
         _rotor = 0.5
-        _to("pitch", 0.0, 0.2); _to("y", 7.0, 0.16, "out"))
+        _to("pitch", 0.0, 0.2); _to("y", 5.6, 0.16, "out"))
     _at(1.56, func() -> void: _to("y", SIT - 0.1, 0.30, "in"))
     _at(1.86, func() -> void:
         fire.stomp(Transform3D(Basis(Vector3.UP, _root.rotation.y), _spot))
@@ -503,22 +506,22 @@ func _m_great() -> void:
     _at(0.2, func() -> void: _spin_goal = 1.0)
     _at(1.1, func() -> void:
         _to("y", 2.5, 0.6); _to("pitch", 4.0, 0.5); _pair("a", -30.0, 0.5); _pair("g", 4.0, 0.5); _pair("h", -3.0, 0.5)
-        _to("yaw", 68.0 * _side, 0.75); _to("roll", 10.0 * _side, 0.6))
+        _to("yaw", 58.0 * _side, 0.75); _to("roll", 10.0 * _side, 0.6))
     _hold_at = 1.8
     _at(1.95, func() -> void:
         _shoot(true, 5)
-        _to("yaw", -150.0 * _side, 2.7, "lin"); _to("roll", -14.0 * _side, 0.6))
+        _to("yaw", -92.0 * _side, 2.7, "lin"); _to("roll", -14.0 * _side, 0.6))
     _at(4.65, func() -> void:
         _shoot(false)
         _spin_goal = 1.0
-        _to("yaw", -168.0 * _side, 0.45, "out"); _to("roll", 14.0 * _side, 0.7); _to("pitch", -4.0, 0.3))
+        _to("yaw", -106.0 * _side, 0.45, "out"); _to("roll", 14.0 * _side, 0.7); _to("pitch", -4.0, 0.3))
     _at(5.3, func() -> void:
         _shoot(true, 5)
-        _to("yaw", 110.0 * _side, 2.75, "lin"); _to("pitch", 4.0, 0.3))
+        _to("yaw", 44.0 * _side, 2.75, "lin"); _to("pitch", 4.0, 0.3))
     _at(8.05, func() -> void:
         _shoot(false)
         heat = Tuning.heat_full
-        _to("yaw", 122.0 * _side, 0.4, "out"); _to("roll", 0.0, 0.5, "back"))
+        _to("yaw", 56.0 * _side, 0.4, "out"); _to("roll", 0.0, 0.5, "back"))
     _will(1.95, 4.65, "great")
     _will(5.3, 8.05, "great")
 
@@ -545,6 +548,13 @@ func _m_burn() -> void:
         _burnt = false
         _to("y", 3.04, 0.9); _pair("g", 14.0, 0.7); _pair("a", 0.0, 0.7))
     _at(4.4, func() -> void: _to("gear", 0.0, 0.8))
+
+
+## 近い相手からは、構えながら離れる
+func _back_off(room: float, dur: float) -> void:
+    var gap := _gap(_player)
+    if gap < room:
+        _glide(_root.global_position - _flat(_player - _root.global_position).normalized() * (room - gap), dur, "io")
 
 
 func _blow_dust(far: float, wide: float) -> void:
@@ -636,23 +646,21 @@ func _choices() -> Array:
     var off := absf(_bearing(_player))
     var gap := _gap(_player)
     var out: Array = []
-    if off < 60.0:
-        if gap > 2.2 and gap < 10.0:
-            out.append([1, 1.3])
-        if gap > 2.6:
-            out.append([2, 1.3])
-        if gap > 2.0:
-            out.append([3, 1.0 + 0.6 * minf(_far, 3.0)])
-        if gap < 1.9:
-            out.append([4, 2.0 + 0.5 * minf(_hug, 3.0)])
-        if gap > 0.6 and gap < 4.2:
-            out.append([7, 1.5])
-        if gap < 2.6:                           # 張り付かれたままでも、銃は焼けていく
-            out.append([2, 0.55])
+    if off < 100.0:
+        # 銃の技は、近い相手からは下がりながら構える。どこに居ても銃は焼けていく
+        var near := 0.75 if gap < 2.2 else 1.3
+        if gap < 10.0:
+            out.append([1, near])
+        out.append([2, near])
+        out.append([3, near * 0.8 + 0.6 * minf(_far, 3.0)])
+        if gap < 1.9 and off < 60.0:
+            out.append([4, 1.2 + 0.4 * minf(_hug, 3.0)])
+        if gap > 0.6 and gap < 4.2 and off < 60.0:
+            out.append([7, 1.1])
     if off > 60.0 and gap < 2.4:
-        out.append([5, 2.4])
-    if _hug > 2.2 or _astern > 1.6:
-        out.append([6, 1.2 + 0.6 * minf(maxf(_hug, _astern), 4.0)])
+        out.append([5, 1.7])
+    if _hug > 3.2 or _astern > 2.2:
+        out.append([6, 0.9 + 0.5 * minf(maxf(_hug, _astern), 4.0)])
     if out.is_empty():
         out.append([3 if gap > 2.4 else 5, 1.0])
     return out
@@ -959,17 +967,19 @@ func _foresee() -> void:
             var lane := line_to(_player)
             if clip_time >= float(s.t):
                 eta = lane.eta
-                key += "/%d" % int(lane.side)
+                if s.kind != "pincer":
+                    key += "/%s%d" % [lane.gun, int(lane.side)]
             alerts.append({"kind": s.kind, "eta": eta, "end": 1.0, "key": key, "at": at, "way": lane.way})
         else:
             alerts.append({"kind": s.kind, "eta": eta, "end": (float(s.until) - clip_time) / pace, "key": key, "at": at, "way": _ahead()})
+    alerts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.eta < b.eta)
 
 
 var _line_was := {"L": INF, "R": INF}
 
 ## いちばん先に来る弾の線。eta 届くまでの秒、way 線が動いて来る向き、side どちらの側から来るか
 func line_to(p: Vector3) -> Dictionary:
-    var best := {"eta": 9.0, "way": Vector3.ZERO, "side": 0.0}
+    var best := {"eta": 9.0, "way": Vector3.ZERO, "side": 0.0, "gun": ""}
     for side: String in SIDES:
         var at := _actor.muzzle(side)
         var axis := _flat(at.basis.z).normalized()
@@ -984,7 +994,7 @@ func line_to(p: Vector3) -> Dictionary:
             continue
         var eta := maxf(0.0, (absf(gap) - asin(clampf(0.5 / maxf(0.6, to.length()), 0.0, 1.0))) / absf(rate))
         if eta < float(best.eta):
-            best = {"eta": eta, "way": Vector3.UP.cross(to.normalized()) * signf(rate), "side": signf(rate)}
+            best = {"eta": eta, "way": Vector3.UP.cross(to.normalized()) * signf(rate), "side": signf(rate), "gun": side}
     return best
 
 
