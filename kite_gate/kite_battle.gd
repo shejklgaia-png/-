@@ -7,7 +7,7 @@ const KiteParts = preload("res://kite_gate/kite_parts.gd")
 const KiteMoves = preload("res://kite_gate/kite_moves.gd")
 const KiteSound = preload("res://kite_gate/kite_sound.gd")
 var _kite_se: KiteSound
-const MUSIC := "res://assets/neural_flow_loop.ogg"
+const MUSIC := "res://sera_boss_cyber/sera_kite_storm_dive.ogg"
 const SOLID_HALF := 0.67
 const Tuning = preload("res://kite_gate/kite_tuning.gd")
 const Wreck = preload("res://kite_gate/kite_wreck.gd")
@@ -278,13 +278,13 @@ func begin_mission_battle() -> void:
     _moves.begin()
     _kite_se.active = true
     if ResourceLoader.exists(MUSIC, "AudioStream"):
-        var track := ResourceLoader.load(MUSIC, "AudioStream") as AudioStream
+        var track := ResourceLoader.load(MUSIC, "AudioStream") as AudioStreamOggVorbis
         if track != null:
             _music = AudioStreamPlayer.new()
             _music.name = "KiteBattleMusic"
             _music.stream = track
             _music.volume_db = -8.0
-            _music.finished.connect(_music.play.bind(0.0))
+            _music.finished.connect(_music.play.bind(track.loop_offset))
             add_child(_music)
             _music.play()
 
