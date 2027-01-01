@@ -1,0 +1,61 @@
+{
+  "base": 707,
+  "base_pck_sha256": "7d48ebe9f0f9c7230eba476808e315cd3e83106bc46e71a2aa683f315fb9dea9",
+  "base_entries": 996,
+  "merged_entries": 1003,
+  "version": 333,
+  "game_commit": "7a00efd469d06891851ad9c422e4c613795f09e8",
+  "changed": [
+    {
+      "path": "scripts/sera_fullbody_material_preview.gdc",
+      "before": "b64173d6e4f0a2f0fbc15ca45667337b3afbb2401efc41ab4e9ee4c078c060af",
+      "sha256": "53a45e74a66b24bb51039c5432e5cb92bf2afa1a4db10a7a77d651a4a1ea98dc"
+    },
+    {
+      "path": "scripts/sera_modular_armor.gdc",
+      "before": "b760fdde0e8af3547c7f592c1625a93b6f0a58979015e325f6ef7c5688d7f74b",
+      "sha256": "e5d20dcfc9975f677f43bc66e57ee575844483883d351bc8f2982df23b3cf903"
+    },
+    {
+      "path": "scripts/sera_player_atlas.gd.remap",
+      "before": null,
+      "sha256": "a58e03a9cb71dfdb174c7f28d8b85bce5cde371530236d91f8a6a07cd305b1fe"
+    },
+    {
+      "path": "scripts/sera_player_atlas.gdc",
+      "before": null,
+      "sha256": "a267846c9f91e06792c50acf4209f747c5401562179444a51d5483845d4273e3"
+    },
+    {
+      "path": "scripts/sera_texture_part_source.gd.remap",
+      "before": null,
+      "sha256": "d08e81fb401214e077cb464517a497c7c71fb2fd5c665a3673af6646a37602f0"
+    },
+    {
+      "path": "scripts/sera_texture_part_source.gdc",
+      "before": null,
+      "sha256": "eaa1d2889bb21a9c35664adf9b5b037ac6ed3e0403fbe0d1669dea22d96e1f0f"
+    },
+    {
+      "path": "scripts/sera_title_lamps.gd.remap",
+      "before": null,
+      "sha256": "941dd0d978284fefb55cda28aa31d429bef0a39f2ac13ba4bbccccac523769d9"
+    },
+    {
+      "path": "scripts/sera_title_lamps.gdc",
+      "before": null,
+      "sha256": "e0741b7af77280a8c14a389f307d66b53f3e3a9b7ea8e4bc50d80b3d46d072e3"
+    },
+    {
+      "path": "shaders/sera_fullbody_material_shading_back.gdshader",
+      "before": "f5c94e0a42b02e5e0df92a80b936a2d6fb0b237b07217f9ecd1b7006c008f4a9",
+      "sha256": "a82b5a5c9cac6185324a371fd4472cb80bb87073513a4f277a092a112e473c61"
+    },
+    {
+      "path": "textures/sera_player_atlas.res",
+      "before": null,
+      "sha256": "16635eb43b424fb0dc78beac6c9ef05572d58fe4778938a82754c8afa463f915"
+    }
+  ],
+  "removed": []
+}
