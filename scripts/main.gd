@@ -5234,7 +5234,18 @@ func _arms_derive_open() -> bool:
 func _request_arms_derive(sector: int) -> bool:
     if guard_active or step_active or sector < 0 or sector > 3 or not _arms_derive_open():
         return false
-    return _request_arms(["F", "R", "B", "L"][sector])
+    var way: String = ["F", "R", "B", "L"][sector]
+    # 大剣・長剣フロウの構えと追尾中は、袈裟斬りを当てずに初段を選び直す。
+    # 間合いの中から始めても同じように、最初の打点まで受け付ける。
+    if _arms_live() and strike_index == 0 and _arms().combo_name() == "FLOW" \
+            and arms_clip == _arms().first_clip() and arms_hit == 0 and _heavy_frame() < _arms_last_hit():
+        var opening := _arms_route(way)
+        if opening.is_empty():
+            return false
+        arms_go = opening[0]
+        _start_strike(0)
+        return _arms_live()
+    return _request_arms(way)
 
 func _arms_route(way: String) -> Array:
     var live := _arms_live()
