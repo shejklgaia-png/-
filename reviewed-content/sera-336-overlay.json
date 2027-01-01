@@ -1,0 +1,714 @@
+{
+  "base": 707,
+  "base_pck_sha256": "4bdea1e98b736ef24a428188aafd4f07d3298caf98f6ef510f1c012ccfbf2fd2",
+  "base_entries": 1079,
+  "merged_entries": 915,
+  "version": 336,
+  "game_commit": "1df328a24366f43acec50e4a3e17a075c319bfdd",
+  "changed": [
+    {
+      "path": "downburst_gate/se/bank.sbz",
+      "before": null,
+      "sha256": "795f0c9b5f2daaf4206ce23e6b6ff0728a30665efd3ceca30993064f8f949c46"
+    },
+    {
+      "path": "kite_gate/se/bank.sbz",
+      "before": null,
+      "sha256": "19855419d44237e70a95fbde0c6c97edf05d559e592cf71d9153e0c2443bc5e4"
+    },
+    {
+      "path": "quadtwin_gate/se/bank.sbz",
+      "before": null,
+      "sha256": "548ddc26f4d107282ae9b366bae313b42cb81b1f1e36bdf509bbbfebb12a6299"
+    },
+    {
+      "path": "renso_gate/se/bank.sbz",
+      "before": null,
+      "sha256": "4d71abab6d2d5f455cacb909e5245ac4fcd89b451f52d4dd981179bcad424449"
+    },
+    {
+      "path": "scripts/sera_scene_id_outlines.gdc",
+      "before": "f6b39bc45c18d894b06fa944f70bf0e9296e4e0804fe6e88b739cee6663aeb93",
+      "sha256": "5b74fefd5a9482b2713c08c9928624d528e3054fb6cae77e7c40210fde4b8c6b"
+    },
+    {
+      "path": "works_gate/works_slim_sound.gdc",
+      "before": "79280209abe0dc53c7b1d778e0aa534f9df5b48bdce6c97225438a2d53b874d6",
+      "sha256": "d2c4918348a07dd720aa8c4da62935d6ea4fe1b2c3a6632642c575c139c25f9c"
+    }
+  ],
+  "removed": [
+    {
+      "path": "downburst_gate/se/arc.snd",
+      "before": "9cf6e1d3135753a60d861fb5ddac3fc148176cbc6a1906513caec614bd203e5a"
+    },
+    {
+      "path": "downburst_gate/se/armor.snd",
+      "before": "cda8f45a77d908683fe90f6731e0add5961da9f4252be104d2e8a230ae503dc0"
+    },
+    {
+      "path": "downburst_gate/se/arrival.snd",
+      "before": "bc831598435aa82251165f2b024d8bf4e10a988805acb4d853fcddd9265ecc1e"
+    },
+    {
+      "path": "downburst_gate/se/barrel.snd",
+      "before": "a3baddb88fee6a87dfabf2dca2888ffbacc90c2d0e810be8ecb633762cb237bb"
+    },
+    {
+      "path": "downburst_gate/se/blade.snd",
+      "before": "f6fc6dc7f9c8a00ca72f62cb39d9ae1381e21c459736bfe0d24b2967663f6978"
+    },
+    {
+      "path": "downburst_gate/se/clamp.snd",
+      "before": "646541f5dcc7e3bc5d4531924ea89a9af681a1b8f3dc01293e2e073fbcf7506a"
+    },
+    {
+      "path": "downburst_gate/se/collapse.snd",
+      "before": "ed9b2901f95b791ae74b269ed023445761379603a26aa114ac5de8085454691b"
+    },
+    {
+      "path": "downburst_gate/se/contact.snd",
+      "before": "8b8729ba1fb4dc4fd7df420fef609f877dbda05d0d415230d33a57ea77ffca63"
+    },
+    {
+      "path": "downburst_gate/se/detonate.snd",
+      "before": "1f8122da7edc3febf699d8dd17d18fc7154b7296f4001dae65a8af9b1c3554c7"
+    },
+    {
+      "path": "downburst_gate/se/dying.snd",
+      "before": "9b95cb6f8fe21c56d16e57b5fccbc0e71798184cc0128799f3c7bf3873b6fe07"
+    },
+    {
+      "path": "downburst_gate/se/fan.snd",
+      "before": "a17217ae7042de10419294280cc44e4efcd5f2ffe5bf38e8804543aa205faad3"
+    },
+    {
+      "path": "downburst_gate/se/jet_pass.snd",
+      "before": "001f35f77547540490bd3a6916916bb8b607affa5842070cf4c5f949a1d3fbd2"
+    },
+    {
+      "path": "downburst_gate/se/pursuit.snd",
+      "before": "e46c421f82e905e61c80d8809b935895430012c4922257bae7df48cb8c97f237"
+    },
+    {
+      "path": "downburst_gate/se/recoil.snd",
+      "before": "43fac1ca06e96822a10fd394633f06edf4f7d6217636e28f551a1a2250382d07"
+    },
+    {
+      "path": "downburst_gate/se/ring.snd",
+      "before": "83141f4a6f14ea8089c44d51233bda89967f588f322e952f3d68683e947c1708"
+    },
+    {
+      "path": "downburst_gate/se/rupture.snd",
+      "before": "434756eb1ab3bb794f3fa033971409f135664c7484590892fd0432d57e829abd"
+    },
+    {
+      "path": "downburst_gate/se/shell_fly.snd",
+      "before": "d2307326eef724266adda7e7b6ba3f7297c62352ac81688c09a4b9a95056e309"
+    },
+    {
+      "path": "downburst_gate/se/stall.snd",
+      "before": "24b69358f135e847afa397a0b0e5901f81032aa0ef37c9a022ab381958cb44b6"
+    },
+    {
+      "path": "downburst_gate/se/tilt.snd",
+      "before": "d9c651b3ac6744a2df0e4c43f2460f80d075464cc907c65cbcc94d0ad7f804d4"
+    },
+    {
+      "path": "downburst_gate/se/vector.snd",
+      "before": "3e35e0479cd71124c1bdf013cddee85604322a1d200e35c549a831aa4e481a0d"
+    },
+    {
+      "path": "downburst_gate/se/vent.snd",
+      "before": "2a4876b2f03186633a53f7b15149e0aad41e69b96a56a9c0541184fcbb9815e3"
+    },
+    {
+      "path": "downburst_gate/se/wash.snd",
+      "before": "15b1c55f8f3c579d2c573aaed760ee12ba8b70773fa82110c7582b90adef2817"
+    },
+    {
+      "path": "downburst_gate/se/whirl_end.snd",
+      "before": "81b2445f938b14ecc5a2658e5e52a6101ebe92f7f230cde60cd4b590bfce8771"
+    },
+    {
+      "path": "downburst_gate/se/whoosh.snd",
+      "before": "0f9cadfe40e2589e83bad5c1f40b30e7a3c4de125e26cac203cd502b5be86a05"
+    },
+    {
+      "path": "downburst_gate/se/wreck.snd",
+      "before": "f09a0ae95dbe17ab87ca525a485dc9d3177b590aa3078063960f41708fae087d"
+    },
+    {
+      "path": "kite_gate/se/actuator.snd",
+      "before": "3ee1e026b5cc5d717ac993ebe603c0f1b7b0eff05f2f93390073316304e11d0f"
+    },
+    {
+      "path": "kite_gate/se/approach.snd",
+      "before": "9354a4f4232fe894aad357a01ed8f294a926f31a3126a65b6dd7febc1b97891b"
+    },
+    {
+      "path": "kite_gate/se/arc_fault.snd",
+      "before": "01e153c196c36f7dbee73b83e68c63a612bed070c21d41c315e026aeafa00f0d"
+    },
+    {
+      "path": "kite_gate/se/armor.snd",
+      "before": "1dff63873c92b8a3225f2cc886bc673fca79d1a4fbbff1fa22d51258b918f642"
+    },
+    {
+      "path": "kite_gate/se/bank.snd",
+      "before": "f7ef3ea62a94d396585c4709693f3c04197e4c4d78a0af1df66ffd11dc6fa376"
+    },
+    {
+      "path": "kite_gate/se/blunt.snd",
+      "before": "ccfe8e95361c6130cae8bb22a1bfb94b4c7c0bac3475c3baa8d1e1d8e58ca631"
+    },
+    {
+      "path": "kite_gate/se/bolt.snd",
+      "before": "f521118ce97d47b43c397c8f58d2c73fae7788b682d66936445dba6f07092424"
+    },
+    {
+      "path": "kite_gate/se/boost.snd",
+      "before": "d9a9ed37b3b60436c9e6df741e3d6953f9600e254fbbf592aa055fe6a677c0cb"
+    },
+    {
+      "path": "kite_gate/se/brace.snd",
+      "before": "0e2b44a46deeb0e5b8249b66d2bf4efd7ad48c5b41f3fa7e08f8372864752ba7"
+    },
+    {
+      "path": "kite_gate/se/brake.snd",
+      "before": "8f65c0f0af91e54e9ba6bfdac2e8dd894ef03e2eac5281c03d0f7772ce15c586"
+    },
+    {
+      "path": "kite_gate/se/bury.snd",
+      "before": "d4788f51f7d657a2eacc0ee86ef6066e21c8389799e1ff6aeedd804082c173ec"
+    },
+    {
+      "path": "kite_gate/se/catch.snd",
+      "before": "d9b239ecfc435d4d213ae4aa57ee0424fc0c3e5439a4e53e97c85d8d9b040ecf"
+    },
+    {
+      "path": "kite_gate/se/cock.snd",
+      "before": "fc8b393386cd9a5c6a88d43d98d3c9f464f5ad98ec443ace7e1502bd2498c7f0"
+    },
+    {
+      "path": "kite_gate/se/cool.snd",
+      "before": "6c78ee3c4f16feaa1f0912ee4f00b59ea7b8cd8a4d2d52ba09b5896a7acd8c3f"
+    },
+    {
+      "path": "kite_gate/se/crash.snd",
+      "before": "31885758ccfa7739ffaeaff79f5a6741bcdc2c297dbe3b1cd364584713d8b4e3"
+    },
+    {
+      "path": "kite_gate/se/cut.snd",
+      "before": "d56884c6e202acd1946d9e8157d46b50c5b4a4744befd874ba96617faa843b1d"
+    },
+    {
+      "path": "kite_gate/se/deploy.snd",
+      "before": "69d2f7f66c117e94b951e062abbf9e4eda2128f9496d78dfcc179a275ed27668"
+    },
+    {
+      "path": "kite_gate/se/dive.snd",
+      "before": "e4f5fa3cc8036bf950b16c825ae46286e1c368a3c0aac7ca3b1529c0babd94c0"
+    },
+    {
+      "path": "kite_gate/se/drill_1.snd",
+      "before": "e0291c7b06c249fda500ebb2686d81b9206f5000cec45c8127f02c1e2b4f25da"
+    },
+    {
+      "path": "kite_gate/se/drill_2.snd",
+      "before": "8d4bbf62edc834107b3d3b4e4c2858d4de502a33327815ba1ee81b9a5a3429c8"
+    },
+    {
+      "path": "kite_gate/se/drill_3.snd",
+      "before": "c91d47e011143e1e04a224684666933604fc2f6848985227b1d410e5b30703b1"
+    },
+    {
+      "path": "kite_gate/se/eject.snd",
+      "before": "ce2b250467a498ab9b5d62b03c64e4700d97e1878bb2b1378e44d80a20d2213c"
+    },
+    {
+      "path": "kite_gate/se/evade.snd",
+      "before": "715906bcfd92a72b6cb314280c3a93a9368948c4d3036f5434999c2a177fd5b9"
+    },
+    {
+      "path": "kite_gate/se/extract.snd",
+      "before": "4dfdbf409cb210e2eb34011176e1dae841a45d3633595b6c353ec266635a7de8"
+    },
+    {
+      "path": "kite_gate/se/fail.snd",
+      "before": "4e842ac8e79bdbd3c9c8742decfb6523559c6b269ca997b12fd45f1a78ccef04"
+    },
+    {
+      "path": "kite_gate/se/flare.snd",
+      "before": "463c289228ea28b29c7cddcd72657f99af9307b141c47bc8f8c7e4667dde20d6"
+    },
+    {
+      "path": "kite_gate/se/foot_l.snd",
+      "before": "6a9f762a65d299715e97d4038b39dd93414f61ab59281f381577e1b8793df657"
+    },
+    {
+      "path": "kite_gate/se/foot_r.snd",
+      "before": "389233089655709030ebd9ab15063774b0f06018d5d01598b8eb75aab46c6a85"
+    },
+    {
+      "path": "kite_gate/se/guard.snd",
+      "before": "77d7c60d987407247f9812362c46483948537f341095c87a53cbef8cd20110eb"
+    },
+    {
+      "path": "kite_gate/se/gust_l.snd",
+      "before": "967ef6027e6d1f93d20df883f8cbf83612da236d8345b099963d77f2d4965fd3"
+    },
+    {
+      "path": "kite_gate/se/gust_r.snd",
+      "before": "ed4b4a909dd2c2671991178b27df9503df463fe9d9294d0ed38acb4c4018e402"
+    },
+    {
+      "path": "kite_gate/se/heel.snd",
+      "before": "206b412070b243bdf3e0362bc1961ca44accbd1a7db72a0af355aa70bb91b38c"
+    },
+    {
+      "path": "kite_gate/se/knee.snd",
+      "before": "f6008bf39f76dda01a453c057ef464732c30fcc2da33c93b61178637a63b9175"
+    },
+    {
+      "path": "kite_gate/se/land.snd",
+      "before": "0ac85bcd05e0d258a3e6018f3ed35b4415e1a949b930c4ab16cec7cd50e0e52c"
+    },
+    {
+      "path": "kite_gate/se/lift.snd",
+      "before": "9ca34a80864b235015794587293f47c01ea8c86ea75b7567b3bd6bbb51cf7e2f"
+    },
+    {
+      "path": "kite_gate/se/mark.snd",
+      "before": "835de902ea6ec8cbbdc12b0f3509b7a2f5a31fa06db10e7d80c2990682f78f42"
+    },
+    {
+      "path": "kite_gate/se/pass.snd",
+      "before": "e665d8f2e77b84580d6cf1d144817563c64e36f2945056d06bbd825db6aceb56"
+    },
+    {
+      "path": "kite_gate/se/pierce.snd",
+      "before": "9e76b0d9204e863645f03ea3616417561e74b08d49dbc60c629a92ba8bd07f1c"
+    },
+    {
+      "path": "kite_gate/se/prime.snd",
+      "before": "b7ca3b4aafd377c0350145a32e16b1636de592ddbc53b1df8d701ac75dc8cabd"
+    },
+    {
+      "path": "kite_gate/se/pulse.snd",
+      "before": "c735894cb5bd27f5dba3e4029bb385ed925a22ffc59be48efc58d6f2624d26c8"
+    },
+    {
+      "path": "kite_gate/se/quake.snd",
+      "before": "f4fa824f251ab0104043701b026b555fcb7297f6b4658f22481c1fc907c53a18"
+    },
+    {
+      "path": "kite_gate/se/rattle.snd",
+      "before": "6fe50c56d74bbd053e7391d5b6e50e0a96560ced1e79d45b35fd6e656e3a3386"
+    },
+    {
+      "path": "kite_gate/se/reach.snd",
+      "before": "6d19d720801f54c02265d8e37d4e0e363b9480147eaec07ad989934e08210f27"
+    },
+    {
+      "path": "kite_gate/se/rebound.snd",
+      "before": "828726d664968a6622bb6854a71d2ede3d22321a91173bf0bce5d2119d90a344"
+    },
+    {
+      "path": "kite_gate/se/recover.snd",
+      "before": "e59627a2b81686cfc16fa3cfc8a886bb8b6bbe9bcc8227b2cf5cdec537599a92"
+    },
+    {
+      "path": "kite_gate/se/reheat.snd",
+      "before": "bfdaa123a8164b7e0597623743de0caa36495f6ccb35086d0c8891570a43b523"
+    },
+    {
+      "path": "kite_gate/se/rise.snd",
+      "before": "791594b27feb0f9b063fbfc4ab6b19e0957d303e40377b33e0ed5b4768a04fe8"
+    },
+    {
+      "path": "kite_gate/se/rotate.snd",
+      "before": "255dba18672018f7b70cc218ea552e4503bee01c9704fce8ebef56ffb3de3366"
+    },
+    {
+      "path": "kite_gate/se/rotor.snd",
+      "before": "3d27f3bff6c33b7ce134c651fff2e1ad29423003c8fec4fa1dd9b3721f2f0211"
+    },
+    {
+      "path": "kite_gate/se/round.snd",
+      "before": "39eda4d96d36210b2613689453197b076cc8ecb847c8d5994fb35fc23bbd9873"
+    },
+    {
+      "path": "kite_gate/se/rush.snd",
+      "before": "f99f15208e73cfb1a275e5bef43b2dff65062c2399fb3fb5333326697f265592"
+    },
+    {
+      "path": "kite_gate/se/shutdown.snd",
+      "before": "14a2a49fbf0a03d3409b8104068710595d28a2843e56dd9816ced26237cda27c"
+    },
+    {
+      "path": "kite_gate/se/skid.snd",
+      "before": "068a6a8be2bf4ab82ac52350ef0ef8eb0d557b6321252d527dfdc9a7f7f7a7a5"
+    },
+    {
+      "path": "kite_gate/se/slice.snd",
+      "before": "acaad75b39d000a9f208d3edddeecd6ec0a68fe024742a135917ce7586c68f55"
+    },
+    {
+      "path": "kite_gate/se/slipstream.snd",
+      "before": "f76bec400905483b4d0f8533152747a13cf77b6b11fe159f944bc9b1bb3b5c3e"
+    },
+    {
+      "path": "kite_gate/se/spiral.snd",
+      "before": "22baae66bf75e53f378258a06d13903068955af47faee663f658cccb0e7923bc"
+    },
+    {
+      "path": "kite_gate/se/sputter.snd",
+      "before": "6c3ca7607f8bf52773535275319e26dd9203b9f13c768ecf9a1a295c4b14de88"
+    },
+    {
+      "path": "kite_gate/se/stagger.snd",
+      "before": "967f4813efc94032b3084070f71655ebdb71aeb93b3a6094156e05e0fedd0e41"
+    },
+    {
+      "path": "kite_gate/se/step_up.snd",
+      "before": "33c7552d06dd8ea1ded0e9d809afb42c12c864498a95035f0da80091692fabb2"
+    },
+    {
+      "path": "kite_gate/se/sweep.snd",
+      "before": "71e146b13823e791880da8326c0f872aae1881595d972b4dfc70b8c971f61534"
+    },
+    {
+      "path": "kite_gate/se/talon.snd",
+      "before": "a5de05b0f4d456ca6018ef9965612a1aa591f3b23e9612462394f305a4770ff4"
+    },
+    {
+      "path": "kite_gate/se/tear.snd",
+      "before": "5f4ddbedd5026da5a3ecbfd3f3c0385b0dacadf3350fef43b41017cfe7fe8f67"
+    },
+    {
+      "path": "kite_gate/se/throw.snd",
+      "before": "f6dca63c6c6f3613dc69bd9b8532999412a71aa5b63e6bf181c88338b2402902"
+    },
+    {
+      "path": "kite_gate/se/tuck.snd",
+      "before": "14924a1be7f4d00831a5b0035b1194799c404f4a2d75123cfb4318701ec8938f"
+    },
+    {
+      "path": "kite_gate/se/turbine.snd",
+      "before": "99785c488c011a054e98046701ba9178810203bc2c14f228778b36e7dce1f28a"
+    },
+    {
+      "path": "kite_gate/se/unclamp.snd",
+      "before": "422af4688ddd15b660f8b6245ce92af929fbc0f407fc20b93b29b3da84d2a77c"
+    },
+    {
+      "path": "kite_gate/se/vector.snd",
+      "before": "cecb19e1532bc3878ecde1be7b557170abe1d0c4937ddafdf91d46a9421a91ac"
+    },
+    {
+      "path": "kite_gate/se/wing.snd",
+      "before": "a18d00792cbab9b268cfc3e06479cd3e4f06964f17040d50e4133d5b61d31cac"
+    },
+    {
+      "path": "kite_gate/se/wing_edge.snd",
+      "before": "24e0b06c19bc3938f2692ac3aadc8c89811f6a4238d98250977014ad0ec90c9f"
+    },
+    {
+      "path": "quadtwin_gate/se/armor.snd",
+      "before": "e2948353012048fa145682cfce5310aae4efa6689fb866eb99196c67f7a2db35"
+    },
+    {
+      "path": "quadtwin_gate/se/blast.snd",
+      "before": "cdd4f071f9ee9e1a4239c3ee4bf2229af5667177ee9a4eb105eb58b8207eee08"
+    },
+    {
+      "path": "quadtwin_gate/se/break.snd",
+      "before": "9fc4ab0bdd134f4319c6b0ae0ad56ffaaa0ff9b2ada5aea45690c9515818e04a"
+    },
+    {
+      "path": "quadtwin_gate/se/cannon.snd",
+      "before": "9a432da2947a274f32a837913a608e26b81cdba54b3e8c7356b6625ced93b99f"
+    },
+    {
+      "path": "quadtwin_gate/se/case.snd",
+      "before": "17ff6d026100ce2190a2316f6b4a7b0d2d1c175819d2d6256007234cb91d9806"
+    },
+    {
+      "path": "quadtwin_gate/se/chase.snd",
+      "before": "2cbbb947a21bfe42fdc6d47d791cd44fb0abeac1da2bec13dd56caecf8834cf1"
+    },
+    {
+      "path": "quadtwin_gate/se/crash.snd",
+      "before": "05be554292b506a8a05bccadb64711ade9e1ae403a1af0e4384a40a15f2a767e"
+    },
+    {
+      "path": "quadtwin_gate/se/crush.snd",
+      "before": "4c2a90d51b95d0a35247f5c8db7dec1f8370cde1f01615d4026bea02f3702ac0"
+    },
+    {
+      "path": "quadtwin_gate/se/death.snd",
+      "before": "3af5cdff923d59c975fdba72e67fe609206d824bbaead575b4f2501d1e409cd4"
+    },
+    {
+      "path": "quadtwin_gate/se/fold.snd",
+      "before": "22cbace98e791ca63720c9e153677f5d08b2827beeab0067de649387f971ceef"
+    },
+    {
+      "path": "quadtwin_gate/se/gun.snd",
+      "before": "21c0eab6b2be951d07163a0ba42d1199ce16ef1b180bf31a1b02c5775f74b6a5"
+    },
+    {
+      "path": "quadtwin_gate/se/idle.snd",
+      "before": "dbc276c826371fff9a829282fe76796569b00e6a83bdc88e791b25f373727f91"
+    },
+    {
+      "path": "quadtwin_gate/se/latch.snd",
+      "before": "aa736cc1e19b0159ace07a94d33df5544dfa43b186c774b4d19daf8fb85e84ea"
+    },
+    {
+      "path": "quadtwin_gate/se/load.snd",
+      "before": "f53370f53a1007e71928a58c7e2911c59192e056e06d21fe70320e6685537218"
+    },
+    {
+      "path": "quadtwin_gate/se/lob.snd",
+      "before": "65c92c0a79bd7bd3027dc56b26bb83e2632e8ec1b964e5e26b15a4968c3eb64e"
+    },
+    {
+      "path": "quadtwin_gate/se/off.snd",
+      "before": "2e7dbb460ad28a54e7d936292313350ec947e5c61b5e0ad663b386dbcb6c7d37"
+    },
+    {
+      "path": "quadtwin_gate/se/pile.snd",
+      "before": "f17d3556ea8f2495376b79ca38b80fa3cffa240752a93b05411f4affe29bcb02"
+    },
+    {
+      "path": "quadtwin_gate/se/pull.snd",
+      "before": "d5bd242ab312693c1782d3aa0682c79a1e8bcaf48f1c75e7f80902bf4bbf11d3"
+    },
+    {
+      "path": "quadtwin_gate/se/pump.snd",
+      "before": "677de5e6f3485582208e4c7fa644e89fc7d4c98224527e96cb69646996d51913"
+    },
+    {
+      "path": "quadtwin_gate/se/rev.snd",
+      "before": "b5a1370df7d7be34dd3bd6018c930b750a2958ab51080043f221f6448e6c84ad"
+    },
+    {
+      "path": "quadtwin_gate/se/ricochet.snd",
+      "before": "4906133e74c4073a1b205cd194309a3985fbd128085a54f63fbeb23d428b1e9e"
+    },
+    {
+      "path": "quadtwin_gate/se/rocket.snd",
+      "before": "332e2501e29355e27338a78fb904935c1ddf96323efc26a3b12730d282743aab"
+    },
+    {
+      "path": "quadtwin_gate/se/roll.snd",
+      "before": "e02f3d9c93bc5f041f729145f1a3442f28b863d5aa3688c4b3d16a0dbc065a76"
+    },
+    {
+      "path": "quadtwin_gate/se/rush.snd",
+      "before": "a4d6757bdc4a9a9b8c927f42c493b6eb17566809b6c15354d5332b3baf16f849"
+    },
+    {
+      "path": "quadtwin_gate/se/servo.snd",
+      "before": "492039a94c4211d64443842165c32dd19e89bdb7c9c56ac3641be7d0c6989480"
+    },
+    {
+      "path": "quadtwin_gate/se/skid.snd",
+      "before": "565451afd64e6c044e92a32c835a6b51a4ec06db1ee3d0d3ac3f98fdc4678d1d"
+    },
+    {
+      "path": "quadtwin_gate/se/spark.snd",
+      "before": "7fdd758557d1cce03d7d573df161d707d738f5c7161fc32cb75badd8898be91f"
+    },
+    {
+      "path": "quadtwin_gate/se/spread.snd",
+      "before": "70520f1e34213ca2d4422e9e5173d6db359a474c0f7830a01b96a1031a673b4c"
+    },
+    {
+      "path": "quadtwin_gate/se/squeal.snd",
+      "before": "03c22d26cee7a8fd255ccc6e2e87ef9f843af76ed0d4fa58f7c8a85994d9ddf4"
+    },
+    {
+      "path": "quadtwin_gate/se/steam.snd",
+      "before": "ed47dfeb9a89b82dfd2ecdfdf6427196508f7a217a1d3f62772e3bf792b814af"
+    },
+    {
+      "path": "quadtwin_gate/se/step.snd",
+      "before": "a3659b95402fe122cd06a56dbfb51ed82c00ad6b47d243b29ed632dc20b3e736"
+    },
+    {
+      "path": "quadtwin_gate/se/stomp.snd",
+      "before": "4fba890ee9654e9e8d7ec5b7c5bff6bc492f64d97cf9e9f7480ef74c1fc7d706"
+    },
+    {
+      "path": "quadtwin_gate/se/tear.snd",
+      "before": "135faa24b70aa3f4fe01d862a3e85c4440bf1dce9377bb562281b038635fc604"
+    },
+    {
+      "path": "quadtwin_gate/se/turret.snd",
+      "before": "48ab4342c8b4b15fed1b832710e582e09dd84c0be1246b49c53ab528281760f6"
+    },
+    {
+      "path": "quadtwin_gate/se/whistle.snd",
+      "before": "18e663f4d566c8f5897099f8769e47daaed14c00dde151365708c832433547e2"
+    },
+    {
+      "path": "renso_gate/se/arc.snd",
+      "before": "4282b226ce545ee4bd6b335e9feae842a38297f2712d7b24b96bccd3952a7517"
+    },
+    {
+      "path": "renso_gate/se/blast.snd",
+      "before": "059987b2a7a8276793cea60ace36e4fde273129ff6f663836950bc0e7cc731a4"
+    },
+    {
+      "path": "renso_gate/se/cannon.snd",
+      "before": "2b6a9d44ff3283f5ae0e454fbf2b04fe65f24e4aab27882a26d53e14e15f16de"
+    },
+    {
+      "path": "renso_gate/se/charge.snd",
+      "before": "8423cd7fbf3a0009d785018a8aed108e0cf57ea9702749aeeb7a80b10c93c92a"
+    },
+    {
+      "path": "renso_gate/se/clatter.snd",
+      "before": "a0c2fd28066e13ac7a6b01333d47bf63128eda9bc9010549eef8d6b21a7953ec"
+    },
+    {
+      "path": "renso_gate/se/core.snd",
+      "before": "0eb15384dcd272cf7ce26715667428a78f7ce59ca894d063b381a243cd345ccf"
+    },
+    {
+      "path": "renso_gate/se/crack.snd",
+      "before": "ba4474e041443e386ec2b9df088df675a0b573789dd045790415c6a6e14628a5"
+    },
+    {
+      "path": "renso_gate/se/crash.snd",
+      "before": "5381510afe93fe390986a9765f28c8211ea161408b317eb159386f3a4b00c742"
+    },
+    {
+      "path": "renso_gate/se/diesel.snd",
+      "before": "b466034b90728bebd188bc1f203a482866ee76aa4ac6939156dde24b82e3b209"
+    },
+    {
+      "path": "renso_gate/se/dock.snd",
+      "before": "e9e82e2dc2017f2711f375f49e5a47fc12286a7ec50befb5b031a15d71b102d3"
+    },
+    {
+      "path": "renso_gate/se/drones.snd",
+      "before": "28bd8f0b24f8e8507174f1bf4683bc3bec242e6b71711c775c0cb60aece933f9"
+    },
+    {
+      "path": "renso_gate/se/gun.snd",
+      "before": "1eb8cdaaab80b2d143b3a0b9d8b456321624ec45d16167ce3d6cb849918013f8"
+    },
+    {
+      "path": "renso_gate/se/hydraulics.snd",
+      "before": "11ad2e5354d75b0fe17050f4318bd11e18386f8b41411c249e03efa2a606ff6e"
+    },
+    {
+      "path": "renso_gate/se/jump.snd",
+      "before": "4ea1da5bac17913636c3aa5935c73dfc5ee33ac817d8803065b72047c95c7cdc"
+    },
+    {
+      "path": "renso_gate/se/latch.snd",
+      "before": "055da07701bf2ee45762dea8aff30ed2ae2611247523c10e6450087fa1d9ba7c"
+    },
+    {
+      "path": "renso_gate/se/launch.snd",
+      "before": "9a9a38f02187193c84d35a0e89157478feb047356a22dc964cfe806be13363de"
+    },
+    {
+      "path": "renso_gate/se/light.snd",
+      "before": "378f516b75bb4d9507169c3e5989c866b1f608d6b7c7c93f8cd33c12b99a170f"
+    },
+    {
+      "path": "renso_gate/se/load.snd",
+      "before": "ede80ff684b85cf60d8070d65cce475cfbd5b7ee87e3131f120e900bad1792ea"
+    },
+    {
+      "path": "renso_gate/se/mortar.snd",
+      "before": "e95b2a16790e052e8f498965e1f8b7ec1a0bba80bd365a2254b8015f41393583"
+    },
+    {
+      "path": "renso_gate/se/peel.snd",
+      "before": "5531994bc3790fa5e91680e04d1bb2b8bb243dd64d88e9df9b872bb53306c4ad"
+    },
+    {
+      "path": "renso_gate/se/pull.snd",
+      "before": "8372f2807a53381c827aba735853ba13b6c546f6b9da0a7c3dc92fba60718207"
+    },
+    {
+      "path": "renso_gate/se/pursue.snd",
+      "before": "f2eb5015ea8df4ceaa081eba1041fcff73a4d49dcedfde6140baea5d71f42f40"
+    },
+    {
+      "path": "renso_gate/se/ram.snd",
+      "before": "cb72e57bc7ccb355d51423dc05aea2fc0f9e1c395572d118669bef55716100a9"
+    },
+    {
+      "path": "renso_gate/se/ray.snd",
+      "before": "b4741f810fc1146cb178cf2bc86d0ae78e4da9080a1070f3d688e4e0f74a38a0"
+    },
+    {
+      "path": "renso_gate/se/recoil.snd",
+      "before": "91bc90e960c2ae9878cae2efffd6692309e9299174359293aa5215f9af11d52c"
+    },
+    {
+      "path": "renso_gate/se/ricochet.snd",
+      "before": "42bbeddb770e1a0cb41b6a936b4acf89ff7c770508b276d3e77ea43e0ccd7c4c"
+    },
+    {
+      "path": "renso_gate/se/salvo.snd",
+      "before": "aae7e8979bb38053bca431ef6a2bd0a95857e6ca8d791381df1ebc9af73163d1"
+    },
+    {
+      "path": "renso_gate/se/servo.snd",
+      "before": "446f501a0bd5eed2182c2c417933c4a934927317c7a2e8c91a85ba8f6539ddac"
+    },
+    {
+      "path": "renso_gate/se/skid.snd",
+      "before": "702eaee0e0c379fd83d4e29bb297576aec7f484d5091e8246176d2ce3039c92d"
+    },
+    {
+      "path": "renso_gate/se/spade.snd",
+      "before": "732566e8a9c3f92925487353b8d08a38aaa1e4746c7d323edc553c13eed065a8"
+    },
+    {
+      "path": "renso_gate/se/steam.snd",
+      "before": "b65d4e1868aa1752caa4fcdbe00f95518172186ec7a56c81fa6c1d7825b53a0c"
+    },
+    {
+      "path": "renso_gate/se/step.snd",
+      "before": "3b4b55f4ea728f9643cb90187dac11353dae32ec0bef4dfe89953330498dfced"
+    },
+    {
+      "path": "renso_gate/se/stomp.snd",
+      "before": "046529b7c2755328072137dbe6ae487cea7a5d8521ef4febbcd5e40f334c9e5e"
+    },
+    {
+      "path": "renso_gate/se/strike.snd",
+      "before": "9b239753ef1f5e5cbdda40786dd0ada187d6aa5a33e39e1ea6a750d1177ba00a"
+    },
+    {
+      "path": "renso_gate/se/sweep.snd",
+      "before": "a6403cf6131ccdfd98e45c8d4d21bc8f7676656feb06ba6478f7a87d13c647eb"
+    },
+    {
+      "path": "renso_gate/se/tear.snd",
+      "before": "9a5ad1b8dfaad24f31832642f2bbe1b3ee85d553213705e56dd2f996d6311abe"
+    },
+    {
+      "path": "renso_gate/se/traverse.snd",
+      "before": "25b1e8c4db693990955d21ffbaa1cf4728a986fb67b0f4434c5c09051b77e267"
+    },
+    {
+      "path": "renso_gate/se/vent.snd",
+      "before": "f5d71fffab27e8638ea99596eeca0b0db91434ad908d604e7edbe69c0f4e06ff"
+    },
+    {
+      "path": "renso_gate/se/whistle.snd",
+      "before": "b4540094115074a029988e162a881ea19845900d82decb8d433df375e0e3da8f"
+    }
+  ]
+}
