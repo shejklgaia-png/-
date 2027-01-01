@@ -821,7 +821,7 @@ func _m_star() -> void:
     _face(220.0, 1.0)
     _glide(corners[0], 1.10, "io")
     _pose({"y": 1.1, "pitch": -12.0, "lw": 1.0, "lp": -26.0, "sp": -14.0, "ls": 20.0}, 0.55, "out")
-    _arms(1.0, 128.0, -16.0, 14.0, 60.0, 0.6, "out", 1.0)
+    _arms(1.0, 88.0, -48.0, 26.0, 10.0, 0.6, "out", 0.8)
     _at(0.70, func() -> void:
         # 最初の線へ向き、脚の先を床へ下ろす
         _aim_at(corners[1], 0.42)
@@ -1196,7 +1196,7 @@ func _m_drop() -> void:
         fx.touch(_flat(_actor.hull_point()), 1.5)
         fx.swish(0.7)
         _pose({"y": 3.55 - Actor.HEIGHT, "pitch": -5.0, "sp": -14.0, "ls": 10.0}, 0.46, "out")
-        _arms(1.0, 142.0, -10.0, 8.0, 40.0, 0.4, "out", 1.0)
+        _arms(1.0, 84.0, -52.0, 30.0, 10.0, 0.4, "out", 0.8)
         _chasing = {"speed": 4.0 * _reach(), "until": 1.20})
     _at(1.22, func() -> void:
         _spot = _flat(_root.global_position)
