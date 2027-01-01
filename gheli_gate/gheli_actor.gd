@@ -28,7 +28,15 @@ var _paths := {}
 var _disc := Basis.IDENTITY
 var _current := ""
 var _blended := 0.0
-
+## 左右を入れ替えて見せる(掃射の逆向き)
+var mirrored := false
+## 技が決める姿勢(bend() の値)。空なら、動作のまま
+var pose := {}
+var _hover_rest := Vector3.ZERO
+var _gear: Array = []              # [関節, 位置の列, 向きの列]
+var _hoses := {}
+var _glow: Array[StandardMaterial3D] = []
+const SIDES := {"L": 1.0, "R": -1.0}
 
 func load_model(anchor_height: float) -> bool:
     # PCKの更新ではGLBのまま（縮めてあることもある）届く。取り込み済みの時だけ場面として読む。
@@ -46,6 +54,7 @@ func load_model(anchor_height: float) -> bool:
         return false
     name = "HeliAttitude"
     add_child(model)
+    preload("res://gheli_gate/gheli_look.gd").attach(model)
     _anchor = anchor_height
     model.position.y = -anchor_height
     for node in model.find_children("*", "", true, false):
@@ -84,6 +93,7 @@ func load_model(anchor_height: float) -> bool:
             _parts.append(joints[part])
             _rest.append((joints[part] as Node3D).transform)
     _player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+    _learn_rig()
     apply_pose("Arrive", 0.0, 1.0)
     spin(0.0, 0.0)
     return _rotor_track.size() == ROTORS.size()
@@ -107,6 +117,10 @@ func apply_pose(clip: String, time: float, link: float) -> void:
     for part: String in BARRELS:
         (joints[part] as Node3D).position = (_barrel_rest[part] as Transform3D).origin
     _player.seek(clampf(time, 0.0, clip_length(clip) - 0.0001), true, true)
+    if mirrored:
+        _swap_sides()
+    if not pose.is_empty():
+        _bend()
     if _source.is_empty():
         return
     if link >= 1.0:
@@ -143,7 +157,7 @@ func spin(delta: float, barrel: float) -> void:
 ## 飛ぶ向きへの傾きと、よろけの揺れ。x:機首下げ z:横の傾き(ラジアン)
 func lean(pitch: float, roll: float, drop: float) -> void:
     var tilt := Basis.from_euler(Vector3(pitch, 0.0, roll))
-    var pivot := Vector3.UP * (PIVOT - _anchor)
+    var pivot := Vector3.UP * (float(pose.get("y", PIVOT)) - _anchor)
     transform = Transform3D(tilt, pivot - tilt * pivot + Vector3.DOWN * drop)
 
 
@@ -162,3 +176,127 @@ func body_point() -> Vector3:
 
 func tail_point() -> Vector3:
     return (joints["TailRotor"] as Node3D).global_position
+
+
+# --- 技の姿勢 -------------------------------------------------------------
+
+func _learn_rig() -> void:
+    _hover_rest = Vector3(0.0, 3.04, 0.0)
+    var down := _player.get_animation(_names["Gear_Down"])
+    for i in down.get_track_count():
+        var leaf := String(down.track_get_path(i)).get_file().get_slice(":", 0)
+        if (leaf.begins_with("Gear") or leaf.begins_with("Tail")) and not leaf in ROTORS and joints.has(leaf):
+            _gear.append([joints[leaf], i, down.track_get_type(i)])
+    for side: String in SIDES:
+        var row: Array = []
+        for k in 15:
+            var hose := joints.get("Hose_%s_%02d" % [side, k]) as Node3D
+            if hose != null:
+                row.append(hose)
+        _hoses[side] = row
+    # 焼けた銃身。同じ形を少しだけふくらませて重ねる
+    for part: String in BARRELS:
+        for mesh in (joints[part] as Node3D).find_children("*", "MeshInstance3D", true, false):
+            if String(mesh.name).ends_with("_ink") or (mesh as MeshInstance3D).mesh == null:
+                continue
+            var hot := StandardMaterial3D.new()
+            hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+            hot.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+            hot.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+            hot.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+            hot.grow = true
+            hot.grow_amount = 0.004
+            hot.albedo_color = Color(0, 0, 0)
+            var shell := MeshInstance3D.new()
+            shell.name = "BarrelHeat"
+            shell.mesh = (mesh as MeshInstance3D).mesh
+            shell.material_override = hot
+            shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            shell.hide()
+            mesh.add_child(shell)
+            _glow.append(hot)
+            shell.set_meta("heat", true)
+
+
+## 銃身の赤み。0で消える
+func heat(level: float) -> void:
+    for part: String in BARRELS:
+        for shell in (joints[part] as Node3D).find_children("BarrelHeat", "", true, false):
+            (shell as Node3D).visible = level > 0.02
+    for hot in _glow:
+        hot.albedo_color = Color(0.95 * level, 0.20 * level + 0.25 * maxf(0.0, level - 0.7), 0.03 * level)
+
+
+static func _flip(t: Transform3D) -> Transform3D:
+    var b := t.basis
+    return Transform3D(Basis(Vector3(b.x.x, -b.x.y, -b.x.z), Vector3(-b.y.x, b.y.y, b.y.z), Vector3(-b.z.x, b.z.y, b.z.z)),
+        Vector3(-t.origin.x, t.origin.y, t.origin.z))
+
+
+func _swap_sides() -> void:
+    for part: String in joints:
+        var node := joints[part] as Node3D
+        if part.ends_with("_R") or "_R_" in part:
+            continue
+        var twin := part.replace("_L_", "_R_") if "_L_" in part else (part.trim_suffix("_L") + "_R" if part.ends_with("_L") else "")
+        if twin != "" and joints.has(twin):
+            var other := joints[twin] as Node3D
+            var kept := _flip(node.transform)
+            node.transform = _flip(other.transform)
+            other.transform = kept
+        elif part in ["Body", "ChinSensor", "TailGear"]:
+            node.transform = _flip(node.transform)
+
+
+## 角度は度。pitch は機首下げが+、yaw は左回りが+、roll は左下げ(右上げ)が-。
+## a 腕の付け根の前後(+で腕が後ろへ)、e ひじ、h 付け根の開き(外が+)、g 銃の下向き(床から見た角度)、w 銃の開き(外が+)
+func _bend() -> void:
+    var body := joints["Body"] as Node3D
+    var sway := body.transform
+    var turn := Basis.from_euler(Vector3(deg_to_rad(pose.pitch), deg_to_rad(pose.yaw), deg_to_rad(pose.roll)))
+    body.transform = Transform3D(turn * sway.basis, Vector3(pose.x, pose.y, pose.z) + (sway.origin - _hover_rest))
+    if float(pose.gear) > 0.001:
+        var down := _player.get_animation(_names["Gear_Down"])
+        for row: Array in _gear:
+            var t := clampf(float(pose.gear), 0.0, 1.0) * (down.length - 0.01)
+            if row[2] == Animation.TYPE_ROTATION_3D:
+                (row[0] as Node3D).quaternion = down.rotation_track_interpolate(row[1], t)
+            elif row[2] == Animation.TYPE_POSITION_3D:
+                (row[0] as Node3D).position = down.position_track_interpolate(row[1], t)
+    for side: String in SIDES:
+        var s: float = SIDES[side]
+        var a := deg_to_rad(pose["a" + side])
+        var e := deg_to_rad(pose["e" + side])
+        var h := deg_to_rad(pose["h" + side])
+        (joints["Shoulder_" + side] as Node3D).basis = Basis(Vector3.UP, s * h)
+        (joints["ShoulderPitch_" + side] as Node3D).basis = Basis(Vector3.RIGHT, a)
+        var elbow := joints["Elbow_" + side] as Node3D
+        elbow.basis = Basis(Vector3.RIGHT, e)
+        var gun := joints["Gun_" + side] as Node3D
+        var at := _parts.find(gun)
+        var rest := _rest[at]
+        var level := deg_to_rad(float(pose["g" + side]) - float(pose.pitch)) - a - e
+        gun.transform = Transform3D(Basis(Vector3.UP, s * deg_to_rad(pose["w" + side])) * Basis(Vector3.RIGHT, level) * Basis(Vector3.BACK, s * 0.2), rest.origin)
+        # 送弾のホースは、銃に近い節ほど銃に付いて動く
+        var moved := gun.transform * rest.affine_inverse()
+        var row: Array = _hoses[side]
+        for k in row.size():
+            var hose := row[k] as Node3D
+            var home := _rest[_parts.find(hose)]
+            hose.transform = home.interpolate_with(moved * home, smoothstep(0.0, 1.0, float(k) / maxf(1.0, row.size() - 1.0)))
+        # 油圧の筒は、ひじを向き、伸びた分だけ中の棒が出る
+        var base := (_rest[_parts.find(joints["Strut_A_" + side])] as Transform3D).origin
+        var foot := (joints["Shoulder_" + side] as Node3D).transform * (joints["ShoulderPitch_" + side] as Node3D).transform * elbow.transform
+        var span := foot.origin - base
+        var was := (_rest[_parts.find(joints["Strut_C_" + side])] as Transform3D).origin - base
+        var aim := Basis(Quaternion(was.normalized(), span.normalized()))
+        (joints["Strut_A_" + side] as Node3D).transform = Transform3D(aim, base)
+        (joints["Strut_B_" + side] as Node3D).transform = Transform3D(aim, base + span.normalized() * (span.length() - was.length()))
+        (joints["Strut_C_" + side] as Node3D).transform = Transform3D(aim, foot.origin)
+
+
+## 撃った反動で、銃身が一瞬下がる
+func kick(amount: float) -> void:
+    for part: String in BARRELS:
+        var node := joints[part] as Node3D
+        node.position = (_barrel_rest[part] as Transform3D).origin - Vector3.BACK * amount

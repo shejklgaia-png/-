@@ -1,5 +1,6 @@
 extends Node3D
 ## 銃口の火、弾の筋、床に散る破片と煙、それに銃声と回転音。見た目と音だけで、当たりは持たない。
+## 強い着地は bittaran_ground_fx.gd の白い衝撃と割れる床(RULES_EFFECTS_ja.md)。
 ## 粒はすべて使い回しの箱。音は起動時に一度だけ計算して作る(音声素材は使わない)。
 const ORDER = preload("res://scripts/render_order_policy.gd")
 const RATE := 22050
@@ -25,10 +26,40 @@ var _gun: AudioStreamPlayer
 var _whine: AudioStreamPlayer
 var _rotor: AudioStreamPlayer
 var _boom: AudioStreamPlayer
+var _air: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
+const Ground = preload("res://scripts/bittaran_ground_fx.gd")
+var _ground: Node3D
+
+
+func stomp(at: Transform3D) -> void:
+    _boom.pitch_scale = 0.9
+    _boom.play()
+    _ground.emit_stomp(at)
+
+
+## 床すれすれを通った物が巻き上げる土
+func scuff(at: Vector3, way: Vector3) -> void:
+    _ground.emit_kick(at, way)
+
+
+## 速さの付いた刃や尾の風切り
+func swish(pitch: float) -> void:
+    _air.pitch_scale = pitch
+    _air.play()
+
+
+func seed_with(n: int) -> void:
+    _rng.seed = n
 
 
 func _ready() -> void:
+    _ground = Ground.new()
+    _ground.sole = Vector2(1.5, 1.5)
+    _ground.reach = Vector2(2.3, 2.3)
+    _ground.corner = 2.1
+    add_child(_ground)
+    _air = _voice("Swish", _make_swish(), -6.0)
     physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     var streak := BoxMesh.new()
     streak.size = Vector3(0.07, 0.07, 1.0)
@@ -334,4 +365,18 @@ func _make_boom() -> AudioStreamWAV:
         var t := float(i) / RATE
         soft = lerpf(soft, noise.randf_range(-1.0, 1.0), 0.22)
         frames[i] = sin(TAU * (52.0 * t - 9.0 * t * t)) * exp(-t * 6.0) * 0.72 + soft * exp(-t * 9.0) * 0.75
+    return _wave(frames, false)
+
+
+func _make_swish() -> AudioStreamWAV:
+    var frames := PackedFloat32Array()
+    frames.resize(roundi(RATE * 0.5))
+    var noise := RandomNumberGenerator.new()
+    noise.seed = 31
+    var soft := 0.0
+    for i in frames.size():
+        var t := float(i) / RATE
+        var u := t / 0.5
+        soft = lerpf(soft, noise.randf_range(-1.0, 1.0), 0.10 + 0.25 * sin(PI * u))
+        frames[i] = soft * pow(sin(PI * u), 2.0) * 1.3 * (0.7 + 0.3 * sin(TAU * 30.0 * t))
     return _wave(frames, false)

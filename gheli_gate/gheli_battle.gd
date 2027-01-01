@@ -4,16 +4,19 @@ extends "res://scripts/main.gd"
 const Actor = preload("res://gheli_gate/gheli_actor.gd")
 const Body = preload("res://gheli_gate/gheli_body.gd")
 const Moves = preload("res://gheli_gate/gheli_moves.gd")
+const Tuning = preload("res://gheli_gate/gheli_tuning.gd")
 const MUSIC := "res://assets/neural_flow_loop.ogg"
 const ENTRY_Z := -10.0
-const BATTLE_HP := 1200
 ## 自機が入れない範囲。浮いた機体の真下と、両腕の砲の内側。
 const SOLID := 1.85
 ## 1コマに進むステップの上限。大きな機体の縁を抜けた瞬間に、遅れを取り戻して跳ぶのを防ぐ。
 const STEP_TICK_MAX := 0.5
 ## 画面に収める点。機首、尾、ローターの端、砲。
 const FRAME := [Vector3(0, 3.0, 2.4), Vector3(0, 4.4, -3.6), Vector3(1.9, 4.7, 0), Vector3(-1.9, 4.7, 0), Vector3(2.2, 1.0, 1.6), Vector3(-2.2, 1.0, 1.6)]
-const DEBUG := [["ガトリング掃射", ["Gatling_Sweep"]], ["車輪の展開と格納", ["Gear_Down", "Gear_Up"]], ["浮遊（待機）", []]]
+## 強い着地の縦揺れ(RULES_EFFECTS_ja.md の値)
+const JOLT_SCREEN := 0.036
+const JOLT_BOUNCES := 7.5
+const JOLT_DECAY := 9.0
 var _actor := Actor.new()
 var _moves := Moves.new()
 var _body := Body.new()
@@ -21,7 +24,10 @@ var _shared_ready := false
 var _live := false
 var _finished := false
 var _closing := false
-var _pending: Dictionary = {}
+var _pending: Array[Dictionary] = []
+var _jolt := 0.0
+var _jolt_t := 0.0
+var last_blow_tag := ""            # 最後に受けた技の名前(試行の集計)
 var _caption: Label
 var _music: AudioStreamPlayer
 var _debug_toggle: Button
@@ -51,7 +57,10 @@ func _ready() -> void:
         _request_return_to_nexus.call_deferred()
         return
     _shared_ready = true
-    _prepare_boss_tuning("キラービー")
+    BittaranTuning.begin(false)
+    Tuning.begin()
+    _prepare_boss_tuning("キラービー", Tuning)
+    _shield_rules()
     super._ready()
     if angle_debug_button != null:
         angle_debug_button.hide()
@@ -73,7 +82,32 @@ func _record_sera_save(method: String, arguments: Array = []) -> void:
 
 
 func _target_health_cap() -> int:
-    return _adjusted_boss_hp(BATTLE_HP)
+    return roundi(Tuning.boss_hp)
+
+
+## 回避、EN、盾、怯みの手触りは、ビットタラン戦と同じ
+func _bittaran_tuned() -> bool:
+    return true
+
+
+func _load_part_stats() -> void:
+    super._load_part_stats()
+    part_stats["max_hp"] = roundf(float(part_stats.get("max_hp", 320.0)) * Tuning.sera_hp / 320.0)
+    player_hp = float(part_stats["max_hp"])
+
+
+func _shield_rules() -> void:
+    BittaranTuning.guard_cost = Tuning.guard_cost
+    BittaranTuning.guard_back = Tuning.guard_back
+    BittaranTuning.guard_regen = Tuning.guard_regen
+
+
+func _dodge_first() -> bool:
+    return _live and _moves.menacing()
+
+
+func _start_attack() -> bool:
+    return false if _moves.arriving() else super._start_attack()
 
 
 func _build_target() -> void:
@@ -165,10 +199,8 @@ func _make_labels() -> void:
     _pin(_debug_panel, -244.0, 291.0, 291.0)
     _debug_auto = _debug_button("ModeAuto", "", _toggle_automatic)
     _add_row(_debug_auto)
-    for row: Array in DEBUG:
-        var names: Array[String] = []
-        names.assign(row[1])
-        _add_row(_debug_button("Move%d" % _debug_panel.get_child_count(), row[0], _select_move.bind(names)))
+    for n in range(1, Moves.COUNT + 1):
+        _add_row(_debug_button("Move%d" % n, "%d  %s" % [n, Moves.name_of(n)], _select_move.bind(n)))
     _debug_panel.hide()
 
 
@@ -176,7 +208,9 @@ func _refresh_caption() -> void:
     if _caption == null or _finished:
         return
     var action := "よろけ" if stagger_remaining > 0.0 else _moves.title()
-    _caption.text = "KILLER BEE   /   " + (action if not action.is_empty() else "キラービー")
+    var line := "キラービー" + ("  HARD" if Tuning.level == "hard" else "") + ("   /   " + action if Edition.dev() and not action.is_empty() else "")
+    if _caption.text != line:
+        _caption.text = line
 
 
 func _debug_button(key: String, caption: String, callback: Callable) -> Button:
@@ -215,9 +249,9 @@ func _toggle_automatic() -> void:
     _refresh_debug()
 
 
-func _select_move(names: Array[String]) -> void:
+func _select_move(n: int) -> void:
     if _live and not _finished and not _returning_to_nexus:
-        _moves.select(names)
+        _moves.select_attack(n)
         _refresh_debug()
 
 
@@ -241,21 +275,46 @@ func _hub() -> Vector3:
 
 func _sync_body() -> void:
     var low := minf(_actor.muzzle("L").origin.y, _actor.muzzle("R").origin.y) - 0.3
-    _body.sync_volume(_hub(), clampf(low, 0.1, 1.2), _actor.body_point())
+    _body.sync_volume(_hub(), clampf(low, 0.1, 1.2) if _moves.height() < 4.4 else low, _actor.body_point())
+    # 上を飛んでいる間は下を通れる。重なって降りた時は、外へ出てから壁に戻る
+    if not _moves.solid:
+        target_collider.collision_layer = 0
+    elif target_collider.collision_layer == 0 and player != null and _floor_gap() > SOLID + PLAYER_COLLISION_RADIUS + 0.02:
+        target_collider.collision_layer = TARGET_COLLISION_LAYER
+
+
+func _floor_gap() -> float:
+    var hub := _hub()
+    return Vector2(hub.x - player.global_position.x, hub.z - player.global_position.z).length()
+
+
+## 降りて来た機体や寄って来た機体が自機に重なったら、外へ静かに押し出す
+func _push_out(delta: float) -> void:
+    if not _moves.solid or damage_reaction_active and damage_blow in [Blowback.BLOW, Blowback.FALL]:
+        return
+    var short := SOLID + PLAYER_COLLISION_RADIUS - _floor_gap()
+    if short > 0.01:
+        var away := player.global_position - _hub()
+        away.y = 0.0
+        player.global_position += (away.normalized() if away.length() > 0.05 else target.global_basis.z) * minf(short, 5.0 * delta)
 
 
 func _advance_target_motion(delta: float) -> void:
-    _pending = {}
+    _pending.clear()
     if not _live or _returning_to_nexus or hit_stop_remaining > 0.0:
         return
-    _pending = _moves.advance(delta, player.global_position, stagger_remaining > 0.0, step_active or back_somersault_active)
+    _moves.health = float(target_hp) / maxf(1.0, Tuning.boss_hp)
+    _moves.advance(delta, player.global_position, stagger_remaining > 0.0)
+    _pending.append_array(_moves.hits)
+    _moves.hits.clear()
 
 
-func _finalize_target_pose(_delta: float) -> void:
+func _finalize_target_pose(delta: float) -> void:
     # 訓練の的の上下動は使わない。
     target.position.y = TARGET_BASE_HEIGHT
     target_collider.position.y = 0.0
     _sync_body()
+    _push_out(delta)
     if target_floor_mark != null:
         target_floor_mark.position = Vector3(target.position.x, -0.026, target.position.z)
     _refresh_caption()
@@ -263,24 +322,27 @@ func _finalize_target_pose(_delta: float) -> void:
 
 func _update_enemy_fire_eligibility() -> void:
     # 盾の状態がこのコマのものに更新された後で当てる。
-    if _pending.is_empty():
-        return
-    var hit := _pending
-    _pending = {}
-    if not _live or _returning_to_nexus or target_hp <= 0 or player_hp <= 0.0:
-        return
-    _on_enemy_projectile_hit(player.global_position, hit.direction, true, 2, false,
-        float(hit.damage) / float(ENEMY_ATTACK_HP_DAMAGE[2]))
+    for hit in _pending:
+        if _live and not _returning_to_nexus and target_hp > 0 and player_hp > 0.0:
+            incoming_blow = hit.blow
+            last_blow_tag = hit.tag
+            BittaranTuning.guard_cost = Tuning.guard_cost * (Tuning.guard_heavy if hit.blow else 1.0)
+            _on_enemy_projectile_hit(player.global_position, hit.direction, not hit.blow, 2, not hit.blow and damage_reaction_active,
+                float(hit.damage) * Tuning.power / float(ENEMY_ATTACK_HP_DAMAGE[2]))
+            incoming_blow = false
+            _shield_rules()
+    _pending.clear()
 
 
 func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
         weak_stagger: float, extension: float) -> Dictionary:
     var before := stagger_remaining
-    var result := super._apply_target_part_damage(kind, raw_attack, raw_break, weak_stagger, extension)
+    var rate := _moves.open_rate()
+    var result := super._apply_target_part_damage(kind, roundi(raw_attack * rate), raw_break * rate, weak_stagger, extension)
     if target_hp <= 0:
-        _finish_sortie("KILLER BEE   /   撃破", true)
+        _finish_sortie("キラービー   /   撃破", true)
     elif stagger_remaining > 0.0 and before <= 0.0:
-        _pending = {}
+        _pending.clear()
         _moves.interrupt()
         _refresh_caption()
     return result
@@ -288,7 +350,7 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
 
 func _tick_target_respawn(_delta: float) -> void:
     if target_hp <= 0:
-        _finish_sortie("KILLER BEE   /   撃破", true)
+        _finish_sortie("キラービー   /   撃破", true)
 
 
 func _begin_training_ko() -> void:
@@ -302,7 +364,7 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
         return
     _finished = true
     _live = false
-    _pending = {}
+    _pending.clear()
     _debug_toggle.hide()
     _debug_panel.hide()
     _closing = true
@@ -324,7 +386,31 @@ func _process(delta: float) -> void:
     super._process(delta)
     # 決着の後は物理が止まる。最後の動きだけを進める。
     if _closing and not _returning_to_nexus:
-        _moves.advance(minf(delta, 0.05), player.global_position, false, false)
+        _moves.advance(minf(delta, 0.05), player.global_position, false)
+    if _shared_ready:
+        _shake(delta)
+
+
+## 強い着地で、画面が一度沈んで上下に弾む。自機から離れた着地ほど弱い
+func _shake(delta: float) -> void:
+    for j: Array in _moves.jolts:
+        var away := Vector2(player.global_position.x - j[0].x, player.global_position.z - j[0].z).length()
+        var depth := JOLT_SCREEN * float(j[1]) * lerpf(1.0, 0.5, smoothstep(2.0, 12.0, away))
+        if depth > _jolt * exp(-JOLT_DECAY * _jolt_t):
+            _jolt = depth
+            _jolt_t = 0.0
+    _moves.jolts.clear()
+    if camera == null:
+        return
+    var bounce := 0.0
+    if _jolt > 0.0:
+        var fading := _jolt * exp(-JOLT_DECAY * _jolt_t)
+        var tall := 2.0 * camera.global_position.distance_to(player.global_position) * tan(deg_to_rad(camera.fov) * 0.5)
+        bounce = tall * fading * cos(TAU * JOLT_BOUNCES * _jolt_t)
+        _jolt_t += delta
+        if fading <= 0.0004:
+            _jolt = 0.0
+    camera.v_offset = bounce
 
 
 func _move_player_swept(motion: Vector3, slide_on_wall: bool) -> void:
