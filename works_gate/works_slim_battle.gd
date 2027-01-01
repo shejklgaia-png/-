@@ -54,8 +54,7 @@ func _ready() -> void:
     mat.set_shader_parameter(&"lean", Vector2(0.31, -0.07))
     mat.set_shader_parameter(&"shade", Color(0.045,0.072,0.096,0.43))
     _works._floor_look.set_shader_parameter(&"grit", preload("res://works_gate/works_grit.res"))
-    var blade: Node3D = preload("res://works_gate/works_slim_slash.gd").attach(sword_trail)
-    preload("res://works_gate/works_warmup.gd").run(camera, [blade])
+
 
 
 func _new_leg_wreck() -> Node3D:

@@ -2414,7 +2414,7 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
     if equipment_handler != null and wanted in RUN_CLIPS and current_clip not in RUN_CLIPS and current_clip != WAIT_CLIP:
         equipment_handler.call("reset_bird_run_grounding")
     attack_windup_active = false
-    if _smear_index >= 0: _end_smear()
+    _reset_weapon_smear()
     current_clip = wanted
     # Reset RUN's cached travel heading at the transition, not later in
     # _process(): a complete melee can begin/end between render frames.
@@ -5355,6 +5355,63 @@ func _end_smear() -> void:
     _smear_part = null
     _smear_index = -1
 
+const WeaponSmear = preload("res://scripts/sera_weapon_smear.gd")
+var _live_smear: WeaponSmear
+
+func _reset_weapon_smear() -> void:
+    if _smear_index >= 0:
+        _end_smear()
+    if _live_smear != null:
+        _live_smear.reset()
+
+func _present_weapon_smear() -> void:
+    if not combat_playback or attack_windup_active:
+        _reset_weapon_smear()
+        return
+    var weapon := get_equipment_selection("weapon_r")
+    if _SMEAR_START.has(current_clip) and weapon == ("GS" if current_clip.begins_with("Heavy_") else "AMB"):
+        _present_smear()
+        return
+    var frame := clip_time * 60.0
+    var hits: Array = []
+    var sides: Array = ["R"]
+    var mode := "blade"
+    if current_clip.begins_with(TwinArms.STRIKE_HEAD):
+        var info := twin_arms.clip_info(current_clip)
+        hits = info.get("hits", [])
+        sides = info.get("sides", [])
+        mode = "arms"
+    elif current_clip in ClawArms.STRIKES:
+        var stage := ClawArms.STRIKES.find(current_clip)
+        hits = [ClawArms.Poses.HIT[stage]]
+        sides = [["R", "L", "RL"][stage]]
+        mode = "arms"
+    elif current_clip in Hammer.STRIKES:
+        hits = [Hammer.Poses.HIT[Hammer.STRIKES.find(current_clip)]]
+    elif current_clip in HeavySword.CLIPS:
+        frame = clip_time * greatsword.playback_fps
+        hits = [int(_SMEAR_START[current_clip]) + 2]
+    elif current_clip in [KATANA_CLIP, KATANA_SECOND_CLIP]:
+        hits = [10 if current_clip == KATANA_CLIP else 16]
+    elif current_clip in [STRIKE_CLIP, STRIKE_2_CLIP, STRIKE_3_CLIP] and weapon != "NONE":
+        var stage := [STRIKE_CLIP, STRIKE_2_CLIP, STRIKE_3_CLIP].find(current_clip)
+        hits = [[9, 10, 20][stage] if _rapier_equipped() else int(_SMEAR_START[current_clip]) + 2]
+    elif current_clip in VespaPunch.CLIPS:
+        var stage := VespaPunch.CLIPS.find(current_clip)
+        hits = [VespaPunch.HIT[stage]]
+        sides = ["L" if stage % 2 == 0 else "R"]
+        mode = "punch"
+    elif current_clip == BASH_CLIP:
+        hits = [15]
+        mode = "bash"
+    if hits.is_empty() or sides.size() != hits.size():
+        _reset_weapon_smear()
+        return
+    if _live_smear == null:
+        _live_smear = WeaponSmear.new()
+        add_child(_live_smear)
+    _live_smear.sample(frame, hits, sides, self, mode)
+
 func _present_smear() -> void:
     if not combat_playback or not _SMEAR_START.has(current_clip):
         _end_smear()
@@ -5389,7 +5446,7 @@ func _process(delta: float) -> void:
     _restore_wr05_support_touch()
     _restore_wr05_thumb_rest()
     if not loading_ok or training_ko_active:
-        if _smear_index >= 0: _end_smear()
+        _reset_weapon_smear()
         return
     if wait_to_run_landing_active and current_clip == JUMP_CLIP:
         wait_to_run_landing_elapsed = minf(WAIT_RUN_LANDING_SECONDS,
@@ -5876,8 +5933,8 @@ func _process(delta: float) -> void:
         equipment_handler.part_tuning.apply(0.0)
         _present_strike_aim(0.0)
         equipment_handler.split_joints.apply()
-    if _smear_index >= 0 or (combat_playback and _SMEAR_START.has(current_clip)):
-        _present_smear()
+    if combat_playback or _smear_index >= 0 or (_live_smear != null and _live_smear.visible):
+        _present_weapon_smear()
 
 # The standard RUN bank and START / STOP planner also write sword-arm
 # rotations. Restore the authored local chain after those writers and
