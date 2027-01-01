@@ -6,6 +6,7 @@ mainをGodotで書き出し、アプリの土台(APK本体を作ったコミッ�
 import argparse, hashlib, importlib.util, io, json, re, struct, subprocess, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+import zstandard
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = "scripts/sera_update_config.gd"   # 土台の番号と受け取り先。更新には決して入れない
 # 土台の番号: APK本体の元になったコミット。build_app.py で本体を作り直した時に足す
@@ -87,6 +88,34 @@ def fit(job):
     return path, small
 
 
+def pack_battle_sounds(files, sources):
+    """戦闘の入場時にまとめて読む音だけを、再エンコードせず戦闘ごとに格納する。"""
+    for gate in ("kite_gate", "renso_gate", "quadtwin_gate", "downburst_gate"):
+        folder = gate + "/se/"
+        keys = sorted(p for p in sources if p.startswith(folder) and p.endswith(".snd"))
+        bank = folder + "bank.sbz"
+        if not keys or bank in files:
+            raise ValueError(f"{folder} の音源または出力先が不正")
+        # works_slim_sound.gd と共通。展開長と各音源の長さはリトルエンディアン。
+        raw = bytearray()
+        for path in keys:
+            name = Path(path).stem.encode("utf-8")
+            sound = files[path]
+            if path != folder + name.decode("utf-8") + ".snd" or not sound.startswith(b"OggS"):
+                raise ValueError(f"音源名または形式が不正: {path}")
+            raw.extend(struct.pack("<BI", len(name), len(sound)))
+            raw.extend(name)
+            raw.extend(sound)
+        if len(raw) > 16 * 1024 * 1024:
+            raise ValueError(f"{bank} が読み込み側の展開上限を超過")
+        block = zstandard.ZstdCompressor(level=19).compress(raw)
+        if diet.expand(block, len(raw)) != raw:
+            raise ValueError(f"{bank} の展開内容が元の音源と一致しない")
+        files[bank] = struct.pack("<I", len(raw)) + block
+        for path in keys:
+            del files[path]
+
+
 def write_pack(path, head, files):
     with open(path, "wb") as f:
         f.write(head); base, index = len(head), []
@@ -123,6 +152,9 @@ def main():
     if settings(BASE) != settings(commit): sys.exit("project.godot の設定が土台と違う。アプリ内の更新では届かない。設定を使わない形に直す")
 
     with tempfile.TemporaryDirectory(prefix="sera-update-") as work: full = export(a.godot, commit, Path(work))
+    # 差分選別の前に、今回の書き出し全体から組み直す。編集・追加・削除をすべて反映する。
+    if app == 707:
+        pack_battle_sounds(full, now)
     owner = {}
     for path, body in full.items():
         if path.endswith((".import", ".remap")):

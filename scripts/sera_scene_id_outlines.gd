@@ -48,7 +48,7 @@ var _source_refs: Dictionary = {}
 # All unmarked actors, articulated parts and combat keep the original path.
 var _sync_groups: Dictionary = {}
 var _ungrouped_sync_keys: Array = []
-# Combat only. Every loaded armour set hangs hidden under the rig, so walk the
+# Combat and NEXUS. Every loaded armour set hangs hidden under the rig, so walk the
 # drawn meshes each frame and look at a hidden one again only after its
 # visibility has actually changed.
 var _drawn_keys: Dictionary = {}
@@ -1052,8 +1052,9 @@ func _update_shared_screen_bounds(camera: Camera3D) -> void:
     var player_near_plane: bool = false
     # 拠点も、登場している自機がなければ全画面を覆った時点で残りの箱の投影は要らない。
     var no_contacts := _nexus_room_budget or (_base_scene != null and not _combat_scene_mode and not _has_contact_source)
-    for key in (_drawn_keys if _combat_scene_mode else _styled_sources):
-        if _combat_scene_mode and not _styled_sources.has(key):
+    var visible_ids := _combat_scene_mode or _nexus_room_budget
+    for key in (_drawn_keys if visible_ids else _styled_sources):
+        if visible_ids and not _styled_sources.has(key):
             continue
         var source_ref: WeakRef = _source_refs.get(key) as WeakRef
         var source: GeometryInstance3D = (
@@ -1145,7 +1146,9 @@ func _update_nexus_exhibit_bounds(camera: Camera3D, screen_size: Vector2) -> voi
     var low := Vector2(INF, INF)
     var high := Vector2(-INF, -INF)
     var found: bool = false
-    for key in _nexus_exhibit_keys:
+    for key in _drawn_keys:
+        if not _nexus_exhibit_keys.has(key):
+            continue
         var copy: GeometryInstance3D = _copies.get(key) as GeometryInstance3D
         if not is_instance_valid(copy) or not copy.visible:
             continue
@@ -1811,7 +1814,9 @@ func _combat_keys_to_sync() -> Array:
 
 
 func _keys_to_sync() -> Array:
-    if _combat_scene_mode:
+    # Registration/rescan visits all meshes. The existing visibility_changed
+    # signal wakes hidden equipment before its first visible ID render.
+    if _combat_scene_mode or _nexus_room_budget:
         return _combat_keys_to_sync()
     var keys: Array = _ungrouped_sync_keys.duplicate()
     for group_id in _sync_groups:
@@ -2034,7 +2039,7 @@ func _sync_copies() -> bool:
             dirty = true
             if _nexus_exhibit_keys.has(key):
                 _nexus_exhibit_bounds_dirty = true
-        if _combat_scene_mode:
+        if _nexus_room_budget:
             if show_id:
                 _drawn_keys[key] = true
             else:

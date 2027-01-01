@@ -86,8 +86,11 @@ python3 tools/android_pack/export_filter.py --write  # 作り直す
 | ボスのGLB（`*_gate/*.glb`） | 先頭に `SGZ1` と元の大きさを付けて、ZSTDで圧縮 | `boss_motion/glb_file.gd` の `bytes()` が元に戻す。生のGLBもそのまま読める |
 | `.scn`・`.res` | 4KBずつの圧縮を、1つにまとめて圧縮し直す | 変更不要 |
 | `.ctex`（無劣化WebP）・`.png` | 同じ画素のまま詰め直す | 変更不要 |
+| カイト・ドレッドノート・クアッド・アウトリガー・ダウンバーストの `se/*.snd` | 土台707の更新では戦闘ごとに `se/bank.sbz` にまとめ、元のOggをZstdで可逆圧縮 | `works_gate/works_slim_sound.gd` が入場時に展開。個別音源のままの構成も読める |
 
 ## 注意
+
+- 上記4戦の音を替える時は従来の `.snd` を編集する。全音源を毎回まとめ直すので、書き出し設定から個別ファイルを外さない。`bank.sbz` は展開後の長さ（u32）と圧縮したデータで構成する。展開後は名前長（u8）、音源長（u32）、拡張子を除いたUTF-8の名前、Ogg本体の繰り返し。整数はリトルエンディアン。展開上限は戦闘ごとに16 MiB。
 
 - 新しいボスは、GLBを `FileAccess.get_file_as_bytes(MODEL)` ではなく `GlbFile.bytes(MODEL)`（`boss_motion/glb_file.gd`）で読む。使っていないボスのGLBは、道具が縮めない。
 - 更新の中のGLBは `main` のファイルと一致しない。比べる時は `diet.py restore` で戻してから比べる。

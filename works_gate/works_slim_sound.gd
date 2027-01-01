@@ -38,11 +38,50 @@ func _ready() -> void:
     _prepare_bank(ROOT, loops, hits)
 
 
-## カイトも同じ読み込みと再生枠を使う。音源と同時発音枠は機体ごとに独立。
+## make_update.py が戦闘別にまとめた元の Ogg を、入場時に一度だけ展開する。
+## 先頭は展開長 u32。各レコードは名前長 u8、音源長 u32、UTF-8 名、音源の順。
+static func _read_packed_clips(path: String) -> Dictionary:
+    var packed := FileAccess.get_file_as_bytes(path)
+    if packed.size() <= 4:
+        return {}
+    var size := packed.decode_u32(0)
+    if size == 0 or size > 16 * 1024 * 1024:
+        return {}
+    var raw := packed.slice(4).decompress(size, FileAccess.COMPRESSION_ZSTD)
+    if raw.size() != size:
+        return {}
+    packed.clear()
+    var clips := {}
+    var offset := 0
+    while offset < size:
+        if size - offset < 5:
+            return {}
+        var name_size := raw.decode_u8(offset)
+        var clip_size := raw.decode_u32(offset + 1)
+        offset += 5
+        if name_size == 0 or clip_size == 0 or name_size + clip_size > size - offset:
+            return {}
+        var key := raw.slice(offset, offset + name_size).get_string_from_utf8()
+        offset += name_size
+        if key.is_empty() or clips.has(key):
+            return {}
+        clips[key] = AudioStreamOggVorbis.load_from_buffer(raw.slice(offset, offset + clip_size))
+        offset += clip_size
+    return clips
+
+
+## 音源と同時発音枠は機体ごとに独立。エディタや個別音源のみの構成も維持する。
 func _prepare_bank(folder: String, loops: Array, hits: Array) -> void:
+    var path := folder + "bank.sbz"
+    var clips := {}
+    if folder != ROOT and FileAccess.file_exists(path):
+        clips = _read_packed_clips(path)
     for key: String in loops + hits:
-        var data := FileAccess.get_file_as_bytes(folder + key + ".snd")
-        var clip := AudioStreamOggVorbis.load_from_buffer(data)
+        var clip: AudioStreamOggVorbis = clips.get(key)
+        if clip == null:
+            var data := FileAccess.get_file_as_bytes(folder + key + ".snd")
+            if not data.is_empty():
+                clip = AudioStreamOggVorbis.load_from_buffer(data)
         if clip == null:
             push_error("SE: " + folder + key)
             continue
