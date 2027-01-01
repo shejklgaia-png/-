@@ -65,6 +65,11 @@ func _ready() -> void:
 
 func set_vitals(value_hp: float, maximum_hp: float, value_en: float,
         maximum_en: float, locked: bool) -> void:
+    # 同じ値を何度渡されても比較用の配列は作り直さない。
+    # 残量の追従と点滅は _process で引き続き毎コマ更新する。
+    if (value_hp == hp and maximum_hp == hp_max and value_en == en
+            and maximum_en == en_max and locked == en_locked):
+        return
     hp_max = maxf(1.0, maximum_hp)
     en_max = maxf(1.0, maximum_en)
     hp = clampf(value_hp, 0.0, hp_max)
@@ -83,6 +88,8 @@ func flash_en_denied() -> void:
 
 ## value と back は 0〜1(value が負なら帯を出さない)。dead = 割れて構えられない間、back = また構えられる残り
 func set_shield(value: float, dead: bool, back: float) -> void:
+    if value == sh and dead == sh_dead and back == sh_back:
+        return
     sh = clampf(value, 0.0, 1.0) if value >= 0.0 else -1.0
     sh_dead = dead
     sh_back = back
@@ -90,12 +97,16 @@ func set_shield(value: float, dead: bool, back: float) -> void:
 
 
 func set_boss_health(value: float, maximum: float) -> void:
+    if value == boss_hp and maximum == boss_max:
+        return
     boss_max = maxf(1.0, maximum)
     boss_hp = clampf(value, 0.0, boss_max)
     _refresh()
 
 
 func set_locked_part(label: String, value: float, maximum: float) -> void:
+    if label == part_name and value == part_hp and maximum == part_max:
+        return
     part_name = label
     part_max = maxf(1.0, maximum)
     part_hp = clampf(value, 0.0, part_max)

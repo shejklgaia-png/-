@@ -32,6 +32,7 @@ var _scan_material: ShaderMaterial
 var _scan_head_y: float = 4.2
 var _scan_radius_scale: float = 1.0
 var _scan_last_pose: Vector2 = Vector2(-1,-1)
+var _scan_applied := Vector2(-1, -1)
 var _scan_clock: float = 0.0
 var _scan_parked_for_customize: bool = false
 var _scan_park_elapsed: float = 0.0
@@ -654,6 +655,8 @@ func set_customize_scan_parked(value: bool) -> void:
 
 
 func _update_scanner(step: float) -> void:
+    if _scan_parked_for_customize and _scan_park_elapsed >= 0.65:
+        return
     if _scan_parked_for_customize or (_scan_park_elapsed < 0.65 and _scan_park_from != Vector3.ZERO):
         _scan_park_elapsed = minf(_scan_park_elapsed+step,0.65)
         # Never shrink around the body. Lift to the measured clear height,
@@ -700,13 +703,18 @@ func _update_scanner(step: float) -> void:
 
 
 func _apply_scan_pose(y: float,radial: float,fill: float) -> void:
-    _scanner.position.y = y
-    _scanner.scale = Vector3(radial,1.0,radial)
-    _scan_fill = fill
-    _scan_grid.visible = fill > 0.001
-    if _scan_grid.visible:
-        _scan_material.set_shader_parameter("coverage",fill)
     var pose := Vector2(y,radial)
+    # 静止中、光だけが変わる時、上下だけ動く時は、同じ値を再送しない。
+    if pose.x != _scan_applied.x:
+        _scanner.position.y = y
+    if pose.y != _scan_applied.y:
+        _scanner.scale = Vector3(radial,1.0,radial)
+    _scan_applied = pose
+    if fill != _scan_fill:
+        _scan_fill = fill
+        _scan_grid.visible = fill > 0.001
+        if _scan_grid.visible:
+            _scan_material.set_shader_parameter("coverage",fill)
     if not pose.is_equal_approx(_scan_last_pose):
         _scan_last_pose = pose
         scanner_pose_changed.emit()

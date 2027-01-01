@@ -998,7 +998,9 @@ func _visual(g: Variant) -> Visual:
     return v
 
 func _apply_visual_pose(v: Visual, pose: Transform3D, shown: bool = true) -> void:
-    if v == null:
+    # A hidden slot always uses the same hidden matrix. Upload its pose
+    # once on hiding, then adopt the current pose on first reveal.
+    if v == null or (not shown and not v.shown):
         return
     if v.pose != pose or v.shown != shown:
         v.pose = pose
@@ -1471,24 +1473,30 @@ func _choose_priority(a: Truck, b: Truck, point: Vector2, key: Vector2i) -> int:
     return mini(a.id, b.id)
 
 
+# Forecast only when two nearby vehicles might actually cross. Within
+# one traffic tick their routes, positions and speeds do not change.
+func _forecast_samples(t: Truck, predictions: Dictionary) -> Array[Vector2]:
+    if predictions.has(t.id):
+        return predictions[t.id]
+    var samples: Array[Vector2] = []
+    for i in range(1, ceili(TRAFFIC_HORIZON / TRAFFIC_SAMPLE) + 1):
+        samples.append(_ahead_position(t, _forecast_distance(t, float(i) * TRAFFIC_SAMPLE)))
+    predictions[t.id] = samples
+    return samples
+
+
 func _update_local_traffic() -> void:
     var predictions: Dictionary = {}
     for t in _trucks:
         t.traffic_limit = SPEED
-        if t.mode != "drive":
-            continue
-        var samples: Array[Vector2] = []
-        for i in range(1, ceili(TRAFFIC_HORIZON / TRAFFIC_SAMPLE) + 1):
-            samples.append(_ahead_position(t, _forecast_distance(t, float(i) * TRAFFIC_SAMPLE)))
-        predictions[t.id] = samples
     var active_pairs: Dictionary = {}
     for i in range(_trucks.size()):
         var a: Truck = _trucks[i]
-        if not predictions.has(a.id):
+        if a.mode != "drive":
             continue
         for j in range(i + 1, _trucks.size()):
             var b: Truck = _trucks[j]
-            if not predictions.has(b.id) or a.pos.distance_to(b.pos) > SPEED * TRAFFIC_HORIZON * 2.0 + TRAFFIC_FORECAST_GAP:
+            if b.mode != "drive" or a.pos.distance_to(b.pos) > SPEED * TRAFFIC_HORIZON * 2.0 + TRAFFIC_FORECAST_GAP:
                 continue
             var ad: Vector2 = _travel_direction(a)
             var bd: Vector2 = _travel_direction(b)
@@ -1496,17 +1504,17 @@ func _update_local_traffic() -> void:
             # Do not make that leading chassis yield to a rear follower.
             if ad.dot(bd) > 0.72:
                 continue
-            var ap: Array = predictions[a.id]
-            var bp: Array = predictions[b.id]
+            var ap := _forecast_samples(a, predictions)
+            var bp := _forecast_samples(b, predictions)
             var hit: int = -1
             for k in range(ap.size()):
-                if (ap[k] as Vector2).distance_to(bp[k]) < TRAFFIC_FORECAST_GAP:
+                if ap[k].distance_to(bp[k]) < TRAFFIC_FORECAST_GAP:
                     hit = k
                     break
             if hit < 0:
                 continue
             var key := Vector2i(a.id,b.id)
-            var point: Vector2 = ((ap[hit] as Vector2) + (bp[hit] as Vector2)) * 0.5
+            var point: Vector2 = (ap[hit] + bp[hit]) * 0.5
             var winner: int = _choose_priority(a,b,point,key)
             active_pairs[key] = winner
             var yielding: Truck = b if winner == a.id else a

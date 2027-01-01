@@ -1016,23 +1016,29 @@ func _tick_resources(delta: float) -> void:
 
 
 func _refresh_numeric_status_hud() -> void:
-    if resources_label != null:
+    # 旧パネルが隠れている間は、全部位の一覧などの文字列を組み立てない。
+    # 画面に出ているロック部位の帯には、従来と同じタイミングで値を渡す。
+    if resources_label != null and resources_label.is_visible_in_tree():
         resources_label.text = NUMERIC_HUD.defense_shield_text(
             float(part_stats.get("defense", 0.16)), shield)
-    if core_label != null:
+    var show_core := core_label != null and core_label.is_visible_in_tree()
+    if show_core or clean_training_hud != null:
         var label_name: String = "BODY"
         var integrity: float = float(target_hp)
-        var maximum: float = float(_target_health_cap())
+        var maximum: float
         if target_parts != null and not locked_target_part_id.is_empty():
             label_name = str(target_parts.call("get_part_name", locked_target_part_id))
             integrity = float(target_parts.call("get_part_integrity", locked_target_part_id))
             maximum = float(target_parts.call("get_part_max_integrity", locked_target_part_id))
-        core_label.text = NUMERIC_HUD.target_lock_text(
-            label_name, integrity, maximum, stagger_value,
-            part_break_remaining, stagger_remaining, target_move_enabled)
+        else:
+            maximum = float(_target_health_cap())
+        if show_core:
+            core_label.text = NUMERIC_HUD.target_lock_text(
+                label_name, integrity, maximum, stagger_value,
+                part_break_remaining, stagger_remaining, target_move_enabled)
         if clean_training_hud != null:
             clean_training_hud.call("set_locked_part", label_name, integrity, maximum)
-    if target_parts_label != null and target_parts != null:
+    if target_parts_label != null and target_parts_label.is_visible_in_tree() and target_parts != null:
         var next_status: String = str(target_parts.call("status_line"))
         if target_parts_label.text != next_status:
             target_parts_label.text = next_status
@@ -1808,8 +1814,7 @@ func _build_overlay() -> void:
     enemy_debug_ui.call("apply_initial_defaults",
         int(training_settings.get("attack_type", 0)),
         bool(training_settings.get("auto_fire_enabled", true)))
-    # Keep legacy telemetry nodes alive for internal state updates, but render
-    # only the three combat bar groups plus the opt-in angle diagnostic.
+    # Keep legacy nodes for compatibility. Update their readouts only while visible.
     hud_panel.visible = false
     if vitals_hud != null:
         vitals_hud.set_process(false)  # No legacy meter pulse work.
@@ -2598,9 +2603,10 @@ func _new_hit_burst() -> Node3D:
 
 
 func _refresh_player_hp_bar() -> void:
-    NUMERIC_HUD.present_player_vitals(vitals_hud, player_hp,
-        float(part_stats.get("max_hp", 800.0)), energy, TEST_EN_MAX,
-        energy_exhausted)
+    if vitals_hud != null and vitals_hud.is_visible_in_tree():
+        NUMERIC_HUD.present_player_vitals(vitals_hud, player_hp,
+            float(part_stats.get("max_hp", 800.0)), energy, TEST_EN_MAX,
+            energy_exhausted)
     if clean_training_hud != null:
         clean_training_hud.call("set_vitals", player_hp,
             float(part_stats.get("max_hp", 800.0)), energy, TEST_EN_MAX,
@@ -6383,7 +6389,7 @@ func _advance_combat_frame(delta: float) -> void:
             acceleration_burst)
     _update_melee_lock_marker()  # Update after player movement and auto-approach.
     # The idle HUD shows lateral step speed; equipment changes still refresh it.
-    if not step_active and step_status_label != null:
+    if not step_active and step_status_label != null and step_status_label.is_visible_in_tree():
         var next_speed_label: String = NUMERIC_HUD.step_speed_text(
             step_speed_current, false, STEP_SPEED,
             float(part_stats.get("step_speed_mult", 1.0)))
@@ -7236,20 +7242,20 @@ func _minimum_boost_camera_radius() -> float:
     return min_radius
 
 
-func _camera_fit_release_speed() -> float:
+func _camera_fit_release_speed(fitted_radius: float) -> float:
     # Near-field closing uses the SAME inward speed budget for the fitted
     # safety radius. A fixed 1.25m/s release would otherwise leave the camera
     # far behind the player's approach even after the follow dolly speeds up.
     # This does not relax a minimum frame-safe radius.
     return maxf(CAMERA_FIT_RELAX_SPEED, maxf(
         camera_dolly_in_speed * camera_near_dolly_weight,
-        (camera_fit_radius_floor - _fit_radius()
+        (camera_fit_radius_floor - fitted_radius
             - CAMERA_FIT_RADIUS_RESERVE) * CAMERA_ZOOM_RECOVERY_RATE)) * camera_zoom.approach()
 
 
 func _fit_boost_frame_analytically(delta: float) -> void:
-    var safe_radius: float = (_fit_radius()
-        + CAMERA_FIT_RADIUS_RESERVE)
+    var fitted_radius := _fit_radius()
+    var safe_radius := fitted_radius + CAMERA_FIT_RADIUS_RESERVE
     # Only shrink when safely ABOVE the newly required radius. The old
     # _relax_camera_fit_radius could shrink below a margin and force the next
     # frame to enlarge again: a small but persistent zoom sawtooth.
@@ -7257,7 +7263,7 @@ func _fit_boost_frame_analytically(delta: float) -> void:
         camera_fit_radius_floor = safe_radius
     else:
         camera_fit_radius_floor = move_toward(camera_fit_radius_floor,
-            safe_radius, _camera_fit_release_speed() * maxf(delta, 0.0))
+            safe_radius, _camera_fit_release_speed(fitted_radius) * maxf(delta, 0.0))
     camera_radius = maxf(camera_follow_radius, camera_fit_radius_floor)
     _place_camera()
 
@@ -7303,15 +7309,17 @@ func _fit_full_frame() -> void:
 func _relax_camera_fit_radius(delta: float) -> void:
     if camera_fit_radius_floor <= 0.0:
         return
+    # 直前の _fit_full_frame() でカメラ位置が変わる。ここで測り直し、
+    # カメラを動かす前の速度と下限の計算でだけ、同じ測定値を使う。
+    var fitted_radius := _fit_radius()
     # Trial-release the guard slowly; commit only when the actual target and
     # player silhouettes still fit. No fixed timer, distance guess or repeated
     # forced-zoom sawtooth near the left/rear BOOST screen boundary.
     var candidate_floor: float = maxf(0.0,
-        camera_fit_radius_floor - _camera_fit_release_speed() * maxf(delta, 0.0))
+        camera_fit_radius_floor - _camera_fit_release_speed(fitted_radius) * maxf(delta, 0.0))
     # Never release below the analytic frame-safe radius; otherwise the
     # next render frame expands it again and creates a visible sawtooth.
-    var safe_floor: float = (
-        _fit_radius() + CAMERA_FIT_RADIUS_RESERVE)
+    var safe_floor := fitted_radius + CAMERA_FIT_RADIUS_RESERVE
     candidate_floor = maxf(candidate_floor, safe_floor)
     var candidate_radius: float = maxf(camera_follow_radius, candidate_floor)
     if candidate_radius >= camera_radius:

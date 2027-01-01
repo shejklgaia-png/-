@@ -47,12 +47,17 @@ void fragment() {
     for (int i = 0; i < 4; i++) {
         vec2 d = xz - pools[i].xy;
         float r = max(pools[i].z, 0.01);
+        // 円光は半径1、反射は横0.62×縦2.1まで。外側では両方とも0。
+        if (dot(d, d) > 4.84 * r * r) { continue; }
         float level = 1.0 - length(d) / r;
         float pool = 0.34 * smoothstep(0.02, 0.10, level) + 0.30 * smoothstep(0.34, 0.42, level) + 0.36 * smoothstep(0.62, 0.70, level);
         // Water draws the lamp out towards the viewer.
         vec2 q = vec2(dot(d, vec2(-toward_camera.y, toward_camera.x)), dot(d, toward_camera));
         float streak = (1.0 - smoothstep(0.35, 0.62, abs(q.x) / r)) * smoothstep(-0.7, 0.1, q.y / r) * (1.0 - smoothstep(0.9, 2.1, q.y / r));
-        float ripple = 0.72 + 0.28 * step(0.42, noise2(vec2(xz.x * 1.4, xz.y * 1.4) + vec2(q.y * 2.2, 0.0)));
+        float ripple = 1.0;
+        if (water > 0.0 && streak > 0.0) {
+            ripple = 0.72 + 0.28 * step(0.42, noise2(vec2(xz.x * 1.4, xz.y * 1.4) + vec2(q.y * 2.2, 0.0)));
+        }
         lit += pool_tint[i].rgb * pools[i].w * mix(pool * 0.62, max(pool * 0.75, streak * 0.80 * ripple), water);
     }
     vec3 earth = mix(dry, pond, water);

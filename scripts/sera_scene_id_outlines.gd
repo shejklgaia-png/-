@@ -62,6 +62,7 @@ var _group_lead: Dictionary = {} # 線を引かない組(親の機体と組の�
 var _id_allocations: Dictionary = {} # source id -> {first, count}
 var _free_ranges: Array[Dictionary] = []
 var _base_scene: WeakRef
+var _has_contact_source := false # 輪郭線を登録した中に自機があるか。部品を組み直す時に更新
 var _nexus_room_budget: bool = false
 var _nexus_exhibit_keys: Dictionary = {}
 var _nexus_exhibit_bounds_dirty: bool = true
@@ -122,6 +123,7 @@ var _pose_stamps: Dictionary = {}
 var _combat_anchor_pose_frame: int = -1
 var _combat_anchor_pose_cache: Dictionary = {}
 var _combat_anchor_of: Dictionary = {}      # 親の番号 -> その親をたどって着く、補間の基準 [基準の姿勢, 基準の逆行列]。1コマの間だけ使う
+const _NO_COMBAT_RECORD: Array = [] # 未登録の時だけ参照。初回は要素を足さず、新しい配列に差し替える。
 var _combat_records: Dictionary = {}        # 部品の番号 -> [元, 写し, 前の置き場所, 箱, 部品か, 自機か, 線を引くか, 箱が毎コマ変わるか]
 var _base_outline_enabled: bool = true
 var _character_outline_enabled: bool = true
@@ -539,8 +541,9 @@ func _choose_ink() -> void:
         return
     var plain: bool = _combat_scene_mode and _only_actors and not _nexus_room_budget and _base_scene == null
     if plain:
-        for width in [["inside", _actor_inside_override_px], ["outside", _actor_outside_override_px], ["seam", _actor_seam_override_px]]:
-            plain = plain and _screen_material.get_shader_parameter("actor_%s_override_px" % width[0]) == width[1]
+        plain = (_screen_material.get_shader_parameter(&"actor_inside_override_px") == _actor_inside_override_px
+            and _screen_material.get_shader_parameter(&"actor_outside_override_px") == _actor_outside_override_px
+            and _screen_material.get_shader_parameter(&"actor_seam_override_px") == _actor_seam_override_px)
     plain = plain and CombatInk.fits(_output_px_per_id_pixel, _effective_actor_inside_px(),
         _effective_actor_outside_px(), _effective_actor_seam_px())
     var tiled: bool = plain and _tiled_ink
@@ -1047,6 +1050,8 @@ func _update_shared_screen_bounds(camera: Camera3D) -> void:
     var player_high := Vector2(-1000000.0, -1000000.0)
     var player_found: bool = false
     var player_near_plane: bool = false
+    # 拠点も、登場している自機がなければ全画面を覆った時点で残りの箱の投影は要らない。
+    var no_contacts := _nexus_room_budget or (_base_scene != null and not _combat_scene_mode and not _has_contact_source)
     for key in (_drawn_keys if _combat_scene_mode else _styled_sources):
         if _combat_scene_mode and not _styled_sources.has(key):
             continue
@@ -1058,18 +1063,7 @@ func _update_shared_screen_bounds(camera: Camera3D) -> void:
             continue
         # Reuse this exact visible-bounds projection for the narrower
         # player-only contact halo; no new scene tree or viewport pass.
-        var player_source: bool = false
-        if not _nexus_room_budget:
-            if _player_source_keys.has(key):
-                player_source = _player_source_keys[key]
-            else:
-                var ancestor: Node = source
-                while ancestor != null:
-                    if ancestor.has_meta("sera_player_outline"):
-                        player_source = true
-                        break
-                    ancestor = ancestor.get_parent()
-                _player_source_keys[key] = player_source
+        var player_source := not no_contacts and _is_player_source(key, source)
         var box: AABB = source.get_aabb()
         # The ID mesh uses an interpolated render-space pose in combat.
         # Bound the SAME pose; bounding the raw physics pose can clip the
@@ -1100,7 +1094,7 @@ func _update_shared_screen_bounds(camera: Camera3D) -> void:
                 player_found = true
         # NEXUS has no player/target combat contacts. Once the exact union
         # already covers the screen, further bounds can only enlarge it.
-        if _nexus_room_budget and (near_plane or (found and low.x <= 0.0 and
+        if no_contacts and (near_plane or (found and low.x <= 0.0 and
                 low.y <= 0.0 and high.x >= screen_size.x and high.y >= screen_size.y)):
             _set_shared_screen_bounds(Vector4(0.0, 0.0, 1.0, 1.0))
             _set_player_contact_bounds(Vector4.ZERO)
@@ -1446,6 +1440,7 @@ func _rescan() -> bool:
     var desired: Dictionary = {}
     _recheck_visibility = true
     _player_source_keys.clear()
+    _has_contact_source = false
     _nexus_exhibit_keys.clear()
     _nexus_exhibit_bounds_dirty = true
     var expired: Array[int] = []
@@ -1526,6 +1521,8 @@ func _rescan() -> bool:
     var other_keys: Array = []
     for candidate_key in desired.keys():
         var candidate: Node3D = desired[candidate_key]["node"] as Node3D
+        if _base_scene != null and not _combat_scene_mode and not _nexus_room_budget and not _has_contact_source:
+            _has_contact_source = _is_player_source(candidate_key, candidate)
         var candidate_role: int = _outline_role(candidate)
         if _shared_scene_mode and candidate_role in [1, 5, 6]:
             actor_keys.append(candidate_key)
@@ -1894,7 +1891,7 @@ func _sync_combat_copies() -> bool:
         _combat_anchor_pose_cache.clear()
         _combat_anchor_of.clear()
     for key in _combat_keys_to_sync():
-        var record: Array = _combat_records.get(key, [])
+        var record: Array = _combat_records.get(key, _NO_COMBAT_RECORD)
         if record.is_empty():
             var ref: WeakRef = _source_refs.get(key) as WeakRef
             var from := ref.get_ref() as Node3D if ref != null else null
@@ -2138,6 +2135,7 @@ func _clear_copies() -> void:
     _visibility_changed_keys.clear()
     _combat_records.clear()
     _player_source_keys.clear()
+    _has_contact_source = false
     _seen_meshes.clear()
     _recheck_visibility = true
     _nexus_exhibit_keys.clear()

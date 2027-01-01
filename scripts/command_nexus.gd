@@ -447,6 +447,8 @@ var _selection_pose_dirty: bool = true
 var _gate_pose_dirty: bool = false
 var _scan_pose_dirty: bool = false
 var _customize_scan_contours: Array[PackedVector2Array] = []
+var _pad_uncut: Array[PackedVector2Array] = []
+var _pad_bounds := Rect2()
 var _selection_camera_signature: Array = []
 # Canonical placement keeps exact source part instances in the shared render
 # batches so touching a console never drags the wall or another nearby model.
@@ -1037,18 +1039,18 @@ func _sync_placement_launchers() -> void:
     var view: Vector2 = hud.size
     if view.x <= 1.0 or view.y <= 1.0:
         view = get_viewport().get_visible_rect().size
-    var margin: float = maxf(16.0, view.x * 0.04)
-    var exit_right: float = margin + minf(190.0, view.x * 0.43)
-    var available_left: float = exit_right + 12.0
-    var available_right: float = view.x - margin - 62.0 - 12.0
-    var available_width: float = maxf(72.0, available_right - available_left)
-    var width: float = minf(300.0, available_width)
-    var launcher_pos := Vector2(
-        available_left + maxf(0.0, (available_width - width) * 0.5),
-        view.y - margin - 66.0)
-    var launcher_size := Vector2(width, 66.0)
     if view != _selection_launcher_view:
         _selection_launcher_view = view
+        var margin: float = maxf(16.0, view.x * 0.04)
+        var exit_right: float = margin + minf(190.0, view.x * 0.43)
+        var available_left: float = exit_right + 12.0
+        var available_right: float = view.x - margin - 62.0 - 12.0
+        var available_width: float = maxf(72.0, available_right - available_left)
+        var width: float = minf(300.0, available_width)
+        var launcher_pos := Vector2(
+            available_left + maxf(0.0, (available_width - width) * 0.5),
+            view.y - margin - 66.0)
+        var launcher_size := Vector2(width, 66.0)
         placement_entry_button.position = launcher_pos
         placement_entry_button.size = launcher_size
         angle_entry_button.position = launcher_pos
@@ -7453,12 +7455,6 @@ func _layout_hud() -> void:
     var margin := maxf(16.0, view.x * 0.04)
     _layout_nexus_ambience(view)
     _layout_outline_debug(view)
-    # Dedicated raw-touch hit area: GUI mouse emulation remains off.
-    explore_panel.position = Vector2(margin, view.y - margin - 66.0)
-    explore_panel.size = Vector2(minf(190.0, view.x * 0.43), 66.0)
-    explore_label.position = Vector2.ZERO
-    explore_label.size = explore_panel.size
-    explore_panel.visible = focused_target.is_empty() if Edition.demo() else focused_target != "CUSTOMIZE"
     # CUSTOMIZE moves it into the bottom control bar below.
     back_panel.position = Vector2(view.x - margin - 62.0, view.y - margin - 62.0)
     back_panel.size = Vector2(62.0, 62.0)
@@ -8090,7 +8086,10 @@ func _flush_selection_pose() -> void:
         if gate_changed and gate_contour_active:
             selection_visible_strokes["DEPLOYMENT"] = _live_gate_strokes()
         if scan_changed and not _customize_scan_contours.is_empty():
-            selection_visible_strokes["CUSTOMIZE"] = _live_customize_scan_strokes()
+            var next := _live_customize_scan_strokes()
+            if not gate_changed and is_same(next, selection_visible_strokes.get("CUSTOMIZE")):
+                return # 輪が台座から離れたままなら、端末も含め選択線を描き直さない
+            selection_visible_strokes["CUSTOMIZE"] = next
         outline.set("clipped_strokes", selection_visible_strokes)
         outline.queue_redraw()
 
@@ -8143,6 +8142,11 @@ func _rebuild_projected_silhouettes() -> void:
                     # The body uses the existing rasterized visible-ID mask.
                     # CPU scan clipping is now only needed for the platform.
                     _customize_scan_contours.append_array(_project_customize_pad_contour())
+                    _pad_uncut = _clip_gate_strokes(_customize_scan_contours, [])
+                    _pad_bounds = Rect2()
+                    for line in _pad_uncut:
+                        var bounds := _polygon_bounds(line)
+                        _pad_bounds = _pad_bounds.merge(bounds) if _pad_bounds.has_area() else bounds
                     visible_strokes[target] = _live_customize_scan_strokes()
                 else:
                     visible_strokes[target] = _clip_gate_strokes(shapes, [])
@@ -8604,10 +8608,27 @@ func _refresh_live_scan_contour() -> void:
 # Clip only the existing outline polylines. Project the foreground half of
 # the physical hoop (not the hole and not a solid bounding ellipse).
 # The rear half cannot obscure SERA's central body. No scanner stroke is added.
+func _scan_reaches_pad(pose: Transform3D) -> bool:
+    # 輪の全24区画を含む箱。カメラの裏へ跨ぐ時は従来の精密な計算へ戻す。
+    var hull := AABB(Vector3(-1.55, -0.075, -1.55), Vector3(3.1, 0.1875, 3.1))
+    var low := Vector2(INF, INF)
+    var high := Vector2(-INF, -INF)
+    for i in 8:
+        var point := pose * hull.get_endpoint(i)
+        if cam.is_position_behind(point):
+            return true
+        var pixel := cam.unproject_position(point)
+        low = low.min(pixel)
+        high = high.max(pixel)
+    return Rect2(low, high - low).grow(2.0).intersects(_pad_bounds)
+
+
 func _live_customize_scan_strokes() -> Array[PackedVector2Array]:
     if not is_instance_valid(nexus_room_motion) or not is_instance_valid(cam):
-        return _clip_gate_strokes(_customize_scan_contours,[])
+        return _pad_uncut
     var pose: Transform3D = nexus_room_motion.scanner_occlusion_pose()
+    if not _scan_reaches_pad(pose):
+        return _pad_uncut
     var to_camera: Vector3 = cam.global_position-pose.origin
     to_camera.y = 0.0
     to_camera = to_camera.normalized()
@@ -8631,8 +8652,10 @@ func _live_customize_scan_strokes() -> Array[PackedVector2Array]:
             continue
         var polygon: PackedVector2Array = Geometry2D.convex_hull(points)
         if polygon.size() >= 3:
-            masks.append({"polygon":polygon,"bounds":_polygon_bounds(polygon)})
-    return _clip_gate_strokes(_customize_scan_contours,masks)
+            var bounds := _polygon_bounds(polygon)
+            if bounds.intersects(_pad_bounds):
+                masks.append({"polygon":polygon,"bounds":bounds})
+    return _pad_uncut if masks.is_empty() else _clip_gate_strokes(_customize_scan_contours,masks)
 
 func _project_selection_clusters(clusters: Array, margin: float = 2.0) -> Array[PackedVector2Array]:
     var projected: Array[PackedVector2Array] = []

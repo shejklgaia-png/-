@@ -341,6 +341,7 @@ func _vec(values: Array) -> Vector3:
 func _add_repair_shelter(at: Vector3, yaw: float) -> void:
     var host := Node3D.new()
     host.name = "RepairShelter"
+    host.set_meta("sera_id_static_group", true)
     host.set_meta("sera_outline_role", "clutter")
     add_child(host)
     var g := BaseArchitecture.Batch.new(host)
@@ -477,6 +478,11 @@ func _build_field_facilities() -> void:
 func _build_power_board() -> void:
     # Initial 10×10 stage preserves the connected physical footprint.
     power_zone = PowerBoard.build(self)
+    # The board frame and its lead stay fixed. Cell replacement triggers an
+    # ID rescan. The editable icons and selection marker are *siblings*.
+    for part in power_zone.get_children():
+        if part.name in [&"WindingPowerCable", &"PowerGrid10x10"]:
+            part.set_meta("sera_id_static_group", true)
     grid_draft.setup(power_zone)
 
 
@@ -497,6 +503,9 @@ func _build_power_distribution_startup() -> void:
         power_distribution.free()
     power_distribution = await BasePowerDistribution.build_budgeted(
         self, _infrastructure_nexus_origin(), _infrastructure_facility_specs(), cam, null, _startup_budget)
+    # Cables, substations and ramps have no moving pieces. The vehicles
+    # themselves have a separate parent and keep their live outline poses.
+    power_distribution.set_meta("sera_id_static_group", true)
 
 
 func _build_logistics(cached_script: Variant = null) -> void:
@@ -579,6 +588,7 @@ func _create_salvage(replacement: Array[Dictionary] = [], budget: Variant = null
     ]
     var salvage := Node3D.new()
     salvage.name = "SalvageMeshes"
+    salvage.set_meta("sera_id_static_group", true)
     salvage.set_meta("sera_outline_role", "clutter")
     add_child(salvage)
     var g := BaseArchitecture.Batch.new(salvage)

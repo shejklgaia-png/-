@@ -4,6 +4,7 @@ extends Node3D
 ## 同じ地域でも、正面の目印と並びはボスごとに変える。色と地域は sera_battle_areas.gd が決める。
 const Areas = preload("res://scripts/sera_battle_areas.gd")
 const SHADER = preload("res://shaders/sera_battle_stage.gdshader")
+const BACKDROP = preload("res://shaders/sera_battle_backdrop.gdshader")
 const FLOOR_Y := -0.045  ## 前の床の上の面と同じ高さ
 const TILE := 24.0       ## 床の模様の繰り返し。線の間隔4mの倍数
 const REACH := 192.0     ## 床を敷く範囲(中心から)
@@ -19,6 +20,7 @@ var _scenery: MeshInstance3D
 var _rng := RandomNumberGenerator.new()
 var _points := PackedVector3Array()
 var _colors := PackedColorArray()
+var _order := PackedInt32Array()
 var _tones: Array = []
 var _sky := Color.BLACK
 var _lift := 0.0
@@ -48,7 +50,8 @@ func build(which: Dictionary, order: int) -> void:
     material.set_shader_parameter("haze_range", area["haze"])
     # 機体→床→遠景→空の順に描き、手前に隠れる所は塗らない(どれも不透明なので、見た目は順番で変わらない)
     material.render_priority = 1
-    var behind := material.duplicate() as ShaderMaterial
+    var behind := ShaderMaterial.new()
+    behind.shader = BACKDROP
     behind.render_priority = 2
     _lay_ground()
     _ground = _finish("StageGround", material)
@@ -68,7 +71,9 @@ func _process(_delta: float) -> void:
     if not is_instance_valid(follow):
         return
     var at := follow.get_global_transform_interpolated().origin
-    _ground.position = Vector3(roundf(at.x / TILE) * TILE, 0.0, roundf(at.z / TILE) * TILE)
+    var center := Vector3(roundf(at.x / TILE) * TILE, 0.0, roundf(at.z / TILE) * TILE)
+    if _ground.position != center:
+        _ground.position = center
     # 自機とボスが離れるとカメラは後ろへ引く。遠景の裏へ回り込まないよう、自機との中間を中心にする
     var camera := get_viewport().get_camera_3d()
     if camera != null:
@@ -84,6 +89,7 @@ func _finish(label: String, material: ShaderMaterial) -> MeshInstance3D:
     data.resize(Mesh.ARRAY_MAX)
     data[Mesh.ARRAY_VERTEX] = _points
     data[Mesh.ARRAY_COLOR] = _colors
+    data[Mesh.ARRAY_INDEX] = _order
     var mesh := ArrayMesh.new()
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
     var node := MeshInstance3D.new()
@@ -94,14 +100,26 @@ func _finish(label: String, material: ShaderMaterial) -> MeshInstance3D:
     add_child(node)
     _points = PackedVector3Array()
     _colors = PackedColorArray()
+    _order = PackedInt32Array()
     return node
 
 
 # ---- 形の部品 ----
 
 func _tri(a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color) -> void:
+    var first := _points.size()
+    _order.append(first); _order.append(first + 1); _order.append(first + 2)
     _points.append(a); _points.append(b); _points.append(c)
     _colors.append(ca); _colors.append(cb); _colors.append(cc)
+
+
+## 1面の中で頂点を共用する。面をまたいで色を混ぜず、元の三角形と描画順を保つ。
+func _fan(count: int) -> void:
+    var first := _points.size() - count
+    for i in range(1, count - 1):
+        _order.append(first)
+        _order.append(first + i)
+        _order.append(first + i + 1)
 
 
 ## 遠景の1面。光の向きで3段の明るさにし、遠いほど、低いほど地平の色へ寄せる。
@@ -116,11 +134,10 @@ func _face(corners: Array, tone: Color, lit := true) -> void:
             normal = -normal
         var light := normal.dot(SUN)
         tone = tone.lightened(0.10) if light > 0.55 else (tone if light > 0.12 else tone.darkened(0.20))
-    var shades: Array[Color] = []
     for p: Vector3 in corners:
-        shades.append(_hazed(tone, p))
-    for i in range(1, corners.size() - 1):
-        _tri(corners[0], corners[i], corners[i + 1], shades[0], shades[i], shades[i + 1])
+        _points.append(p)
+        _colors.append(_hazed(tone, p))
+    _fan(corners.size())
 
 
 func _hazed(tone: Color, at: Vector3) -> Color:
@@ -290,10 +307,10 @@ func _disc(at: float, high: float, size: float, tone: Color) -> void:
 
 func _flat(corners: Array, tone: Color, height: float) -> void:
     tone.a = 1.0
-    for i in range(1, corners.size() - 1):
-        for p: Vector2 in [corners[0], corners[i], corners[i + 1]]:
-            _points.append(Vector3(p.x, FLOOR_Y + height, p.y))
-            _colors.append(tone)
+    for p: Vector2 in corners:
+        _points.append(Vector3(p.x, FLOOR_Y + height, p.y))
+        _colors.append(tone)
+    _fan(corners.size())
 
 
 ## 模様どうしが重なっても、ちらつかないよう、1つごとに高さをわずかに変える
@@ -318,19 +335,26 @@ func _lay_ground() -> void:
     # 1区画分の模様を作り、同じ物を並べる
     var keep_points := _points
     var keep_colors := _colors
+    var keep_order := _order
     _points = PackedVector3Array()
     _colors = PackedColorArray()
+    _order = PackedInt32Array()
     call("_mark_" + str(area["id"]))
     var tile := _points
     var paint := _colors
+    var tile_order := _order
     _points = keep_points
     _colors = keep_colors
+    _order = keep_order
     var span := int(REACH / TILE)
     for x in range(-span, span):
         for z in range(-span, span):
             var move := Vector3((float(x) + 0.5) * TILE, 0.0, (float(z) + 0.5) * TILE)
             if move.length() > 92.0:
                 continue
+            var first := _points.size()
+            for k in tile_order:
+                _order.append(k + first)
             for p in tile:
                 _points.append(p + move)
             _colors.append_array(paint)

@@ -16,14 +16,18 @@ static func build_for(battle: Node) -> Node3D:
 ## 遠くの区画には、板、わだち、着弾の穴だけを置く。細かい物は40mより近い区画だけ(三角形を減らす)
 func _lay_ground() -> void:
 	_flat([Vector2(-REACH, -REACH), Vector2(REACH, -REACH), Vector2(REACH, REACH), Vector2(-REACH, REACH)], area["ground"], 0.0)
-	var keep := [_points, _colors]
+	var keep := [_points, _colors, _order]
+	_order = PackedInt32Array()
 	_points = PackedVector3Array()
 	_colors = PackedColorArray()
 	_mark_plain()
 	var plain := _points.size()
+	var plain_indices := _order.size()
 	_mark_fine()
 	var tile := _points
 	var paint := _colors
+	var indices := _order
+	_order = keep[2]
 	_points = keep[0]
 	_colors = keep[1]
 	var span := int(REACH / TILE)
@@ -34,6 +38,10 @@ func _lay_ground() -> void:
 			if away > 92.0:
 				continue
 			var count := tile.size() if away < 40.0 else plain
+			var first := _points.size()
+			var nindices := indices.size() if away < 40.0 else plain_indices
+			for k in nindices:
+				_order.append(first + indices[k])
 			for i in count:
 				_points.append(tile[i] + move)
 			_colors.append_array(paint.slice(0, count))

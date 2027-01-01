@@ -13,6 +13,7 @@ var _white:ImageTexture
 var _id_geom:Node3D
 var _layer:CanvasLayer
 var _pairs:Dictionary={}
+var _facility_index:Dictionary={}
 var _processed:int=0
 var _source_triangles:int=0
 
@@ -33,6 +34,7 @@ func install(src_camera:Camera3D, original_glb:Node3D)->void:
     _id_geom=Node3D.new();id_viewport.add_child(_id_geom)
     var cel_cache:Dictionary={}
     var physical_assemblies:Dictionary={}
+    var facilities:Array[Node]=[]
     for n in original_glb.find_children("*","MeshInstance3D",true,false):
         var source:=n as MeshInstance3D
         if source.mesh==null or not source.is_visible_in_tree():continue
@@ -51,6 +53,13 @@ func install(src_camera:Camera3D, original_glb:Node3D)->void:
         _id_geom.add_child(mask)
         mask.global_transform=source.global_transform
         _pairs[source]=mask
+        # 整備棟、作業台、倉庫を別々に囲む。4棟目以降も3枠目に含める。
+        var facility:Node=source
+        while facility.get_parent()!=original_glb:
+            facility=facility.get_parent()
+        if not facilities.has(facility):facilities.append(facility)
+        if not source.has_meta("yard_no_contour"):
+            _facility_index[mask]=mini(2,facilities.find(facility))
         mask.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         var mat:=ShaderMaterial.new()
         mat.shader=IdMat
@@ -59,13 +68,19 @@ func install(src_camera:Camera3D, original_glb:Node3D)->void:
         if source.has_meta("yard_no_contour"):mat.set_shader_parameter("encoded_id",Vector3.ZERO)
         mask.material_override=mat
         for s in source.mesh.get_surface_count():
-            var arr:=source.mesh.surface_get_arrays(s)
             var catalog:=source.get_active_material(s) as StandardMaterial3D
             if catalog!=null and not catalog.emission_enabled and catalog.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED:
                 var key:=catalog.get_instance_id()
                 if not cel_cache.has(key):cel_cache[key]=_native_cel(catalog)
                 source.set_surface_override_material(s,cel_cache[key])
-            _source_triangles+=int(float(arr[Mesh.ARRAY_INDEX].size() if arr[Mesh.ARRAY_INDEX]!=null and not arr[Mesh.ARRAY_INDEX].is_empty() else arr[Mesh.ARRAY_VERTEX].size())/3.0)
+            # 面数を数えるためだけに、全頂点・法線・UVを読み戻さない。
+            var mesh:=source.mesh as ArrayMesh
+            if mesh!=null:
+                var count:=mesh.surface_get_array_index_len(s)
+                _source_triangles+=int(float(count if count>0 else mesh.surface_get_array_len(s))/3.0)
+            else:
+                var arr:=source.mesh.surface_get_arrays(s)
+                _source_triangles+=int(float(arr[Mesh.ARRAY_INDEX].size() if arr[Mesh.ARRAY_INDEX]!=null and not arr[Mesh.ARRAY_INDEX].is_empty() else arr[Mesh.ARRAY_VERTEX].size())/3.0)
         _processed+=1
     _layer=CanvasLayer.new();_layer.name="ExistingBlackFacilityInk";_layer.layer=1
     add_child(_layer)
@@ -103,18 +118,31 @@ func _reframe()->void:
     _mask_cam.near=_src_camera.near;_mask_cam.far=_src_camera.far
     _mask_cam.global_transform=_src_camera.global_transform
     var min_p:=Vector2(INF,INF);var max_p:=Vector2(-INF,-INF)
+    var scale:=Vector2(id_viewport.size)
+    var pixels:=logical*factor/scale
+    var radius:=ceilf(OutlineStandard.BASE_FACILITY_OUTSIDE_PX/maxf(0.125,minf(pixels.x,pixels.y)))+2.0
+    var pad:=Vector2.ONE*radius/scale
+    var areas:=PackedVector4Array([Vector4(2,2,-1,-1),Vector4(2,2,-1,-1),Vector4(2,2,-1,-1)])
     for x in _id_geom.get_children():
         var m:=x as MeshInstance3D
         var b:=m.get_aabb()
-        for ix in 2:
-            for iy in 2:
-                for iz in 2:
-                    var p:=_src_camera.unproject_position(m.to_global(b.position+b.size*Vector3(ix,iy,iz)))/logical
-                    min_p=min_p.min(p);max_p=max_p.max(p)
+        var index:int=_facility_index.get(m,-1)
+        for i in 8:
+            var world:=m.to_global(b.get_endpoint(i))
+            var p:=_src_camera.unproject_position(world)/logical
+            min_p=min_p.min(p);max_p=max_p.max(p)
+            if index>=0:
+                # 番号の絵の実寸で囲う。幅の端数や画面の縦横比が異なる時も外周2画素を残す。
+                var uv:=_mask_cam.unproject_position(world)/scale
+                var a:=areas[index]
+                areas[index]=Vector4(minf(a.x,uv.x-pad.x),minf(a.y,uv.y-pad.y),
+                    maxf(a.z,uv.x+pad.x),maxf(a.w,uv.y+pad.y))
+    if _mask_cam.projection!=Camera3D.PROJECTION_ORTHOGONAL:
+        areas[0]=Vector4(0,0,1,1)
+    _material.set_shader_parameter("yard_regions",areas)
     _material.set_shader_parameter("ink_screen_bounds",Vector4(min_p.x-.035,min_p.y-.035,max_p.x+.035,max_p.y+.035))
-    var scale:=Vector2(id_viewport.size)
     _material.set_shader_parameter("mesh_id_texel",Vector2.ONE/scale)
-    _material.set_shader_parameter("output_px_per_id_pixel",logical*factor/scale)
+    _material.set_shader_parameter("output_px_per_id_pixel",pixels)
     id_viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
 
 func gate_mask_visibility(v:bool)->void:

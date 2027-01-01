@@ -735,28 +735,38 @@ func _slot_lamp(label: String, at: Vector3, size: Vector3,
 # Generator cabinet vents: the glowing source stays BEHIND dark metal lips.
 # Unlike the earlier _slot_lamp, the whole slit is not mounted as a luminous
 # sticker over the steel wall. Only the open gap is visibly bright.
-func _generator_vent_slit(label: String, at: Vector3, size: Vector3,
-        tint: Color) -> void:
+func _generator_vent_slits() -> void:
+    # Keep the exact four openings, including the gaps between the posts.
+    # One opaque steel draw and one protected luminous draw replace twenty.
     var fixture := Node3D.new()
-    fixture.name = label
+    fixture.name = "PowerCabinetWallSlit"
     fixture.set_meta("FX_NO_OUTLINE", true)
-    fixture.position = at
+    fixture.position = Vector3(1.22, 1.70, 0.505)
     add_child(fixture)
-    var source := _box(fixture, "RecessedBlueEmitter",
-        Vector3(0.0, 0.0, -0.012),
-        size, tint, true)
-    # Preserve metal cut-outs while boosting only the luminous cavity;
-    # the general fixture brightness on other buildings stays unchanged.
+    var size := Vector3(0.42, 0.060, 0.026)
+    var source := _box(fixture, "RecessedBlueEmitter", Vector3.ZERO,
+        size, Color("#d0f7ff"), true)
     var emitter_mat := source.material_override as StandardMaterial3D
     emitter_mat.emission_energy_multiplier = 8.0
-    var steel := Color("#223541")
-    for side in [-1.0, 1.0]:
-        _box(fixture, "ShadowedVentLip",
-            Vector3(0.0, side * size.y * 0.75, 0.035),
-            Vector3(size.x + 0.10, 0.031, 0.080), steel)
-        _box(fixture, "VentFramePost",
-            Vector3(side * (size.x * 0.53 + 0.035), 0.0, 0.038),
-            Vector3(0.055, size.y * 2.0, 0.086), steel)
+    var frame := _box(fixture, "ShadowedVentLip", Vector3.ZERO,
+        Vector3(size.x + 0.10, 0.031, 0.080), Color("#223541"))
+    var post := BoxMesh.new()
+    post.size = Vector3(0.055, size.y * 2.0, 0.086)
+    var glass := SurfaceTool.new()
+    var metal := SurfaceTool.new()
+    glass.begin(Mesh.PRIMITIVE_TRIANGLES)
+    metal.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for row in range(4):
+        var offset := Vector3.UP * (row * 0.125)
+        glass.append_from(source.mesh, 0, Transform3D(Basis.IDENTITY,
+            offset + Vector3(0.0, 0.0, -0.012)))
+        for side: float in [-1.0, 1.0]:
+            metal.append_from(frame.mesh, 0, Transform3D(Basis.IDENTITY,
+                offset + Vector3(0.0, side * size.y * 0.75, 0.035)))
+            metal.append_from(post, 0, Transform3D(Basis.IDENTITY,
+                offset + Vector3(side * (size.x * 0.53 + 0.035), 0.0, 0.038)))
+    source.mesh = glass.commit()
+    frame.mesh = metal.commit()
 
 
 # The earlier sub-0.05m 3D emissive filaments became nearly invisible
@@ -984,10 +994,7 @@ func _add_practical_lighting(key: String) -> void:
                 Vector3(-0.27, 1.43, 1.19),
                 Vector3(0.42, 0.20, 0.34), Color("#a9e7ff"),
                 1.65, 3.70, 37.0, 0.91, 0.22)
-            for row in range(4):
-                _generator_vent_slit("PowerCabinetWallSlit",
-                    Vector3(1.22, 1.70 + row * 0.125, 0.505),
-                    Vector3(0.42, 0.060, 0.026), Color("#d0f7ff"))
+            _generator_vent_slits()
             _make_surface("CabinetVentInnerBloom",
                 Vector3(1.22, 1.89, 0.511), Vector2(0.54, 0.66),
                 Vector3.ZERO, POOL_SHADER, Color(0.53, 0.88, 1.0, 0.41))

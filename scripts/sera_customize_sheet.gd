@@ -80,6 +80,8 @@ var _held_at := 0
 var _trail: Array[Vector2i] = [] # (時刻ms, y)
 
 var _slide: Tween
+var _settled := false
+var _ink_panel: QuadMesh
 var _camera: Tween
 var _turn: Tween
 var _front := 0.0 # 正面を向いている時の向き
@@ -199,13 +201,53 @@ func open(page := "mine") -> bool:
     position.y = size.y
     _slide = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
     _slide.tween_property(self, "position:y", 0.0, 0.18)
+    _slide.tween_callback(_slide_finished)
     return true
+
+
+func _slide_finished() -> void:
+    _settled = true
+    _fit_ink()
+
+
+## カメラに付く輪郭板だけを、不透明な上下の帯と一覧に隠れない高さにする。
+## 番号の絵とSCREEN_UVは全画面のまま。境界の丸めと拡大時の補間に8px残す。
+func _fit_ink() -> void:
+    if not _settled or not opened:
+        return
+    var draw := host.cam.get_node_or_null("SeraVisibleInkBeforeVFX") as MeshInstance3D
+    if draw == null or not draw.mesh is QuadMesh:
+        return
+    _ink_panel = draw.mesh as QuadMesh
+    var page: Page = pages[here]
+    var area := page.stage()
+    if not area.has_area() or not size.is_equal_approx(get_viewport_rect().size) or (
+            not position.is_zero_approx() or size.y < 1.0):
+        _restore_ink()
+        return
+    var top := clampf((page.position.y + area.position.y - 8.0) / size.y, 0.0, 1.0)
+    var bottom := clampf((page.position.y + area.end.y + 8.0) / size.y, 0.0, 1.0)
+    if bottom <= top:
+        _restore_ink()
+        return
+    # この板の頂点シェーダーは VERTEX.xy * 2 をクリップ座標にする。
+    _ink_panel.size = Vector2(1.0, bottom - top)
+    _ink_panel.center_offset = Vector3(0.0, 0.5 - (top + bottom) * 0.5, 0.0)
+
+
+func _restore_ink() -> void:
+    if _ink_panel != null:
+        _ink_panel.size = Vector2.ONE
+        _ink_panel.center_offset = Vector3.ZERO
+        _ink_panel = null
 
 
 ## NEXUSの部屋へ戻る時に、hostが呼ぶ。カメラはhostが今の位置から動かす。
 func close() -> void:
     if not opened:
         return
+    _settled = false
+    _restore_ink()
     _stop_typing()
     _drop_touch()
     if not restore_preview():
@@ -230,6 +272,7 @@ func close() -> void:
 
 func _exit_tree() -> void:
     if opened:
+        _restore_ink()
         if fitting.active and is_instance_valid(host) and is_instance_valid(host.sera_display_rig):
             fitting.restore(self)
         _show_world(true)
@@ -343,6 +386,7 @@ func layout() -> void:
     page.size = Vector2(size.x, maxf(100.0, floor_y - HEADER - (0.0 if typing else BAND)))
     page.room = Rect2(SIDE, 0.0, size.x - SIDE * 2.0, page.size.y)
     page.lay()
+    _fit_ink()
     page.queue_redraw()
     _place_band()
     queue_redraw()
