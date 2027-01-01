@@ -108,6 +108,7 @@ var _look := Vector2.ZERO
 var _tip_was := Vector3.ZERO
 var _hull := Vector3.ZERO           # 車体の中心(世界)
 var _follow := 3.0
+var _axle := ""                     # 軸にしている手。手のひらの真ん中で、床の上を回る
 var _over := false                 # 決着した(試行の道具が見る)
 
 
@@ -210,7 +211,8 @@ static func _curve(u: float, ease: String) -> float:
             var v := u * u * (2.0 - u) - 1.0
             return 1.0 + v * v * (2.4 * v + 1.4)
         "swing":                                          # ゆっくり動き出し、真ん中で一番速く、長く流れる
-            return u * u * u * (u * (6.0 * u - 15.0) + 10.0) if u < 0.5 else lerpf(u * u * u * (u * (6.0 * u - 15.0) + 10.0), 1.0 - pow(1.0 - u, 2.2) * 2.297, smoothstep(0.5, 0.7, u))
+            var g := 1.0 - pow(1.0 - u, 1.25)
+            return g * g * g * (g * (6.0 * g - 15.0) + 10.0)
         "lin":
             var e := 0.16
             if u < e: return u * u / (2.0 * e * (1.0 - e))
@@ -248,6 +250,7 @@ func _clear_act() -> void:
     _want = Vector3.ZERO
     slack = 0.0
     _opened = INF
+    _axle = ""
     solid = true
     _stuck = false
     _let_go(0.35)
@@ -426,7 +429,7 @@ func _pluck() -> void:
     _stuck = false
     fx.pluck(_flat(_actor.tip_point()), -_ahead())
     _let_go(0.22)
-    _pose({"tw": 0.0, "y": 0.75, "pitch": -12.0, "roll": 0.0, "lp": -34.0, "lr": 0.0, "sp": -8.0, "sy": 0.0}, 0.45, "out")
+    _pose({"tw": 0.0, "dig": 0.0, "y": 0.75, "pitch": -12.0, "roll": 0.0, "lp": -34.0, "lr": 0.0, "sp": -8.0, "sy": 0.0}, 0.45, "out")
 
 
 # --- 技 -----------------------------------------------------------------
@@ -437,7 +440,7 @@ func _m_stab() -> void:
     leaps += 1
     _length = 1.56 + 2.35 + 0.45
     _face(170.0, 1.25)
-    _pose({"y": -0.55, "pitch": 9.0, "lw": 1.0, "lp": -8.0, "sp": 16.0}, 0.28, "out")
+    _pose({"y": -0.55, "pitch": 9.0, "lw": 1.0, "lp": -30.0, "sp": 16.0}, 0.28, "out")
     _at(0.24, func() -> void:
         solid = false
         _pose({"y": 1.75, "pitch": 6.0, "lp": -58.0, "sp": -12.0, "ls": 14.0}, 0.72, "out")
@@ -451,7 +454,7 @@ func _m_stab() -> void:
         _glide(_spot, 0.24))
     _at(1.34, func() -> void:
         fx.swish(1.25)
-        _pose({"lp": 1.0, "pitch": 0.0, "roll": 0.0, "ls": -16.0}, 0.15, "in")
+        _pose({"lp": 1.0, "pitch": 0.0, "roll": 0.0, "ls": -16.0, "dig": 1.0}, 0.15, "in")
         _to("y", -0.12, 0.22, "fall")
         _to("sp", 4.0, 0.2)
         _arms(1.0, 156.0, -24.0, 4.0, 60.0, 0.18, "in", 1.0)
@@ -487,11 +490,11 @@ func _m_lance() -> void:
     _at(0.70, func() -> void:
         fx.swish(1.3)
         _way = _ahead()
-        _pose({"pitch": -40.0, "lp": 44.0, "tip": 1.05, "sp": 30.0, "sy": 10.0 * _side, "roll": 0.0, "ls": 24.0}, 0.17, "in")
+        _pose({"pitch": -29.0, "lp": 38.0, "tip": 0.85, "sp": 24.0, "sy": 10.0 * _side, "roll": 0.0, "ls": 24.0}, 0.17, "in")
         _arms(1.0, 66.0, -62.0, 8.0, -20.0, 0.18, "in", 0.5)
         _glide(_root.global_position + _way * clampf(_gap(_player) - 1.1, 0.4, 4.2 * _reach()), 0.20, "in"))
     _at(0.82, func() -> void: _blade = {"kind": "lance", "until": 1.00, "damage": 76.0})
-    _at(0.90, func() -> void: _pose({"lp": 46.0, "pitch": -43.0}, 0.18, "out"))
+    _at(0.90, func() -> void: _pose({"lp": 40.0, "pitch": -31.0}, 0.18, "out"))
     if furious and not chase.live:
         # 引き戻しながら横へ払い、もう一度突く
         _at(1.10, func() -> void:
@@ -502,7 +505,7 @@ func _m_lance() -> void:
         _at(1.58, func() -> void:
             fx.swish(1.35)
             _way = _ahead()
-            _pose({"pitch": -40.0, "lp": 44.0, "tip": 1.05, "sp": 30.0, "sy": -10.0 * _side}, 0.17, "in")
+            _pose({"pitch": -29.0, "lp": 38.0, "tip": 0.85, "sp": 24.0, "sy": -10.0 * _side}, 0.17, "in")
             _arms(1.0, 66.0, -62.0, 8.0, -20.0, 0.18, "in", 0.5)
             _glide(_root.global_position + _way * clampf(_gap(_player) - 1.1, 0.4, 4.6 * _reach()), 0.20, "in"))
         _at(1.70, func() -> void: _blade = {"kind": "lance", "until": 1.88, "damage": 76.0})
@@ -531,7 +534,7 @@ func _m_sweep() -> void:
     _at(0.90, func() -> void:
         fx.swish(0.9)
         _pose({"yaw": -150.0 * _side, "roll": -12.0 * _side}, 0.44, "io")
-        _pose({"lp": 52.0, "pitch": -24.0, "tip": 0.40}, 0.16, "io")
+        _pose({"lp": 46.0, "pitch": -16.0, "tip": 0.40}, 0.16, "io")
         _unwind_arms(0.34)
         _blade = {"kind": "sweep", "until": 1.34, "damage": 82.0, "dust": true})
     if furious:
@@ -543,7 +546,7 @@ func _m_sweep() -> void:
         _at(1.74, func() -> void:
             fx.swish(1.0)
             _pose({"yaw": 62.0 * _side, "roll": 14.0 * _side}, 0.42, "io")
-            _pose({"lp": 52.0, "pitch": -24.0}, 0.16)
+            _pose({"lp": 46.0, "pitch": -16.0}, 0.16)
             _to("tip", 1.35, 0.42)
             _unwind_arms(0.34)
             _blade = {"kind": "sweep", "until": 2.16, "damage": 82.0, "dust": true})
@@ -596,7 +599,7 @@ func _m_top() -> void:
         # 脚の先で床を削り、大きく膨らみながら止まる
         _scarring = true
         fx.grind(1.0)
-        _pose({"tip": -0.10, "lp": 50.0, "pitch": -14.0}, 0.25)
+        _pose({"tip": -0.10, "lp": 46.0, "pitch": -6.0, "dig": 1.0}, 0.25)
         _arms(1.0, 96.0, -10.0, 14.0, 10.0, 0.5, "out", 1.0))
     _at(3.18, func() -> void:
         _blade = {}
@@ -648,8 +651,8 @@ func _heel_roll(t0: float, turn: float) -> void:
     _at(t0 + 0.98, func() -> void: _pose({"pitch": turn + 200.0}, 0.12, "lin"))
     _at(t0 + 1.06, func() -> void:
         fx.swish(1.05)
-        _pose({"pitch": turn + 312.0, "lp": 12.0, "sp": 44.0}, 0.30, "in")
-        _pose({"tw": 1.0, "tip": -0.32}, 0.28, "in")
+        _pose({"pitch": turn + 320.0, "lp": 11.0, "sp": 44.0}, 0.30, "in")
+        _pose({"tw": 1.0, "tip": -0.32, "dig": 1.0}, 0.28, "in")
         _arms(1.0, 76.0, -58.0, 12.0, -10.0, 0.30, "in", 0.8)
         _blade = {"kind": "heel", "until": t0 + 1.40, "damage": 96.0})
     _at(t0 + 1.36, func() -> void:
@@ -718,14 +721,14 @@ func _m_comet() -> void:
         _pose({"y": 1.5, "pitch": -34.0, "lp": 16.0, "sp": 2.0}, 0.52, "io")
         _arms(1.0, 44.0, -50.0, 16.0, 0.0, 0.5, "io", -0.5))
     _at(0.96, func() -> void:
-        _pose({"pitch": -42.0, "y": 1.75, "lp": 19.0}, 0.28, "lin"))
+        _pose({"pitch": -38.0, "y": 1.75, "lp": 16.0}, 0.28, "lin"))
     _at(1.18, func() -> void:
         fx.swish(1.1)
         _way = _ahead()
         var far := clampf(_flat(_player - _root.global_position).dot(_way), 4.0, 13.0 * _reach())
         _spot = _flat(_player)
         _glide(_root.global_position + _way * (far + 1.3 - 4.15), 0.42, "in")
-        _pose({"pitch": -42.0, "lp": 17.0, "sp": -6.0, "tip": -0.34}, 0.3)
+        _pose({"pitch": -36.0, "lp": 14.0, "sp": -6.0, "tip": -0.34, "dig": 1.0}, 0.3)
         _to("tw", 1.0, 0.40, "in")
         _arms(1.0, 34.0, -62.0, 4.0, 0.0, 0.3, "in", -0.5)
         _blade = {"kind": "comet", "until": 1.63, "damage": 90.0})
@@ -864,7 +867,7 @@ func _m_star() -> void:
         _glide(c, 0.92, "io"))
     _at(t + 1.00, func() -> void:
         fx.swish(1.25)
-        _pose({"lp": 1.0, "pitch": 0.0, "ls": -16.0}, 0.16, "in")
+        _pose({"lp": 1.0, "pitch": 0.0, "ls": -16.0, "dig": 1.0}, 0.16, "in")
         _to("y", -0.20, 0.24, "fall")
         _to("sp", 4.0, 0.2)
         _arms(1.0, 156.0, -24.0, 4.0, 60.0, 0.18, "in", 1.0)
@@ -908,7 +911,7 @@ func lose_wing() -> void:
     fx.sparks(_actor.hip_point(), 26)
     solid = false
     var lean := _side
-    _pose({"tw": 0.0, "aw": 0.0, "pitch": -14.0, "roll": 7.0 * lean, "turn": 0.0, "sp": -20.0, "sy": 0.0, "sr": 0.0, "hp": -16.0, "x": 0.0, "z": 0.0, "look": 0.0, "ls": 24.0}, 0.16, "out")
+    _pose({"tw": 0.0, "aw": 0.0, "fl": 0.0, "pitch": -14.0, "roll": 7.0 * lean, "turn": 0.0, "sp": -20.0, "sy": 0.0, "sr": 0.0, "hp": -16.0, "x": 0.0, "z": 0.0, "look": 0.0, "ls": 24.0}, 0.16, "out")
     _arms(1.0, 122.0, 0.0, 26.0, 40.0, 0.2, "out", 1.0)
     _at(0.14, func() -> void:
         _pose({"y": 1.36 - Actor.HEIGHT, "pitch": 7.0, "roll": -9.0 * lean}, 0.46, "fall")
@@ -981,6 +984,8 @@ func _lean_in(t0: float, ahead: float) -> void:
 
 ## 手を離し、落ちた基部を土台にして上体を起こす
 func _sit_up(dur: float) -> void:
+    _axle = ""
+    _pose({"fl": 0.0, "lu": 0.0}, dur * 0.8)
     fx.grind(0.0)
     _follow = 9.0
     _val.pitch = wrapf(_val.pitch, -180.0, 180.0)
@@ -990,7 +995,7 @@ func _sit_up(dur: float) -> void:
     _val.x = 0.0
     _val.z = 0.0
     _val.y = _hull.y - Actor.HEIGHT + 0.1
-    _pose({"iL": 0.0, "iR": 0.0}, 0.3)
+    _pose({"iL": 0.0, "iR": 0.0}, 0.42)
     _pose({"aw": 0.0}, dur * 0.7)
     _pose({"pitch": 4.0, "roll": 0.0, "turn": 0.0, "sp": 22.0, "sy": 0.0, "sr": 0.0, "y": Tuning.low - Actor.HEIGHT, "ls": 38.0}, dur)
     _arms(1.0, 60.0, 40.0, 40.0, 0.0, dur * 0.8)
@@ -998,10 +1003,14 @@ func _sit_up(dur: float) -> void:
 
 ## 10 横振り。何で: 太い基部の底で、床についた片手を軸に、体ごと横へ振る / 伸び切り: 手、腕、胴、基部の底までが横に一直線 / 限界: 腰のひねりは34度まで。軸の手は床の1点に留める
 func _m_swing() -> void:
-    _length = 4.25
+    _length = 4.35
     _swing_part(0.0)
-    _at(2.34, func() -> void: _open(1.55))
-    _at(2.52, func() -> void: _sit_up(0.95))
+    _at(2.26, func() -> void: _to("fl", 1.0, 0.24, "fall"))
+    _at(2.50, func() -> void:
+        fx.touch(_flat(_hull), 1.5)
+        jolts.append([_flat(_hull), 0.5])
+        _open(1.55))
+    _at(2.95, func() -> void: _sit_up(0.95))
     _at(3.3, func() -> void: solid = true)
     _brew = Vector2(0.2, 1.1)
 
@@ -1026,6 +1035,8 @@ func _swing_part(t0: float) -> void:
         _pose({"ax": 0.0, "ay": 1.80, "az": -1.35}, 0.01))
     _at(t0 + 0.58, func() -> void:
         _slap(hand)
+        _axle = hand
+        _to("lu", _side, 0.4)
         solid = false
         _to("aw", 1.0, 0.30)
         # 基部を振る向きと逆へ引き、横向きに転がって、腕を伸ばす
@@ -1078,8 +1089,9 @@ func _slam_up(t0: float) -> void:
     _at(t0 + 0.78, func() -> void: _pose({"pitch": 196.0, "az": 0.10, "sp": -6.0}, 0.16, "lin"))
     _at(t0 + 0.92, func() -> void:
         fx.swish(0.5)
-        _pose({"pitch": 266.0, "ay": 1.62, "az": Tuning.slam_far - 2.2}, 0.26, "in")
-        _to("sp", -24.0, 0.24, "in")
+        _pose({"pitch": 280.0, "ay": 1.50, "az": Tuning.slam_far - 2.2}, 0.26, "in")
+        _to("sp", 2.0, 0.24, "in")
+        _to("fl", 1.0, 0.25, "in")
         _blade = {"kind": "base", "until": t0 + 1.20, "damage": 118.0})
     _at(t0 + 1.18, func() -> void: _crash(2.1, 118.0))
     _will(t0 + 1.12, t0 + 1.22, "slam")
@@ -1097,8 +1109,8 @@ func _crash(reach: float, damage: float) -> void:
     _blade = {}
     for key: String in ["pitch", "ay", "az", "sp"]:
         _rate[key] = 0.0
-    _pose({"ay": 1.78, "pitch": 262.0}, 0.10, "out")
-    _at(clip_time + 0.10, func() -> void: _pose({"ay": 1.58, "pitch": 268.0, "sp": -18.0}, 0.16, "fall"))
+    _pose({"fl": 0.82, "pitch": 275.0}, 0.10, "out")
+    _at(clip_time + 0.10, func() -> void: _pose({"fl": 1.0, "pitch": 279.0, "sp": -2.0}, 0.16, "fall"))
     _sort()
 
 
@@ -1151,7 +1163,8 @@ func _m_chain() -> void:
 ## t0+1.62 で当たる
 func _slam_again(t0: float) -> void:
     _at(t0, func() -> void:
-        _pose({"pitch": 50.0, "sp": 44.0, "y": 2.1 - Actor.HEIGHT, "aw": 0.0}, 0.26, "io")
+        _pose({"pitch": 50.0, "sp": 44.0, "y": 2.1 - Actor.HEIGHT}, 0.26, "io")
+        _to("aw", 0.0, 0.14)
         _arms(1.0, 104.0, 74.0, 16.0, 20.0, 0.24, "io", 1.0)
         var far := _flat(_player - _root.global_position).length()
         _glide(_root.global_position + _to_player() * clampf(far - 2.15 - Tuning.slam_far, -1.0, 2.2 * _reach()), 0.26, "io"))
@@ -1209,39 +1222,51 @@ func _m_drop() -> void:
     _will(1.42, 1.50, "land")
 
 
-## 15 振り出し。何で: 両手を前についてぶら下がり、基部を腕の間から前へ振り出して、底で突く / 伸び切り: 腕は後ろの床へ、胴と基部は前へ一直線 / 限界: 上体の反りは車体の傾きで出し、腰は前へ16度
+## 15 振り出し。何で: 両手を外へ広げて床をつかみ、腕で一気に引いて、太い基部を腕の間から前へ撃ち出す。船首で当てる / 伸び切り: 腕は後ろへ、胴と基部は前へ一直線 / 限界: 上体の反りは22度まで。手は引き切るまで床の点に留める
 func _m_ram() -> void:
-    _length = 3.7
-    _face(170.0, 0.62)
-    _lean_in(0.0, 1.9)
-    _at(0.05, func() -> void:
-        var far := _flat(_player - _root.global_position).length()
-        _glide(_root.global_position + _to_player() * clampf(far - 6.0, -1.6, 3.4 * _reach()), 0.42, "io"))
-    _at(0.62, func() -> void:
-        # 後ろへ引いて、腕を張る
-        _pose({"pitch": 50.0, "sp": 52.0, "ay": 1.62, "az": -0.95, "ls": 16.0}, 0.40, "out")
+    _length = 3.55
+    _face(170.0, 0.74)
+    _pose({"pitch": 46.0, "sp": 46.0, "y": 1.72 - Actor.HEIGHT, "ls": 20.0}, 0.42, "io")
+    _arms(1.0, 104.0, 60.0, 14.0, 20.0, 0.36, "io", 1.0)
+    _back_off(2.6, 0.5)
+    _at(0.34, func() -> void:
+        # 手は左右へ広くつく。基部は、その間を通る
+        var front := _ahead()
+        var left := Vector3.UP.cross(front)
+        for s: String in SIDES:
+            _actor.plants[s] = [_flat(_root.global_position) + front * 1.55 + left * float(SIDES[s]) * 1.4, (front + left * float(SIDES[s]) * 0.5).normalized()]
+        _pose({"iL": 1.0, "iR": 1.0}, 0.16, "in"))
+    _at(0.50, func() -> void:
+        _slap()
+        # 腕を張って、後ろへ引く
+        _glide(_root.global_position - _ahead() * 0.3, 0.42, "out")
+        _pose({"pitch": 52.0, "sp": 52.0, "hp": -24.0}, 0.40, "out")
         _scarring = true)
-    _at(1.00, func() -> void: _pose({"az": -1.05}, 0.16, "lin"))
-    _at(1.12, func() -> void:
+    _at(0.96, func() -> void:
         solid = false
         fx.swish(0.6)
         fx.grind(1.0)
         _way = _ahead()
-        _pose({"pitch": -66.0, "ay": 1.60}, 0.40, "io")
-        _pose({"az": 0.55}, 0.34, "io")
-        _to("sp", 4.0, 0.36)
-        _blade = {"kind": "base", "until": 1.62, "damage": 92.0})
-    _at(1.50, func() -> void:
-        _pose({"pitch": -72.0, "az": 0.75, "sp": -2.0}, 0.24, "out"))
+        var far := clampf(_flat(_player - _root.global_position).dot(_way) - 1.2, 2.6, 6.4 * _reach())
+        _glide(_root.global_position + _way * far, 0.46, "fall")
+        _pose({"pitch": -15.0, "sp": -6.0, "hp": 0.0, "ls": 44.0}, 0.34, "io"))
+    _at(1.16, func() -> void:
+        _arms(1.0, 62.0, -62.0, 8.0, 0.0, 0.16, "io", 0.6)
+        _blade = {"kind": "base", "until": 1.46, "damage": 92.0})
+    _at(1.42, func() -> void:
+        _glide(_root.global_position + _way * 1.5, 0.55, "out")
+        _pose({"pitch": 9.0, "sp": 30.0}, 0.36, "io")
+        _arms(1.0, 70.0, 20.0, 40.0, 0.0, 0.5))
     _at(1.72, func() -> void:
+        fx.touch(_flat(_hull) + _way * 1.2, 1.4)
+        _open(1.4)
+        _pose({"pitch": 0.0, "sp": 36.0}, 0.4))
+    _at(1.95, func() -> void:
         _scarring = false
         fx.grind(0.0)
-        fx.touch(_flat(_hull), 1.4)
-        _open(1.45))
-    _at(1.95, func() -> void: _sit_up(0.9))
-    _at(2.6, func() -> void: solid = true)
-    _brew = Vector2(0.5, 1.0)
-    _will(1.30, 1.58, "ram")
+        solid = true)
+    _brew = Vector2(0.5, 0.94)
+    _will(1.24, 1.46, "ram")
 
 
 # --- 当たり -------------------------------------------------------------
@@ -1576,10 +1601,15 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
         _rate[key] = clampf((now - float(_val_was.get(key, now))) / dt, -2000.0, 2000.0)
         _val_was[key] = now
     _hold = move_toward(_hold, _hold_goal, dt * _hold_rate)
+    if _axle != "":
+        _actor.plants[_axle][1] = Vector3.BACK.rotated(Vector3.UP, _root.rotation.y + deg_to_rad(float(_val.yaw)))
     _sway_on(dt)
     _actor.pose(dt, _dressed(dt), _pin, smoothstep(0.0, 1.0, _hold))
     var tip := _actor.tip_point()
     _hull = _actor.hull_point()
+    if id == 15 and clip_time > 0.98 and _actor.pulled > 0.0 and float(_val.iL) >= 1.0 and not _tween.has("iL"):
+        # 引き切って腕が伸びた所で、手を離して後ろへ流す
+        _pose({"iL": 0.0, "iR": 0.0}, 0.20, "io")
     if phase == "attack":
         _advance_blade(step)
         if not _blade.is_empty() and str(_blade.get("kind", "")) != "claw":
@@ -1638,6 +1668,7 @@ func _sway_on(dt: float) -> void:
     var surge := ((now - _swing_was) / dt).limit_length(4200.0)
     _swing_was = now
     var bend := surge * 0.011 * Tuning.lag if low and float(_val.aw) > 0.2 else Vector2.ZERO
+    bend *= 1.0 - clampf(float(_val.fl), 0.0, 1.0)
     _drag = _drag.lerp(bend.limit_length(34.0), 1.0 - exp(-dt * 11.0))
     _sway_share = move_toward(_sway_share, 1.0 if phase in ["idle", "hurt", "entry"] else 0.35, dt * 2.0)
     for row: Array in [["leg", 26.0, 4.2, 20.0], ["top", 60.0, 9.0, 24.0], ["hull", 34.0, 8.0, 16.0]]:

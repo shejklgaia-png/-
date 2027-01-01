@@ -14,11 +14,13 @@ const SIDE_TIP := Vector3(0.0, 1.60, 0.0)
 const HEIGHT := 4.74               # 待機の時の、車体の中心の高さ
 const FINGERS := ["index", "middle", "ring", "pinky", "thumb"]
 ## 何もしていない時の値。y 車体の高さの差、tip 脚の先の高さ(tw を1にすると、車体の高さを脚の先から決める)
+## dig 主翼の先を床へ刺してよい割合。0の間は、先が床より下へ行く分だけ体を持ち上げる
 ## pitch 機首下げ、yaw 左回り、roll 右へ傾く / lp 主脚を前へ、lr 主脚を左へ、lw 主脚を待機から離す割合 / ls 小脚を開く、lf 小脚を前へ
 ## sp 上体を前へ、sy 左へひねる、sr 右へ曲げる / hp hy 頭 / w 腕を縁から離す割合、a 横へ上げる、f 前へ回す、e ひじ、k ひじの向き(0前 90上)、h 手首、t 手のひらの向き、g 指を開く
+## lu 小脚をたたむ(+ 左、- 右)。横倒しで床の側になる方に使う / fl 1で、車体の一番低い所を床に載せる
 ## turn 体の長い軸のまわりの転がり。aw を1にすると、肩の真ん中を、手をついた所 pivot から (ax, ay, az) の点に置く。iL iR 手を床の点に留める割合
-const REST := {"x": 0.0, "y": 0.0, "z": 0.0, "tip": 0.5, "tw": 0.0, "pitch": 0.0, "yaw": 0.0, "roll": 0.0,
-    "lp": -20.0, "lr": 0.0, "lw": 0.0, "ls": 0.0, "lf": 0.0, "sp": 0.0, "sy": 0.0, "sr": 0.0, "hp": 0.0, "hy": 0.0, "look": 1.0,
+const REST := {"x": 0.0, "y": 0.0, "z": 0.0, "tip": 0.5, "tw": 0.0, "dig": 0.0, "pitch": 0.0, "yaw": 0.0, "roll": 0.0,
+    "lp": -20.0, "lr": 0.0, "lw": 0.0, "ls": 0.0, "lf": 0.0, "lu": 0.0, "fl": 0.0, "sp": 0.0, "sy": 0.0, "sr": 0.0, "hp": 0.0, "hy": 0.0, "look": 1.0,
     "wL": 0.0, "aL": 40.0, "fL": 0.0, "eL": 30.0, "kL": 0.0, "hL": 0.0, "tL": 0.0, "gL": 0.0,
     "turn": 0.0, "aw": 0.0, "ax": 0.0, "ay": 1.9, "az": 0.0, "iL": 0.0, "iR": 0.0,
     "wR": 0.0, "aR": 40.0, "fR": 0.0, "eR": 30.0, "kR": 0.0, "hR": 0.0, "tR": 0.0, "gR": 0.0}
@@ -32,6 +34,14 @@ var _arm := {}
 ## 手をついた所の中心と、両手の置き場。どれも世界の点。手は置いた後に動かさない
 var pivot := Vector3.ZERO
 var plants := {"L": [Vector3.ZERO, Vector3.BACK], "R": [Vector3.ZERO, Vector3.BACK]}
+var wingless := false              # 主翼が外れた。ここからは、車体が床より下へ行かないように持ち上げる
+var _low := []                     # 車体と小脚の、一番外の点 [骨, 骨から見た位置]
+var _lift := 0.0
+var _i_was := {"L": 0.0, "R": 0.0}
+var _letting := {"L": false, "R": false} # 床から手を離している途中
+var _last_arm := {}                      # 前のコマの、上腕と前腕と手の関節の向き
+var _let_share := {"L": 0.0, "R": 0.0}   # 離している途中で、このコマに腕だけの形へ寄せる割合
+var pulled := 0.0                        # 手が届く所まで体を動かした量
 const ARM_A := 0.834               # 肩からひじ
 const ARM_B := 1.073               # ひじから手首
 const ARM_MOST := 1.875            # 伸ばし切る少し手前
@@ -74,6 +84,7 @@ func load_model(anchor_height: float) -> bool:
         return false
     Ink.attach(meshes)
     _learn()
+    _find_low()
     for clip in player.get_animation_list():
         if String(clip).begins_with(IDLE):
             player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
@@ -122,6 +133,11 @@ func hip_point() -> Vector3:
 
 func hand_point(s: String) -> Vector3:
     return skeleton.global_transform * (skeleton.get_bone_global_pose(_bone["hand_" + s]) * Vector3(0.0, 0.5, 0.0))
+
+
+## 手のひらの真ん中
+func palm_point(s: String) -> Vector3:
+    return skeleton.global_transform * (skeleton.get_bone_global_pose(_bone["hand_" + s]) * Vector3(0.0, PALM, 0.0))
 
 
 func side_tip(s: String) -> Vector3:
@@ -174,6 +190,9 @@ func pose(delta: float, v: Dictionary, pin: Vector3, hold: float) -> void:
     var put := Transform3D(Basis.IDENTITY, center + move) * bow * Transform3D(Basis.IDENTITY, -center) * hull
     var tip := put * (leg * TIP)
     put.origin.y += (float(v.tip) - tip.y) * float(v.tw)
+    if not wingless:
+        tip = put * (leg * TIP)
+        put.origin.y += maxf(0.0, 0.02 - tip.y) * (1.0 - clampf(float(v.dig), 0.0, 1.0)) * (1.0 - hold)
     if hold > 0.0:
         tip = put * (leg * TIP)
         put.origin += (skeleton.global_transform.affine_inverse() * pin - tip) * hold
@@ -184,20 +203,41 @@ func pose(delta: float, v: Dictionary, pin: Vector3, hold: float) -> void:
     # 上体は3つの背骨に分けて曲げる
     for part: Array in [["spine1", 0.30], ["spine2", 0.30], ["chest", 0.40]]:
         _turn(part[0], _euler(float(v.sp) * part[1], float(v.sy) * part[1], float(v.sr) * part[1]))
-    if float(v.aw) > 0.001:
+    pulled = 0.0
+    for s: String in SIDES:
+        var now := float(v["i" + s])
+        if now < float(_i_was[s]) - 0.0001 and not _letting[s]:
+            _letting[s] = true
+        elif now > float(_i_was[s]) + 0.0001 or now <= 0.0:
+            _letting[s] = false
+        _let_share[s] = 1.0 - clampf(now / maxf(0.001, float(_i_was[s])), 0.0, 1.0)
+        _i_was[s] = now
+    if float(v.aw) + float(v.iL) + float(v.iR) > 0.001:
         _hang(v)
+    for s: String in SIDES:
+        var fold := clampf(float(v.lu) * float(SIDES[s]), 0.0, 1.0)
+        if absf(float(v.ls)) + absf(float(v.lf)) + fold > 0.01:
+            var i: int = _bone["leg_side_" + s]
+            var was := skeleton.get_bone_pose_rotation(i)
+            var out := lerpf(v.ls, -16.0, fold)
+            skeleton.set_bone_pose_rotation(i, Basis(Vector3.RIGHT, -deg_to_rad(lerpf(v.lf, -92.0, fold))).get_rotation_quaternion() * Basis(Vector3.BACK, float(SIDES[s]) * deg_to_rad(out)).get_rotation_quaternion() * was)
+    if wingless:
+        _keep_off(v, delta)
+        _hold_near(v)
     _turn("neck", _euler(float(v.hp) * 0.4, float(v.hy) * 0.45, 0.0))
     _turn("head", _euler(float(v.hp) * 0.6, float(v.hy) * 0.55, 0.0))
     for s: String in SIDES:
-        var side: float = SIDES[s]
-        if absf(float(v.ls)) + absf(float(v.lf)) > 0.01:
-            var i: int = _bone["leg_side_" + s]
-            var was := skeleton.get_bone_pose_rotation(i)
-            skeleton.set_bone_pose_rotation(i, Basis(Vector3.RIGHT, -deg_to_rad(v.lf)).get_rotation_quaternion() * Basis(Vector3.BACK, side * deg_to_rad(v.ls)).get_rotation_quaternion() * was)
         if float(v["w" + s]) > 0.001:
             _pose_arm(s, v)
-        if float(v["i" + s]) > 0.001:
+        if _letting[s]:
+            # 離した形から、腕だけの形へ。前のコマの向きから少しずつ寄せるので、途中で裏返らない
+            for k in 3:
+                var i: int = _bone[["upperarm_", "forearm_", "hand_"][k] + s]
+                skeleton.set_bone_pose_rotation(i, (_last_arm[["upperarm_", "forearm_", "hand_"][k] + s] as Quaternion).slerp(skeleton.get_bone_pose_rotation(i), _let_share[s]))
+        elif float(v["i" + s]) > 0.001:
             _plant_arm(s, v["i" + s])
+        for n: String in ["upperarm_", "forearm_", "hand_"]:
+            _last_arm[n + s] = skeleton.get_bone_pose_rotation(_bone[n + s])
 
 
 ## 肩の真ん中を、手をついた所から決めた点へ運ぶ。腕の長さを超える時は、車体ごと手の方へ寄せる
@@ -206,18 +246,106 @@ func _hang(v: Dictionary) -> void:
     var mid := (skeleton.get_bone_global_pose(_bone.upperarm_L).origin + skeleton.get_bone_global_pose(_bone.upperarm_R).origin) * 0.5
     var goal := to_model * pivot + Basis(Vector3.UP, deg_to_rad(v.yaw)) * Vector3(v.ax, v.ay, v.az)
     var shift := (goal - mid) * float(v.aw)
-    for i in 3:
-        for s: String in SIDES:
-            var hold := float(v["i" + s])
-            if hold <= 0.01:
-                continue
-            var reach := to_model * _wrist(s) - (skeleton.get_bone_global_pose(_bone["upperarm_" + s]).origin + shift)
-            var over := reach.length() - ARM_MOST
-            if over > 0.0:
-                shift += reach.normalized() * over * hold * float(v.aw)
+    shift += _near(v, func(s: String, more: Vector3) -> Vector3:
+        var reach := to_model * _wrist(s) - (skeleton.get_bone_global_pose(_bone["upperarm_" + s]).origin + shift + more)
+        return reach.normalized() * maxf(0.0, reach.length() - ARM_MOST))
     var hull_i: int = _bone.body
     var root := skeleton.get_bone_global_pose(_bone.root)
     skeleton.set_bone_pose_position(hull_i, skeleton.get_bone_pose_position(hull_i) + root.basis.inverse() * shift)
+
+
+## 床に置いた手が届く所まで、体を動かす量。置き終えた手は必ず守り、置いている途中の手は割合だけ
+func _near(v: Dictionary, lack: Callable) -> Vector3:
+    var sure := Vector3.ZERO
+    var most := 0.0
+    for s: String in SIDES:
+        if not _letting[s]:
+            most = maxf(most, float(v["i" + s]) if float(v["i" + s]) < 0.999 else 0.0)
+    for i in 4:
+        for s: String in SIDES:
+            if not _letting[s] and float(v["i" + s]) >= 0.999:
+                sure += lack.call(s, sure)
+    pulled = maxf(pulled, sure.length())
+    if most <= 0.0:
+        return sure
+    var all := sure
+    for i in 4:
+        for s: String in SIDES:
+            if not _letting[s] and float(v["i" + s]) > 0.001:
+                all += lack.call(s, all)
+    return sure.lerp(all, most)
+
+
+## 持ち上げた後で手が届かなくなったら、体を水平に手の方へ寄せる
+func _hold_near(v: Dictionary) -> void:
+    var space := skeleton.global_transform
+    var shift := _near(v, func(s: String, more: Vector3) -> Vector3:
+        var off := _wrist(s) - (space * skeleton.get_bone_global_pose(_bone["upperarm_" + s]).origin + more)
+        var flat := Vector3(off.x, 0.0, off.z)
+        return flat.normalized() * maxf(0.0, flat.length() - sqrt(maxf(0.04, ARM_MOST * ARM_MOST - off.y * off.y))))
+    if shift.length() > 0.0005:
+        var root := skeleton.get_bone_global_pose(_bone.root)
+        skeleton.set_bone_pose_position(_bone.body, skeleton.get_bone_pose_position(_bone.body) + (space.basis * root.basis).inverse() * shift)
+
+
+## 車体が床より下へ行く分だけ、体ごと持ち上げる。fl の分は、逆に床まで降ろす
+func _keep_off(v: Dictionary, delta: float) -> void:
+    if _low.is_empty():
+        return
+    var space := skeleton.global_transform
+    var bottom := INF
+    var poses := {}
+    for row: Array in _low:
+        if not poses.has(row[0]):
+            poses[row[0]] = space * skeleton.get_bone_global_pose(row[0])
+        bottom = minf(bottom, ((poses[row[0]] as Transform3D) * (row[1] as Vector3)).y)
+    var goal := (0.02 - bottom) * clampf(float(v.fl), 0.0, 1.0)
+    goal = maxf(goal, 0.02 - bottom)
+    # 持ち上げ始めと終わりを、急に切り替えない
+    _lift = lerpf(_lift, goal, 1.0 - exp(-delta * 40.0)) if goal < _lift else goal
+    if absf(_lift) < 0.0005:
+        return
+    var hull_i: int = _bone.body
+    var root := skeleton.get_bone_global_pose(_bone.root)
+    skeleton.set_bone_pose_position(hull_i, skeleton.get_bone_pose_position(hull_i) + (space.basis * root.basis).inverse() * (Vector3.UP * _lift))
+
+
+## 車体と小脚の外側の点を、いろいろな向きで1つずつ選んでおく
+func _find_low() -> void:
+    for mesh in meshes:
+        var n := String(mesh.name)
+        if mesh.skin == null or not (n.contains("Hull") or n.contains("Leg_Side")):
+            continue
+        var best := {}
+        for s in mesh.mesh.get_surface_count():
+            var rows := mesh.mesh.surface_get_arrays(s)
+            var spots: PackedVector3Array = rows[Mesh.ARRAY_VERTEX]
+            var bones: PackedInt32Array = rows[Mesh.ARRAY_BONES]
+            var per := bones.size() / spots.size()
+            for q in range(0, spots.size(), 7):
+                var b := bones[q * per]
+                if not best.has(b):
+                    best[b] = []
+                    best[b].resize(40)
+                    best[b].fill([-INF, Vector3.ZERO])
+                for k in 40:
+                    var far := spots[q].dot(_way(k))
+                    if far > float(best[b][k][0]):
+                        best[b][k] = [far, spots[q]]
+        for b: int in best:
+            var named := mesh.skin.get_bind_name(b)
+            var bone := skeleton.find_bone(named) if named != &"" else mesh.skin.get_bind_bone(b)
+            var seen := {}
+            for row: Array in best[b]:
+                if not seen.has(row[1]):
+                    seen[row[1]] = true
+                    _low.append([bone, mesh.skin.get_bind_pose(b) * (row[1] as Vector3)])
+
+
+static func _way(k: int) -> Vector3:
+    var y := 1.0 - (k + 0.5) / 20.0
+    var flat := sqrt(1.0 - y * y)
+    return Vector3(sin(k * 2.4) * flat, y, cos(k * 2.4) * flat)
 
 
 func _wrist(s: String) -> Vector3:
@@ -228,14 +356,25 @@ func _wrist(s: String) -> Vector3:
 func _plant_arm(s: String, w: float) -> void:
     var side: float = SIDES[s]
     var to_model := skeleton.global_transform.affine_inverse()
-    var wrist := to_model * _wrist(s)
     var chest := skeleton.get_bone_global_pose(_bone.chest).basis.orthonormalized()
+    # 離す途中は、手の行き先を、床の点から腕だけの形へ動かす(関節ごとに混ぜると、途中で腕が跳ねる)
+    var free := skeleton.get_bone_global_pose(_bone["hand_" + s])
+    var elbow := skeleton.get_bone_global_pose(_bone["forearm_" + s]).origin
     var at := skeleton.get_bone_global_pose(_bone["upperarm_" + s]).origin
-    var reach := wrist - at
+    var reach := to_model * _wrist(s) - at
+    if w < 1.0:
+        # 肩のすぐ近くを通ると腕が裏返るので、肩のまわりを回して運ぶ
+        var from := free.origin - at
+        var goal := reach.normalized()
+        var mid := (from.normalized() + goal + chest * Vector3(side * 0.7, 0.0, 0.4) + Vector3.UP * 0.7).normalized()
+        reach = from.normalized().lerp(mid, w).lerp(mid.lerp(goal, w), w).normalized() * lerpf(from.length(), reach.length(), w)
     var far := clampf(reach.length(), 0.35, ARM_A + ARM_B - 0.004)
     var line := reach.normalized()
     var pole := chest * Vector3(side * 0.9, 0.25, -0.55)
     pole = (pole - line * pole.dot(line)).normalized()
+    var natural := elbow - at - line * (elbow - at).dot(line)
+    if natural.length() > 0.02 and w < 1.0:
+        pole = (natural.normalized().slerp(pole, w) if natural.normalized().dot(pole) > -0.98 else pole)
     var open := acos(clampf((ARM_A * ARM_A + far * far - ARM_B * ARM_B) / (2.0 * ARM_A * far), -1.0, 1.0))
     var along := (line * cos(open) + pole * sin(open)).normalized()
     var fore := (line * far - along * ARM_A).normalized()
@@ -248,9 +387,10 @@ func _plant_arm(s: String, w: float) -> void:
     var fingers := (to_model.basis.orthonormalized() * (plants[s][1] as Vector3)).normalized()
     var hand_b := Basis(fingers.cross(Vector3.DOWN).normalized(), fingers, Vector3.DOWN)
     var collar := skeleton.get_bone_global_pose(_bone["clavicle_" + s]).basis.orthonormalized()
-    _ease("upperarm_" + s, collar.inverse() * arm_b, w)
-    _ease("forearm_" + s, arm_b.inverse() * fore_b, w)
-    _ease("hand_" + s, fore_b.inverse() * hand_b, w)
+    var whole := smoothstep(0.0, 0.3, w)
+    _ease("upperarm_" + s, collar.inverse() * arm_b, whole)
+    _ease("forearm_" + s, skeleton.get_bone_global_pose(_bone["upperarm_" + s]).basis.orthonormalized().inverse() * fore_b, whole)
+    _ease("hand_" + s, skeleton.get_bone_global_pose(_bone["forearm_" + s]).basis.orthonormalized().inverse() * Basis(free.basis.get_rotation_quaternion().slerp(hand_b.get_rotation_quaternion(), w)), 1.0)
     for n: String in FINGERS:
         for j in 3:
             _turn("%s%d_%s" % [n, j + 1, s], Basis(Vector3.RIGHT, deg_to_rad(w * ([4.0, 12.0, 12.0][j]) * (0.5 if n == "thumb" else 1.0))))
@@ -258,6 +398,8 @@ func _plant_arm(s: String, w: float) -> void:
 
 ## 主翼が外れた後は描かない
 func lose_leg() -> void:
+    wingless = true
+    _lift = 0.0
     if leg_mesh != null:
         leg_mesh.visible = false
 

@@ -60,7 +60,7 @@ func _one(kind: String, side: float, dist: float, late: bool) -> void:
 		t += 1.0 / 60.0
 		if m.phase == "idle" or (kind == "fall" and t > 3.0): after += 1.0 / 60.0
 		if w.hit_stop_remaining > 0.0: continue
-		for p in ["body", "chest", "head", "hand_L", "hand_R"]:
+		for p in ["body", "chest", "head", "hand_L", "hand_R", "forearm_L", "forearm_R"]:
 			var at: Vector3 = a.bone_point(p)
 			if was.has(p):
 				var v: Vector3 = (at - was[p]) * 60.0
@@ -68,10 +68,11 @@ func _one(kind: String, side: float, dist: float, late: bool) -> void:
 				fast[p] = v
 			was[p] = at
 		for s in ["L", "R"]:
-			if float(m._val["i" + s]) > 0.98:
-				var h: Vector3 = a.hand_point(s) * Vector3(1, 0, 1)
-				if not planted.has(s): planted[s] = h
-				slide[s] = maxf(slide.get(s, 0.0), h.distance_to(planted[s]))
+			if float(m._val["i" + s]) >= 1.0:
+				var h: Vector3 = a.palm_point(s)
+				planted[s] = a.plants[s][0] + Vector3.UP * 0.10
+				var d0: float = snappedf(h.distance_to(planted[s]), 0.01)
+				if d0 > 0.03 and int(t * 60) % 6 == 0: slide[s] = str(slide.get(s, "")) + " %.1f:%.2f" % [t, d0]
 			else: planted.erase(s)
 		if m._hold >= 1.0:
 			if not planted.has("T"): planted["T"] = a.tip_point()
