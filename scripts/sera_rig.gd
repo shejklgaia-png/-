@@ -2414,6 +2414,7 @@ func _switch_clip(wanted: String, fade_seconds: float) -> void:
     if equipment_handler != null and wanted in RUN_CLIPS and current_clip not in RUN_CLIPS and current_clip != WAIT_CLIP:
         equipment_handler.call("reset_bird_run_grounding")
     attack_windup_active = false
+    if _smear_index >= 0: _end_smear()
     current_clip = wanted
     # Reset RUN's cached travel heading at the transition, not later in
     # _process(): a complete melee can begin/end between render frames.
@@ -5288,12 +5289,71 @@ func _choose_run_edge() -> void:
             V107Motion.Run176.EDGES = e
             V107Motion.Run176.FULLS = [e[0] + 20.0, e[1] + 20.0]
 
+# 初段のスミア。表示用RIDだけを替え、接地用の凸包・判定・噴射の基準は元のmeshに残す。
+# 通常初段の開始から、片手剣8〜12コマ、大剣16〜20コマ。いずれも60fps換算。
+const _SMEAR_BANK := {
+    "AMB": [
+        preload("res://assets/sword_fx/smear_AMB0.res"),
+        preload("res://assets/sword_fx/smear_AMB1.res"),
+        preload("res://assets/sword_fx/smear_AMB2.res"),
+        preload("res://assets/sword_fx/smear_AMB3.res"),
+        preload("res://assets/sword_fx/smear_AMB4.res"),
+    ],
+    "GS": [
+        preload("res://assets/sword_fx/smear_GS0.res"),
+        preload("res://assets/sword_fx/smear_GS1.res"),
+        preload("res://assets/sword_fx/smear_GS2.res"),
+        preload("res://assets/sword_fx/smear_GS3.res"),
+        preload("res://assets/sword_fx/smear_GS4.res"),
+    ],
+}
+var _smear_part: MeshInstance3D
+var _smear_index := -1
+
+func _smear_display(part: MeshInstance3D, shape: Mesh, restore: bool) -> void:
+    var instance := part.get_instance()
+    RenderingServer.instance_set_base(instance, shape.get_rid())
+    for i in part.mesh.get_surface_count():
+        var mat := part.get_surface_override_material(i) if restore else part.get_active_material(i)
+        RenderingServer.instance_set_surface_override_material(instance, i, mat.get_rid() if mat else RID())
+
+func _end_smear() -> void:
+    if is_instance_valid(_smear_part) and _smear_part.mesh != null:
+        _smear_display(_smear_part, _smear_part.mesh, true)
+    _smear_part = null
+    _smear_index = -1
+
+func _present_first_smear() -> void:
+    var heavy := current_clip == "Heavy_01"
+    var index := roundi(clip_time * (greatsword.playback_fps if heavy else 60.0)) - (16 if heavy else 8)
+    if not combat_playback or (not heavy and current_clip != STRIKE_CLIP) or index < 0 or index >= 5:
+        _end_smear()
+        return
+    var key := "GS" if heavy else "AMB"
+    if get_equipment_selection("weapon_r") != key:
+        _end_smear()
+        return
+    var items: Array = equipment_handler.available.get(key, {}).get("weapon_r", [])
+    var part := items.front() as MeshInstance3D if not items.is_empty() else null
+    var shape: Mesh = _SMEAR_BANK[key][index]
+    if part == null or not part.is_visible_in_tree() or part.mesh == null or part.mesh.get_surface_count() + 1 != shape.get_surface_count():
+        _end_smear()
+        return
+    if _smear_part != part:
+        _end_smear()
+    elif index == _smear_index:
+        return
+    _smear_part = part
+    _smear_index = index
+    _smear_display(part, shape, false)
+
 func _process(delta: float) -> void:
     _choose_run_edge()
     _lift_part_tuning()
     _restore_wr05_support_touch()
     _restore_wr05_thumb_rest()
     if not loading_ok or training_ko_active:
+        if _smear_index >= 0: _end_smear()
         return
     if wait_to_run_landing_active and current_clip == JUMP_CLIP:
         wait_to_run_landing_elapsed = minf(WAIT_RUN_LANDING_SECONDS,
@@ -5780,6 +5840,8 @@ func _process(delta: float) -> void:
         equipment_handler.part_tuning.apply(0.0)
         _present_strike_aim(0.0)
         equipment_handler.split_joints.apply()
+    if _smear_index >= 0 or current_clip == STRIKE_CLIP or current_clip == "Heavy_01":
+        _present_first_smear()
 
 # The standard RUN bank and START / STOP planner also write sword-arm
 # rotations. Restore the authored local chain after those writers and
