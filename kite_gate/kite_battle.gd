@@ -539,11 +539,10 @@ func _advance_bore(delta: float) -> void:
         _kite_se.drill(_bore_hits)
         var move: Dictionary = KiteMoves.MOVES[KiteMoves.BORE]
         var spark := _moves.nose()
-        hit_burst.start_burst(spark + (camera.global_position - spark).normalized() * 0.6, camera.global_basis.x)
-        # 揺らさない。当たりは、機体と自機がそろって止まることだけで見せる
-        _moves.halt(KiteMoves.BORE_STOP if _bore_hits < KiteMoves.BORE_HITS else KiteMoves.BORE_LAST)
+        # The last impact already uses the common incoming hit path.
         if _bore_hits < KiteMoves.BORE_HITS:
             _take_test_damage(float(move.tick) * _moves.might())
+            _begin_contact_impact(spark + (camera.global_position - spark).normalized() * 0.6, camera.global_basis.x)
             if player_hp <= 0.0 or _finished:
                 return
         else:

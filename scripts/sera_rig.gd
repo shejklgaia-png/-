@@ -517,6 +517,8 @@ var damage_playback: bool = false
 var guard_playback: bool = false
 var freeze_attack_pose: bool = false
 var combat_paused: bool = false
+# Assigned by battles only. Preview and menu rigs keep their original clock.
+var contact_impact: Node
 var sword_bone: Node3D
 var katana_drawn_bone: Node3D
 var sword_effect_mesh: MeshInstance3D
@@ -5441,6 +5443,8 @@ func _present_smear() -> void:
     _smear_display(part, shape, false)
 
 func _process(delta: float) -> void:
+    if contact_impact != null:
+        delta = float(contact_impact.call("pose_delta", delta))
     _choose_run_edge()
     _lift_part_tuning()
     _restore_wr05_support_touch()

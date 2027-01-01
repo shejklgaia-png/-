@@ -238,10 +238,6 @@ const CLAW_STOP := 1.15 # 剣より短い間合いまで寄る
 var claw_arc: ClawArc
 # 両手の武器（ツインブレード・ナックル・ポール・両手剣・刀）のコンボセット。動き・数値・段のつながりは assets/arms/poses.gd
 const ArmsArc = preload("res://scripts/sera_arms_arc.gd")
-const ARMS_RAPID_STOP := 0.016 # 高速の連打。勢いを切らないよう、1コマだけ止める
-const ARMS_LIGHT_STOP := 0.050 # 連続で当てる軽い一撃のヒットストップ
-const ARMS_MID_STOP := 0.083 # 1撃で終わる段
-const ARMS_HEAVY_STOP := 0.133 # 最終段・溜め・大技
 var arms_arc: ArmsArc
 var arms_clip := "" # いま出している動き(クリップ名)
 var arms_last := "" # 終わったばかりの技。続きの受付中だけ使う
@@ -274,7 +270,6 @@ const Hammer = preload("res://scripts/sera_hammer.gd")
 const HammerArc = preload("res://scripts/sera_hammer_arc.gd")
 const HAMMER_STOP := 1.35 # 打撃面が届く間合い
 const HAMMER_THICKNESS := 0.32 # 頭は半径0.4mあるので、刃より太く当たる
-const HAMMER_HIT_STOP := [4.0, 4.0, 8.0] # 当たった時に止める長さ(コマ)
 # 当たりの表のコマから見た、当たりの始まりと終わり。3段目は振り下ろした後だけ当たる
 const HAMMER_ACTIVE := [Vector2(-3.0, 4.0), Vector2(-3.0, 4.0), Vector2(0.0, 7.0)]
 # 高い所から攻撃した時に、標的の高さまで降りる動き。[加速, 減速](m/秒²)と、頭が通る高さ(足元から, m)
@@ -330,7 +325,6 @@ const STRIKE_ASSIST_TIMES = [0.170, 0.170, 0.350]
 # Stage 3 is longer; keep the v82 sword-trail frames in sync with its swing.
 const STRIKE_TRAIL_OFFSETS = [0.012, 0.012, 0.180]
 const BLADE_THICKNESS: float = 0.14
-const HIT_STOP_SECONDS: float = 0.060
 const HIT_FLASH_SECONDS: float = 0.145
 const TARGET_RESPAWN_SECONDS: float = 1.35
 enum CombatState { IDLE, MELEE_APPROACH, DASH, STRIKE, BASH, BASH_TRACK, STRIKE_TRACK, BACK_KICK_TRACK }
@@ -683,6 +677,7 @@ var collision_height_extension: float = 0.0
 var sword_trail: Node3D
 var target_hp: int = TARGET_MAX_HP
 var hit_stop_remaining: float = 0.0
+var _contact_impact := preload("res://scripts/sera_contact_impact.gd").new()
 var hit_flash_remaining: float = 0.0
 var target_respawn_remaining: float = 0.0
 var damage_popup_remaining: float = 0.0
@@ -1315,6 +1310,7 @@ func _build_character() -> void:
     player_collision_shape.position.y = PLAYER_COLLISION_HEIGHT * 0.5
     player.add_child(player_collision_shape)
     rig = SERA_SCRIPT.new()
+    rig.set("contact_impact", _contact_impact)
     wr05_fps = 60.0 * int(training_settings.get("wr05_percent", 100)) / 100.0
     rig.set_meta("wr05_fps", wr05_fps)
     rig.name = "SeraRig"
@@ -1396,6 +1392,19 @@ func _on_enemy_projectile_hit(_world_position: Vector3, incoming_direction: Vect
         is_bullet: bool, attack_type: int,
         non_staggering: bool = false,
         damage_multiplier: float = 1.0) -> void:
+    var old_hp := player_hp
+    var old_shield := shield
+    _resolve_incoming_impact(incoming_direction, is_bullet, attack_type, non_staggering, damage_multiplier)
+    if player_hp < old_hp or shield < old_shield:
+        var point := _world_position
+        var chest := player.global_position + Vector3.UP * 1.05
+        if point.distance_squared_to(player.global_position) < 0.01 or point.distance_squared_to(chest) > 2.25:
+            point = chest - incoming_direction.normalized() * 0.27
+        _begin_contact_impact(point, incoming_direction)
+
+
+func _resolve_incoming_impact(incoming_direction: Vector3, is_bullet: bool,
+        attack_type: int, non_staggering: bool, damage_multiplier: float) -> void:
     if training_ko_remaining > 0.0 or _knockdown_safe():
         return
     # The attack subtype is captured when the projectile or area is created.
@@ -1475,6 +1484,7 @@ func _begin_damage_reaction(incoming_direction: Vector3, blow: String = "", agai
         _cancel_attack()
     # Cancel attack hit-stop / frozen sword pose before entering damage state.
     hit_stop_remaining = 0.0
+    _contact_impact.cancel_stop()
     rig.call("set_combat_paused", false)
 
     # Project the incoming bullet velocity onto the ground. This is more
@@ -2582,6 +2592,7 @@ func _build_hit_effects() -> void:
 
     # No Sprite3D/black-alpha impact tiles: sparks are depth-tested triangles.
     # The separate sword crescent uses an alpha-masked additive mesh shader.
+    add_child(_contact_impact)
     hit_burst = _new_hit_burst()
     hit_burst.name = "LargeVisibleHitBurst"
     add_child(hit_burst)
@@ -2815,18 +2826,12 @@ func _register_strike_hit(world_hit: Vector3) -> void:
     var result: Dictionary = _apply_target_part_damage("melee", strike_damage,
         float(breaks[strike_index]), float(staggers[strike_index]),
         float(part_stats.get("stagger_extend", 0.18)))
-    hit_stop_remaining = HIT_STOP_SECONDS
-    if _hammer_equipped():
-        hit_stop_remaining = HAMMER_HIT_STOP[strike_index] / 60.0
-    elif _heavy_equipped() and not _claw_equipped():
-        hit_stop_remaining = (6.0 if strike_index == 2 else 2.0) / 60.0
     _show_target_damage_popup(int(result["applied_damage"]),
         _part_hit_surface(hit_part, world_hit))
-    rig.call("set_combat_paused", true)
     var strike_sound: AudioStreamPlayer = melee_finisher_audio if _is_strike_finisher() else hit_audio
     if is_instance_valid(strike_sound) and strike_sound.stream != null:
         strike_sound.play()
-    _spawn_sparks(impact_origin)
+    _spawn_sparks(impact_origin, true)
     if not vespa_chain and not _heavy_equipped() and sword_trail != null:
         sword_trail.call("on_hit", impact_origin)
 
@@ -2851,7 +2856,7 @@ func _register_side_kick_hit() -> void:
         _part_hit_surface(hit_part, closest))
     _kick_impact.pitch_scale = 0.93 if back_somersault_active else 1.0
     _kick_impact.play()
-    _spawn_sparks(impact_origin)
+    _begin_contact_impact(impact_origin, target.global_position - player.global_position)
 
 
 func _part_hit_surface(id: String, hit: Vector3) -> Vector3:
@@ -2882,8 +2887,13 @@ func _visible_hit_surface(hit: Vector3) -> Vector3:
         visible.z = target.global_position.z + signf(toward_camera.z) * (TARGET_BODY_HALF_DEPTH + 0.035)
     return visible
 
-func _spawn_sparks(world_hit: Vector3) -> void:
-    if hit_burst == null:
+func _begin_contact_impact(point: Vector3, sweep: Vector3) -> void:
+    _contact_impact.begin(point, sweep, camera)
+    hit_stop_remaining = maxf(hit_stop_remaining, _contact_impact.remaining())
+
+
+func _spawn_sparks(world_hit: Vector3, confirmed := false) -> void:
+    if not confirmed and hit_burst == null:
         return
     var current_blade: PackedVector3Array = rig.call("get_blade_world_segment")
     var sweep: Vector3 = Vector3.ZERO
@@ -2893,7 +2903,11 @@ func _spawn_sparks(world_hit: Vector3) -> void:
         # A single-frame assisted hit still uses the ACTUAL blade orientation.
         var blade_axis: Vector3 = current_blade[1] - current_blade[0]
         sweep = blade_axis.cross((target.global_position - player.global_position).normalized())
-    hit_burst.call("start_burst", world_hit, sweep)
+    if confirmed:
+        _begin_contact_impact(world_hit, sweep)
+    else:
+        # Charge feedback is not a contact.
+        hit_burst.call("start_burst", world_hit, sweep)
 
 # v344: retain the previous damage label instead of overwriting it when
 # multiple body/part hits project into approximately the same screen area.
@@ -2901,6 +2915,7 @@ func _spawn_sparks(world_hit: Vector3) -> void:
 # the result is then locked for this number's lifetime (no frame jitter).
 func _show_target_damage_popup(amount: int, hit_world: Vector3) -> void:
     if damage_label == null:
+        impact_origin = hit_world
         return
     if damage_popup_remaining > 0.0 and damage_label.visible:
         var slot_index: int = -1
@@ -2955,7 +2970,7 @@ func _show_target_damage_popup(amount: int, hit_world: Vector3) -> void:
 
 
 func _advance_hit_fx(delta: float) -> void:
-    # UI and particles continue during the manual 60 ms combat animation pause.
+    # UI and particles continue during all five stops.
     if hit_flash_remaining > 0.0:
         hit_flash_remaining = COMBAT_TIMERS.remaining_after_delta(hit_flash_remaining, delta)
     if target_material != null:
@@ -5030,6 +5045,7 @@ func _cancel_attack() -> void:
     arms_last = ""
     arms_way = ""
     hit_stop_remaining = 0.0
+    _contact_impact.cancel_stop()
     rig.call("set_combat_paused", false)
     _clear_strike_tracking()
     if sword_trail != null:
@@ -5154,19 +5170,16 @@ func _register_bash_hit() -> void:
         float(part_stats.get("attack_mult", 1.0)))
     var result: Dictionary = _apply_target_part_damage("bash", bash_damage,
         float(part_stats.get("bash_break", 12)), 12.0, 0.08)
-    hit_stop_remaining = HIT_STOP_SECONDS
     var closest: Vector3 = Vector3(
         clampf(player.position.x, target.position.x - TARGET_HALF_SIZE, target.position.x + TARGET_HALF_SIZE),
         target.position.y,
         clampf(player.position.z, target.position.z - TARGET_BODY_HALF_DEPTH, target.position.z + TARGET_BODY_HALF_DEPTH))
     _show_target_damage_popup(int(result["applied_damage"]),
         _part_hit_surface(hit_part, closest))
-    rig.call("set_combat_paused", true)
     _bash_impact.play()
-    if hit_burst != null:
-        var shield_force: Vector3 = target.global_position - player.global_position
-        shield_force.y = 0.0
-        hit_burst.call("start_burst", impact_origin, shield_force.normalized())
+    var shield_force: Vector3 = target.global_position - player.global_position
+    shield_force.y = 0.0
+    _begin_contact_impact(impact_origin, shield_force.normalized())
 
 func _update_melee_lock_marker() -> void:
     # Match the *same* distance rule used to stop the melee approach.
@@ -5576,8 +5589,7 @@ func _register_arms_hit(info: Dictionary, index: int) -> void:
         portion * (float(staggers[0]) + float(staggers[1]) + float(staggers[2])),
         float(part_stats.get("stagger_extend", 0.18)))
     var heavy: bool = float(index) in (info.heavy as Array) or index in (info.heavy as Array) \
-        or (str(info.get("charge", "")) == "release" and arms_level >= 2) # 2段階以上まで溜めた一撃は、長く止める
-    hit_stop_remaining = float(info.get("halt", ARMS_HEAVY_STOP)) if heavy else (ARMS_RAPID_STOP if index < int(info.get("rapid", 0)) and index >= int(info.get("rapid_from", 0)) else ARMS_MID_STOP if (info.hits as Array).size() == 1 and _arms().style() != "FIST" else ARMS_LIGHT_STOP)
+        or (str(info.get("charge", "")) == "release" and arms_level >= 2) # 強打の効果音を選択
     var box := AABB(target.global_position, Vector3.ZERO)
     if _locked_part_hit_volume_available():
         box = target_parts.call("get_part_aabb", locked_target_part_id)
@@ -5588,11 +5600,10 @@ func _register_arms_hit(info: Dictionary, index: int) -> void:
     if blade.size() == 2:
         tip = blade[1]
     _show_target_damage_popup(int(result["applied_damage"]), _part_hit_surface(part, tip.clamp(box.position, box.end)))
-    rig.call("set_combat_paused", true)
     var sound: AudioStreamPlayer = melee_finisher_audio if heavy else hit_audio
     if is_instance_valid(sound) and sound.stream != null:
         sound.play()
-    _spawn_sparks(impact_origin)
+    _spawn_sparks(impact_origin, true)
 
 func _hammer_equipped() -> bool:
     return rig != null and Hammer.is_hammer(str(rig.call("get_equipment_selection", "weapon_r")))
@@ -6097,7 +6108,9 @@ func _stop_player_audio() -> void:
 
 
 func _physics_process(delta: float) -> void:
-    _advance_combat_frame(delta)
+    var motion_dt := _contact_impact.physics_delta(delta)
+    if motion_dt > 0.0:
+        _advance_combat_frame(motion_dt)
     if _returning_to_nexus:
         _stop_player_audio()
     elif _se.active:
@@ -6519,6 +6532,8 @@ func _process(delta: float) -> void:
     _record_sera_save("record_game_time", [delta])
     _advance_projectile_hit_overlay(delta)
     # rig がスミアを更新した後、命中と停止を処理する。
+    # The rig (priority -1) sampled this interval before this parent.
+    _contact_impact.advance(delta)
     var hit_stop_at_frame_start: bool = hit_stop_remaining > 0.0
     var heavy_active := combat_state == CombatState.STRIKE and _heavy_equipped()
     var arms_active := heavy_active and _arms_equipped()

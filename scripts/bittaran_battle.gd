@@ -380,6 +380,7 @@ func _restart_fight() -> void:
         training_ko_remaining = 0.0001
         _tick_training_ko(1.0)
     hit_stop_remaining = 0.0
+    _contact_impact.cancel_stop()
     rig.call("set_combat_paused", false)
     if combat_state != CombatState.IDLE:
         _cancel_attack()
