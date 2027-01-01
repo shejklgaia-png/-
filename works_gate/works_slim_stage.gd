@@ -12,3 +12,14 @@ static func make(_battle: Node) -> Node3D:
 
 func _book() -> String:
     return FINE
+
+# ハイの遠景用材質も複製前に設定。低解像度の濃度データを共用する。
+func _behind() -> ShaderMaterial:
+    for surface: ShaderMaterial in [_look, _move]:
+        surface.set_shader_parameter(&"furnace_air", true)
+        surface.set_shader_parameter(&"grit", preload("res://works_gate/works_grit.res"))
+    var skyline := super._behind()
+    skyline.shader = preload("res://works_gate/works_slim_sky.gdshader")
+    skyline.set_shader_parameter(&"furnace_air", true)
+    skyline.set_shader_parameter(&"grit", preload("res://works_gate/works_grit.res"))
+    return skyline

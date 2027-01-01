@@ -2,6 +2,7 @@ shader_type spatial;
 // 白色工廠の動く設備。1枚の形の中の部品を、頂点の計算だけで動かす。8秒で1工程(台車が15度進み、止まり、腕が下りて溶接する)。
 // CUSTOM0 = 位置か向き, 種類(1腕 2換気扇 3クレーン 4火花 5台車 6溶接の光 7つり下げ線の部品 8縁石の流れる灯り) / CUSTOM1 = 段や速さ
 render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
+#include "res://works_gate/works_foundry.gdshaderinc"
 uniform vec3 horizon = vec3(0.36, 0.42, 0.45);
 uniform vec3 top = vec3(0.215, 0.267, 0.294);
 uniform vec2 pose = vec2(0.72, 1.51);
@@ -100,5 +101,5 @@ void vertex() {
 }
 
 void fragment() {
-    ALBEDO = tone;
+    ALBEDO = furnace_air ? works_air(tone, CAMERA_POSITION_WORLD, mat3(INV_VIEW_MATRIX)*VERTEX, TIME) : tone;
 }

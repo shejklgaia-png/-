@@ -7,7 +7,9 @@ uniform vec3 horizon = vec3(0.36, 0.42, 0.45);
 uniform vec3 top = vec3(0.215, 0.267, 0.294);
 uniform vec3 plate = vec3(0.274, 0.290, 0.298);
 #ifdef BITTARAN_ROOF
-#include "res://shaders/bittaran_works_glass.gdshaderinc"
+#include "res://works_gate/works_slim_roof.gdshaderinc"
+#elif !defined(FLOOR)
+#include "res://works_gate/works_foundry.gdshaderinc"
 #endif
 varying mediump vec3 tone;
 #ifdef FLOOR
@@ -110,7 +112,7 @@ void fragment() {
         col = mix(col, col * 0.45 + vec3(0.300, 0.315, 0.318), min(lines, 1.0) * worn * 0.62 * step(0.01, spot.z) * smoothstep(0.17, 0.24, tone.g));
     }
 #ifdef BITTARAN_ROOF
-    col = works_roof(col, spot.xy, at, spot.z);
+    col = works_roof(col, spot.xy, at, spot.z, CAMERA_POSITION_WORLD.xz);
 #endif
     // 磨かれた床へ映る光
 #ifdef BITTARAN_ROOF
@@ -146,7 +148,7 @@ void fragment() {
 #endif
     ALBEDO = col;
 #else
-    ALBEDO = tone;
+    ALBEDO = furnace_air ? works_air(tone, CAMERA_POSITION_WORLD, mat3(INV_VIEW_MATRIX)*VERTEX, TIME) : tone;
     if (shine.y > 0.0) {      // 硝子だけ
         float lit = abs(fract(shine.x) - 0.5);
         ALBEDO += vec3(0.80, 0.93, 1.0) * shine.y * (smoothstep(0.20, 0.17, lit) + 0.5 * smoothstep(0.03, 0.01, abs(lit - 0.27)));

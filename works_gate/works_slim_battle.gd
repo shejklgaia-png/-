@@ -50,6 +50,10 @@ func _ready() -> void:
     _bittaran_code = "BITTARAN HIGH"
     _se.include_boss = true
     super._ready()
+    var mat := _shadow.material_override as ShaderMaterial
+    mat.set_shader_parameter(&"lean", Vector2(0.31, -0.07))
+    mat.set_shader_parameter(&"shade", Color(0.045,0.072,0.096,0.43))
+    _works._floor_look.set_shader_parameter(&"grit", preload("res://works_gate/works_grit.res"))
     var blade: Node3D = preload("res://works_gate/works_slim_slash.gd").attach(sword_trail)
     preload("res://works_gate/works_warmup.gd").run(camera, [blade])
 
@@ -148,3 +152,9 @@ func _physics_process(delta: float) -> void:
     var defeat_time := r5_defeat_clock if bittaran_visual_r5 != null else boss_death_elapsed
     _machine.motion(bittaran_r5_pose, open_leg_id(), r5_down_clock, defeat_time,
         training_ko_remaining > 0.0, delta)
+
+func _process(delta: float) -> void:
+    super._process(delta)
+    if is_instance_valid(target) and is_instance_valid(_works):
+        var p := target.get_global_transform_interpolated().origin
+        _works._floor_look.set_shader_parameter(&"works_body", Vector2(p.x,p.z))
