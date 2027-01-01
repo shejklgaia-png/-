@@ -1,4 +1,5 @@
 extends RefCounted
+const PlayerAtlas = preload("res://scripts/sera_player_atlas.gd")
 ## Shared material shading on every solid 3D scene (character, boss, base,
 ## NEXUS, LAB, warehouse and 3D previews). Authored assets remain untouched.
 ## Uses only solid original materials; FX, transparent surfaces and outlines
@@ -368,11 +369,13 @@ static func _make_shaded_material(geometry: GeometryInstance3D,
         if not bool(geometry.get_meta("sera_textured_emission_housing", false)):
             geometry.set_meta("sera_no_view_edges", true)
         return null
+    var rect := PlayerAtlas.region(source) if (character_cel or
+        geometry.has_meta("sera_equipment_slot") or source.has_meta(PlayerAtlas.TAG)) else Vector4.ZERO
     var texture: Texture2D = source.albedo_texture
     if texture == null:
         texture = _white()
     var iris_atlas: bool = texture.get_width() == 16 and texture.get_height() == 16
-    var armor_only: bool = _is_monochrome_source(source)
+    var armor_only: bool = not source.has_meta(PlayerAtlas.TAG) and _is_monochrome_source(source)
     var baked_palette: bool = (not armor_only and
         texture.get_width() == 96 and texture.get_height() == 32)
     var cull: int = source.cull_mode
@@ -388,13 +391,16 @@ static func _make_shaded_material(geometry: GeometryInstance3D,
         source.emission.to_html(true) if source.emission_enabled else "none",
         source.emission_energy_multiplier if source.emission_enabled else 0.0,
         source.vertex_color_use_as_albedo, source.uv1_scale, source.uv1_offset,
-        scene_min_brightness, character_cel, strength, groove_warm
+        scene_min_brightness, character_cel, strength, groove_warm, rect
     ])
     var shaded: ShaderMaterial = _shared_materials.get(key) as ShaderMaterial
     if shaded == null or preserve_per_object:
         shaded = ShaderMaterial.new()
         shaded.shader = (CLOSED_SHADER if cull == BaseMaterial3D.CULL_FRONT else
             (BACK_SHADER if cull == BaseMaterial3D.CULL_BACK else OPEN_SHADER))
+        if rect.x > 0 and PlayerAtlas.atlas() != null:
+            shaded.set_shader_parameter("player_atlas", PlayerAtlas.atlas())
+            shaded.set_shader_parameter("player_rect", rect)
         shaded.set_shader_parameter("source_texture", texture)
         shaded.set_shader_parameter("source_tint", source.albedo_color)
         shaded.set_shader_parameter("groove_map", GROOVE_MAP)

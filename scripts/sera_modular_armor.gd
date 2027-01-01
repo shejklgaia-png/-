@@ -1,4 +1,5 @@
 extends RefCounted
+const PlayerAtlas = preload("res://scripts/sera_player_atlas.gd")
 ## Rigid White R9 / ARIA R8 / VESPA R10 armor, converted into Standard bone-local
 ## space at authoring time. One surface per material keeps paint and cel
 ## shading on the same paths as the other swappable equipment.
@@ -1065,7 +1066,7 @@ static func _install_hand_part(pivot: Node3D, slot: String, label: String, regis
         var nodes := scene.find_children("*", "MeshInstance3D", true, false)
         var source := nodes.front() as MeshInstance3D if not nodes.is_empty() else null
         if source != null and source.mesh != null:
-            _hand_meshes[label] = source.mesh
+            _hand_meshes[label] = PlayerAtlas.hand_mesh(label, source.mesh)
         scene.free()
         if not _hand_meshes.has(label):
             push_warning("Missing SERA equipment mesh: " + label)

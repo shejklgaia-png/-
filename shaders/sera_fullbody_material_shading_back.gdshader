@@ -63,9 +63,28 @@ float sera_band_brightness(int levels, float threshold, float lighting) {
 #include "res://shaders/sera_far_side.gdshaderinc"
 #include "res://shaders/sera_groove.gdshaderinc"
 
+// Each palette occupies one row. Four index bytes per RGBA texel.
+// Treat indices as raw bytes even on mobile. The compatibility renderer uses sRGB output.
+uniform highp sampler2D player_atlas : filter_nearest, repeat_disable;
+uniform highp vec4 player_rect = vec4(0.0);
+
+vec3 player_color(highp vec2 coord) {
+    highp ivec2 xy = clamp(ivec2(floor(coord * player_rect.xy)), ivec2(0), ivec2(player_rect.xy) - ivec2(1));
+    highp int loc = (xy.y * int(player_rect.x) + xy.x) * int(player_rect.z);
+    highp int row = int(player_rect.w);
+    highp ivec4 codes = ivec4(round(texelFetch(player_atlas,
+        ivec2((loc >> 2) & 1023, row + 1 + (loc >> 12)), 0) * 255.0));
+    highp int k = codes[loc & 3];
+    if (player_rect.z > 1.5) {
+        k += 256 * codes[(loc & 3) + 1];
+    }
+    vec3 rgb = texelFetch(player_atlas, ivec2(k, row), 0).rgb;
+    return rgb;
+}
+
 void fragment() {
-    vec3 pixel_color = texture(source_texture,
-        UV * texture_uv_scale + texture_uv_offset).rgb;
+    vec2 color_uv = UV * texture_uv_scale + texture_uv_offset;
+    vec3 pixel_color = player_rect.x > 0.0 ? player_color(color_uv) : texture(source_texture, color_uv).rgb;
     vec3 original = pixel_color * source_tint.rgb;
     if (use_vertex_color) {
         original *= COLOR.rgb;

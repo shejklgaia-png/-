@@ -1,4 +1,5 @@
 extends RefCounted
+const PlayerAtlas = preload("res://scripts/sera_player_atlas.gd")
 ## タイトル画面の自機の灯り。目と体のライトを全部見つけて、消灯から点灯まで明るさを変える。
 ## 機体名や部品名の一覧は持たない。発光する材質、灯りの名前の材質、塗装の区分図の「アクセント」から決めるので、
 ## 装備や塗装を替えても、新しい機体を足しても、そのまま動く。元の材質は変えず、写しに差し替える。
@@ -114,14 +115,14 @@ func _lamp_copy(mesh: MeshInstance3D, source: Material, owner: Array, tall: floa
     if whole:
         var tint: Variant = shaded.get_shader_parameter("source_tint")
         _collect(mesh, surface, tint if tint is Color else Color("#9fe6ff"),
-            shaded.get_shader_parameter("source_texture") as Texture2D, null, null)
+            PlayerAtlas.original(shaded), null, null)
     elif not str(owner[0]).is_empty():
         var plan := Zones.describe(owner[0], owner[1], mesh, shaded)
         if plan["kind"] == "map":
             var map := Zones.map_texture(plan["map"])
             copy.set_shader_parameter("title_map", map)
             copy.set_shader_parameter("title_use_map", true)
-            _collect(mesh, surface, Color.WHITE, shaded.get_shader_parameter("source_texture") as Texture2D, map, null)
+            _collect(mesh, surface, Color.WHITE, PlayerAtlas.original(shaded), map, null)
     _shader_mats.append([copy, tall])
     return copy
 

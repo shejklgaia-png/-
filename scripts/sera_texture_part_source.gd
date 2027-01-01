@@ -1,4 +1,5 @@
 extends RefCounted
+const PlayerAtlas = preload("res://scripts/sera_player_atlas.gd")
 ## A read-only snapshot of one real equipment blueprint, never equips/saves.
 const Catalog = preload("res://scripts/sera_prototype_catalog.gd")
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
@@ -144,7 +145,7 @@ static func _paint_material(source: Material) -> StandardMaterial3D:
     if not SHADERS.has(shader_path):
         return null
     var mat := StandardMaterial3D.new()
-    var texture: Variant = shader_material.get_shader_parameter("source_texture")
+    var texture: Variant = PlayerAtlas.original(shader_material)
     if texture is Texture2D:
         mat.albedo_texture = texture
     var tint: Variant = shader_material.get_shader_parameter("source_tint")
