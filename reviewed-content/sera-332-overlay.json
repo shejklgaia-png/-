@@ -1,0 +1,126 @@
+{
+  "base": 707,
+  "base_pck_sha256": "1b33f9dc458c2ecd46ebe6b4150544a3cdf09eb6700f29b758767c097ceafe61",
+  "base_entries": 978,
+  "merged_entries": 996,
+  "version": 332,
+  "game_commit": "0444da97a03ae2939ee54866b228656d2a17400a",
+  "changed": [
+    {
+      "path": "renso_gate/renso_stage.gd.remap",
+      "before": null,
+      "sha256": "16edeffc3efbf02b0f2fc0f99b115ffa36cc93b7293a38ebf7449f843e109af0"
+    },
+    {
+      "path": "renso_gate/renso_stage.gdc",
+      "before": null,
+      "sha256": "fa87dca7b8bc06d0fcf6697e0aeff27fe93c62970fcea03388f51f0b434d4f45"
+    },
+    {
+      "path": "scrap_yard/shaders/sera_scene_visible_ink_canvas.gdshader",
+      "before": null,
+      "sha256": "6b43a7c00e9ddd511b9914f853f67ce42ec2e5b6f7de1422c2fe8ea3b0badf58"
+    },
+    {
+      "path": "scrap_yard/world/scrap_facility_outline.gd.remap",
+      "before": null,
+      "sha256": "71e2d96226d4b2a1891b4a7817139f8889ab39e4dae07a8de77745195d91c5d8"
+    },
+    {
+      "path": "scrap_yard/world/scrap_facility_outline.gdc",
+      "before": null,
+      "sha256": "a924905320f94d7b65dd87b7313eea1bbc94636885628849645ef3a6b99b4096"
+    },
+    {
+      "path": "scrap_yard/world/yard_ground.gdshader",
+      "before": null,
+      "sha256": "b708dc2fb489a2908234fc9781a1d5d3704b6d6783dea1443ca0695069a48f4d"
+    },
+    {
+      "path": "scripts/base_exploration.gdc",
+      "before": "4fc96b00e412b6934fb1588b0cd8b7952be68efac942e81ec9956e32806b50f9",
+      "sha256": "fc4bcbca237ef1296e30edd11e8dca78e81f01ea446fcfa259d5c62a07a4dbb3"
+    },
+    {
+      "path": "scripts/command_nexus.gdc",
+      "before": "d91a4cb704610049dfdaddfffa1f518dba2bf5a8ada750099d9dd0bac1b36b1e",
+      "sha256": "e0705af26bd858775027c9ba9c96e823d12b83c7c4c763c7a93764be94c71c2c"
+    },
+    {
+      "path": "scripts/main.gdc",
+      "before": "a8d95a1588b401780605cb94e460d31261fc1370afdba0e5dd5fb7840b52fc56",
+      "sha256": "3ffdf28ff0ed209f9b44887d78cefb264e32b5decc688fe41fb29597533eb9b5"
+    },
+    {
+      "path": "scripts/nexus_room_motion.gd.remap",
+      "before": null,
+      "sha256": "99a177082fc415fcc7096632d5860920abd9577a426ec682a8765b19c8b184cf"
+    },
+    {
+      "path": "scripts/nexus_room_motion.gdc",
+      "before": null,
+      "sha256": "82bfebf6ef8b48b6c09e466a391589e2c7026ba90d21d1826903397f026a07f8"
+    },
+    {
+      "path": "scripts/sera_base_facility_vfx.gd.remap",
+      "before": null,
+      "sha256": "27cd02990d24436c62a4e5fa325f6c13dbdc7e1ae7565582848e3324862ce3ac"
+    },
+    {
+      "path": "scripts/sera_base_facility_vfx.gdc",
+      "before": null,
+      "sha256": "87fe3024e7f91230f973d6bca6800fdb87aadb945a8909c881276338fd7e4a49"
+    },
+    {
+      "path": "scripts/sera_base_logistics.gd.remap",
+      "before": null,
+      "sha256": "7bb88f7d5b314540e4d6d0363fda35e92d6c0314b5ee50d080f719dc4c9372d9"
+    },
+    {
+      "path": "scripts/sera_base_logistics.gdc",
+      "before": null,
+      "sha256": "89fe00cfd6ddae78119160fd501f96e389e3f7702e92a448c002af32305137f7"
+    },
+    {
+      "path": "scripts/sera_battle_stage.gd.remap",
+      "before": null,
+      "sha256": "b811939eb737e2e5451981e1602f61088f01e4c00d7335d37baba8722503023e"
+    },
+    {
+      "path": "scripts/sera_battle_stage.gdc",
+      "before": null,
+      "sha256": "407a54c63c234f65cc5ae1e2a9b2f162f48f2b2c53a0b1d06e5c58186db2f7ed"
+    },
+    {
+      "path": "scripts/sera_clean_training_hud.gdc",
+      "before": "eb4f27f6c43cbfb00c3924f4f15abb7185bb99a12879caf836f8ab7927de38ff",
+      "sha256": "16f8c4496e9b84874f2ad24ad3300a8b5b5d40d2e1c31e3b8f574424cd566175"
+    },
+    {
+      "path": "scripts/sera_customize_sheet.gdc",
+      "before": "ccf94e50e706a997fe8a33dee68d478c8c807f3661417652ecb913079dcdf503",
+      "sha256": "4883adaad4cd06ec476719b937a6dd3636bcc67924cc4f2f310d13f7daf2626a"
+    },
+    {
+      "path": "scripts/sera_scene_id_outlines.gd.remap",
+      "before": null,
+      "sha256": "507c90914591303ac014d4ca912db7cc8584c249a1d7e88949286ba1f084fe4f"
+    },
+    {
+      "path": "scripts/sera_scene_id_outlines.gdc",
+      "before": null,
+      "sha256": "f6b39bc45c18d894b06fa944f70bf0e9296e4e0804fe6e88b739cee6663aeb93"
+    },
+    {
+      "path": "shaders/sera_battle_backdrop.gdshader",
+      "before": null,
+      "sha256": "a642935e69f1eac8e71a114a8840734950164276ad8227940ae26e0a09536441"
+    },
+    {
+      "path": "shaders/sera_battle_stage.gdshader",
+      "before": null,
+      "sha256": "b3ef81b72a3da38a99a76ba8069ebf36a4a0e76097f7fe9a7719a9ff3d40bf10"
+    }
+  ],
+  "removed": []
+}
