@@ -7,7 +7,7 @@ const Moves = preload("res://downburst_gate/downburst_moves.gd")
 const Tuning = preload("res://downburst_gate/downburst_tuning.gd")
 const Brace = preload("res://downburst_gate/downburst_brace.gd")
 const HandRules = preload("res://scripts/sera_hand_equipment_rules.gd")
-const MUSIC := "res://assets/neural_flow_loop.ogg"
+const MUSIC := "res://sera_boss_cyber/sera_downburst_160.ogg"
 const ENTRY_Z := -12.5
 const STEP_TICK_MAX := 0.5
 ## 強い着地の縦揺れ(RULES_EFFECTS_ja.md の値)

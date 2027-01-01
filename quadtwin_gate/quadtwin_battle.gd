@@ -5,7 +5,7 @@ const Actor = preload("res://quadtwin_gate/quadtwin_actor.gd")
 const Parts = preload("res://quadtwin_gate/quadtwin_parts.gd")
 const Moves = preload("res://quadtwin_gate/quadtwin_moves.gd")
 const Tuning = preload("res://quadtwin_gate/quadtwin_tuning.gd")
-const MUSIC := "res://assets/neural_flow_loop.ogg"
+const MUSIC := "res://sera_boss_cyber/sera_quad_150.ogg"
 const ENTRY_Z := -13.0
 const STEP_TICK_MAX := 0.5
 ## 強い着地の縦揺れ(RULES_EFFECTS_ja.md の値)
