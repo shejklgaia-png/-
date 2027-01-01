@@ -1,0 +1,151 @@
+{
+  "base": 707,
+  "base_pck_sha256": "7562ad6bdde48867c14f865f7285a78e193117b37c0a9198514625bfa88211e9",
+  "base_entries": 938,
+  "merged_entries": 947,
+  "version": 340,
+  "game_commit": "9f970c1d7457f611698f97112490e053a3cc04c8",
+  "changed": [
+    {
+      "path": "downburst_gate/downburst_air.gdc",
+      "before": "caaedfdfc0de25c546c201b495bd3c983c2f8e0efce5fe565f0af3a1685c8dbc",
+      "sha256": "679c46c945833a30a17ddf7391e8719c208a0867286a75a6917afdcdbbdd8219"
+    },
+    {
+      "path": "downburst_gate/downburst_battle.gdc",
+      "before": "12086c979193910626e75568bb38181c2bc848ed1d02f5d8aac8de15c7a93f1d",
+      "sha256": "ad5e8d2b5df015d9f486a9ac75b082a1dfe71d2614ea7b93744ec34fd7316bbe"
+    },
+    {
+      "path": "downburst_gate/downburst_look.gdc",
+      "before": "60d91c90a2cfefd97cd72e91762d745dcfa95bec56436b3cf961bf2043cc45fc",
+      "sha256": "48d978e2fa0a5fd50772313508ab34d70cca34ff7d1147ba5cfc735dc8a66674"
+    },
+    {
+      "path": "downburst_gate/downburst_paint.gdshader",
+      "before": "cb6f328e215041317bde7695b0c70aa769d5d8ba927aaca4743ecd2343b8aba6",
+      "sha256": "fa03fa1f036c82945646149faf852930c05e6a31de08a8c9b8b0b4459f320b3d"
+    },
+    {
+      "path": "kite_gate/kite_armor_fine.gdshader",
+      "before": null,
+      "sha256": "d6bb5cc4bcfab7c4f68a7085ec8ba3c8fe2fc986dcb117e8dfe8ea39416f61ba"
+    },
+    {
+      "path": "kite_gate/kite_battle.gdc",
+      "before": "7f9f9ea5b9c99dcb26c2890a92f5f59627d2ca90c1d9cd608d04313b5300065c",
+      "sha256": "2cd4060530f21eb4dbda2a7399fd0cdae3794c79b9c7b9f74487ce0aad1fd922"
+    },
+    {
+      "path": "kite_gate/kite_jets.gd.remap",
+      "before": null,
+      "sha256": "e47e187e607a396f5547757167780531862f6cfb35d092cf3d1ae261c63ffd1f"
+    },
+    {
+      "path": "kite_gate/kite_jets.gdc",
+      "before": null,
+      "sha256": "b8a005eb8ae7923f03628a9aff8e7ed25c42c99143fdaa9538f049fda1968ae9"
+    },
+    {
+      "path": "kite_gate/kite_look.gdc",
+      "before": "fb2ad088064529f340fc57d9cdd2a2b9a59cd93c70d51a426ab9a387cc819e14",
+      "sha256": "783da3fd0cd9f5043aedfdf15a026668b38de3d6ad8d8051e1954c02eb512075"
+    },
+    {
+      "path": "kite_gate/kite_moves.gdc",
+      "before": "b8f09bb0d08b21cb12cbd131d330c0caabb7cd0484b55e9fa258ce33f7708197",
+      "sha256": "fea2b1eba91100df4c0a0b4e747bb084d642e61d3531067b444c72eaf0e70c4c"
+    },
+    {
+      "path": "mega/battle.gdc",
+      "before": "9ec9edfd7ff5ab699823f4a461d0231f3715389f24a52893f7fae35a3ccbe3fa",
+      "sha256": "edf41002d2be6c773e869f7544326d975e9afd64da2cf3a825dac448cc96e921"
+    },
+    {
+      "path": "mega/mega.gdshader",
+      "before": null,
+      "sha256": "4b2ba31b217ecc79e3bbd79eb7539958fc7a3b1e248a00585e23cfc12e5f33ce"
+    },
+    {
+      "path": "mega/mega_kit.gdc",
+      "before": "71be03bb833d9b2ee3b25d64df9641fad2092521691a148ed85419bb500ab755",
+      "sha256": "e56a1e81aa03f976568f604068843b08ffcde4332b2ff806622b69b6284a2834"
+    },
+    {
+      "path": "quadtwin_gate/quadtwin_battle.gdc",
+      "before": "aae0f7402c37d3abf1cd52502e66546a7ad3ed4135d9b2aef66b2fe6794c2139",
+      "sha256": "5db001138aad1e94825c614f6346ac3a6d465e26d26c7ad562528e17cfd0a726"
+    },
+    {
+      "path": "quadtwin_gate/quadtwin_body.gdshader",
+      "before": "47f3fb6d7d331336ef44d579301d7408f97591b9bd8c6cd76bb254294ef97fcc",
+      "sha256": "e40b74cad33722feb4dca113d46b9f177570d88be2b700571e6c4854973a1e13"
+    },
+    {
+      "path": "quadtwin_gate/quadtwin_fire.gdc",
+      "before": "5e456ade4689a0ce1b86830e7fe29f7fc748029be97e72d59674049a80ac741a",
+      "sha256": "7c770fdddb4b1336b15e8eba7460d10b78d3d7cda4928dbf958aaf4153da0704"
+    },
+    {
+      "path": "quadtwin_gate/quadtwin_joined.gdc",
+      "before": "e676908ad2259aa102bee112f2afa7b0b1a5a88f5d11f90ee0a020b876be63e9",
+      "sha256": "aa760e74445467323a6a14071a0eeb58de93bb45588b0b27be382261b67a5787"
+    },
+    {
+      "path": "renso_gate/renso_battle.gdc",
+      "before": "e1a5d353a71db94cdebf3b0682e007883e6dbe673f5afd875be48b9afd3d38b7",
+      "sha256": "9eecb3355d8b49730f0fc36bde7e914d1ba20f18f32362ce72066dc52807c8fc"
+    },
+    {
+      "path": "renso_gate/renso_body.gdshader",
+      "before": "e4493d95414947f00db074d005f2a794478a0131c818e020724b8b6f0be381b0",
+      "sha256": "1a487905c97666ddece1f8d409742de236937aa2fbe247548e508e5b655b14b4"
+    },
+    {
+      "path": "renso_gate/renso_fire.gdc",
+      "before": "059c8fa812d9f4ecb2bb5fd04fe51514c5c3f10f19c811578c2410103a5c10c4",
+      "sha256": "adc200fa149b7d37343e8215bf662cc299e118565e6ecffda5106d680dd1541e"
+    },
+    {
+      "path": "renso_gate/renso_joined.gdc",
+      "before": "30d21e9213ff26faff64862280a7df079f5118a5051ea789e911d4d251e2315a",
+      "sha256": "52a498c7f349b8666f6976d7f3d4c0d89d222b4dd5d3b4e5e6a6bff93176ba2a"
+    },
+    {
+      "path": "renso_gate/renso_stage.gdc",
+      "before": "fa87dca7b8bc06d0fcf6697e0aeff27fe93c62970fcea03388f51f0b434d4f45",
+      "sha256": "26b4d92397c6fb46a41b064f85927ad67821d92fb9f811a4765591dc463b7264"
+    },
+    {
+      "path": "scripts/sera_battle_stage.gdc",
+      "before": "407a54c63c234f65cc5ae1e2a9b2f162f48f2b2c53a0b1d06e5c58186db2f7ed",
+      "sha256": "64eb507e2555075b41b71b026b50920770edcb12f25e1f3b62e0c0156132b9c4"
+    },
+    {
+      "path": "scripts/sera_demo_light.gd.remap",
+      "before": null,
+      "sha256": "ea3e26813528ea795ca09084fe9999d68952ee755b3f5e879c2040627f0aee4d"
+    },
+    {
+      "path": "scripts/sera_demo_light.gdc",
+      "before": null,
+      "sha256": "60cf2cbbcf20b7942c13856da609cf6cac7830e9d416985bd4b1178c60d88ae8"
+    },
+    {
+      "path": "shaders/sera_demo_ground.gdshader",
+      "before": null,
+      "sha256": "e83e870b20a305bf7be5c2b3efc683addec3bc36d0b1f63b71d7cd8f602c199b"
+    },
+    {
+      "path": "shaders/sera_demo_light.gdshaderinc",
+      "before": null,
+      "sha256": "edab3f0da1566552cb0f1b71d613f19df352500bd12ab9878636ec426f35cb17"
+    },
+    {
+      "path": "shaders/sera_demo_sky.gdshader",
+      "before": null,
+      "sha256": "882e574cf42898663cb833a23bec723ffdd7deea72b8410811233868690ef220"
+    }
+  ],
+  "removed": []
+}
