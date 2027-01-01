@@ -9,3 +9,4 @@
 
 - まとめ配信済み。土台708のAPKへ更新347（v1000）を配信。対象 [69b6e328](https://github.com/shejklgaia-png/-/commit/69b6e328c465920f479b25dced8fcd162c7eaa91)、[署名・公開 53139890726](https://github.com/shejklgaia-png/-/actions/runs/53139890726)、公開コミット [690bcbc6](https://github.com/shejklgaia-png/-/commit/690bcbc6e81cf264e136abf0c8ad68aebacc919e)。カイト戦の錐揉みカメラ修正と「Storm Dive」第5稿を収録。
 - 更新346との差分でカイト戦の書き出し済みスクリプトの差し替えを確認。署名とファイルの照合結果は [v1000の記録](v1000-kite-storm-dive-mix.md) を参照。実機での画角は未確認。
+- [六戦体験版 v1000](https://github.com/shejklgaia-png/-/releases/download/sera-demo-v1000/SERA-game-public-demo-1000.zip) にも収録。カイトの戦闘スクリプトが更新347と一致。
