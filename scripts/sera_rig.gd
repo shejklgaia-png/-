@@ -5289,22 +5289,54 @@ func _choose_run_edge() -> void:
             V107Motion.Run176.EDGES = e
             V107Motion.Run176.FULLS = [e[0] + 20.0, e[1] + 20.0]
 
-# 初段のスミア。表示用RIDだけを替え、接地用の凸包・判定・噴射の基準は元のmeshに残す。
-# 通常初段の開始から、片手剣8〜12コマ、大剣16〜20コマ。いずれも60fps換算。
+# 通常3段の刀先の最高速を中心に各5コマ。追加面だけ白、判定・接地・噴射用meshは維持。
+# 各クリップの開始を0として数える。大剣は再生速度の変更にも合わせる。
+const _SMEAR_START := {
+    STRIKE_CLIP: 8, STRIKE_2_CLIP: 8, STRIKE_3_CLIP: 17,
+    "Heavy_01": 16, "Heavy_02": 30, "Heavy_03": 64,
+}
 const _SMEAR_BANK := {
-    "AMB": [
+    STRIKE_CLIP: [
         preload("res://assets/sword_fx/smear_AMB0.res"),
         preload("res://assets/sword_fx/smear_AMB1.res"),
         preload("res://assets/sword_fx/smear_AMB2.res"),
         preload("res://assets/sword_fx/smear_AMB3.res"),
         preload("res://assets/sword_fx/smear_AMB4.res"),
     ],
-    "GS": [
+    STRIKE_2_CLIP: [
+        preload("res://assets/sword_fx/smear_AMB2_0.res"),
+        preload("res://assets/sword_fx/smear_AMB2_1.res"),
+        preload("res://assets/sword_fx/smear_AMB2_2.res"),
+        preload("res://assets/sword_fx/smear_AMB2_3.res"),
+        preload("res://assets/sword_fx/smear_AMB2_4.res"),
+    ],
+    STRIKE_3_CLIP: [
+        preload("res://assets/sword_fx/smear_AMB3_0.res"),
+        preload("res://assets/sword_fx/smear_AMB3_1.res"),
+        preload("res://assets/sword_fx/smear_AMB3_2.res"),
+        preload("res://assets/sword_fx/smear_AMB3_3.res"),
+        preload("res://assets/sword_fx/smear_AMB3_4.res"),
+    ],
+    "Heavy_01": [
         preload("res://assets/sword_fx/smear_GS0.res"),
         preload("res://assets/sword_fx/smear_GS1.res"),
         preload("res://assets/sword_fx/smear_GS2.res"),
         preload("res://assets/sword_fx/smear_GS3.res"),
         preload("res://assets/sword_fx/smear_GS4.res"),
+    ],
+    "Heavy_02": [
+        preload("res://assets/sword_fx/smear_GS2_0.res"),
+        preload("res://assets/sword_fx/smear_GS2_1.res"),
+        preload("res://assets/sword_fx/smear_GS2_2.res"),
+        preload("res://assets/sword_fx/smear_GS2_3.res"),
+        preload("res://assets/sword_fx/smear_GS2_4.res"),
+    ],
+    "Heavy_03": [
+        preload("res://assets/sword_fx/smear_GS3_0.res"),
+        preload("res://assets/sword_fx/smear_GS3_1.res"),
+        preload("res://assets/sword_fx/smear_GS3_2.res"),
+        preload("res://assets/sword_fx/smear_GS3_3.res"),
+        preload("res://assets/sword_fx/smear_GS3_4.res"),
     ],
 }
 var _smear_part: MeshInstance3D
@@ -5323,10 +5355,14 @@ func _end_smear() -> void:
     _smear_part = null
     _smear_index = -1
 
-func _present_first_smear() -> void:
-    var heavy := current_clip == "Heavy_01"
-    var index := roundi(clip_time * (greatsword.playback_fps if heavy else 60.0)) - (16 if heavy else 8)
-    if not combat_playback or (not heavy and current_clip != STRIKE_CLIP) or index < 0 or index >= 5:
+func _present_smear() -> void:
+    if not combat_playback or not _SMEAR_START.has(current_clip):
+        _end_smear()
+        return
+    var heavy := current_clip.begins_with("Heavy_")
+    var fps := greatsword.playback_fps if heavy else 60.0
+    var index := roundi(clip_time * fps) - int(_SMEAR_START[current_clip])
+    if index < 0 or index >= 5:
         _end_smear()
         return
     var key := "GS" if heavy else "AMB"
@@ -5335,7 +5371,7 @@ func _present_first_smear() -> void:
         return
     var items: Array = equipment_handler.available.get(key, {}).get("weapon_r", [])
     var part := items.front() as MeshInstance3D if not items.is_empty() else null
-    var shape: Mesh = _SMEAR_BANK[key][index]
+    var shape: Mesh = _SMEAR_BANK[current_clip][index]
     if part == null or not part.is_visible_in_tree() or part.mesh == null or part.mesh.get_surface_count() + 1 != shape.get_surface_count():
         _end_smear()
         return
@@ -5840,8 +5876,8 @@ func _process(delta: float) -> void:
         equipment_handler.part_tuning.apply(0.0)
         _present_strike_aim(0.0)
         equipment_handler.split_joints.apply()
-    if _smear_index >= 0 or current_clip == STRIKE_CLIP or current_clip == "Heavy_01":
-        _present_first_smear()
+    if _smear_index >= 0 or (combat_playback and _SMEAR_START.has(current_clip)):
+        _present_smear()
 
 # The standard RUN bank and START / STOP planner also write sword-arm
 # rotations. Restore the authored local chain after those writers and
