@@ -1,0 +1,46 @@
+{
+  "base": 707,
+  "base_pck_sha256": "6e66d794d530d4051780b8c2ee498d846f1a743e32e5b9f86737af7fcc3ffc46",
+  "base_entries": 915,
+  "merged_entries": 921,
+  "version": 337,
+  "game_commit": "020e70dce22e0233845a668fbd8889b9e8407cea",
+  "changed": [
+    {
+      "path": "boss_motion/impact.gd.remap",
+      "before": null,
+      "sha256": "aee8d1f35ba815e2f1f5be9982f3f83358d5c4f3ed3a6c4069419275258bfc93"
+    },
+    {
+      "path": "boss_motion/impact.gdc",
+      "before": null,
+      "sha256": "1c554ff4ca9a44bf91badadf040d27e2d371f4ae000010074e67c96e7895607d"
+    },
+    {
+      "path": "scripts/sera_battle_ids.gd.remap",
+      "before": null,
+      "sha256": "2c1b2fe32936516b91a705c587b115b788384f9bc4ad3c484f5f80efc5ce367b"
+    },
+    {
+      "path": "scripts/sera_battle_ids.gdc",
+      "before": null,
+      "sha256": "130eaa1d769d91e0d14a1f7bbf0282f45f9a4e7167d66e0ca8970a097d8c743b"
+    },
+    {
+      "path": "scripts/sera_combat_ink.gd.remap",
+      "before": null,
+      "sha256": "bba26e8866a4f8601fbd34f02556c5469c8984061f757fbe66075eef486c82b9"
+    },
+    {
+      "path": "scripts/sera_combat_ink.gdc",
+      "before": null,
+      "sha256": "552efbf286af8fe8d68b9f47905398d253e2955d79c8e94a46b3e85bc3873798"
+    },
+    {
+      "path": "scripts/sera_scene_id_outlines.gdc",
+      "before": "5b74fefd5a9482b2713c08c9928624d528e3054fb6cae77e7c40210fde4b8c6b",
+      "sha256": "43332ea73579db60c9981239955c1b139dbdad260b0166a238ff6d515645cc45"
+    }
+  ],
+  "removed": []
+}
