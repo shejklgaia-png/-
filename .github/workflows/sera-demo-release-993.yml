@@ -1,0 +1,127 @@
+name: Publish SERA demo 993 ZIP
+on:
+  push:
+    branches: [sera-demo-publish-993]
+    paths: ['.github/workflows/sera-demo-release-993.yml']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'shejklgaia-png/-' && github.event.before == '3aba65fb00e0e87c38d4fcb354a9db20458c3d01' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_REPO: shejklgaia-png/-
+      FILE: SERA-game-public-demo-993.zip
+      TAG: sera-demo-v993
+    steps:
+      - name: Retrieve signed demo build only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/shejklgaia-png/-/actions/artifacts/18394665678/zip > signed.zip
+          echo '9c4b589b275384bef6524fb80b8669a18dc79380a50e2d999782e232a2d55528  signed.zip' | sha256sum --check --strict
+      - name: Reproduce the shared APK-only ZIP
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, zipfile, hashlib, shutil
+          apk = "SERA-game-public-demo-993.apk"
+          with zipfile.ZipFile("signed.zip") as src, zipfile.ZipFile(os.environ["FILE"], "x") as dest:
+              info = zipfile.ZipInfo(apk, (2027,1,1,18,36,0))
+              info.external_attr = 0o100600 << 16
+              with src.open(apk) as r, dest.open(info, "w") as w:
+                  shutil.copyfileobj(r, w, 1048576)
+          with zipfile.ZipFile(os.environ["FILE"]) as z, z.open(apk) as f:
+              assert z.namelist() == [apk]
+              assert hashlib.file_digest(f,"sha256").hexdigest() == "52956acbe27aefaa6b2ea3944e6d4cc53ab494b47a608f04b2cfd9cbf3e26441"
+          PY
+          unzip -p "$FILE" SERA-game-public-demo-993.apk > demo.apk
+          python3 - <<'PY'
+          import hashlib, zipfile
+          with zipfile.ZipFile("demo.apk") as apk:
+              settings = apk.read("assets/project.binary")
+              assert b"sera_demo" in settings and b"sera_public" in settings
+              assert hashlib.sha256(apk.read("assets/scripts/sera_edition.gdc")).hexdigest() == "62d42b082ee1e85bfe343b4ebb73c491519aad2de4691b17e8fe2acdf5c6acd9", "scripts/sera_edition.gdc"
+              assert hashlib.sha256(apk.read("assets/scripts/sera_weapon_smear.gdc")).hexdigest() == "bae537069b02ad01c59673f4532662fcc95070a51293c5d69ebdbc66b106a53c", "scripts/sera_weapon_smear.gdc"
+              assert hashlib.sha256(apk.read("assets/scripts/sera_weapon_smear.gd.remap")).hexdigest() == "be5fe6613a69201d43b3caa9b0d4326e9bc20bf6578737488d4bacfbee93e001", "scripts/sera_weapon_smear.gd.remap"
+              assert hashlib.sha256(apk.read("assets/scripts/sera_rig.gdc")).hexdigest() == "403a17b80f338362589ea9d0e7edbb35a15611c2c7c24b476c9aad20bf012573", "scripts/sera_rig.gdc"
+              assert hashlib.sha256(apk.read("assets/scripts/sera_rig.gd.remap")).hexdigest() == "bb71c89d8af91d97e950f37aeb68340b76c3646041fec3effd7bb475e211d05d", "scripts/sera_rig.gd.remap"
+              assert hashlib.sha256(apk.read("assets/scripts/sword_trail.gdc")).hexdigest() == "45df1545bc72703761decf143034d32b3cbdccf4f93b6c92c262982d72991092", "scripts/sword_trail.gdc"
+              assert hashlib.sha256(apk.read("assets/scripts/sword_trail.gd.remap")).hexdigest() == "315dd047a45b63aab92feeadd2aa88f4cb568e5199b853864aa142bb1dfc3280", "scripts/sword_trail.gd.remap"
+              assert hashlib.sha256(apk.read("assets/scripts/main.gdc")).hexdigest() == "52d532b4a3e99544cb92990f6e870d5f423c61b684aaa686d5d74331a5ab5501", "scripts/main.gdc"
+              assert hashlib.sha256(apk.read("assets/scripts/main.gd.remap")).hexdigest() == "49fa76d6d4c786bc0ffa6e2674ce7fadcd33649ece61eadbd4c2784a6d2e75c9", "scripts/main.gd.remap"
+              assert hashlib.sha256(apk.read("assets/works_gate/works_slim_battle.gdc")).hexdigest() == "e326216a59c30fcd8730ae4acbef883ca0eb02f51c66f88e418696407919a0d3", "works_gate/works_slim_battle.gdc"
+              assert hashlib.sha256(apk.read("assets/works_gate/works_slim_battle.gd.remap")).hexdigest() == "f05404b437bcaf0b71e6107be2255d6d7190b04d4e72d299102163a31b836115", "works_gate/works_slim_battle.gd.remap"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_AMB0.res")).hexdigest() == "93f285779de2cd84fdabea926266de76380ce608e0c03df3f1c38614e7d732c6", "assets/sword_fx/smear_AMB0.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_AMB1.res")).hexdigest() == "528d6b4aadd84f6d04a62faa2aa4c155db5c840eb45ebfe2a98559ce2d01b1e1", "assets/sword_fx/smear_AMB1.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_AMB2.res")).hexdigest() == "f9d1dd0e53551fec00f3638786cc46732c3bc7943a27ace998e00a1643bddd5f", "assets/sword_fx/smear_AMB2.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_AMB2_0.res")).hexdigest() == "b942ef8001601f233b8840c7e8b08afd33790efe1fac097953ab44d43b08795b", "assets/sword_fx/smear_AMB2_0.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_AMB2_1.res")).hexdigest() == "0b2d696145044741085ff4937311205cfdd091c2d96ac0e7393a50642c511ba0", "assets/sword_fx/smear_AMB2_1.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_AMB2_2.res")).hexdigest() == "a8e440403325fc23f4d3cafd46869df6e3c83446735f9d0a805bd1fe227c3593", "assets/sword_fx/smear_AMB2_2.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_AMB2_3.res")).hexdigest() == "f4a826936c9d09abe79b96bd400fc5a012b4f17493293cd9cb7348987b0ab531", "assets/sword_fx/smear_AMB2_3.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_AMB2_4.res")).hexdigest() == "c9eccc8489ba673c5dc4d355c84b6c3208f8e7d314ed4274f95f2b74eb169df2", "assets/sword_fx/smear_AMB2_4.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_AMB3.res")).hexdigest() == "cfa6dc728fbf6377a685858cf0d2017b94f2fb5309203ca742f46beaaefdc7ee", "assets/sword_fx/smear_AMB3.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_AMB3_0.res")).hexdigest() == "bd330c2f46bd941816128767838d0b75366e877de3169f94b274c17dbfff1045", "assets/sword_fx/smear_AMB3_0.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_AMB3_1.res")).hexdigest() == "f3c7bd944e18ac1388911e512d777d702c0fedf672c656f633464e8991b7305f", "assets/sword_fx/smear_AMB3_1.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_AMB3_2.res")).hexdigest() == "2fda21bf7145618c985e5e0afe3380d476c5d3820d6b018fea4be8fd87bf0c12", "assets/sword_fx/smear_AMB3_2.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_AMB3_3.res")).hexdigest() == "29d346ddf0285c4f60435b0fd0b61a60f70f38da3be5b2a2cde7139470312633", "assets/sword_fx/smear_AMB3_3.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_AMB3_4.res")).hexdigest() == "f93b5b09f8258410cf6d61ba3de1fc6c6c92df8d6e583cf34debad9e9917c309", "assets/sword_fx/smear_AMB3_4.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_AMB4.res")).hexdigest() == "546e6e2a59a37df055d803d9d2cda0381f898de5e7b58fb2b44485cf02cfd94a", "assets/sword_fx/smear_AMB4.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_GS0.res")).hexdigest() == "4d183c81c462d3b2c783a103a77bbc9f28fa7ff346e327dd712089b86d89092b", "assets/sword_fx/smear_GS0.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_GS1.res")).hexdigest() == "cf88672dbe640345b07e8091c949b7d1e53eb4439752e9dafff86e9be6ead43e", "assets/sword_fx/smear_GS1.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_GS2.res")).hexdigest() == "37d461a51ad6a3c23107a86cb9f6da109bc075bfe0c20d11a51f546385c927e1", "assets/sword_fx/smear_GS2.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_GS2_0.res")).hexdigest() == "635a8d6bc83104b388d9972184e4000228f625c80a991fcaba87001d877a8ea5", "assets/sword_fx/smear_GS2_0.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_GS2_1.res")).hexdigest() == "8c84c059f47ca2f34f6e6cc3b67e59caa13de907f5b8f43793ca00572d41f5c6", "assets/sword_fx/smear_GS2_1.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_GS2_2.res")).hexdigest() == "8b3a9a007fa3f6fb507ddf0a2a95cd77d9e7f1a72bbadc8aaea416d89e5c4dfa", "assets/sword_fx/smear_GS2_2.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_GS2_3.res")).hexdigest() == "ee0e89a09466f67909de70bca7179ecac84e30a2a69469cce64b4420abcf967b", "assets/sword_fx/smear_GS2_3.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_GS2_4.res")).hexdigest() == "dbf8102f770c2a32cdda0093eea3d19f95457120b889b79074e0f929b1053ab9", "assets/sword_fx/smear_GS2_4.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_GS3.res")).hexdigest() == "6014e396c44567b8fefb1cddfdb8a31a9a0205c91905f2dd65b5f1bdc074e2b1", "assets/sword_fx/smear_GS3.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_GS3_0.res")).hexdigest() == "d4605478563a4bd93947439d288f5d74a62784bb5be04c7d8c43a8d6c84149e7", "assets/sword_fx/smear_GS3_0.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_GS3_1.res")).hexdigest() == "ce247f77c95a116e86ce91c7339983902c5cae4b69d6fe04e0bfe1b9423493b3", "assets/sword_fx/smear_GS3_1.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_GS3_2.res")).hexdigest() == "687c67e9aa94e414f0e172b2b744f5fee2a60b612f3906e68cdcdfe2eb1e66bd", "assets/sword_fx/smear_GS3_2.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_GS3_3.res")).hexdigest() == "c0d6c4ced7980fece4c4f151fab5b1e011307002cb2be8296eb90999a963ff34", "assets/sword_fx/smear_GS3_3.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_GS3_4.res")).hexdigest() == "679e2793597a3d588d9ba5716c9ddf9904c2c44c95e952c6ecce9a74b0207f85", "assets/sword_fx/smear_GS3_4.res"
+              assert hashlib.sha256(apk.read("assets/assets/sword_fx/smear_GS4.res")).hexdigest() == "1207f3dc82fcd8520e0a76442c748798671dce8a4d272daaa2041f75c72be35a", "assets/sword_fx/smear_GS4.res"
+              for scene in ['works_gate/works_slim_bittaran_battle.tscn', 'kite_gate/kite_fine_battle.tscn', 'quadtwin_gate/quadtwin_battle.tscn', 'downburst_gate/downburst_battle.tscn', 'renso_gate/renso_battle.tscn', 'mega/mega_battle.tscn']:
+                  remap = apk.read("assets/"+scene+".remap").decode()
+                  target = remap.split('res://')[1].split('"')[0]
+                  assert apk.getinfo("assets/"+target).file_size > 0, scene
+                  print(scene, target)
+          print("6 demo scenes verified. Weapon smears, 30 meshes and sword effect removal match main v993.")
+          PY
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs demo.apk > signer.txt
+          cat signer.txt
+          grep -F "certificate SHA-256 digest: 97b6a3e8a27907915444465cff96799135c652b75f829deb8297753133a8aab3" signer.txt
+          "$tools/aapt2" dump badging demo.apk > details.txt
+          grep -F "package: name='app.seragame.sera.demo' versionCode='993'" details.txt
+          echo "SHA256=$(sha256sum "$FILE" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          sha256sum "$FILE"
+      - name: Publish the demo as a separate prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'EOF'
+          ## SERA 体験版 v993 ｜ Android
+
+          [体験版ZIPをダウンロード](https://github.com/shejklgaia-png/-/releases/download/sera-demo-v993/SERA-game-public-demo-993.zip)
+
+          ZIPを解凍し、中のAPKをAndroid端末にインストールしてください。体験版は本編と併用できます。アプリ内更新はありません。
+
+          メカニカルソードとスラスター大剣の通常攻撃で、全3段の振り抜きに白いスミアが出ます。従来の剣の光の弧と粒子を外しました。選択できる機体・装備と六戦の構成はそのままです。
+
+          ビットタラン ハイ、カイト ハイ、クアッド・アウトリガー、ダウンバースト、ドレッドノート、超巨大重機を収録。カイトは部位が壊れた後も変形し、ドレッドノート戦では前脚や鋤の破壊に合わせて音楽が変わります。
+          EOF
+          printf '\nZIP SHA-256 `%s`\n' "$SHA256" >> notes.md
+          gh release create "$TAG" "$FILE" --target c1996d9d3f1f22827570ad96d208604a8b8cf912 --prerelease --latest=false --title "SERA 体験版 v993 ｜ Android" --notes-file notes.md
+      - name: Download the public asset without credentials
+        run: |
+          set -euo pipefail
+          curl -q -fsSL --retry 6 --retry-all-errors --max-time 240 "https://github.com/shejklgaia-png/-/releases/download/$TAG/$FILE" -o public.zip
+          echo "$SHA256  public.zip" | sha256sum --check --strict
+          echo "https://github.com/shejklgaia-png/-/releases/download/$TAG/$FILE"
