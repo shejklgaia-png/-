@@ -1,0 +1,106 @@
+name: Publish SERA demo 1000 ZIP
+on:
+  push:
+    branches: [sera-demo-publish-1000]
+    paths: ['.github/workflows/sera-demo-release-1000.yml']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'shejklgaia-png/-' && github.event.before == '69b6e328c465920f479b25dced8fcd162c7eaa91' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_REPO: shejklgaia-png/-
+      FILE: SERA-game-public-demo-1000.zip
+      TAG: sera-demo-v1000
+    steps:
+      - name: Retrieve signed demo build only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/shejklgaia-png/-/actions/artifacts/18401672974/zip > signed.zip
+          echo '8e037a25496e9b040f80bfbbd42f22fefd8d35c89efe9431cc679d5c9ef114aa  signed.zip' | sha256sum --check --strict
+      - name: Reproduce the shared APK-only ZIP
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, zipfile, hashlib, shutil
+          apk = "SERA-game-public-demo-1000.apk"
+          with zipfile.ZipFile("signed.zip") as src, zipfile.ZipFile(os.environ["FILE"], "x") as dest:
+              info = zipfile.ZipInfo(apk, (2027, 1, 1, 21, 47, 50))
+              info.external_attr = 0o100600 << 16
+              with src.open(apk) as r, dest.open(info, "w") as w:
+                  shutil.copyfileobj(r, w, 1048576)
+          with zipfile.ZipFile(os.environ["FILE"]) as z, z.open(apk) as f:
+              assert z.namelist() == [apk]
+              assert hashlib.file_digest(f,"sha256").hexdigest() == "6a7311c0fb1bd259015b67622ff392e7a86a18fb0cc7c54366374907ab5bde4c"
+          PY
+          unzip -p "$FILE" SERA-game-public-demo-1000.apk > demo.apk
+          python3 - <<'PY'
+          import hashlib, zipfile
+          with zipfile.ZipFile("demo.apk") as apk:
+              settings = apk.read("assets/project.binary")
+              assert b"sera_demo" in settings and b"sera_public" in settings
+              import re, struct
+              def asset(path):
+                  return apk.read("assets/"+path)
+              def mapped(path):
+                  target = re.search(rb'(?m)^path="res://([^"]+)"',asset(path))[1].decode()
+                  return asset(target)
+              assert hashlib.sha256(asset("scripts/sera_edition.gdc")).hexdigest() == "62d42b082ee1e85bfe343b4ebb73c491519aad2de4691b17e8fe2acdf5c6acd9"
+              for boss, music, script_sha, audio_sha in [
+                  ('kite', 'kite_storm_dive', 'fc33b05341f5aa3bb08516cdd4a702e6d2f406dbd64e003b9902f3bba8fc0054', 'c22f721fa73dfbcc355f7772867225895790b446fb8894b794c7d15dfcbdc949'),
+                  ('quadtwin', 'quad_150', '6b901d07dbaeab307bc0d042404db57170da46d7abb8511fdcec88d44c0de9d5', 'ed7624425075695996faf9035577a1e4d994bded7fd4072e115c61470338d06a'),
+                  ('downburst', 'downburst_160', '523d6579ca66341cf4bdf4699fd7542e198f47f472f226e9323366a42b088da6', 'baa569bf514a450781226e177e3d2f67fa83ddfc1d9815efcc1d8aedf3046928'),
+              ]:
+                  script = mapped(boss+"_gate/"+boss+"_battle.gd.remap")
+                  assert hashlib.sha256(script).hexdigest() == script_sha, boss
+                  track = mapped("sera_boss_cyber/sera_"+music+".ogg.import")
+                  packets = track[track.index(b"\x01vorbis"):]
+                  assert hashlib.sha256(packets).hexdigest() == audio_sha, music
+                  if boss == "kite":
+                      assert b"523636\x00" in track and struct.pack("<d",10.909083333) in track[-60:]
+                  print(boss, music, script_sha, audio_sha)
+              for scene in ['works_gate/works_slim_bittaran_battle.tscn', 'kite_gate/kite_fine_battle.tscn', 'quadtwin_gate/quadtwin_battle.tscn', 'downburst_gate/downburst_battle.tscn', 'renso_gate/renso_battle.tscn', 'mega/mega_battle.tscn']:
+                  remap = apk.read("assets/"+scene+".remap").decode()
+                  target = remap.split('res://')[1].split('"')[0]
+                  assert apk.getinfo("assets/"+target).file_size > 0, scene
+                  print(scene, target)
+          print("Six demo scenes present. Three boss tracks and battle scripts match the v1000 export.")
+          PY
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs demo.apk > signer.txt
+          cat signer.txt
+          grep -F "certificate SHA-256 digest: 97b6a3e8a27907915444465cff96799135c652b75f829deb8297753133a8aab3" signer.txt
+          "$tools/aapt2" dump badging demo.apk > details.txt
+          grep -F "package: name='app.seragame.sera.demo' versionCode='1000'" details.txt
+          echo "SHA256=$(sha256sum "$FILE" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          sha256sum "$FILE"
+      - name: Publish the demo as a separate prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'EOF'
+          ## SERA 体験版 v1000 ｜ Android
+
+          [体験版ZIPをダウンロード](https://github.com/shejklgaia-png/-/releases/download/sera-demo-v1000/SERA-game-public-demo-1000.zip)
+
+          ZIPを解凍し、中のAPKをAndroid端末にインストールしてください。体験版は本編と併用できます。アプリ内更新はありません。
+
+          カイト ハイの戦闘曲「Storm Dive」で、高い弦の音を抑えてドラムと低音が聞き取りやすいように調整しました。イントロは開戦時に一度だけ流れます。カイトが錐揉み上昇する場面では、カメラが旋回の中心を捉え、左右に揺れにくくなりました。選べる機体・装備と六戦の構成は従来どおりです。
+
+          ビットタラン ハイ、カイト ハイ、クアッド・アウトリガー、ダウンバースト、ドレッドノート、超巨大重機を収録。カイトは部位が壊れた後も変形し、ドレッドノート戦では前脚や鋤の破壊に合わせて音楽が変わります。
+          EOF
+          printf '\nZIP SHA-256 `%s`\n' "$SHA256" >> notes.md
+          gh release create "$TAG" "$FILE" --target 69b6e328c465920f479b25dced8fcd162c7eaa91 --prerelease --latest=false --title "SERA 体験版 v1000 ｜ Android" --notes-file notes.md
+      - name: Download the public asset without credentials
+        run: |
+          set -euo pipefail
+          curl -q -fsSL --retry 6 --retry-all-errors --max-time 240 "https://github.com/shejklgaia-png/-/releases/download/$TAG/$FILE" -o public.zip
+          echo "$SHA256  public.zip" | sha256sum --check --strict
+          echo "https://github.com/shejklgaia-png/-/releases/download/$TAG/$FILE"
