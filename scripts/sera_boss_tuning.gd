@@ -42,7 +42,13 @@ const SPECIAL := [
 
 var title: String
 var groups: Array = []
-var on := true
+var on := true:
+    set(to):
+        on = to
+        _push()
+var only: Array = []               # 技1つの画面で「初期値に戻す」を押した時に、戻す鍵。空なら全部
+var _by_move: Array = []
+var _live := false
 var _path: String
 var _initial := {}
 var _draft := {}
@@ -65,7 +71,7 @@ func begin(world: Node, label: String, hp: int, rules: GDScript, durability: Dic
     title = label
     _rules = rules
     var machine := scene == MEGA
-    _idle = scene == IDLE
+    _idle = scene == IDLE and rules == null
     if rules != null:
         _level = str(rules.get("level"))
     _path = "user://boss_tuning_%s_%s.cfg" % [
@@ -89,7 +95,7 @@ func begin(world: Node, label: String, hp: int, rules: GDScript, durability: Dic
     var parts: Array = []
     if rules != null:
         for item in SPECIAL:
-            if rules.get(item[0]) is float:
+            if rules.get(item[0]) is float and not _owns(rules, item[0]):
                 _add(parts, item, 0.0, rules)
     elif machine:
         for id: String in durability:
@@ -99,6 +105,19 @@ func begin(world: Node, label: String, hp: int, rules: GDScript, durability: Dic
         _add(parts, ["leg", "脚の耐久", 10, 900, 5, "", "脚1本あたりの耐久"], 100.0)
     if not parts.is_empty():
         groups.append(["部位の耐久" if rules == null else "固有の調整", parts])
+    if rules != null and rules.get("ITEMS") is Array:
+        for group: Array in rules.get("ITEMS"):
+            var rows: Array = []
+            for item: Array in group[1]:
+                _add(rows, item, 0.0, rules)
+            groups.append([group[0], rows])
+        # 技ごとの項目は数が多いので、ここの一覧には出さず、技デバッグから開く
+        for n: int in rules.get("MOVES"):
+            for item: Array in rules.get("MOVE_ITEMS"):
+                var row := item.duplicate()
+                row[0] = "%s_%d" % [item[0], n]
+                row[1] = "%s %s" % [rules.get("MOVES")[n], item[1]]
+                _add(_by_move, row, 0.0, rules)
     var hero: Array = []
     if not _idle:
         _add(hero, ["sera_hp", "セラの体力", 100, 2000, 10, "", "標準機の最大HP。装備による差は維持"], 320.0, rules)
@@ -136,6 +155,33 @@ func begin(world: Node, label: String, hp: int, rules: GDScript, durability: Dic
         durability[id] = _active[id]
     zoom = float(_active.get("zoom", 1.0))
     outgoing = float(_active.outgoing)
+    _live = rules != null and rules.get("LATER") is Array
+
+
+static func _owns(rules: GDScript, key: String) -> bool:
+    if rules.get("ITEMS") is Array:
+        for group: Array in rules.get("ITEMS"):
+            for item: Array in group[1]:
+                if item[0] == key:
+                    return true
+    return false
+
+
+## LATER を持つ戦闘だけ、動かした値をその場で効かせる。LATER の鍵は、次の戦いから
+func _push() -> void:
+    if not _live:
+        return
+    for key: String in _initial:
+        if key in _rules.get("LATER"):
+            continue
+        var to := float((_draft if on else _initial)[key])
+        _active[key] = to
+        if _native.has(key):
+            _rules.set(key, to)
+        elif _player.has(key):
+            PlayerRules.put(key, to)
+    zoom = float(_active.get("zoom", 1.0))
+    outgoing = float(_active.outgoing)
 
 
 func _add(rows: Array, item: Array, initial: float, source: GDScript = null) -> void:
@@ -151,6 +197,7 @@ func _add(rows: Array, item: Array, initial: float, source: GDScript = null) -> 
 
 
 func restore() -> void:
+    _live = false
     for key in _native:
         _rules.set(key, _native[key])
     for key in _player:
@@ -179,7 +226,7 @@ func _read() -> void:
         return
     var enabled: Variant = file.get_value("battle", "on", true)
     on = enabled if enabled is bool else true
-    for group in groups:
+    for group in groups + [["", _by_move]]:
         for item in group[1]:
             var key: String = item[0]
             var v: Variant = file.get_value("values", key, _initial[key])
@@ -197,7 +244,11 @@ func save() -> bool:
 
 
 func reset() -> void:
-    _draft = _initial.duplicate()
+    if only.is_empty():
+        _draft = _initial.duplicate()
+    for key: String in only:
+        _draft[key] = _initial[key]
+    _push()
 
 
 func value(key: String) -> float:
@@ -206,6 +257,7 @@ func value(key: String) -> float:
 
 func put(key: String, to: float) -> void:
     _draft[key] = to
+    _push()
 
 
 func default_of(key: String) -> float:
@@ -229,4 +281,9 @@ func as_text() -> String:
             var key: String = item[0]
             var changed := not is_equal_approx(value(key), default_of(key))
             lines.append("%s %s%s" % [item[1], shown(item), "（変更）" if changed else ""])
+    var moved := _by_move.filter(func(item: Array) -> bool: return not is_equal_approx(value(item[0]), default_of(item[0])))
+    if not _by_move.is_empty():
+        lines.append("【技ごと】" + ("" if not moved.is_empty() else "変更なし"))
+    for item: Array in moved:
+        lines.append("%s %s（変更）" % [item[1], shown(item)])
     return "\n".join(lines)

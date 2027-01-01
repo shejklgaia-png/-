@@ -11,7 +11,8 @@ const Edition = preload("res://scripts/sera_edition.gd")
 const Areas = preload("res://scripts/sera_battle_areas.gd")
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
 ## 難しさを選べるボス。場面と、選んだ難しさを覚えて戦闘に渡す台本(picked と pick を持つ)
-const LEVELS := {"res://scenes/bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),
+const LEVELS := {"res://bikeman_gate/bikeman_battle.tscn": preload("res://bikeman_gate/bikeman_tuning.gd"),
+    "res://scenes/bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),
     "res://works_gate/works_slim_bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),
     "res://downburst_gate/downburst_battle.tscn": preload("res://downburst_gate/downburst_tuning.gd"),
     "res://gheli_gate/gheli_battle.tscn": preload("res://gheli_gate/gheli_tuning.gd"),
