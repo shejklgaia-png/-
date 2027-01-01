@@ -1,0 +1,31 @@
+{
+  "base": 708,
+  "base_pck_sha256": "00b41b579e4cd84c86be487b87762fee6be94bf3db40c9e31558e0f1c90047af",
+  "base_entries": 29,
+  "merged_entries": 33,
+  "version": 346,
+  "game_commit": "43ce12aec27f958bdf8678868bae15acc79634f7",
+  "changed": [
+    {
+      "path": ".godot/imported/sera_kite_storm_dive.ogg-1d8ce7adf57875b20c2b6b57c376c6cd.oggvorbisstr",
+      "before": null,
+      "sha256": "4bbee237064991b4585ec8978a83fde45a2f28e6966faa3e74b1f185fbb6f1e7"
+    },
+    {
+      "path": "kite_gate/kite_battle.gd.remap",
+      "before": null,
+      "sha256": "3ac1390f83cab086ddc34023b77408562cc8934801563deb30fc47495c1946fb"
+    },
+    {
+      "path": "kite_gate/kite_battle.gdc",
+      "before": null,
+      "sha256": "42d73be09de0d9feaf35fe1af5923d672bfb2f63464fd94e58428a16d6d46c78"
+    },
+    {
+      "path": "sera_boss_cyber/sera_kite_storm_dive.ogg.import",
+      "before": null,
+      "sha256": "ffc463f03f52b5b51a7c7442663c1e318a91984a4a3e124534a0cdd121b62c73"
+    }
+  ],
+  "removed": []
+}
