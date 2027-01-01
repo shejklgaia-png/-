@@ -1,4 +1,5 @@
 extends RefCounted
+const EquipmentAtlas = preload("res://scripts/sera_equipment_atlas.gd")
 ## SERA WR03 / K. Call once between SeraRig._build_model and equipment setup.
 ## The existing seven MeshInstance3Ds, two attachment frames, and all five
 ## Katana groups remain in place, as do visibility, hit samples and trails.
@@ -67,7 +68,7 @@ static func install(rig: Node3D) -> bool:
         var instance := row[0] as MeshInstance3D
         var label: String = row[1]
         instance.material_override = null
-        instance.mesh = parts[label]
+        instance.mesh = EquipmentAtlas.mesh(parts[label])
         instance.transform = drawn if row[2] == "Katana_r_nukimi" else Transform3D.IDENTITY
         instance.set_meta("sera_preserve_imported_mesh", true)
         instance.set_meta("sera_graphics_outline_category","part")
@@ -90,7 +91,7 @@ static func _add_carriage(rig: Node3D, mesh: Mesh, set_id := "K") -> void:
             continue
         var piece := MeshInstance3D.new()
         piece.name = "WR03_Carriage" if set_id == "K" else set_id + "_Carriage"
-        piece.mesh = mesh
+        piece.mesh = EquipmentAtlas.mesh(mesh)
         for key in beside.get_meta_list():
             piece.set_meta(key, beside.get_meta(key))
         piece.set_meta("wr03_part", "Carriage")

@@ -1,6 +1,7 @@
 extends RefCounted
 ## 色ガラスのバイザー。GLB の材質名が「_visor_glass」で終わる部品だけに使う。目の位置は機体ごとに部品の座標で書く。
 
+const EquipmentAtlas = preload("res://scripts/sera_equipment_atlas.gd")
 const SHADER := preload("res://shaders/sera_visor_depth.gdshader")
 const EYES := {
     "VSP": {"eye_a": Vector3(0.0676, 0.0372, -0.2580), "eye_b": Vector3(0.0569, 0.0016, -0.2700), "eye_radius": 0.0078, "eye_soft": 1.0, "front_map": 1.0, "shine_unit": Vector3(0.002355, 9.0, 0.0),
@@ -55,6 +56,8 @@ static func dress(set_id: String, source: Material, label: String = "") -> Mater
         glass.shader = SHADER
         glass.resource_name = plain.resource_name
         glass.set_shader_parameter("source_texture", plain.albedo_texture)
+        if plain.has_meta(EquipmentAtlas.TAG):
+            EquipmentAtlas.bind(glass, plain.get_meta(EquipmentAtlas.TAG))
         for key: String in EYES[set_id]:
             glass.set_shader_parameter(key, EYES[set_id][key])
         _made[plain] = glass

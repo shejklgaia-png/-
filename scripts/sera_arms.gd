@@ -367,7 +367,7 @@ func _install_katana(set_id: String) -> void:
             continue
         var piece := MeshInstance3D.new()
         piece.name = "%s_%s_Hand" % [set_id, part]
-        piece.mesh = found.mesh
+        piece.mesh = EquipmentAtlas.mesh(found.mesh)
         _claim(piece, hand)
         piece.transform = KATANA_SEAT
         piece.set_meta("sera_paint_region_id", str(KATANA_MODELS[set_id][1]) + part)

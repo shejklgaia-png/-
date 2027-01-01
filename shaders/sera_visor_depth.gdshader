@@ -80,8 +80,10 @@ float brow_shine(vec3 v) {
     return (1.0 - smoothstep(-soft, soft * 0.7, min(min(bar, stem), drop))) * front;
 }
 
+#include "res://shaders/sera_equipment_atlas.gdshaderinc"
+
 void fragment() {
-    vec3 surface = texture(source_texture, UV).rgb;
+    vec3 surface = af_region.x > 0.0 ? af_read(UV) : texture(source_texture, UV).rgb;
     vec3 n = normalize(NORMAL);
     vec3 ln = normalize(out_n);
     vec3 dir = normalize(at - eye);

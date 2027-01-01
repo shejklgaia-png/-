@@ -1,4 +1,5 @@
 extends RefCounted
+const EquipmentAtlas = preload("res://scripts/sera_equipment_atlas.gd")
 ## Width, height, bytes per index, palette row. Labels alone never select a texture.
 const SHIELD := "res://models/modular/SERA_Shield_1000T_SERA_Shield_1000T_BaseColor.png"
 const SWORD := "res://models/modular/SERA_Sword_1000T_SERA_Sword_1000T_BaseColor.png"
@@ -56,6 +57,8 @@ static func hand_mesh(label: String, mesh: Mesh) -> Mesh:
 
 ## CPU consumers (editing and lamp extraction) require the authored color image.
 static func original(mat: ShaderMaterial) -> Texture2D:
+    if mat.has_meta(EquipmentAtlas.BOUND):
+        return EquipmentAtlas.original(mat.get_meta(EquipmentAtlas.BOUND))
     var rect: Variant = mat.get_shader_parameter("player_rect")
     if rect is Vector4:
         if rect == REGIONS[SHIELD]:

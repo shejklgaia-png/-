@@ -82,9 +82,12 @@ vec3 player_color(highp vec2 coord) {
     return rgb;
 }
 
+#include "res://shaders/sera_equipment_atlas.gdshaderinc"
+
 void fragment() {
     vec2 color_uv = UV * texture_uv_scale + texture_uv_offset;
-    vec3 pixel_color = player_rect.x > 0.0 ? player_color(color_uv) : texture(source_texture, color_uv).rgb;
+    vec3 pixel_color = af_region.x > 0.0 ? af_read(color_uv) :
+        (player_rect.x > 0.0 ? player_color(color_uv) : texture(source_texture, color_uv).rgb);
     vec3 original = pixel_color * source_tint.rgb;
     if (use_vertex_color) {
         original *= COLOR.rgb;

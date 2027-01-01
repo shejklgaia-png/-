@@ -94,6 +94,8 @@ func install(bones: Dictionary, register: Callable) -> void:
     joints["Hand_R"].add_child(_fist)
     for set_id: String in SETS:
         var source := load_claw(set_id)
+        # The installed meshes use the shared claw palette. Release the source images.
+        scenes.erase(set_id)
         if source == null:
             push_warning("Missing claw: " + set_id)
             continue
@@ -109,6 +111,7 @@ func install(bones: Dictionary, register: Callable) -> void:
             for raw in claw.find_children("*", "MeshInstance3D", true, false):
                 var piece := raw as MeshInstance3D
                 piece.owner = null
+                piece.mesh = EquipmentAtlas.mesh(piece.mesh)
                 piece.visible = false
                 piece.set_meta("sera_preserve_imported_mesh", true)
                 piece.set_meta("sera_equipment_set", set_id)

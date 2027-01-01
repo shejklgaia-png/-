@@ -1,4 +1,5 @@
 extends RefCounted
+const EquipmentAtlas = preload("res://scripts/sera_equipment_atlas.gd")
 ## R16 expressed in the existing interchangeable rig. No second character,
 ## second animation clock, or forward travel on the visual root.
 const Data = preload("res://assets/wr05/poses.gd")
@@ -160,7 +161,7 @@ func install(bones: Dictionary, register: Callable) -> void:
 
 func _add_blade(set_id: String, label: String, asset: Mesh, register: Callable) -> void:
     var blade := MeshInstance3D.new()
-    blade.mesh = asset
+    blade.mesh = EquipmentAtlas.mesh(asset)
     blade.name = label
     blade.visible = false
     blade.set_meta("sera_preserve_imported_mesh", true)

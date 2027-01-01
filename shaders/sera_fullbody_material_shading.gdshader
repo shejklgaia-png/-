@@ -63,9 +63,12 @@ float sera_band_brightness(int levels, float threshold, float lighting) {
 #include "res://shaders/sera_far_side.gdshaderinc"
 #include "res://shaders/sera_groove.gdshaderinc"
 
+#include "res://shaders/sera_equipment_atlas.gdshaderinc"
+
 void fragment() {
-    vec3 pixel_color = texture(source_texture,
-        UV * texture_uv_scale + texture_uv_offset).rgb;
+    vec2 color_uv = UV * texture_uv_scale + texture_uv_offset;
+    vec3 pixel_color = af_region.x > 0.0 ? af_read(color_uv) :
+        texture(source_texture, color_uv).rgb;
     vec3 original = pixel_color * source_tint.rgb;
     if (use_vertex_color) {
         original *= COLOR.rgb;
