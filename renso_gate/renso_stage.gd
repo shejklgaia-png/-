@@ -9,7 +9,7 @@ static func build_for(battle: Node) -> Node3D:
 	if scene.is_empty():
 		return null
 	var stage: Node3D = load("res://renso_gate/renso_stage.gd").new()
-	stage.build(Areas2.area("front"), Areas2.order_of(scene))
+	stage.build_scene(scene, Areas2.area("front"), Areas2.order_of(scene))
 	return stage
 
 

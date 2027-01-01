@@ -13,6 +13,9 @@ const SLACK := 14.0      ## 遠景は、中心がこれより離れた分だけ�
 const SKY_PIN := 0.5     ## 頂点の色の透明度がこの値の面は、カメラに付いて動く(空)
 const SUN := Vector3(-0.42, 0.62, 0.66)
 
+const DemoLight = preload("res://scripts/sera_demo_light.gd")
+var demo_light: DemoLight
+var _sun_axis := SUN
 var area: Dictionary = {}
 var follow: Node3D
 var _ground: MeshInstance3D
@@ -32,8 +35,16 @@ static func make(battle: Node) -> Node3D:
     if scene.is_empty():
         return null
     var stage: Node3D = load("res://scripts/sera_battle_stage.gd").new()
-    stage.build(Areas.area(Areas.BOSSES[scene]), Areas.order_of(scene))
+    stage.build_scene(scene, Areas.area(Areas.BOSSES[scene]), Areas.order_of(scene))
     return stage
+
+
+## 地域表はゲートと共用。体験版の空の色は戦闘用の写しにだけ入れる。
+func build_scene(scene: String, which: Dictionary, order: int) -> void:
+    if DemoLight.Edition.demo() and DemoLight.PROFILES.has(scene):
+        demo_light = DemoLight.new()
+        which = which.merged(DemoLight.PROFILES[scene], true)
+    build(which, order)
 
 
 func build(which: Dictionary, order: int) -> void:
@@ -45,18 +56,20 @@ func build(which: Dictionary, order: int) -> void:
     _sky = area["sky"]
     _rng.seed = hash(str(area["id"])) + order * 7919
     var material := ShaderMaterial.new()
-    material.shader = SHADER
+    material.shader = load(DemoLight.GROUND) if demo_light != null else SHADER
     material.set_shader_parameter("haze_color", Vector3(_sky.r, _sky.g, _sky.b))
     material.set_shader_parameter("haze_range", area["haze"])
     # 機体→床→遠景→空の順に描き、手前に隠れる所は塗らない(どれも不透明なので、見た目は順番で変わらない)
     material.render_priority = 1
     var behind := ShaderMaterial.new()
-    behind.shader = BACKDROP
+    behind.shader = load(DemoLight.SKY) if demo_light != null else BACKDROP
     behind.render_priority = 2
     _lay_ground()
     _ground = _finish("StageGround", material)
     call("_place_" + str(area["id"]), order)
     _paint_sky()
+    if demo_light != null:
+        demo_light.dress(material, behind, area)
     _scenery = _finish("StageScenery", behind)
 
 
@@ -65,6 +78,8 @@ func tint(env: Environment, sun: DirectionalLight3D) -> void:
     env.background_color = _sky
     env.ambient_light_color = area["ambient"]
     sun.light_color = area["sun"]
+    if demo_light != null:
+        sun.basis = Basis.looking_at(-demo_light.direction, Vector3.UP)
 
 
 func _process(_delta: float) -> void:
@@ -132,7 +147,7 @@ func _face(corners: Array, tone: Color, lit := true) -> void:
         var normal: Vector3 = (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized()
         if normal.dot(center) > 0.0:
             normal = -normal
-        var light := normal.dot(SUN)
+        var light := normal.dot(_sun_axis)
         tone = tone.lightened(0.10) if light > 0.55 else (tone if light > 0.12 else tone.darkened(0.20))
     for p: Vector3 in corners:
         _points.append(p)
@@ -297,6 +312,9 @@ func _disc(at: float, high: float, size: float, tone: Color) -> void:
     size *= SKY / 164.0
     tone.a = SKY_PIN
     var center := _dome(at, high, SKY - 5.0)
+    if demo_light != null:
+        _sun_axis = center.normalized()
+        demo_light.direction = _sun_axis
     var side := center.cross(Vector3.UP).normalized() * size
     var up := side.cross(center).normalized() * size
     for i in 18:

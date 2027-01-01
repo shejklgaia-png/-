@@ -11,6 +11,7 @@ varying flat float glows;
 varying vec3 worn;
 varying vec3 spot;
 #include "res://shaders/sera_armor_cel.gdshaderinc"
+#include "res://shaders/sera_demo_light.gdshaderinc"
 
 // 撃たれた所から走るヒビ。x = 割れ目、y = めくれた縁の明るい線
 vec2 fracture(vec2 p, float seed, float size, float wide) {
@@ -74,6 +75,9 @@ void fragment() {
 			base = mix(mix(base, vec3(0.62, 0.61, 0.58), split.y * 0.7), vec3(0.012, 0.011, 0.012), split.x);
 		}
 		paint = sera_armor_cel(base, flat_normal, 0.32, 1.0, 1.0, false);
+#ifdef SERA_DEMO_LIGHT
+		paint = demo_steel(paint, flat_normal, VERTEX, INV_VIEW_MATRIX);
+#endif
 	}
 	ALBEDO = clamp(mix(paint, hit_tint.rgb, hit_tint.a * now.y), vec3(0.0), vec3(1.0));
 }

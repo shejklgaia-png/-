@@ -73,7 +73,7 @@ func _target_health_cap() -> int: return BATTLE_HP
 func _build_world() -> void:
     super._build_world(); air = (get_node("WorldEnvironment") as WorldEnvironment).environment
     if battle_stage != null: battle_stage.free()
-    battle_stage = Stage.new(); battle_stage.build(load("res://mega/mega_kit.gd").area(), 3); battle_stage.tint(air, get_node("KeyLight")); climb.world.add_child(battle_stage); floor_stage.visible = false
+    battle_stage = Stage.new(); battle_stage.build_scene(Area.scene_of(self), load("res://mega/mega_kit.gd").area(), 3); battle_stage.tint(air, get_node("KeyLight")); climb.world.add_child(battle_stage); floor_stage.visible = false
 func _build_character() -> void:
     super._build_character(); player.reparent(climb.lean, false)
 func _build_target() -> void:

@@ -1,6 +1,7 @@
 extends Node3D
 ## 噴射口から出る炎。足裏は、構えの終わりに細く灯り、出る瞬間に開く。背中の口は、体力が半分を切って点火した後だけ燃え続け、動いた向きの後ろへなびく。
 ## 強さは戦闘の物理コマで決め、置く場所は描くたびに、画面に見えている足から取る
+const DemoLight = preload("res://scripts/sera_demo_light.gd")
 const Shots = preload("res://quartet_gate/quartet_shots.gd")
 const CORE := Color(0.90, 0.98, 1.0)
 const HOT := Color(0.28, 0.70, 1.0, 0.55)
@@ -77,6 +78,16 @@ func _process(_dt: float) -> void:
         if _free:
             way = Basis(Quaternion(Vector3.DOWN, _lean.normalized())) if _lean.y > -0.99 else Basis.IDENTITY
         _flames[i].global_transform = Transform3D(way.scaled_local(size), at * _mouth)
+
+
+## 絵と同じ補間済みの噴射口。切り離した部品や消えた炎は照らさない。
+func reflect_jets(bounce: DemoLight) -> void:
+    if power <= 0.02 or not is_visible_in_tree():
+        return
+    for i in _feet.size():
+        if _flames[i].visible and _feet[i].is_visible_in_tree():
+            var socket := _feet[i].get_global_transform_interpolated() * _mouth
+            bounce.source(socket, -minf(0.85, power * (0.55 if _free else 0.84)))
 
 
 func quiet() -> void:

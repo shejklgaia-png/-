@@ -5,7 +5,13 @@ static var plates: Texture2DArray
 ## 塗りの版。同じ mega.gdshader から、使う場所で要らない計算を外した物を作る(OUT=外 / ROOM=内部 / GUARD=ガーディアン)。画面の1点ごとの計算が減り、スマホで軽い
 static var shaders := {}
 static func shade(kind := "OUT") -> Shader:
-    if not shaders.has(kind): var s := Shader.new(); s.code = "#define %s\n" % kind + (load("res://mega/mega.gdshader") as Shader).code; shaders[kind] = s
+    if not shaders.has(kind):
+        var s := Shader.new()
+        var defines := "#define %s\n" % kind
+        if preload("res://scripts/sera_edition.gd").demo():
+            defines += "#define SERA_DEMO_LIGHT\n"
+        s.code = defines + (load("res://mega/mega.gdshader") as Shader).code
+        shaders[kind] = s
     return shaders[kind]
 ## 文字で書いた塗り。同じ中身なら1つを使い回す。毎回作ると、初めて画面に出た時に組み立て直しで引っかかる
 static var codes := {}

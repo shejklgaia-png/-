@@ -20,6 +20,8 @@ const WAVES := {"lob": [1.35, 0.40, 4], "shell": [1.7, 0.45, 2], "big": [2.6, 0.
 var home := Vector3.ZERO             # 機体の居る所。飛ばす向きは、いつも機体から見て外側
 var hits: Array[Dictionary] = []     # このコマに自機へ当たった物
 var jolts: Array[Array] = []         # 縦揺れ [所, 強さ]
+const DemoLight = preload("res://scripts/sera_demo_light.gd")
+var bounce: DemoLight
 var _streaks: MultiMesh
 var _shells: MultiMesh
 var _shades: MultiMesh
@@ -386,6 +388,8 @@ func start_draw(dt: float) -> void:
 		i += 1
 		match g.kind:
 			"flame":
+				if bounce != null:
+					bounce.muzzle(g.at, float(g.wide), u)
 				var grow := 1.0 - pow(1.0 - minf(1.0, u * 2.2), 2.0)
 				var from: Vector3 = g.at + (g.way as Vector3) * float(g.long) * u * 0.35
 				streak(from, g.at + (g.way as Vector3) * float(g.long) * (0.35 + 0.75 * grow), float(g.wide) * (1.0 - u * 0.75), Color(HOT, 1.0 - u * u), 0.35, 0.0, 0.0, 0.8 - u * 0.5)
@@ -402,6 +406,8 @@ func start_draw(dt: float) -> void:
 
 
 func commit() -> void:
+	if bounce != null:
+		bounce.commit()
 	var n := 0
 	for s in _live:
 		if n < SHELLS:

@@ -1,7 +1,8 @@
 extends "res://works_gate/works_ink.gd"
 ## ドレッドノートの見た目。98個の部品を、部品ごとでなく1枚の形で描く(renso_body.res、作る道具は tools/renso/make_body.gd)。
 ## 関節の置き場所を毎コマ1つの表にして、体の1枚と、輪郭線の番号の1枚へ渡す。
-const BODY := preload("res://renso_gate/renso_body.gdshader")
+const DemoLight = preload("res://scripts/sera_demo_light.gd")
+static var BODY := DemoLight.surface(preload("res://renso_gate/renso_body.gdshader"))
 const INK := preload("res://renso_gate/renso_ink.gdshader")
 const BOOK := "res://renso_gate/renso_body.res"
 var _skin := ShaderMaterial.new()
@@ -99,3 +100,7 @@ func _process(delta: float) -> void:
 	if _fresh:
 		_fresh = false
 		_skin.set_shader_parameter("state", _state)
+
+
+func armor_material() -> ShaderMaterial:
+	return _skin

@@ -30,6 +30,8 @@ var hits: Array[Dictionary] = []     # このコマに自機へ当たった物
 var jolts: Array[Array] = []         # 縦揺れ [所, 強さ]
 ## 床に残った渦。[at, age, life, way]
 var whirls: Array[Dictionary] = []
+const DemoLight = preload("res://scripts/sera_demo_light.gd")
+var bounce: DemoLight
 var _streaks: MultiMesh
 var _shells: MultiMesh
 var _shades: MultiMesh
@@ -261,6 +263,8 @@ func _show(many: MultiMesh, count: int) -> void:
 ## 噴流。power 0 で消える。i は 0 左の足元、1 右の足元、2 腹の炉
 func jet(i: int, from: Transform3D, power: float, wide: float) -> void:
 	var way := -from.basis.y.normalized()
+	if bounce != null and power >= 0.03:
+		bounce.source(from.origin + way * minf(1.2, power), -minf(0.88, power * wide))
 	var up := Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT
 	var x := up.cross(way).normalized()
 	for k in 3:
@@ -475,6 +479,8 @@ func start_draw(dt: float) -> void:
 		i += 1
 		match g.kind:
 			"flame":
+				if bounce != null:
+					bounce.muzzle(g.at, float(g.wide), u)
 				var grow := 1.0 - pow(1.0 - minf(1.0, u * 2.2), 2.0)
 				var from: Vector3 = g.at + (g.way as Vector3) * float(g.long) * u * 0.35
 				streak(from, g.at + (g.way as Vector3) * float(g.long) * (0.35 + 0.75 * grow), float(g.wide) * (1.0 - u * 0.75), Color(HOT, 1.0 - u * u), 0.35, 0.0, 0.0, 0.8 - u * 0.5)
@@ -509,6 +515,8 @@ func _draw_sparks(dt: float) -> void:
 
 
 func commit() -> void:
+	if bounce != null:
+		bounce.commit()
 	var n := 0
 	for s in _live:
 		if n < SHELLS:

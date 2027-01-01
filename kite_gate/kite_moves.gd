@@ -8,6 +8,7 @@ const Jets = preload("res://kite_gate/kite_jets.gd")
 const Fx = preload("res://kite_gate/kite_ground_fx.gd")
 const Tuning = preload("res://kite_gate/kite_tuning.gd")
 const Scraps = preload("res://kite_gate/kite_scraps.gd")
+const DemoLight = preload("res://scripts/sera_demo_light.gd")
 const Shots = preload("res://quartet_gate/quartet_shots.gd")
 const Chase = preload("res://scripts/sera_shield_chase.gd")
 const COUNT := 22
@@ -375,6 +376,12 @@ var scraps: Scraps
 ## 盾が割れた相手への追撃。向き直ってから始める
 const HUNT_FACING := 0.9
 var chase := Chase.new()
+
+func reflect_jets(bounce: DemoLight) -> void:
+    _jets.reflect_jets(bounce)
+    _wing_jets.reflect_jets(bounce)
+    bounce.commit()
+
 
 func setup(world: Node3D, target: Node3D, actor: Actor, floor_origin: Vector3) -> void:
     _root = target

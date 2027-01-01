@@ -159,6 +159,28 @@ void vertex() {
     vec3 rf = reflect(eye, n); rl.z = 1.0 - abs(dot(n, eye)); rl.w = rf.y + 0.22 * rf.x;
 #endif
 #endif
+#ifdef SERA_DEMO_LIGHT
+    // 屋外は日陰に空の青、稜線に砂ぼこり越しの夕光。影の判定は同じ深度画像を使う。
+#ifdef OUT
+    float grazing = 1.0 - clamp(abs(dot(eye, n)), 0.0, 1.0);
+    float dusk = grazing * grazing * smoothstep(-0.25, 0.64, n.y - 0.38 * n.x - 0.88 * n.z);
+    ca = ca * vec3(0.82, 0.91, 1.04) + vec3(0.13, 0.099, 0.060) * dusk * occ;
+    cb = cb * vec3(1.08, 1.0, 0.90) + vec3(0.095, 0.078, 0.061) * dusk * occ;
+#else
+    // 核の二拍と停電に追従。警報中は反射を弱め、既存の赤い回転灯と狙いの合図を優先する。
+    if (lamp.w > 0.0 && emit < 0.5) {
+        float response = clamp(lamp.w * 0.025, 0.0, 1.0) * (1.0 - smoothstep(0.0, 1.0, alert.x));
+#ifdef GUARD
+        float rail = smoothstep(0.06, 0.76, rl.z) * smoothstep(-0.45, 0.56, rn.y);
+        pb += vec3(0.025, 0.078, 0.104) * (rail * occ * response);
+#else
+        float pulse = response * (0.19 + 0.81 * beat);
+        pa *= vec3(0.93, 0.99, 1.07);
+        pb += vec3(0.035, 0.112, 0.146) * (pulse * occ * min(1.0, rl.x + rl.z));
+#endif
+    }
+#endif
+#endif
     float hz = 1.0 - clamp((away - haze_range.x) / (haze_range.y - haze_range.x), 0.0, 1.0); hz = (1.0 - hz * hz) * haze_max * (1.0 - 0.7 * emit * (1.0 - burn) * power); vec3 hc = haze_color;
 #ifndef OUT
     if (baked > 0.5) hc *= mix(vec3(0.95, 1.12, 1.08), vec3(0.95, 0.82, 1.02), smoothstep(8.0, 22.0, mp.y));      // 奥へ行くほど霞み、床の近くは青緑、天井は青紫に沈む

@@ -3,7 +3,8 @@ extends "res://works_gate/works_ink.gd"
 ## 毎コマの置き場所を表にして、装甲の1枚、灯りの1枚、輪郭線の番号の1枚へ渡す(works_ink.gd)。絵は部品ごとに描いた時と同じ。
 const Book := preload("res://works_gate/works_mesh_book.gd")
 const ARMOR := preload("res://kite_gate/kite_armor_join.gdshader")
-const FINE := preload("res://kite_gate/kite_armor_fine.gdshader")      # ハイ版の装甲
+const DemoLight = preload("res://scripts/sera_demo_light.gd")
+static var FINE := DemoLight.surface(preload("res://kite_gate/kite_armor_fine.gdshader"))
 const HI := "res://kite_gate/kite_hi.res"
 const LAMP := preload("res://kite_gate/kite_lamp_join.gdshader")
 const LAMP_FINE := preload("res://kite_gate/kite_lamp_fine.gdshader")      # ハイ版の灯り。バイザーの奥で目が光る
@@ -203,3 +204,7 @@ func _process(delta: float) -> void:
     if _flashing or _pale and _groups[0].material_overlay != null:
         for whole in _groups:
             (whole.material_overlay as ShaderMaterial).set_shader_parameter("joint_rows", (whole.material_override as ShaderMaterial).get_shader_parameter("joint_rows"))
+
+
+func armor_material() -> ShaderMaterial:
+    return _groups[0].material_override as ShaderMaterial

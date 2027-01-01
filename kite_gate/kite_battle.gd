@@ -243,6 +243,8 @@ func _build_target() -> void:
     ink.name = "ViewEdges"
     _actor.model.add_child(ink)
     _moves.setup(self, target, _actor, Vector3(player.position.x,0,player.position.z))
+    if battle_stage != null and battle_stage.demo_light != null:
+        battle_stage.demo_light.bind_armor(_actor.look.armor_material())
     add_child(_wreck)
     _trails = KiteTrails.new()
     _trails.name = "KiteMotionTrails"
@@ -966,6 +968,8 @@ var _white := 0.0
 
 func _process(delta: float) -> void:
     super._process(delta)
+    if battle_stage != null and battle_stage.demo_light != null:
+        _moves.reflect_jets(battle_stage.demo_light)
     _last_sparks()
     if _white > 0.0:
         _actor.look.whiten(_white)

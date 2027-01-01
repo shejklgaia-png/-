@@ -5,6 +5,7 @@ render_mode unshaded, cull_back, depth_draw_opaque;
 uniform vec4 joint_rows[288];
 varying vec3 skin;
 #include "res://shaders/sera_armor_cel.gdshaderinc"
+#include "res://shaders/sera_demo_light.gdshaderinc"
 
 void vertex() {
     int k = int(COLOR.a * 255.0 + 0.5) * 3;
@@ -15,5 +16,9 @@ void vertex() {
 }
 
 void fragment() {
-    ALBEDO = clamp(sera_armor_cel(skin, normalize(NORMAL), 0.32, 1.0, 1.0, false), vec3(0.0), vec3(1.0));
+    vec3 paint = sera_armor_cel(skin, normalize(NORMAL), 0.32, 1.0, 1.0, false);
+#ifdef SERA_DEMO_LIGHT
+    paint = demo_steel(paint, normalize(NORMAL), VERTEX, INV_VIEW_MATRIX);
+#endif
+    ALBEDO = clamp(paint, vec3(0.0), vec3(1.0));
 }
