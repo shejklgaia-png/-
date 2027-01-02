@@ -29,6 +29,7 @@ const BELLY := [Vector3(0, 0, -0.5), Vector3(1.3, 2.5, 2.0)]
 const TAIL := [Vector3(0, 0, -4.2), Vector3(0.75, 2.5, 1.7)]
 
 var id := 0
+var attack_serial := 0
 var phase := "stopped"           # stopped / wait / entry / idle / attack / hurt / fall
 var clip_time := 0.0             # 技の中の秒
 var clip := "待機"
@@ -302,6 +303,7 @@ func _clear_act() -> void:
 func _begin(n: int) -> void:
 	_clear_act()
 	id = n
+	attack_serial += 1
 	phase = "attack"
 	clip = name_of(n)
 	clip_time = 0.0

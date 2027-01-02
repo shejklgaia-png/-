@@ -34,6 +34,7 @@ const NAMES := {1: "伏せ撃ち", 2: "交互射撃", 3: "曲射", 4: "子機展
 const COUNT := 15
 
 var id := 0
+var attack_serial := 0
 var phase := "stopped"           # stopped / wait / entry / idle / attack / hurt / fall
 var clip_time := 0.0             # 技の中の秒
 var clip := "待機"
@@ -538,6 +539,7 @@ func _will(t: float, until: float, kind: String, more := {}) -> void:
 
 func _begin(n: int, side := "") -> void:
 	id = n
+	attack_serial += 1
 	phase = "attack"
 	clip = name_of(n)
 	clip_time = 0.0

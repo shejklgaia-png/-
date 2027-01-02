@@ -9,6 +9,7 @@ static func shade(kind := "OUT") -> Shader:
         var s := Shader.new()
         var defines := "#define %s\n" % kind
         s.code = defines + (load("res://mega/mega.gdshader") as Shader).code
+        s.set_meta(&"mega_full", kind.ends_with(FULL))
         shaders[kind] = s
     return shaders[kind]
 ## 文字で書いた塗り。同じ中身なら1つを使い回す。毎回作ると、初めて画面に出た時に組み立て直しで引っかかる

@@ -133,7 +133,7 @@ var _combat_anchor_pose_frame: int = -1
 var _combat_anchor_pose_cache: Dictionary = {}
 var _combat_anchor_of: Dictionary = {}      # 親の番号 -> その親をたどって着く、補間の基準 [基準の姿勢, 基準の逆行列]。1コマの間だけ使う
 const _NO_COMBAT_RECORD: Array = [] # 未登録の時だけ参照。初回は要素を足さず、新しい配列に差し替える。
-var _combat_records: Dictionary = {}        # 部品の番号 -> [元, 写し, 前の置き場所, 箱, 部品か, 自機か, 線を引くか, 箱が毎コマ変わるか]
+var _combat_records: Dictionary = {}        # 部品の番号 -> [元, 写し, 前の置き場所, 箱, 部品か, 自機か, 線を引くか, 箱が毎コマ変わるか, 可視面の同期先]
 var _base_outline_enabled: bool = true
 var _character_outline_enabled: bool = true
 var _part_outline_enabled: bool = true
@@ -1048,7 +1048,7 @@ func _update_combat_bounds(camera: Camera3D, screen: Vector2) -> void:
     var own_near_plane: bool = false
     for key in _drawn_keys:
         var known: Variant = _combat_records.get(key)
-        if known == null or not known[6]:
+        if known == null or not known[6] or (known[8] != null and not known[1].visible):
             continue
         var record: Array = known
         var box: AABB = (eye * (record[2] as Transform3D)) * (record[3] as AABB)
@@ -1543,9 +1543,15 @@ func _rescan() -> bool:
         if not is_instance_valid(root) or not root.is_inside_tree():
             expired.append(owner_id)
             continue
+        # 登録元が独自に面を抜く場合も、番号の割当・奥行き・合成は全機体で共有。
+        var surface: Variant = root.get_meta(&"sera_id_surface") if root.has_meta(&"sera_id_surface") else null
+        if surface != null and not _graphics_outline_allowed(root):
+            continue
         var pending: Array[Node] = [root]
         while not pending.is_empty():
             var node: Node = pending.pop_back()
+            if surface != null and bool(node.get_meta(&"sera_no_view_edges", false)):
+                continue
             if _nexus_room_budget and bool(node.get_meta("sera_generated_live_edge", false)) and (
                     bool(node.get_meta("sera_skip_common_id_outline", false))):
                 continue
@@ -1576,13 +1582,15 @@ func _rescan() -> bool:
                     protect_emission))
                 # Non-emissive FX and floor remain excluded/ID0; the
                 # protected lamps keep their actual depth without black ink.
-                if eligible or occluding:
+                if (eligible or occluding) and (surface == null or surface.accepts(part)):
                     desired[node.get_instance_id()] = {
                         "node": part, "occluder": occluding,
                         "protected_emission": protect_emission,
                         "contact": eligible and contact_geometry,
                         "nexus_exhibit": exhibit
                     }
+                    if surface != null:
+                        desired[node.get_instance_id()]["surface"] = surface
                     if exhibit:
                         _nexus_exhibit_keys[node.get_instance_id()] = true
             for child in node.get_children():
@@ -1788,6 +1796,8 @@ func _rescan() -> bool:
             mat.shader = ID_CLOSED if closed else ID_OPEN
             mat.set_shader_parameter("mesh_id", red_id)
         clone.material_override = mat
+        if _shared_scene_mode and entry.has("surface"):
+            clone.set_meta(&"sera_id_surface", entry["surface"].new(source, clone, is_occluder))
         clone.name = "VisibleID_%d" % identification
         clone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         # This clone receives the already-interpolated source render pose.
@@ -2004,7 +2014,10 @@ func _sync_combat_copies() -> bool:
                 continue
             if not is_instance_valid(to):
                 continue
-            record = [from, to, to.global_transform, (from as GeometryInstance3D).get_aabb(), from is MeshInstance3D and to is MeshInstance3D, _is_player_source(key, from), _styled_sources.has(key), from.has_meta(&"sera_id_live_box")]
+            record = [from, to, to.global_transform, (from as GeometryInstance3D).get_aabb(),
+                from is MeshInstance3D and to is MeshInstance3D, _is_player_source(key, from),
+                _styled_sources.has(key), from.has_meta(&"sera_id_live_box"),
+                to.get_meta(&"sera_id_surface") if to.has_meta(&"sera_id_surface") else null]
             _combat_records[key] = record
         if not is_instance_valid(record[0]):
             _combat_records.erase(key)
@@ -2017,16 +2030,20 @@ func _sync_combat_copies() -> bool:
             continue
         var source: Node3D = record[0]
         var clone: Node3D = record[1]
-        var show_id: bool = source.is_visible_in_tree()
+        var in_tree_view: bool = source.is_visible_in_tree()
+        var show_id: bool = in_tree_view and (record[8] == null or record[8].sync(source, clone))
         var visibility_changed: bool = clone.visible != show_id
         if visibility_changed:
             clone.visible = show_id
             dirty = true
-        if not show_id:
+        if not in_tree_view:
             _drawn_keys.erase(key)
             continue
         if not _drawn_keys.has(key):
             _drawn_keys[key] = true
+        # レイヤー・距離だけの変更では visibility_changed が来ない。復帰を次のコマも見る。
+        if not show_id:
+            continue
         var pose: Transform3D
         if source.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_ON:
             pose = source.get_global_transform_interpolated() * (source.global_transform.affine_inverse() * source.global_transform)

@@ -32,6 +32,11 @@ static func full(m: ShaderMaterial) -> bool:
 func other(m: ShaderMaterial) -> ShaderMaterial:
     if not twin.has(m): var q := Kit.copy(m); q.set_meta("real", weakref(m)); twin[m] = q
     return twin[m]
+## カメラ更新後に隙が終わっても、同じコマで両方を消灯。まだない写しは作成時に引き継ぐ。
+func counter_light(m: ShaderMaterial, value: float) -> void:
+    m.set_shader_parameter("counter_light", value)
+    if twin.has(m):
+        twin[m].set_shader_parameter("counter_light", value)
 func step(eye: Vector3, me: Vector3, face: Vector3, live: bool, roots: Array) -> void:
     var tree: SceneTree = Engine.get_main_loop(); var n := tree.get_node_count()
     if n != count and turn >= next: count = n; next = turn + 30; gather(roots)      # 火花などで数はいつも動くので、集め直すのは半秒に1回まで

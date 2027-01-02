@@ -167,8 +167,9 @@ func glue() -> void:
     for h in conv.hole:
         var n: MeshInstance3D = parts[h.k]; var at_: Transform3D = home * xf(h.k); a.append([n, at_])
         for e in n.get_children(): if e is MeshInstance3D and String(e.name).begins_with("xf_"): b.append([e, at_ * e.transform])
-    whole = _one(a); whole.name = "floor_whole"; whole.set_meta("no_sun", true); whole.material_override = parts.slab_0.material_override; parts.slab_0.get_parent().add_child(whole)
-    var f := _one(b); f.name = "xf_floor_whole"; f.material_override = shared; f.visible = false; whole.add_child(f); trim.append(f)
+    # まとめた装甲も元の slab と同じ機体扱い。floor を含む名前は共通輪郭で背景になる。
+    whole = _one(a); whole.name = "slab_whole"; whole.set_meta("no_sun", true); whole.material_override = parts.slab_0.material_override; parts.slab_0.get_parent().add_child(whole)
+    var f := _one(b); f.name = "xf_slab_whole"; f.material_override = shared; f.visible = false; whole.add_child(f); trim.append(f)
     for q in a + b: q[0].visibility_range_end = 0.01      # 見えている印(visible)は当たりの計算が使うので触らず、描く距離だけを0にする
 static func _one(l: Array) -> MeshInstance3D:
     var o := []; o.resize(Mesh.ARRAY_MAX); var n0 := 0
@@ -186,7 +187,7 @@ func unglue() -> void:
     if whole == null: return
     for h in conv.hole:
         for e in [parts[h.k]] + parts[h.k].get_children(): if e is GeometryInstance3D: e.visibility_range_end = 0.0
-    trim.erase(whole.get_node("xf_floor_whole")); whole.queue_free(); whole = null
+    trim.erase(whole.get_node("xf_slab_whole")); whole.queue_free(); whole = null
     if sun != null: sun.loosen()
 var sun: Node = null
 ## まとめた床を、元の部品と同じ時に出し入れする
@@ -262,8 +263,8 @@ func _enter_tree() -> void: view = get_viewport(); rough_was = view.mesh_lod_thr
 func _exit_tree() -> void:
     if view != null: view.mesh_lod_threshold = rough_was; view = null
     if RenderingServer.frame_pre_draw.is_connected(rooms): RenderingServer.frame_pre_draw.disconnect(rooms)
-func setup() -> void:
-    if not RenderingServer.frame_pre_draw.is_connected(rooms): RenderingServer.frame_pre_draw.connect(rooms)
+func setup(rooms_before_ink := false) -> void:
+    if not rooms_before_ink and not RenderingServer.frame_pre_draw.is_connected(rooms): RenderingServer.frame_pre_draw.connect(rooms)
     if not Engine.has_meta("mega_me"): Engine.set_meta("mega_me", true); RenderingServer.global_shader_parameter_add("mega_room", RenderingServer.GLOBAL_VAR_TYPE_MAT4, Projection()); RenderingServer.global_shader_parameter_add("mega_me", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO); RenderingServer.global_shader_parameter_add("mega_face", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
     var m := Kit.load_model(); model = m.root; shared = m.shared; parts = m.parts; add_child(model); _bones(); _trim()
     for k: String in parts: if k.begins_with("in_"): for q in [parts[k]] + parts[k].find_children("*", "GeometryInstance3D", true, false): q.lod_bias = 0.5      # 内部の壁は暗く、手前の物に隠れる。6画素まで粗くてよい

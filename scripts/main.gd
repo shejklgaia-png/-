@@ -1395,6 +1395,29 @@ func _build_enemy_shooter() -> void:
     enemy_shooter.connect("projectile_hit", Callable(self, "_on_enemy_projectile_hit"))
     add_child(enemy_shooter)
 
+# 体験版の通常ボス用。ビットタランは脚ごと、重機は区間ごとに独自判定。
+var _counter_armor: Array[ShaderMaterial] = []
+var _counter_lit := false
+var _counter_contact := false
+var _counter_serial := -1
+
+func _update_counter(serial: int, opening: bool) -> void:
+    if _counter_armor.is_empty():
+        return
+    if serial != _counter_serial:
+        _counter_serial = serial
+        _counter_contact = false
+    _light_counter(opening and not _counter_contact and stagger_remaining <= 0.0
+        and part_break_remaining <= 0.0 and player_hp > 0.0 and target_hp > 0)
+
+func _light_counter(value: bool) -> void:
+    if value == _counter_lit or _counter_armor.is_empty():
+        return
+    _counter_lit = value
+    for paint in _counter_armor:
+        paint.set_shader_parameter("counter_light", 1.0 if value else 0.0)
+
+
 func _on_enemy_projectile_hit(_world_position: Vector3, incoming_direction: Vector3,
         is_bullet: bool, attack_type: int,
         non_staggering: bool = false,
@@ -1403,6 +1426,9 @@ func _on_enemy_projectile_hit(_world_position: Vector3, incoming_direction: Vect
     var old_shield := shield
     _resolve_incoming_impact(incoming_direction, is_bullet, attack_type, non_staggering, damage_multiplier)
     if player_hp < old_hp or shield < old_shield:
+        if not _counter_armor.is_empty():
+            _counter_contact = true
+            _light_counter(false)
         var point := _world_position
         var chest := player.global_position + Vector3.UP * 1.05
         if point.distance_squared_to(player.global_position) < 0.01 or point.distance_squared_to(chest) > 2.25:
@@ -2780,6 +2806,9 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
     # Enemy predictive shields are disabled; only the part's normal armor
     # defense mitigates the incoming attack. Break power stays independent.
     if target_parts != null:
+        if _counter_lit:
+            raw_attack = roundi(raw_attack * BittaranTuning.leg_damage)
+            raw_break *= BittaranTuning.leg_break
         if _boss_tune != null:
             raw_attack = roundi(raw_attack * _boss_tune.outgoing)
         result = target_parts.call(

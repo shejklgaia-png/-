@@ -25,7 +25,10 @@ class NoShooter extends Node3D:
 class Lean extends Node:
     var climb: Node; var late := false
     func _process(_d: float) -> void:
-        if late: climb.shear()
+        if late:
+            climb.shear()
+            # カメラ確定後、共通の輪郭が形を写す前に、映る部屋を決める。
+            climb.boss.rooms()
         else: climb.lean.transform = Transform3D.IDENTITY
 
 ## 回避・EN・盾は、ビットタラン戦で合わせた数値(scripts/bittaran_tuning.gd)と同じ物を使う。あちらの「調整」で変えた値も効く
@@ -60,6 +63,11 @@ func _ready() -> void:
     for a in OS.get_cmdline_user_args(): args[a.get_slice("=", 0)] = a.get_slice("=", 1)
     if not args.has("start") and Engine.has_meta(climb.SAVE): args["start"] = Engine.get_meta(climb.SAVE)
     climb.setup(self, args); target_parts.d = climb
+    # 重機と、侵入後に加わる GuardianHold は world 直下の別の枝。照準用の目印は非表示。
+    climb.world.set_meta(&"sera_id_surface", preload("res://mega/armor_ids.gd"))
+    var ink := OUTLINE_SCRIPT.new()
+    ink.name = "ViewEdges"
+    climb.world.add_child(ink)
     iron_fang.name = "MegaMusic"
     add_child(iron_fang)
     iron_fang.prepare(climb)
@@ -86,7 +94,6 @@ func _build_target() -> void:
     target_hp = _target_health_cap(); var s := TARGET_SCAFFOLD.create_anchor(self, Vector3(18, TARGET_BASE_HEIGHT, 44), Vector3.ONE, 0)
     target = s.target; target_mesh = s.marker; target_mesh.hide(); target_material = target_mesh.material_override as StandardMaterial3D; target_collider = s.collider
     target_parts = Parts.new(); target_parts.name = "MegaParts"; target.add_child(target_parts)
-    var ink := OUTLINE_SCRIPT.new(); ink.name = "ViewEdges"; target_mesh.add_child(ink)
 func _build_enemy_shooter() -> void:
     enemy_shooter = NoShooter.new(); enemy_shooter.name = "NoShooter"; enemy_shooter.process_mode = Node.PROCESS_MODE_DISABLED; add_child(enemy_shooter)
 func begin_mission_battle() -> void:
@@ -142,12 +149,12 @@ func _update_target_marker_projection() -> void:
 func _physics_process(real: float) -> void:
     var delta: float = real * climb.pace if climb != null else real
     if not _finished:
-        climb.before(delta); super._physics_process(delta)
+        climb.before(delta); climb.sync_counter(); super._physics_process(delta)
         if _kept_t > 0.0:
             _kept_t -= delta
             if climb.leap.is_empty() and not damage_reaction_active: var f := _kept; _kept_t = 0.0; _start_omni_step(f)
     else: climb.before(delta)
-    climb.after(delta); _put_target(); _refresh_caption(); _view_tick(real)
+    climb.after(delta); climb.sync_counter(); _put_target(); _refresh_caption(); _view_tick(real)
 func _put_target() -> void:
     var p: Vector3 = climb.lock.call() + Vector3.UP * climb.world.position.y; target.position = p; camera_target_render_position = p
 func _advance_target_motion(_delta: float) -> void: pass
@@ -214,7 +221,14 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float, 
 func _tick_target_respawn(_delta: float) -> void: pass
 ## 受けた力。守り・盾・EN・よろけは共通の処理のまま
 func take(damage: float, dir: Vector3, bullet: bool, light: bool) -> void:
-    if _live and not _finished and player_hp > 0.0 and climb.safe <= 0.0: red_ = maxf(red_ * projectile_hit_flash_remaining / PROJECTILE_HIT_FLASH_SECONDS, clampf(damage / 26.0, 0.16, 1.0)); _on_enemy_projectile_hit(player.global_position, dir, bullet, 2, light, damage / float(ENEMY_ATTACK_HP_DAMAGE[2]))
+    if not _live or _finished or player_hp <= 0.0 or climb.safe > 0.0:
+        return
+    var hp_before := player_hp
+    var shield_before := shield
+    red_ = maxf(red_ * projectile_hit_flash_remaining / PROJECTILE_HIT_FLASH_SECONDS, clampf(damage / 26.0, 0.16, 1.0))
+    _on_enemy_projectile_hit(player.global_position, dir, bullet, 2, light, damage / float(ENEMY_ATTACK_HP_DAMAGE[2]))
+    if player_hp < hp_before or shield < shield_before:
+        climb.counter_contact()
 
 ## 画面の赤みは、傷の大きさに合わせる。小さな弾では、うっすらと
 var red_ := 1.0

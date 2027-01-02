@@ -15,8 +15,11 @@ void vertex() {
     skin = COLOR.rgb;
 }
 
+uniform float counter_light = 0.0;
+
 void fragment() {
     vec3 paint = sera_armor_cel(skin, normalize(NORMAL), 0.32, 1.0, 1.0, false);
     paint = demo_steel(paint, normalize(NORMAL), VERTEX, INV_VIEW_MATRIX);
     ALBEDO = clamp(paint, vec3(0.0), vec3(1.0));
+    ALBEDO = mix(ALBEDO, vec3(1.0, 0.42, 0.044), 0.72 * counter_light);
 }

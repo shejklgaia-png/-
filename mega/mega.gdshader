@@ -13,6 +13,7 @@ uniform mediump vec3 haze_color : source_color = vec3(0.65,0.55,0.47);
 uniform mediump vec2 haze_range = vec2(50.0, 260.0);
 uniform mediump float haze_max = 0.50;
 uniform mediump float burn = 0.0;      // 壊れた部品の焦げ
+uniform mediump float counter_light = 0.0;
 uniform mediump float heat = 0.0;      // 狙う場所の点灯
 uniform mediump float flash = 0.0;     // 命中の白
 uniform mediump float wear = 1.0;      // 使い込みの強さ。顔は控えめ
@@ -186,7 +187,8 @@ void vertex() {
 #ifndef OUT
     if (baked > 0.5) hc *= mix(vec3(0.95, 1.12, 1.08), vec3(0.95, 0.82, 1.02), smoothstep(8.0, 22.0, mp.y));      // 奥へ行くほど霞み、床の近くは青緑、天井は青紫に沈む
 #endif
-    veil = vec4(0.0, 0.0, 0.0, 1.0); veil.rgb = mix(veil.rgb, vec3(1.0, 0.36, 0.05), heat); veil.rgb = mix(veil.rgb, vec3(1.0), flash); veil.a = (1.0 - heat) * (1.0 - flash); if (emit < 0.5) { veil.rgb = mix(veil.rgb, hc, hz); veil.a *= 1.0 - hz; } else { ca = tint; cb = hc; worn.z = hz; }
+    float orange = max(heat, 0.72 * counter_light);
+    veil = vec4(0.0, 0.0, 0.0, 1.0); veil.rgb = mix(veil.rgb, vec3(1.0, 0.36, 0.05), orange); veil.rgb = mix(veil.rgb, vec3(1.0), flash); veil.a = (1.0 - orange) * (1.0 - flash); if (emit < 0.5) { veil.rgb = mix(veil.rgb, hc, hz); veil.a *= 1.0 - hz; } else { ca = tint; cb = hc; worn.z = hz; }
 }
 mediump float net(highp vec2 at) {      // 網目の順番(4×4)
     int qx = int(at.x) & 3; int qy = int(at.y) & 3; int qz = qx ^ qy; return (float(((qz & 1) << 3) | ((qy & 1) << 2) | (qz & 2) | ((qy & 2) >> 1)) + 0.5) / 16.0;

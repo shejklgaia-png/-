@@ -156,6 +156,8 @@ func _build_target() -> void:
 		for s: float in [-1.0, 1.0]:
 			_corners.append(Vector3(p.x * s, p.y - TARGET_BASE_HEIGHT, p.z))
 	_moves.setup(self, target, _actor)
+	if preload("res://scripts/sera_edition.gd").demo():
+		_counter_armor.append(_actor.look.armor_material())
 	if battle_stage != null and battle_stage.demo_light != null:
 		_moves.fire.bounce = battle_stage.demo_light
 		battle_stage.demo_light.bind_armor(_actor.look.armor_material())
@@ -285,6 +287,7 @@ func _advance_target_motion(delta: float) -> void:
 	_moves.health = float(target_hp) / maxf(1.0, Tuning.boss_hp)
 	_moves.advance(delta, player.global_position, stagger_remaining > 0.0 or part_break_remaining > 0.0)
 	_pending.append_array(_moves.fire.hits)
+	_update_counter(_moves.attack_serial, _moves.phase == "attack" and _moves.slack > 0.0)
 	_moves.fire.hits.clear()
 
 
@@ -398,6 +401,7 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
 	if _finished:
 		return
 	_finished = true
+	_light_counter(false)
 	_live = false
 	for area: Control in [_debug_toggle, _debug_panel]:
 		if area != null:

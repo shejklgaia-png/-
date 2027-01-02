@@ -145,6 +145,11 @@ func _build_target() -> void:
     ink.name = "ViewEdges"
     _actor.model.add_child(ink)
     _moves.setup(self, target, _actor)
+    if preload("res://scripts/sera_edition.gd").demo():
+        for form in _actor.model.find_children("*_form", "MeshInstance3D", true, false):
+            var plate := (form as MeshInstance3D).material_override as ShaderMaterial
+            if plate != null and plate.shader == preload("res://gheli_gate/gheli_plate.gdshader"):
+                _counter_armor.append(plate)
     _sync_body()
 
 
@@ -311,6 +316,7 @@ func _advance_target_motion(delta: float) -> void:
     _moves.health = float(target_hp) / maxf(1.0, Tuning.boss_hp)
     _moves.advance(delta, player.global_position, stagger_remaining > 0.0)
     _pending.append_array(_moves.hits)
+    _update_counter(_moves.attack_serial, _moves.phase == "attack" and _moves.slack > 0.0)
     _moves.hits.clear()
 
 
@@ -372,6 +378,7 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
     if _finished:
         return
     _finished = true
+    _light_counter(false)
     _live = false
     _pending.clear()
     _debug_toggle.hide()

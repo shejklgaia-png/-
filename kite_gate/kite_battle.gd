@@ -243,6 +243,8 @@ func _build_target() -> void:
     ink.name = "ViewEdges"
     _actor.model.add_child(ink)
     _moves.setup(self, target, _actor, Vector3(player.position.x,0,player.position.z))
+    if preload("res://scripts/sera_edition.gd").demo():
+        _counter_armor.append(_actor.look.armor_material())
     if battle_stage != null and battle_stage.demo_light != null:
         battle_stage.demo_light.bind_armor(_actor.look.armor_material())
     add_child(_wreck)
@@ -362,6 +364,7 @@ func _advance_target_motion(delta: float) -> void:
         _visual_dt = delta
     _pending_contact = _moves.advance(delta, player.global_position,
         _sockets.is_intact(KiteParts.LEFT), _sockets.is_intact(KiteParts.RIGHT), stunned)
+    _update_counter(_moves.attack_serial, _moves.phase == "attack" and not _held and _moves.open_rate(player.global_position) > 1.0)
     if _moves.can_grab(player.global_position):
         _try_grab()
 
@@ -494,6 +497,8 @@ func _try_grab() -> void:
     _begin_damage_reaction(Vector3(push.x, 0.0, push.z))
     if not damage_reaction_active:
         return
+    _counter_contact = true
+    _light_counter(false)
     _held = true
     _pinned = false
     _held_time = 0.0
@@ -512,6 +517,8 @@ func _bore(way: Vector3) -> void:
     if not damage_reaction_active:
         return
     _moves.bore()
+    _counter_contact = true
+    _light_counter(false)
     _held = true
     _bored = true
     _pinned = false
@@ -940,6 +947,7 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
     if _finished:
         return
     _finished = true
+    _light_counter(false)
     _live = false
     _release_grab()
     if _held_tilt != 0.0:

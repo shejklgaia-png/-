@@ -25,6 +25,8 @@ void vertex() {
 	worn = COLOR.rgb;
 }
 
+uniform float counter_light = 0.0;
+
 void fragment() {
 	// 形に入れた面の向きをそのまま使う。平らな面は1つの向き、丸い面だけなめらか(quadtwin_look.gd と同じ考え)
 	vec3 shaped = normalize(NORMAL);
@@ -38,4 +40,5 @@ void fragment() {
 		paint = demo_steel(paint, shaped, VERTEX, INV_VIEW_MATRIX);
 	}
 	ALBEDO = clamp(mix(paint, hit_tint.rgb, hit_tint.a * now.y), vec3(0.0), vec3(1.0));
+    ALBEDO = mix(ALBEDO, vec3(1.0, 0.42, 0.044), 0.72 * counter_light);
 }

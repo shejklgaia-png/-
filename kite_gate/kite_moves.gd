@@ -280,6 +280,7 @@ const TOUCH := 0.05
 const SLAM := 0.09
 
 var id := 0
+var attack_serial := 0
 var phase := "stopped"
 var passing := false
 var trailing := false
@@ -629,6 +630,7 @@ func _begin(n: int) -> void:
     _wave = -1.0
     _forced = []
     _parried = false
+    attack_serial += 1
     phase = "attack"
     lift = 0.0
     _afar = false

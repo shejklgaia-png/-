@@ -67,6 +67,7 @@ func fight_guard() -> void:
         var k: String = FIRST[st] if n == 0 else pick()
         if not wild and foes.warden.hp <= WILD: wild = true; k = "storm"
         note("move", k); log_t.append(k); fars = fars + 1 if k in FAR else 0; last = k if k != "storm" else "dive"
+        _counter_blocked = false
         await call(k); n += 1; if not alive(g): return
         if foes.warden.hp > 0.0: await wait(0.22 * warden_rest / TEMPO[st])
 ## 直前と同じ技は出さない。遠い技が2回続いて、まだ離れていれば、必ず突進
@@ -109,7 +110,53 @@ func up_high() -> bool: return hip().y > 9.3
 func is_open(id: String) -> bool:
     if id != "warden": return super.is_open(id)
     return is_instance_valid(show.g) and not up_high() and screened() < 0
+# 重機は部位と本体で同じ耐久を使う。1回の命中で適用するのは片方だけ。
+const CounterTuning = preload("res://scripts/bittaran_tuning.gd")
+var counter_id := ""
+var _counter_back := false
+var _counter_mats: Array[ShaderMaterial] = []
+var _counter_demo := preload("res://scripts/sera_edition.gd").demo()
+
+var _counter_blocked := false
+var _blocked_jaw_job := -1
+
+func bite(deep: bool, tell: float) -> void:
+    _counter_blocked = false
+    await super.bite(deep, tell)
+
+func counter_contact() -> void:
+    _counter_blocked = true
+    if surf == "bed":
+        _blocked_jaw_job = boss.rig.job
+
+func sync_counter() -> void:
+    if not _counter_demo:
+        return
+    var next := ""
+    if live and not over and not busy and foe != "" and foes[foe].hp > 0.0:
+        if (foe == "head" and hd == "stuck" and not _counter_blocked) or (foe in HEADS and show.stuck and _blocked_jaw_job != boss.rig.job):
+            next = foe
+        elif foe == "warden" and not _counter_blocked and hole != "" and (hole != "back" or back_) and is_open(foe):
+            next = foe
+    if next == counter_id and (next != "warden" or _counter_back == back_):
+        return
+    for mat in _counter_mats:
+        thru.counter_light(mat, 0.0)
+    _counter_mats.clear()
+    counter_id = next
+    _counter_back = back_
+    if next == "warden":
+        for key in (["hub", "vert"] if back_ else ["body"]):
+            _counter_mats.append(show.g.mats[key])
+    elif next != "":
+        for key in (["head", "jaw", "horn"] if next == "horn" else ["head", "jaw"]):
+            _counter_mats.append(boss.mats[key])
+    for mat in _counter_mats:
+        thru.counter_light(mat, 1.0)
+
 func hit(id: String, raw: float) -> bool:
+    if counter_id != "" and id == counter_id:
+        raw *= CounterTuning.leg_damage if id == "warden" else CounterTuning.leg_break
     if id == "core": var gone := super.hit(id, raw); hit_core(); return gone
     if id != "warden": return super.hit(id, raw)
     var was: float = foes.warden.hp; var lo: float = FLOORS[gstage]; if was <= 0.0 or not is_open(id): return false

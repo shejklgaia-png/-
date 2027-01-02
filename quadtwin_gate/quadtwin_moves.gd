@@ -30,6 +30,7 @@ const PEEL := [3, 4, 10, 11]         # 貼り付いた相手をはがす技
 const RUN_OVER := ["轢き突撃", "折り返し突撃", "後進轢き"]
 
 var id := 0
+var attack_serial := 0
 var phase := "stopped"           # stopped / wait / entry / idle / attack / hurt / fall
 var mode := "stand"              # stand / wheel / tuck(畳む途中) / spread(開く途中)
 var clip_time := 0.0
@@ -656,6 +657,7 @@ func _clear_plan() -> void:
 
 func _begin(n: int, side := "") -> void:
 	id = n
+	attack_serial += 1
 	phase = "attack"
 	clip = name_of(n)
 	clip_time = 0.0

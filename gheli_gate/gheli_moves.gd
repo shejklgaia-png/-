@@ -28,6 +28,7 @@ const CRASH_AT := 1.62
 const DROP_AT := 3.37
 
 var id := 0
+var attack_serial := 0
 var phase := "stopped"             # stopped / entry / idle / attack / hurt / fall / leave
 var clip := "待機"                  # 技の名前
 var clip_time := 0.0
@@ -270,6 +271,7 @@ func _clear_act() -> void:
 func _begin(n: int) -> void:
     _clear_act()
     id = n
+    attack_serial += 1
     phase = "attack"
     clip = name_of(n)
     clip_time = 0.0
