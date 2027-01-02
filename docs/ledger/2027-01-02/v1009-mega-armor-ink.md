@@ -4,4 +4,4 @@
 - 重機と途中参加のガーディアンを含む枝を共通の可視ID描画に登録。機体の枠線設定と線幅を使い、重機の材質だけを対象にする。自機の登録、ステージ、影、煙、標的、核の破壊演出、当たり判定は変更しない。
 - 重機専用の番号描画で表裏、装甲の透け方、レイヤー、崩落前後の板の描画距離、室内と敵の細かさを合わせる。透過不要の面は網目の計算を省く。部屋の切り替えはカメラ確定後、枠線の同期前に行う。
 - SERA_knowledge の sera-game-settings-current、2026-12-29-18-references-manual-combat-outline-lighter、2026-12-30-11-references-manual-ink-early-stop と v805・v823・v1004・v1007 の記録を参照。共通の描画順と部品番号を維持。ソースと差分で登録、非表示からの復帰、装甲の透過、画質設定の経路を確認。ゲームCI・テストは実施せず、修正後の実画面、煙との重なり、負荷は未確認。
-- まとめ配信待ち：APK・体験版｜超巨大重機戦の枠線を復旧。
+- まとめ配信済み：2027-01-02 [v1010 cf7c77e7](https://github.com/shejklgaia-png/-/commit/cf7c77e7904cd133c5d426cc9139aaf536b94425)、[APK 更新352](https://github.com/shejklgaia-png/-/commit/96c32303366a9763d55b645c87e2b2b30f6bf6ca)・[体験版7戦](https://github.com/shejklgaia-png/-/releases/download/sera-demo-v1010/SERA-game-public-demo-1010.zip)。署名・公開ファイル照合済み。
