@@ -84,10 +84,10 @@ func _think(dt: float, _stunned: bool) -> void:
 func _roam() -> void:
     var off := _flat(_root.global_position - _mark)
     var way := 1.0 if vel.dot(_flank()) > 0.0 else -1.0
-    var from := asin(clampf(off.dot(_flank()) * way / 12.0, -1.0, 1.0))
+    var from := asin(clampf(off.dot(_flank()) * way / 10.5, -1.0, 1.0))
     _go(func(u: float) -> Vector3:
         var a := from + u * 0.09
-        return _mark + _front * (12.0 + 4.0 * sin(a * 2.0)) + _flank() * 12.0 * sin(a) * way, CRUISE)
+        return _mark + _front * (10.0 + 4.0 * sin(a * 2.0)) + _flank() * 10.5 * sin(a) * way, CRUISE)
 
 
 ## 新しい軌道へ乗る
@@ -253,7 +253,7 @@ func _spin_cut(t: float, damage: float) -> void:
 
 ## 1 回転。相手の前で円を描く。2周目で円が寄って来て、一番近い所で斬って抜け、床を削って止まる
 func _r_loop() -> void:
-    var off := _flat(_root.global_position - (_mark + _front * 13.0))
+    var off := _flat(_root.global_position - (_mark + _front * 11.8))
     var from := atan2(off.dot(_flank()), off.dot(_front))     # 円の上の、今の角度
     var way := 1.0 if off.cross(vel).y > 0.0 else -1.0
     var hit := fposmod((PI - from) * way, TAU)                # 円の一番手前まで
@@ -265,10 +265,10 @@ func _r_loop() -> void:
     var course := func(u: float) -> Vector3:
         var near := smoothstep(hit - 5.0, hit - 1.4, u)
         var a := from + way * minf(u, hit + 1.1)
-        var r := lerpf(8.0, 6.6, near)
+        var r := lerpf(7.8, 6.6, near)
         var out := (_front * cos(a) + _flank() * sin(a)) * r
         var on := (_flank() * cos(a) - _front * sin(a)) * way * maxf(0.0, u - hit - 1.1) * 7.0
-        return _mark + _front * lerpf(13.0, 10.0, near) + out + on
+        return _mark + _front * lerpf(11.8, 10.0, near) + out + on
     _go(course, 21.0)
     _hold_until(0.2, _due.bind(hit))
     _spin_cut(0.62, 62.0)
@@ -328,8 +328,8 @@ func _r_cut() -> void:
 func _leave(t: float) -> void:
     _at(t, func() -> void:
         _grip_turn = 0.0
-        _pose({"yaw": 0.0, "sy": 0.0, "dig": 0.0, "y": -0.9}, 0.35)
-        _to("tw", 0.0, 0.25)
+        _pose({"yaw": 0.0, "sy": 0.0, "dig": 0.0, "y": -0.9}, 0.30)
+        _to("tw", 0.0, 0.07)
         var off := _flat(_root.global_position - _mark)
         var go := 1.0 if off.dot(_flank()) > 0.0 else -1.0
         vel = (_front * 0.7 + _flank() * go).normalized() * 10.0
