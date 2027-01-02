@@ -1,0 +1,21 @@
+{
+  "base": 708,
+  "base_pck_sha256": "f412ed122f6a302b78223a5571889d29b90edea5a1c145bb99b8539115418709",
+  "base_entries": 138,
+  "merged_entries": 138,
+  "version": 355,
+  "game_commit": "c5ba03c6698a0eb4f5050b74fa475a43cc379bf1",
+  "changed": [
+    {
+      "path": "scripts/sera_outline_standard.gdc",
+      "before": "a3038dbe678f70fff670671d8ab0a1644bf831164011e52cf7b34892aa476a2c",
+      "sha256": "7751dec4122b6ed457ff9d10f8fd1cfa33301666f02a1beb6e18a0ef4b8f053a"
+    },
+    {
+      "path": "shaders/sera_armor_cel.gdshaderinc",
+      "before": "7c82165b227dd6a6884add48bdc109eca046977550e29d4404d4e0589f295835",
+      "sha256": "8de3a57d761bd9aa2b96270d31ce1cee0d51a3922f8861c46a2ef507de1be67c"
+    }
+  ],
+  "removed": []
+}
