@@ -1,0 +1,102 @@
+name: Publish SERA app 708 update 360
+on:
+  push:
+    branches: [sera-android-signer]
+    paths: [reviewed-content/dispatch-v708-360-reviewed.txt]
+permissions: {}
+concurrency:
+  group: publish-sera-android-v708-360
+  cancel-in-progress: false
+env:
+  GAME_SHA: 18088548319655df6cca6326dfac5f6ee5e57d057ffdeddd7bc40679c5b6a037
+  PREV_GAME_SHA: 6beec012618de0bc81121107ccbefc12dd1d485e587a18e2ae54cb60100761e7
+  GAME_BYTES: '14422800'
+  PUB_SHA: a9c47d1d1d45a080471270e5f67650576d0bdad2a59b3a73c4747c6c8ca11753
+jobs:
+  sign:
+    if: github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer' && github.event.before == '6d344b6319c1a2e2ce36c05845d915f3012bf9c5' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: sera-android-signing
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/sera_rebuild_pack.py
+            reviewed-content/u360/*
+            reviewed-content/sera-360-overlay.json
+            reviewed-content/sera-360-allowlist.json
+            reviewed-content/dispatch-v708-360-reviewed.txt
+          sparse-checkout-cone-mode: false
+      - name: Rebuild and verify the reviewed content
+        run: |
+          set -euo pipefail
+          test "$(cat reviewed-content/dispatch-v708-360-reviewed.txt)" = "v708 update=360 sha256=$GAME_SHA"
+          printf '%s  %s\n' 'b3996b26d31a522a6b33199a5aed28cd2aeaf4afe06dc4b5288bd8e949321f5e' tools/sera_rebuild_pack.py 'a63d5aa225738f6c50a0f98c2186ad265cd74391d3836352b6d528e8177d1db9' reviewed-content/sera-360-allowlist.json | sha256sum --check --strict
+          curl --fail --silent --show-error --location --max-time 120 'https://raw.githubusercontent.com/shejklgaia-png/-/3ab1ff6cd0d445bc50cfc3d0e86ed9b94f051950/base-708/sera-359.pck' -o "$RUNNER_TEMP/sera-359.pck"
+          mkdir -p reviewed-content/u360
+          python3 tools/sera_rebuild_pack.py "$RUNNER_TEMP/sera-359.pck" reviewed-content/u360 reviewed-content/sera-360-overlay.json sera-360.pck reviewed-content/sera-360-allowlist.json
+      - name: Sign the manifest
+        env:
+          SERA_RELEASE_KEY: ${{ secrets.SERA_CONTENT_SIGNING_KEY_585 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$SERA_RELEASE_KEY"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s\n' "$SERA_RELEASE_KEY" > "$tmp/private.pem"
+          unset SERA_RELEASE_KEY
+          mkdir -m 700 signed-output
+          openssl pkey -in "$tmp/private.pem" -pubout -out signed-output/verification-public.pem </dev/null
+          test "$(openssl pkey -pubin -in signed-output/verification-public.pem -outform DER | sha256sum | cut -d' ' -f1)" = "$PUB_SHA"
+          printf 'SERA-PCK-1\nbase=708\nversion=360\nbytes=%s\nsha256=%s\npack=sera-360.pck\n' "$GAME_BYTES" "$GAME_SHA" > "$tmp/body"
+          openssl dgst -sha256 -sign "$tmp/private.pem" -out "$tmp/sig" "$tmp/body"
+          openssl dgst -sha256 -verify signed-output/verification-public.pem -signature "$tmp/sig" "$tmp/body"
+          cp "$tmp/body" signed-output/latest.manifest
+          printf 'signature=%s\n' "$(base64 -w0 "$tmp/sig")" >> signed-output/latest.manifest
+          cp sera-360.pck signed-output/sera-360.pck
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sera-708-content-360-signed
+          path: signed-output/
+          if-no-files-found: error
+          retention-days: 3
+  publish:
+    needs: sign
+    if: github.repository == 'shejklgaia-png/-' && github.ref == 'refs/heads/sera-android-signer' && github.event.before == '6d344b6319c1a2e2ce36c05845d915f3012bf9c5' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: sera-android-updates
+          sparse-checkout: base-708/latest.manifest
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: sera-708-content-360-signed
+          path: ${{ runner.temp }}/verified
+      - name: Publish exactly the signed files
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/verified"
+          test "$(git rev-parse HEAD)" = "3ab1ff6cd0d445bc50cfc3d0e86ed9b94f051950"
+          grep -Fx 'version=359' base-708/latest.manifest
+          grep -Fx "sha256=$PREV_GAME_SHA" base-708/latest.manifest
+          test "$(openssl pkey -pubin -in "$out/verification-public.pem" -outform DER | sha256sum | cut -d' ' -f1)" = "$PUB_SHA"
+          printf '%s  %s\n' "$GAME_SHA" "$out/sera-360.pck" | sha256sum --check --strict
+          printf 'SERA-PCK-1\nbase=708\nversion=360\nbytes=%s\nsha256=%s\npack=sera-360.pck\n' "$GAME_BYTES" "$GAME_SHA" | cmp - <(sed '$d' "$out/latest.manifest")
+          sed -n 's/^signature=//p' "$out/latest.manifest" | base64 --decode > "$RUNNER_TEMP/sig"
+          openssl dgst -sha256 -verify "$out/verification-public.pem" -signature "$RUNNER_TEMP/sig" <(sed '$d' "$out/latest.manifest")
+          install -m 644 "$out/sera-360.pck" base-708/sera-360.pck
+          install -m 644 "$out/latest.manifest" base-708/latest.manifest
+          git add --sparse -- base-708/sera-360.pck base-708/latest.manifest
+          test "$(git diff --cached --name-only | wc -l)" -eq 2
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish signed SERA app 708 update 360: Reduce first-deck head rush, impact and rendering workload in the Mega battle'
+          git push origin HEAD:refs/heads/sera-android-updates
