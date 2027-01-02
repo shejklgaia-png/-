@@ -28,7 +28,9 @@ func busy() -> bool: return _crack.visible
 ## 床を打つ。at=打った所(床の上、上向きの面)、r=当たる半径、edge=白い縁を出すか(当たりの無い衝撃には出さない)
 func slam(at: Transform3D, r: float, edge := true) -> void:
     var cam := get_viewport().get_camera_3d(); var near_ := (cam.global_position - at.origin) * Vector3(1, 0, 1) if cam != null else Vector3.ZERO; var hide_ := 1.0 - smoothstep(9.0, 20.0, near_.length()); near_ = near_.normalized()
-    reset(); global_transform = at.orthonormalized(); var k := (r + 0.35) / BASE; var lo := maxf(0.62, k)
+    reset()
+    _next = 0
+    global_transform = at.orthonormalized(); var k := (r + 0.35) / BASE; var lo := maxf(0.62, k)
     _wave.transform = Transform3D(Basis.from_scale(Vector3(k, lo * 1.5, k)), Vector3.ZERO); _wave_paint.set_shader_parameter("drift", Vector2.ZERO); _crack.transform = Transform3D(Basis.from_scale(Vector3(k * 0.86, 1, k * 0.86)), Vector3.UP * 0.02)
     _wave_age = 0.0; _wave_paint.set_shader_parameter("age", 0.0); _crack_paint.set_shader_parameter("age", 0.0); _wave.visible = true; _crack.visible = true
     if not edge: _wave.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3.DOWN)
@@ -38,6 +40,8 @@ func slam(at: Transform3D, r: float, edge := true) -> void:
         var f := smoothstep(0.0, 0.7, (b * w).dot(near_)) * hide_      # カメラの側へ流れる土けむりは、低く薄くして、セラを隠さない。白い縁はそのまま
         if f > 0.6 and i % 2 == 0: continue
         _puff(w * rim * _dice.randf_range(0.8, 1.15) + Vector3.UP * lerpf(0.14, 0.05, f), b * w * _dice.randf_range(2.6, 7.2) * lo * (1.0 - 0.3 * f), lerpf(0.2, 0.05, f), _dice.randf_range(0.42, 0.86) * lo * (1.0 - 0.58 * f), _dice.randf_range(0.42, 0.95) * (1.0 - 0.35 * f), _dice.randf_range(0.0, 0.04))
+    # 一撃分は先頭から連続している。共通の128枠のうち空いている枠を送らない。
+    _dust.multimesh.visible_instance_count = _live
     for i in 34:
         var w := Vector3.FORWARD.rotated(Vector3.UP, _dice.randf() * TAU)
         _bits.append({"at": w * rim + Vector3.UP * 0.1, "speed": w * _dice.randf_range(1.2, 5.2) * lo + Vector3.UP * _dice.randf_range(3.0, 7.6), "size": _dice.randf_range(0.14, 0.38) * lo, "age": 0.0, "turn": _dice.randf() * TAU,

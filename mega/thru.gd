@@ -108,23 +108,64 @@ func step(eye: Vector3, me: Vector3, face: Vector3, live: bool, roots: Array) ->
         elif not done.has(m):
             done[m] = 1; var t: ShaderMaterial = twin[m]
             for k in SAME: var v: Variant = m.get_shader_parameter(k); if v != null and v != t.get_shader_parameter(k): t.set_shader_parameter(k, v)
-static func inside(q: MeshInstance3D, eye: Vector3, me: Vector3, face: Vector3) -> bool:
-    var iv := q.global_transform.affine_inverse(); var e := iv * eye; var s := iv.basis.get_scale().x; var ball := [[e, (3.4 + SLACK) * s, Vector3.ZERO, 1.0]]
-    for w in [[me, 0.88, 1.45, 1.0875], [face, 0.92, 2.05, 3.59]]:      # [行き先, どこまで, 太さの始め, 太さの増え方]
-        if w[0] == Vector3.INF: continue
-        var a: Vector3 = iv * (w[0] as Vector3) - e; var half: float = a.length() / s * float(w[1]) / 8.0 * 0.5; var last: float = float(w[1]) * a.length_squared() + SLACK * s * a.length()
-        for i in 9: var t: float = i / 8.0 * float(w[1]); var r: float = float(w[2]) + float(w[3]) * t; ball.append([e + a * t, (sqrt(r * r + half * half) + SLACK) * s, a, last])
+# カメラ1点とセラ・頭への各9点。部品ごとに最大19個の配列を作らず、判定中だけ同じ領域を使う。
+var _centers := PackedVector3Array()
+var _radius_sq := PackedFloat64Array()
+var _axes := PackedVector3Array()
+var _ends := PackedFloat64Array()
+
+func _init() -> void:
+    _centers.resize(19)
+    _radius_sq.resize(19)
+    _axes.resize(19)
+    _ends.resize(19)
+    _axes[0] = Vector3.ZERO
+    _ends[0] = 1.0
+
+func inside(q: MeshInstance3D, eye: Vector3, me: Vector3, face: Vector3) -> bool:
+    var gt := q.global_transform
+    var iv := gt.affine_inverse()
+    var e := iv * eye
+    var s := iv.basis.get_scale().x
+    var near_radius := (3.4 + SLACK) * s
+    _centers[0] = e
+    _radius_sq[0] = near_radius * near_radius
+    var A := e - Vector3.ONE * near_radius
+    var B := e + Vector3.ONE * near_radius
+    var count := 1
+    for line in 2:
+        var target := me if line == 0 else face
+        if target == Vector3.INF: continue
+        var reach := 0.88 if line == 0 else 0.92
+        var start := 1.45 if line == 0 else 2.05
+        var growth := 1.0875 if line == 0 else 3.59
+        var axis := iv * target - e
+        var length := axis.length()
+        var half := length / s * reach / 16.0
+        var last := reach * axis.length_squared() + SLACK * s * length
+        for i in 9:
+            var t := i / 8.0 * reach
+            var r := start + growth * t
+            var radius := (sqrt(r * r + half * half) + SLACK) * s
+            var center := e + axis * t
+            _centers[count] = center
+            _radius_sq[count] = radius * radius
+            _axes[count] = axis
+            _ends[count] = last
+            A = A.min(center - Vector3.ONE * radius)
+            B = B.max(center + Vector3.ONE * radius)
+            count += 1
     # 足元(画面の高さ0.3m)より下は、塗りの側でも抜かない。傾いた部品でも、箱の中のいちばん高い所で見る
-    var gt := q.global_transform; var rx := gt.basis.x.y; var ry := gt.basis.y.y; var rz := gt.basis.z.y; var oy := 0.3 - gt.origin.y
+    var rx := gt.basis.x.y; var ry := gt.basis.y.y; var rz := gt.basis.z.y; var oy := 0.3 - gt.origin.y
     var c: PackedFloat32Array = q.mesh.get_meta("cells") if q.mesh.has_meta("cells") else PackedFloat32Array()
     if c.is_empty(): var b: AABB = q.mesh.get_aabb(); c = PackedFloat32Array([b.position.x, b.position.y, b.position.z, b.end.x, b.end.y, b.end.z])
-    var all := AABB(ball[0][0] - Vector3.ONE * ball[0][1], Vector3.ONE * 2.0 * ball[0][1]); for k in ball: all = all.merge(AABB(k[0] - Vector3.ONE * k[1], Vector3.ONE * 2.0 * k[1]))
-    var A := all.position; var B := all.end
     for i in range(0, c.size(), 6):
         if c[i] > B.x or c[i + 3] < A.x or c[i + 1] > B.y or c[i + 4] < A.y or c[i + 2] > B.z or c[i + 5] < A.z: continue
         var side := maxf(rx * c[i], rx * c[i + 3]) + maxf(rz * c[i + 2], rz * c[i + 5]); if side + maxf(ry * c[i + 1], ry * c[i + 4]) < oy: continue
         var lo := Vector3(c[i], c[i + 1], c[i + 2]); var hi := Vector3(c[i + 3], c[i + 4], c[i + 5]); if ry > 0.9 * s: lo.y = clampf((oy - side) / ry, lo.y, hi.y)
-        for k in ball:
-            var p: Vector3 = k[0]; var a: Vector3 = k[2]
-            if p.distance_to(p.clamp(lo, hi)) < k[1] and minf(a.x * (lo.x - e.x), a.x * (hi.x - e.x)) + minf(a.y * (lo.y - e.y), a.y * (hi.y - e.y)) + minf(a.z * (lo.z - e.z), a.z * (hi.z - e.z)) < k[3]: return true      # 線の終わりより奥の箱は、丸くはみ出した分に入っても数えない
+        for k in count:
+            var p := _centers[k]
+            if p.distance_squared_to(p.clamp(lo, hi)) >= _radius_sq[k]: continue
+            var a := _axes[k]
+            if minf(a.x * (lo.x - e.x), a.x * (hi.x - e.x)) + minf(a.y * (lo.y - e.y), a.y * (hi.y - e.y)) + minf(a.z * (lo.z - e.z), a.z * (hi.z - e.z)) < _ends[k]: return true      # 線の終わりより奥の箱は、丸くはみ出した分に入っても数えない
     return false

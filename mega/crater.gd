@@ -87,6 +87,7 @@ func dig(seed_: int, shared: ShaderMaterial, edge := 999.0, yaw := 0.0, wide := 
     clear_(); if slow: await step
     var n := 32; var W1 := Color(0.62, 0.61, 0.63); var W2 := Color(0.21, 0.20, 0.23); var W3 := Color(0.12, 0.11, 0.13); var mid := Vector3(c0.x, -1.4, c0.y)
     for i in n:
+        if slow and not bed and i > 0 and i % 8 == 0: await step
         var a := TAU * i / n; var b := TAU * (i + 1) / n
         for q in [[1.0, 0.0, 1.0, -0.20, W1], [1.06, -0.20, 1.0, -1.1, W2], [1.0, -1.1, 0.92, -2.9, W3]]: var s0 := at_(a, q[0], q[1]); var s1 := at_(b, q[0], q[1]); var s2 := at_(b, q[2], q[3]); var s3 := at_(a, q[2], q[3]); var m := mid + Vector3(0, 0, 0); away([s0, s1, s2, s3], ((s0 + s1 + s2 + s3) * 0.25) * 2.0 - m, q[4])
         tri(at_(a, 0.92, -2.9), at_(b, 0.92, -2.9), Vector3(c0.x, -2.9, c0.y), Color(0.09, 0.08, 0.10)); tri(at_(b, 0.92, -2.9), at_(a, 0.92, -2.9), Vector3(c0.x, -2.9, c0.y), Color(0.09, 0.08, 0.10))
@@ -98,8 +99,11 @@ func dig(seed_: int, shared: ShaderMaterial, edge := 999.0, yaw := 0.0, wide := 
     if slow: await step
     lit = true
     for q in [[-1.25, -0.62, 0.10, Color(0.62, 0.38, 0.24)], [-0.95, -0.66, 0.07, Color(0.62, 0.38, 0.24)], [0.55, -0.60, 0.12, Color(0.42, 0.42, 0.46)]]:      # 根太を横切る管。裂け目で切れて、垂れている
+        if slow and not bed: await step
         for h in [-1.0, 1.0]: var e_: float = rg.randf_range(0.5, 1.5); tube(Vector3(3.9 * h * wide, q[1], c0.y + q[0]), Vector3((e_ + 0.7) * h * wide, q[1] - 0.04, c0.y + q[0]), Vector3(e_ * h * wide, q[1] - rg.randf_range(0.25, 0.7), c0.y + q[0] + rg.randf_range(-0.2, 0.2)), q[2], q[3])
-    for i in 7: var x_ := rg.randf_range(-3.0, 3.0) * wide; var z_ := c0.y + (2.3 if i % 2 else -2.5); var g := -signf(z_ - c0.y); tube(Vector3(x_, -0.35, z_), Vector3(x_ + 0.1, -0.75, z_ + g * 0.45), Vector3(x_ + rg.randf_range(-0.3, 0.3), -rg.randf_range(1.3, 2.1), z_ + g * rg.randf_range(0.5, 0.9)), 0.045, Color(0.20, 0.20, 0.23) if i % 3 else Color(0.62, 0.38, 0.24))
+    for i in 7:
+        if slow and not bed and i % 2 == 0: await step
+        var x_ := rg.randf_range(-3.0, 3.0) * wide; var z_ := c0.y + (2.3 if i % 2 else -2.5); var g := -signf(z_ - c0.y); tube(Vector3(x_, -0.35, z_), Vector3(x_ + 0.1, -0.75, z_ + g * 0.45), Vector3(x_ + rg.randf_range(-0.3, 0.3), -rg.randf_range(1.3, 2.1), z_ + g * rg.randf_range(0.5, 0.9)), 0.045, Color(0.20, 0.20, 0.23) if i % 3 else Color(0.62, 0.38, 0.24))
     lit = false
     for q in [[-1.7, 0.10], [0.2, -0.16]]: beam_(Vector3(-3.7 * wide, -0.95, c0.y + q[0]), Vector3(3.7 * wide, -0.95 + q[1], c0.y + q[0] + 0.2))
     lit = true      # 穴の中へ折れ落ちた床板
@@ -161,8 +165,11 @@ func advance(dt: float) -> void:
     if popped >= 0.0:
         popped += dt
         for q in slabs:
-            q.n.visible = true; var t: float = maxf(0.0, popped - q.w); var y: float = maxf(0.0, q.h + 3.0 * t - 11.0 * t * t); var f: float = y / q.h; q.n.transform = Transform3D(q.b * Basis(Vector3(1, 0.2, 0.3).normalized(), q.s * minf(f, 1.0)), q.p + Vector3(0, y, 0))
-            if y <= 0.0 and not q.has("end"): q["end"] = true; if fx != null: fx.dust(global_transform * q.p, 0.8, 3)
+            if q.has("end"): continue
+            var t: float = maxf(0.0, popped - q.w); var y: float = maxf(0.0, q.h + 3.0 * t - 11.0 * t * t); var f: float = y / q.h; q.n.transform = Transform3D(q.b * Basis(Vector3(1, 0.2, 0.3).normalized(), q.s * minf(f, 1.0)), q.p + Vector3(0, y, 0))
+            if y <= 0.0:
+                q["end"] = true
+                if fx != null: fx.dust(fx.to_local(to_global(q.p)), 0.8, 3)
     pose_()
 ## くわえた1枚の床板
 static func plate(shared: ShaderMaterial) -> Node3D:

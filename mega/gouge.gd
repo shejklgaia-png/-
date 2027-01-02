@@ -30,7 +30,7 @@ func setup(seed_: int, deep: bool, shared: ShaderMaterial, lift := 0.0) -> void:
                 if s < 0.0: L.append(row)
                 else: R_.append(row)
         for i in n:
-            if slow and i % 6 == 5: await step
+            if slow and i % 3 == 2: await step
             var a: Array = L[i]; var b: Array = L[i + 1]; var c: Array = R_[i]; var d: Array = R_[i + 1]; var ht := 1.0
             var f0 := float(i) / n; var lo := smoothstep(0.10, 0.85, f0)      # 溝の底。焼けて黒ずみ、熱はいちばん深い筋にだけ残って、食い込んだ側から先に冷える
             var ac: Vector3 = a[0].lerp(c[0], r.randf_range(0.36, 0.44)); var ca: Vector3 = a[0].lerp(c[0], r.randf_range(0.54, 0.64)); var bd: Vector3 = b[0].lerp(d[0], r.randf_range(0.36, 0.44)); var db_: Vector3 = b[0].lerp(d[0], r.randf_range(0.54, 0.64)); var soot := PIT.lerp(Color(0.24, 0.17, 0.14), 0.3 + 0.5 * lo)
@@ -47,6 +47,7 @@ func setup(seed_: int, deep: bool, shared: ShaderMaterial, lift := 0.0) -> void:
     if slow: await step
     var k_ := 9; var st := r.randf() * TAU
     for i in k_:
+        if slow and i > 0 and i % 3 == 0: await step
         var a := st + TAU * i / k_ + r.randf_range(-0.2, 0.2); var d := Vector3(cos(a), 0, sin(a)); var s := Vector3(-d.z, 0, d.x); var o := Vector3(-0.35, lift + 0.006, 0.35); var ln := r.randf_range(0.9, 1.7) * big; var w2 := r.randf_range(0.05, 0.10)
         var m := o + d * ln * 0.55 + s * r.randf_range(-0.12, 0.12)
         face_up(o + s * w2, o - s * w2, m + s * w2 * 0.6, PIT, 0.0, 5.0); face_up(o - s * w2, m - s * w2 * 0.6, m + s * w2 * 0.6, PIT, 0.0, 5.0); face_up(m + s * w2 * 0.6, m - s * w2 * 0.6, o + d * ln, PIT, 0.0, 5.0)
@@ -54,13 +55,28 @@ func setup(seed_: int, deep: bool, shared: ShaderMaterial, lift := 0.0) -> void:
             var b := a + TAU * 0.5 / k_; var db := Vector3(cos(b), 0, sin(b)); var sb := Vector3(-db.z, 0, db.x); var q0 := o + db * r.randf_range(0.34, 0.5); var q1 := o + db * r.randf_range(0.95, 1.25) * big; var up := Vector3.UP * r.randf_range(0.16, 0.40) * big; var wa := r.randf_range(0.14, 0.20); var wb := r.randf_range(0.24, 0.36)
             var A := q0 - sb * wa + up; var B := q0 + sb * wa * r.randf_range(0.5, 1.1) + up * r.randf_range(0.7, 1.1); var C := q1 + sb * wb; var D := q1 - sb * wb; var T := Vector3.UP * 0.05
             quad(A + T, D + T, C + T, B + T, DECK, 0.0, 2.0); quad(A, A + T, B + T, B, RAW); quad(A, D, D + T, A + T, STEEL); quad(B, B + T, C + T, C, STEEL); quad(A, B, C, D, PIT)
+    if slow: await step
     var am := ArrayMesh.new(); var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = _v; arr[Mesh.ARRAY_NORMAL] = _n; arr[Mesh.ARRAY_COLOR] = _c; arr[Mesh.ARRAY_TEX_UV] = _u; arr[Mesh.ARRAY_TEX_UV2] = _e; arr[Mesh.ARRAY_CUSTOM0] = _z
     am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
     var mi := MeshInstance3D.new(); mi.mesh = am; mat = preload("res://mega/mega_kit.gd").copy(shared); mi.material_override = mat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); scale = Vector3(1, 1, 0.12); done = true
 func m_back(p: Array, q: Array) -> bool: return p[2].y > 0.22 or q[2].y > 0.22      # 大きくめくれた所だけ裏も張る
 func advance(dt: float) -> void:
-    var was := t; t += dt; var f := clampf(t / pull, 0.0, 1.0); scale.z = lerpf(0.12, 1.0, 1.0 - (1.0 - f) * (1.0 - f)); var k := clampf(1.0 - (t - 0.15) / cool, 0.0, 1.0); mat.set_shader_parameter("power", k * k * (0.92 + 0.08 * sin(t * 31.0)))
+    if t >= 0.15 + cool: return
+    var was := t
+    t += dt
+    if was < pull:
+        var f := clampf(t / pull, 0.0, 1.0)
+        scale.z = lerpf(0.12, 1.0, 1.0 - (1.0 - f) * (1.0 - f))
+    var k := clampf(1.0 - (t - 0.15) / cool, 0.0, 1.0)
+    mat.set_shader_parameter("power", k * k * (0.92 + 0.08 * sin(t * 31.0)))
     if fx == null: return
-    if f < 1.0 or was < pull:
-        for p in tips: fx.spark(global_transform * (p * Vector3(1, 1, 1) + Vector3(0, 0.08, 0)), (global_basis * Vector3(randf_range(-0.3, 0.3), 0.9, 0.7)).normalized(), 3, 11.0)
-    elif t < 1.6 and int(t * 8.0) != int(was * 8.0): fx.smoke(global_transform * (tips[int(t * 8.0) % tips.size()] * Vector3(1, 1, randf()) + Vector3(0, 0.1, 0)), 0.16)
+    if was < pull:
+        # 地面の高さは歯先で決まる。甲板の高さ補正を二度掛けないよう、火花と煙はfxの座標に戻す。
+        var to_fx := fx.global_transform.affine_inverse() * global_transform
+        for p: Vector3 in tips:
+            var tip := to_fx * p
+            var dir := (to_fx.basis * Vector3(randf_range(-0.3, 0.3), 0.9, 0.7)).normalized()
+            fx.spark(tip + to_fx.basis.y * 0.08, dir, 1, 11.0, tip.y)
+    elif t < 1.6 and int(t * 8.0) != int(was * 8.0):
+        var p: Vector3 = tips[int(t * 8.0) % tips.size()]
+        fx.smoke(fx.to_local(to_global(p * Vector3(1, 1, randf()) + Vector3.UP * 0.1)), 0.16)

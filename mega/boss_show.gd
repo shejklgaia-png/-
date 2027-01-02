@@ -359,6 +359,20 @@ func setup(rooms_before_ink := false) -> void:
     for q in [["head", 40], ["jaw", 72], ["horn", 8], ["arm", 20]]: sup[q[0]] = _support(parts[q[0]].mesh, q[1])
     for k in ["head", "horn"]: sup_x[k] = _support(parts[k + "_x"].mesh, 24)
     arms = Arms.new(); arms.setup(self); apply(0.0); glue()
+    # 第1甲板の頭戦でだけ遠景になる部分。足場・砲台と顔の細かさは切り替えない。
+    for k: String in parts:
+        if (k.begins_with("hull_") or k.begins_with("track_") or k.begins_with("belt_")
+                or k.begins_with("deck3__") or k in ["arm", "boom", "bed", "conv_belt", "loose", "bent"]):
+            var part := parts[k] as GeometryInstance3D
+            if part != null: _deck_background[part] = part.lod_bias
+
+var _deck_background := {}
+var _deck_focused := false
+func deck_focus(enabled: bool) -> void:
+    if _deck_focused == enabled: return
+    _deck_focused = enabled
+    for part: GeometryInstance3D in _deck_background:
+        part.lod_bias = float(_deck_background[part]) * (0.42 if enabled else 1.0)
 
 func own(k: String) -> void:
     if mats.has(k): return
@@ -512,7 +526,9 @@ func apply(_dt: float) -> void:
         belt_was = phase
         var intact: MultiMesh = belts.R0
         Kit.roll_treads(phase, intact, belts.L0 if s.snap <= 0.0 else null)
-        intact.set_meta(&"mega_belt_phase", phase)
+        _belt_revision += 1
+        intact.set_meta(&"mega_belt_revision", _belt_revision)
+        if s.snap <= 0.0: belts.L0.set_meta(&"mega_belt_revision", _belt_revision)
     if s.snap > 0.0 and pile_was != [s.snap, s.tilt, advance_z]:
         pile_was = [s.snap, s.tilt, advance_z]; _fallen_belt()
         if within: _tidy()
@@ -741,6 +757,7 @@ func _hook(dt: float) -> void:
 
 ## 切れた履帯。前の下で切れ、回り続ける車輪に送り出された分が、折れて、たるんで、下から順に積み重なる(動きは pile.gd の計算結果)
 var bent: MultiMesh; var litter := {}; var snap_was := 0.0
+var _belt_revision := 0
 func _fallen_belt() -> void:
     var inv := transform.affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0, 0, advance_z)); var to_track: Transform3D = rest.track_L0.affine_inverse(); var t: float = s.snap * Pile.SEC; var fin := smoothstep(Pile.SEC - 0.7, Pile.SEC, t); var bk := 0
     for i in pile.shoes.size():
@@ -754,6 +771,10 @@ func _fallen_belt() -> void:
             if on_: m = m.scaled_local(Vector3.ZERO)
         belts.L0.set_instance_transform(i, m); belts.L0.set_instance_color(i, c)
     parts.bent.visible = true; _litter(t)
+    # 破断後は積み上がった位置が変わる時だけ影用の配置を取り直す。
+    _belt_revision += 1
+    for mm: MultiMesh in [belts.L0, bent, extra]: mm.set_meta(&"mega_belt_revision", _belt_revision)
+    for k in litter: litter[k][0].set_meta(&"mega_belt_revision", _belt_revision)
     if t > snap_was and t - snap_was < 0.3 and fx != null:      # ぶつかる音と土けむり、火花、揺れ
         for q in Pile.HITS:
             if q[0] > snap_was and q[0] <= t:

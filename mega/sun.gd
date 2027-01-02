@@ -111,11 +111,11 @@ func _fill() -> void:
         if o.visible_instance_count != m.visible_instance_count: o.visible_instance_count = m.visible_instance_count
         if m.visible_instance_count == 0 or m.instance_count == 0:
             continue
-        # 停止中の共通履帯はGPUから元の配置も読み戻さない。破断側には印がない。
-        if m.has_meta(&"mega_belt_phase"):
-            var phase: float = m.get_meta(&"mega_belt_phase")
-            if e[4] != null and e[4] == phase: continue
-            e[4] = phase
+        # 走行中も破断後も、配置を書き換えた時だけ元のバッファを読む。
+        if m.has_meta(&"mega_belt_revision"):
+            var revision: int = m.get_meta(&"mega_belt_revision")
+            if e[4] != null and e[4] == revision: continue
+            e[4] = revision
         # 写しを書き替えるのはここだけ。比較のために写しのバッファまで読み戻さない。
         var b := m.buffer
         if e[3] != b:

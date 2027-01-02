@@ -310,7 +310,10 @@ func opening() -> void:
 func look_back(dt: float) -> void:
     unlook()
     for q in gouges + pits: q.advance(dt)
-    if not brew.is_empty() and is_instance_valid(brew.n) and not brew.n.done: brew.n.step.emit()
+    if not brew.is_empty() and is_instance_valid(brew.n) and not brew.n.done:
+        var building: Node3D = brew.n
+        building.step.emit()
+        if building.done: _attach_brew(building, brew.to)
     _held(dt)
     if surf == "ground": var still: bool = boss.s.snap > 0.84; map.spot("束1").on = still; map.spot("束1横").on = still      # 履帯の山が落ち着くまでは、跳び乗れない
     if touch or act != "" or over or not (surf in ["ground", "E", "C", "A"]): still_sec = 0.0
@@ -320,6 +323,7 @@ func look_back(dt: float) -> void:
     elif peek == "idle" and (still_sec == 0.0 or risk): peek = ""; game_cam(5.0); still_sec = 0.0
 ## 首が肩の装甲から起き上がり、機体の上を越えて舷側へ下り、進む先からこちらを向いて食らいつく。3回目は床に食い込んで動けない。
 ## 頭は大きくて、第2甲板の庇の下へは入れない。庇の下へはじけば届かない。通る道と構えは clash/hover.py で当たらない所を選んである
+const BITE_X := 20.6
 const BITE_YAW := -26.0; const BITE_PITCH := 12.0; const BITE_JAW := 14.0      # 噛みついた時の、顔の左右・上下と、あごの開き
 ## 首が襲う場面の、手首の置き場所。あごの先が、セラの少し手前の上に来る
 func hover_tip() -> Vector3: var q: Vector3 = boss.transform.affine_inverse() * W(); return Vector3(clampf(q.x + 3.2, 21.2, 22.0), 9.5 + 2.7, clampf(q.z - 3.4, 7.0, 10.8))
@@ -466,10 +470,12 @@ func hinge(s_: float, bone := false) -> Vector3:
 ## 噛みつき。身を引いて口を開け、いちばん開いた口で飛び込み、床に触れてから閉じる
 func bite(deep: bool, tell: float) -> void:
     var g := gen; var rig: RefCounted = boss.rig; var t := 0.0; hd = "hover"; eyes(0.0); boss.tw("jaw", 11.0, 0.35); rig.free_(); rig.f = 1.05; rig.z = 0.66; rig.idle = 1.0
+    # 穴の縁は甲板の横幅だけで決まる。狙いを決める前の待ち時間も組み立てに使う。
+    soon(deep, boss, BITE_YAW, 21.0 - BITE_X if deep else 0.0)
     while t < 0.55: t += DT; hover(); _goal(0.1); await ticked; if g != gen: return
     # 1. 狙いを決めて、首を縮める。顔はセラを見たまま、口は後半でじわじわ開く
-    var iv: Transform3D = boss.transform.affine_inverse(); var me: Vector3 = iv * W(); var z := Vector3(20.6, 9.5, clampf(me.z, 10.8, 14.0)); hd_c = map.rest * z; hd_u = Vector3(sin(deg_to_rad(-BITE_YAW)), 0, -cos(deg_to_rad(BITE_YAW)))
-    fx.warn(boss.W(z), 3.4, tell + 0.16, true); show.rev(tell); snd("lock", 0.7); eyes(1.0); note("bite"); t = 0.0; soon(deep, boss, BITE_YAW, 21.0 - z.x if deep else 0.0); rig.f = 1.15; rig.z = 0.7; var from: Vector3 = Rig.wrist(hover_tip(), Vector3(BITE_YAW, 14, 0), 11.0); boss.tw("jaw", 20.0, tell * 0.45, "io"); boss.tw("jaw", 40.0, tell * 0.40, "out", tell * 0.45)
+    var iv: Transform3D = boss.transform.affine_inverse(); var me: Vector3 = iv * W(); var z := Vector3(BITE_X, 9.5, clampf(me.z, 10.8, 14.0)); hd_c = map.rest * z; hd_u = Vector3(sin(deg_to_rad(-BITE_YAW)), 0, -cos(deg_to_rad(BITE_YAW)))
+    fx.warn(boss.W(z), 3.4, tell + 0.16, true); show.rev(tell); snd("lock", 0.7); eyes(1.0); note("bite"); t = 0.0; rig.f = 1.15; rig.z = 0.7; var from: Vector3 = Rig.wrist(hover_tip(), Vector3(BITE_YAW, 14, 0), 11.0); boss.tw("jaw", 20.0, tell * 0.45, "io"); boss.tw("jaw", 40.0, tell * 0.40, "out", tell * 0.45)
     while t < tell:
         t += DT; var u := smoothstep(0.0, tell * 0.62, t); rig.idle = 1.0 - 0.9 * u; rig.to = from + Vector3(1.8, 4.6, maxf(-3.0, 0.2 - from.z)) * u + Vector3(0.10 * sin(t * 57.0), 0.07 * sin(t * 71.0), 0) * smoothstep(0.5, 1.0, t / tell); rig.turn(BITE_YAW, lerpf(14.0, 25.0, u)); _goal(0.06)
         await ticked; if g != gen: return
@@ -514,24 +520,41 @@ func crater_at(to: Node3D, z: Vector3, yaw: float, edge: float, sx: float) -> vo
     if q == null: q = Crater.new(); q.fx = fx; to.add_child(q); q.dig(gen * 5 + jumps + pits.size() + int(T * 3.0), boss.shared, edge, deg_to_rad(yaw), 1.0, sx, to == boss.parts.bed)
     q.position = z; q.rotation.y = deg_to_rad(yaw); pits.append(q); q.add_to_group("mega_pit")
     if pits.size() > 2: pits[0].queue_free(); pits.pop_front()
-## 床の穴と引きずった跡は、作るのに時間がかかる。当たる場所が決まった時(予備動作の始め)に呼んでおくと、隠したまま1コマに少しずつ作り、当たった瞬間は出すだけになる
+## 組み立て中は輪郭と透過の監視対象から外す。完成した一式だけを重機に付け、着弾まで隠す。
 const Crater := preload("res://mega/crater.gd"); const Gouge := preload("res://mega/gouge.gd")
 var brew := {}
+var ready_plate: Node3D
 func brew_off() -> void:
     if not brew.is_empty() and is_instance_valid(brew.n): brew.n.queue_free()
+    if is_instance_valid(ready_plate): ready_plate.queue_free()
+    ready_plate = null
     brew = {}
 func soon(deep: bool, to: Node3D, yaw := 0.0, edge := 0.0, sx := 1.0) -> void:
-    brew_off(); var q: Node3D = (Crater if deep else Gouge).new(); q.fx = fx; q.slow = true; q.visible = false; to.add_child(q); brew = {"n": q, "k": "crater" if deep else "gouge", "to": to, "deep": deep, "edge": edge, "sx": sx}
+    brew_off(); var q: Node3D = (Crater if deep else Gouge).new(); q.fx = fx; q.slow = true; q.visible = false; fx.add_child(q); brew = {"n": q, "k": "crater" if deep else "gouge", "to": to, "deep": deep, "edge": edge, "sx": sx}
     if deep: q.dig(gen * 5 + jumps + pits.size() + int(T * 3.0), boss.shared, edge, deg_to_rad(yaw), 1.0, sx, to == boss.parts.bed)
     else: q.setup(gouges.size() + gen * 5 + jumps, false, boss.shared, 0.012 + 0.006 * (gouges.size() % 5))
+    if not deep and to == boss:
+        ready_plate = Crater.plate(boss.shared)
+        ready_plate.visible = false
+        fx.add_child(ready_plate)
+func _attach_brew(q: Node3D, to: Node3D) -> void:
+    q.reparent(to, false)
+    if is_instance_valid(ready_plate): ready_plate.reparent(boss.parts.jaw, false)
 func brewed(k: String, to: Node3D, deep: bool, edge: float, sx: float) -> Node3D:
     if brew.is_empty() or not is_instance_valid(brew.n) or brew.k != k or brew.to != to or brew.deep != deep or absf(brew.edge - edge) > 0.05 or brew.sx != sx: return null
     var q: Node3D = brew.n; brew = {}
     if not q.done: q.slow = false; q.step.emit()      # 間に合わなかった分は、ここで作りきる
+    if q.get_parent() != to: _attach_brew(q, to)
     q.visible = true; return q
 ## くわえて引きはがした床板
 func bitten() -> Node3D:
-    var q: Node3D = Crater.plate(boss.shared); boss.parts.jaw.add_child(q); q.position = Vector3(0.6, 0.0, 6.6); q.rotation = Vector3(-0.35, 0.3, 0.2); q.set_meta("held", true); q.set_meta("t", 0.0); held.append(q); return q
+    var q := ready_plate
+    ready_plate = null
+    if not is_instance_valid(q):
+        q = Crater.plate(boss.shared)
+        boss.parts.jaw.add_child(q)
+    q.visible = true
+    q.position = Vector3(0.6, 0.0, 6.6); q.rotation = Vector3(-0.35, 0.3, 0.2); q.set_meta("held", true); q.set_meta("t", 0.0); held.append(q); return q
 var held: Array = []
 func _held(dt: float) -> void:
     for q in held:

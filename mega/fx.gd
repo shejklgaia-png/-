@@ -76,8 +76,8 @@ func explode(p: Vector3, s := 1.0) -> void:
         var d := r3(1.0).normalized(); d.y = absf(d.y) * 0.6; var g := soft.randf_range(0.11, 0.22); trace.smoke(p + d * s * 0.4, d * s * 2.2 + Vector3.UP * s * soft.randf_range(1.0, 2.4), s * soft.randf_range(0.30, 0.50), s * soft.randf_range(1.1, 1.9), soft.randf_range(1.0, 1.9), 0.62, Color(g * tint.r, g * 0.94 * tint.g, g * 0.88 * tint.b), 0.03 * i)
     spark(p, Vector3.UP * 3.0, int(12 + 10 * q), 9.0 + 3.0 * s); shards(p, int(5 + 5 * q), 0.26 * sqrt(s), 6.5 + 2.2 * s)
 ## 火花: 速い筋。落ちながら赤く冷め、床で跳ねる
-func spark(p: Vector3, dir: Vector3, n: int, sp := 9.0) -> void:
-    var y := _floor(p)
+func spark(p: Vector3, dir: Vector3, n: int, sp := 9.0, floor_y := INF) -> void:
+    var y := floor_y if is_finite(floor_y) else _floor(p)
     for i in n:
         if sparks.size() >= 160: sparks.pop_front()
         sparks.append({"p": p, "v": dir + soft3(1.0).normalized() * sp * soft.randf_range(0.35, 1.0), "t": 0.0, "life": soft.randf_range(0.35, 0.95), "y": y})
@@ -246,7 +246,7 @@ func advance(dt: float) -> void:
             d.v.y -= 19.0 * dt; d.p += d.v * dt
             if d.p.y < d.get("y", -99.0) + d.s.x * 0.16 and d.v.y < 0.0:      # 床で跳ね、滑って止まる。重い物ほど跳ねない
                 d.p.y = d.y + d.s.x * 0.16
-                if d.v.y < -4.0: spark(d.p, Vector3.UP * 1.5, 2, 3.0)
+                if d.v.y < -4.0: spark(d.p, Vector3.UP * 1.5, 2, 3.0, d.y)
                 d.v = Vector3(d.v.x * 0.55, -d.v.y * 0.24, d.v.z * 0.55); d.w *= 0.45
                 if d.v.length() < 1.3: d.still = true
             if d.get("smoke", false) and d.t < 0.9 and soft.randf() < dt * 26.0: add_puff(d.p, Vector3.UP * 0.4, d.s.x * 0.30, 0.7, smoke_col.darkened(0.4), false, 2.2)
@@ -255,13 +255,15 @@ func advance(dt: float) -> void:
         scraps[i].set_instance_transform(num[i], Transform3D(Basis.from_euler(d.th).scaled(d.s * (1.0 - smoothstep(0.88, 1.0, e)) * smoothstep(1.4, 3.6, (d.p as Vector3).distance_to(eye))), d.p)); scraps[i].set_instance_color(num[i], c); num[i] += 1; keep.append(d)
     chips = keep; for i in 3: scraps[i].visible_instance_count = num[i]
     k = 0; keep = []
+    var spark_drag := exp(-0.9 * dt)
     for d in sparks:
         d.t += dt
         if d.t >= d.life: continue
-        d.v.y -= 15.0 * dt; d.v *= exp(-0.9 * dt); d.p += d.v * dt
+        d.v.y -= 15.0 * dt; d.v *= spark_drag; d.p += d.v * dt
         if d.p.y < d.y + 0.03 and d.v.y < 0.0: d.p.y = d.y + 0.03; d.v = Vector3(d.v.x * 0.6, -d.v.y * 0.35, d.v.z * 0.6)
-        var z: Vector3 = d.v.normalized() if d.v.length() > 0.1 else Vector3.UP; var x := z.cross(Vector3.UP if absf(z.y) < 0.95 else Vector3.RIGHT).normalized(); var e: float = d.t / d.life; var w := 0.030 * (1.0 - e * 0.6)
-        streak.set_instance_transform(k, Transform3D(Basis(x * w, z.cross(x) * w, z * clampf(d.v.length() * 0.035, 0.06, 0.55)), d.p)); var c := Color("fff0b8").lerp(Color("ff9326"), smoothstep(0.0, 0.4, e)).lerp(Color("8e2a10"), smoothstep(0.5, 1.0, e)); c.a = 0.0; streak.set_instance_color(k, c); k += 1; keep.append(d)
+        var spark_speed: float = d.v.length()
+        var z: Vector3 = d.v / spark_speed if spark_speed > 0.1 else Vector3.UP; var x := z.cross(Vector3.UP if absf(z.y) < 0.95 else Vector3.RIGHT).normalized(); var e: float = d.t / d.life; var w := 0.030 * (1.0 - e * 0.6)
+        streak.set_instance_transform(k, Transform3D(Basis(x * w, z.cross(x) * w, z * clampf(spark_speed * 0.035, 0.06, 0.55)), d.p)); var c := Color("fff0b8").lerp(Color("ff9326"), smoothstep(0.0, 0.4, e)).lerp(Color("8e2a10"), smoothstep(0.5, 1.0, e)); c.a = 0.0; streak.set_instance_color(k, c); k += 1; keep.append(d)
     sparks = keep; streak.visible_instance_count = k
     for d in leaks.duplicate():
         d.t += dt; var f: float = d.t / d.sec

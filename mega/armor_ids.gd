@@ -7,6 +7,7 @@ var ink: ShaderMaterial
 var full_ink: ShaderMaterial
 var last_shader: Shader
 var last_paint: ShaderMaterial
+var last_lod: float
 
 static func accepts(part: GeometryInstance3D) -> bool:
     return Kit.mine(part.material_override)
@@ -26,8 +27,12 @@ func _init(source: GeometryInstance3D, copy: GeometryInstance3D, occluder: bool)
         ink = _material(masked, ids, multi)
         copy.material_override = ink
     # 共通ID画面のLOD基準は1。重機の画面は3で、室内とガーディアンには個別の補正もある。
-    copy.lod_bias = source.lod_bias / maxf(source.get_viewport().mesh_lod_threshold, 0.001)
+    _match_lod(source, copy)
     copy.custom_aabb = source.custom_aabb
+
+func _match_lod(source: GeometryInstance3D, copy: GeometryInstance3D) -> void:
+    last_lod = source.lod_bias
+    copy.lod_bias = last_lod / maxf(source.get_viewport().mesh_lod_threshold, 0.001)
 
 static func _material(shader: Shader, ids: ShaderMaterial, multi: bool) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
@@ -44,6 +49,7 @@ func sync(source: GeometryInstance3D, copy: GeometryInstance3D) -> bool:
     # near / unseen は描画層だけ、glue は元の板の描画距離だけを切る。
     if (source.layers & 1) == 0 or (source.visibility_range_end > 0.0 and source.visibility_range_end <= 0.01):
         return false
+    if source.lod_bias != last_lod: _match_lod(source, copy)
     var paint := source.material_override as ShaderMaterial
     if paint == null or paint.shader == null:
         return false

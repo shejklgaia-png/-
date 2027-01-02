@@ -237,9 +237,11 @@ func arm_free(h: Vector3, to: Vector3, up: float) -> float:
     var a := h + Vector3.UP * up; var o: Vector3 = boss.arms.outside(a, to); return 1.0 if o == a else clampf(o.distance_to(to) / maxf(a.distance_to(to), 0.1), 0.0, 1.0)
 func arm_fit(pos: Vector3, me: Vector3, dt: float) -> Vector3:
     var iv: Transform3D = boss.transform.affine_inverse(); var to: Vector3 = iv * (me + Vector3.UP * 1.5); var h: Vector3 = iv * pos; arm_way = arm_way.lerp((iv.basis * (me - arm_was) / maxf(dt, 0.001)).limit_length(6.0) if not cut else Vector3.ZERO, 1.0 - exp(-10.0 * dt)); arm_was = me; var r := (iv.basis * Vector3(cos(cyaw), 0, -sin(cyaw))) * 0.5; var best := Vector2(0.0, 0.0)
+    # 静止時は前方予測の2本が中央と重なる。
+    var probes := [Vector3.ZERO, r, -r] if arm_way.is_zero_approx() else [Vector3.ZERO, arm_way * 0.22, arm_way * 0.45, r, -r]
     for u in RISES:
         var f := 1.0
-        for q in [Vector3.ZERO, arm_way * 0.22, arm_way * 0.45, r, -r]: f = minf(f, arm_free(h + q, to + (q if q != r and q != -r else Vector3.ZERO), u)); if f <= best.x + 0.04: break
+        for q in probes: f = minf(f, arm_free(h + q, to + (q if q != r and q != -r else Vector3.ZERO), u)); if f <= best.x + 0.04: break
         if f > best.x + 0.04: best = Vector2(f, u)
         if best.x > 0.97: break
     if best.x > 0.97: best.x = 1.0

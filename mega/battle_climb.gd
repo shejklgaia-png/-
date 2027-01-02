@@ -123,6 +123,7 @@ func after(dt: float) -> void:
         fx.advance(dt)
         shade.position = Vector3(boss.position.x, 0.03, boss.position.z)
     if go_on or not live: _camera(dt); view = cam.global_transform
+    boss.deck_focus(live and surf == "deck1_m" and leap.is_empty() and hd in ["rise", "hover", "bite", "stuck"])
     boss.unseen(surf if live and leap.is_empty() and shot_w <= 0.0 and Profile.get_battle_fov() <= Profile.BATTLE_FOV_DEFAULT else "")      # 映らない部品の一覧は標準の視野角で調べた物。広げている時は全部描く
     wear_view()
 func quiet() -> bool: return false      # 演出の間。敵も目印も止める
