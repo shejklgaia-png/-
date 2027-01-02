@@ -6,4 +6,5 @@
 - 飛び込みの終点の重複を除き、60Hzで従来と同じ13コマに進行を再配分。浅い噛みつきと深い噛みつきの予告、着弾時刻、攻撃範囲、ダメージ、ヒットストップの処理を維持。
 - 参照　SERA_knowledge の 2026-12-31-motion-authoring と MOTION_FIX_LOG_ja の巨大重機の咆哮。動きの受け渡しと接地前後を分けて比較し、全体の再生速度を変える方法は採用しなかった。
 - 確認　v1026の座標記録と実装差分を照合。自動反動の条件、角度指定の解除、着弾とその後の処理を確認。ゲームのCI・テストは実施せず。Android実機のFPSと体感は未確認。
-- まとめ配信待ち：APK・7戦体験版｜巨大重機・第一甲板の噛みつき
+- まとめ配信済み　2027-01-02、v1028（847ba97b）。土台708・[更新361](https://github.com/shejklgaia-png/-/actions/runs/53273576492)（fc270891、14,476,208バイト）。更新360から再構成し、公開版の署名と全バイトの一致を確認。
+- [7戦体験版 v1028](https://github.com/shejklgaia-png/-/releases/download/sera-demo-v1028/SERA-game-public-demo-1028.zip)（[署名](https://github.com/shejklgaia-png/-/actions/runs/53272245802)・[公開](https://github.com/shejklgaia-png/-/actions/runs/53273670927)）。APK署名、7戦と本編の歩行スクリプト5本の一致、公開ZIPのSHA-256を確認。
