@@ -187,7 +187,7 @@ void fragment() {
         shaded = sera_armor_cel(original, flat_normal, alloy, gloss, wear_result.a, baked_palette);
         if (raven_surface != 0 && sera_cel_strength > 0.0) {
             shaded = sera_raven_finish(shaded, original, flat_normal, raven_surface,
-                gloss, wear_result.a, paint.a > 0.0 ? mask : 0.0);
+                gloss, wear_result.a);
         }
     } else if (!character_cel && kind != 2 && environment_cel_strength > 0.0) {
         shaded = sera_world_cel(shaded, world_normal, environment_cel_strength, environment_cel_gloss);

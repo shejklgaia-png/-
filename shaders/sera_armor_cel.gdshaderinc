@@ -59,26 +59,24 @@ vec3 sera_armor_cel(vec3 pigment, vec3 normal_view, float metalness,
     return mix(neutral, cel, clamp(sera_cel_strength, 0.0, 1.0));
 }
 
-// KRG R04: cool lacquer on the two shell materials, warm highlights on bronze.
+// KRG R04: scale the existing cel colour equally in all channels.
 // View-space reflection bands follow the camera without a cubemap or extra pass.
 vec3 sera_raven_finish(vec3 shaded, vec3 pigment, vec3 normal_view,
-        int surface_id, float gloss, float wear_mask, float custom_paint) {
+        int surface_id, float gloss, float wear_mask) {
     vec3 n = normal_view.z < 0.0 ? -normal_view : normal_view;
     float key = dot(n, normalize(vec3(-0.71, 0.73, 0.44)));
     float lit = smoothstep(0.14, 0.48, key);
-    float shade = mix(0.61, 1.09, lit);
-    float bronze = surface_id == 3 ? 1.0 : 0.0;
-    vec3 tint = mix(vec3(0.91, 0.96, 1.02), vec3(1.16, 1.01, 0.84), bronze);
-    vec3 spec = mix(vec3(0.77, 0.88, 1.0), vec3(1.0, 0.76, 0.45), bronze);
+    float shade = mix(0.61, 0.84, lit);
     vec3 ray = reflect(vec3(0.0, 0.0, -1.0), n);
     float band = abs(dot(ray, normalize(vec3(0.32, 0.93, 0.18))) - 0.61);
     float ribbon = (1.0 - smoothstep(0.018, 0.12, band)) * smoothstep(-0.3, 0.45, ray.z);
     float graze = 1.0 - clamp(n.z, 0.0, 1.0);
     float rim = graze * graze * smoothstep(-0.32, 0.66, n.y + 0.65 * n.x);
-    float clearcoat = (0.32 * ribbon + 0.26 * rim + 0.055 * lit) * gloss * wear_mask;
-    float visible = smoothstep(0.035, 0.18, max(pigment.r, max(pigment.g, pigment.b)));
-    vec3 finish_color = shaded * shade * mix(tint, vec3(1.0), custom_paint)
-        + mix(spec, vec3(0.86), custom_paint) * clearcoat;
+    float glint = (0.12 * ribbon + 0.08 * rim) * gloss * wear_mask;
+    float peak = max(pigment.r, max(pigment.g, pigment.b));
+    float visible = smoothstep(0.035, 0.18, peak);
+    float ceiling = surface_id == 3 ? 0.96 : 0.92;
+    vec3 finish_color = shaded * min(ceiling, shade + glint);
     return mix(shaded, finish_color, visible * clamp(sera_cel_strength, 0.0, 1.0));
 }
 
