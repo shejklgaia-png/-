@@ -11,7 +11,18 @@ const HOOKS: Array[Array] = [
     ["void fragment() {", "#include \"" + INCLUDE + "\"\n\nvoid fragment() {"],
     ["    bool zoned = false;", "    bool zoned = false;\n    int style = finish_style;"],
     ["        zoned = zone_color[zone]", "        style = zone_style[zone];\n        zoned = zone_color[zone]"],
-    ["    EMISSION = fx_emission;", "    if (style > 0 && kind != 2 && !lens_emissive && material_hint != 3) {\n"
+    # 保存済みの gloss (2) はレイヴンの標準仕上げを使う。後段の追加ハイライトは重ねない。
+    ["    if (character_cel && kind != 2 && levels >= 2) {",
+        "    if (style == 2 && kind != 2 && !lens_emissive && material_hint != 3) {\n"
+        + "        // Use the unpainted KRG finish once, with the selected pigment.\n"
+        + "        finish = vec2(-1.0);\n"
+        + "        shaded = sera_armor_cel(original, flat_normal, 0.32, 1.0, wear_result.a, baked_palette);\n"
+        + "        if (sera_cel_strength > 0.0) {\n"
+        + "            int surface_kind = raven_surface == 3 ? 3 : 1;\n"
+        + "            shaded = sera_raven_finish(shaded, original, flat_normal, surface_kind, 1.0, wear_result.a);\n"
+        + "        }\n"
+        + "    } else if (character_cel && kind != 2 && levels >= 2) {"],
+    ["    EMISSION = fx_emission;", "    if (style > 0 && style != 2 && kind != 2 && !lens_emissive && material_hint != 3) {\n"
         + "        shaded = sera_paint_finish(style, original, flat_normal, normalize(VIEW),\n"
         + "            (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, mat3(INV_VIEW_MATRIX), wear_result.a);\n    }\n"
         + "    EMISSION = fx_emission;"],

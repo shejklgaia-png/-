@@ -1,6 +1,6 @@
 // 塗装の「質感」。選んだ区分だけに使い、選んでいない材質のシェーダーには入らない（scripts/sera_paint_finish.gd）。
 // 映り込みは見る向きと位置から計算する。画像、画面の読み取り、追加の描画は使わない。
-// 1 マット / 2 光沢 / 3 メタル / 4 強いメタル / 5 偏光
+// 1 マット / 2 グロス（共通の装甲処理で適用） / 3 メタル / 4 強いメタル / 5 偏光
 uniform int finish_style = 0;
 uniform int zone_style[8];
 
@@ -39,13 +39,6 @@ vec3 sera_paint_finish(int style, vec3 pigment, vec3 normal_view, vec3 view, vec
     vec3 ray_view = reflect(-view, n);
     vec3 ray = to_world * ray_view;
     ray.y = mix(ray.y, ray_view.y, 0.6);
-    if (style == 2) {
-        vec2 room = sera_finish_room(ray, at, 0.0);
-        float shade = 0.50 + 0.20 * smoothstep(-0.27, -0.18, key) + 0.22 * smoothstep(0.10, 0.18, key) + 0.12 * smoothstep(0.55, 0.61, key);
-        vec3 base = pigment * shade;
-        float coat = 0.10 + 0.55 * rim;
-        return base * (1.0 - coat * 0.5) + (vec3(0.86, 0.94, 1.0) * room.x * coat + mix(vec3(0.62), pigment, 0.35) * room.y) * ink * clean;
-    }
     if (style == 5) {
         vec2 room = sera_finish_room(ray, at, 0.35);
         float grey = 1.0 - smoothstep(0.05, 0.25, max(pigment.r, max(pigment.g, pigment.b)) - min(pigment.r, min(pigment.g, pigment.b)));

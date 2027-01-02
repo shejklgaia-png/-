@@ -24,7 +24,7 @@ const PALETTE: Array[Array] = [
 const FINISHES: Array[Dictionary] = [
     {"name": "標準", "value": Vector2(-1.0, -1.0)},
     {"name": "マット", "value": Vector2(0.95, 0.0), "finish": "matte"},
-    {"name": "光沢", "value": Vector2(0.12, 0.15), "finish": "gloss"},
+    {"name": "グロス", "value": Vector2(0.12, 0.15), "finish": "gloss"},
     {"name": "メタル", "value": Vector2(0.3, 0.9), "finish": "metal"},
     {"name": "強いメタル", "value": Vector2(0.12, 1.0), "finish": "steel"},
     {"name": "偏光", "value": Vector2(0.2, 0.6), "finish": "flip"},
