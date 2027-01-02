@@ -6,20 +6,40 @@ const Kit = preload("res://mega/mega_kit.gd")
 const KEEP := ["mt_L1", "shutter"]      # 吹き付けの文字がある部品。文字の外を捨てるので、いつも元の版
 const SAME := ["haze_color", "haze_range", "haze_max", "burn", "heat", "flash", "wear", "power", "solid", "lamp", "dim", "beat", "alert", "baked", "dust", "neutral", "core", "relief"]
 const SLACK := 0.35      # 部品は3コマに分けて見て回るので、その間に動く分
-var list: Array = []; var twin := {}; var count := -1; var turn := 0; var next := 0; var on := {}; var belts: Array = []      # belts: 上に乗るベルト。乗っている間と越えた後は抜かない(抜くと、板の裏と戻りの板が黒く見える)。下をくぐる間だけ抜く
+var list: Array = []; var twin := {}; var turn := 0; var next := 0; var on := {}; var belts: Array = []      # belts: 上に乗るベルト。乗っている間と越えた後は抜かない(抜くと、板の裏と戻りの板が黒く見える)。下をくぐる間だけ抜く
+var watched_roots := []
+var pending := false
+
+## 火花・UI・輪郭用の写しの増減では集め直さない。材質が後で付く部品も拾う。
+func _added(node: Node) -> void:
+    if pending or not (node is MeshInstance3D or node is MultiMeshInstance3D) or String(node.name).begins_with("sd_"):
+        return
+    for root in watched_roots:
+        if is_instance_valid(root) and root.is_ancestor_of(node):
+            pending = true
+            return
+
 ## 見張る部品を集め直す。まとめ描き(MultiMesh)と同じ材質を使う物は、まとめ描きの方を、いつも抜ける写しにする
 func gather(roots: Array) -> void:
     list.clear(); belts.clear(); var many := []
+    var watched := {}
     for r in roots:
         if r == null or not is_instance_valid(r): continue
         for q in r.find_children("*", "GeometryInstance3D", true, false):
             if String(q.name).begins_with("sd_") or not Kit.mine(q.material_override): continue
             var m: ShaderMaterial = Kit.real(q.material_override)
             if q is MultiMeshInstance3D: many.append(q); continue
-            if q is MeshInstance3D and q.mesh != null and not String(q.name) in KEEP and full(m): list.append(q)
+            if q is MeshInstance3D and q.mesh != null and not String(q.name) in KEEP:
+                if not watched.has(m):
+                    watched[m] = full(m)
+                if watched[m]:
+                    list.append(q)
     for q in many:
         var m: ShaderMaterial = Kit.real(q.material_override)
-        if list.any(func(e): return Kit.real(e.material_override) == m): q.material_override = other(m); on[q] = true
+        if watched.get(m, false) and not q.has_meta("over"):
+            var masked := other(m)
+            if q.material_override != masked: q.material_override = masked
+            on[q] = true
         if q.has_meta("over"): belts.append(q)
 ## 抜かない版に替える。替えられない材質(核、作業ロボ、傷跡)は false
 static func full(m: ShaderMaterial) -> bool:
@@ -38,21 +58,48 @@ func counter_light(m: ShaderMaterial, value: float) -> void:
     if twin.has(m):
         twin[m].set_shader_parameter("counter_light", value)
 func step(eye: Vector3, me: Vector3, face: Vector3, live: bool, roots: Array) -> void:
-    var tree: SceneTree = Engine.get_main_loop(); var n := tree.get_node_count()
-    if n != count and turn >= next: count = n; next = turn + 30; gather(roots)      # 火花などで数はいつも動くので、集め直すのは半秒に1回まで
+    if watched_roots.is_empty():
+        var tree: SceneTree = Engine.get_main_loop()
+        tree.node_added.connect(_added)
+    # ガーディアンの出入りはその場で、同じ機体への追加は従来通り30刻みにまとめる。
+    if roots != watched_roots or (pending and turn >= next):
+        watched_roots = roots
+        pending = false
+        next = turn + 30
+        gather(roots)
     turn += 1; var r := AABB(eye - Vector3.ONE * 3.9, Vector3.ONE * 7.8).merge(AABB(me - Vector3.ONE * 3.2, Vector3.ONE * 6.4)); if face != Vector3.INF: r = r.merge(AABB(eye.lerp(face, 0.92) - Vector3.ONE * 6.3, Vector3.ONE * 12.6))
     for i in range(turn % 3, list.size(), 3):
-        if not is_instance_valid(list[i]): continue      # 壊れて消えた部品。集め直すのは半秒に1回なので、残っていることがある
+        if not is_instance_valid(list[i]):
+            pending = true
+            continue
         var q: MeshInstance3D = list[i]
-        if not q.is_visible_in_tree(): continue
-        var m: ShaderMaterial = Kit.real(q.material_override); var hit := false
-        if live and (q.global_transform * q.mesh.get_aabb()).intersects(r): hit = inside(q, eye, me, face if float(m.get_shader_parameter("solid") if m.get_shader_parameter("solid") != null else 0.0) < 0.5 else Vector3.INF)
-        if hit: q.material_override = other(m); on[q] = true
-        elif on.has(q): q.material_override = m; on.erase(q)
+        if not q.is_visible_in_tree() or q.mesh == null: continue
+        # 破壊前に一枚にまとめた床。分離時は再び元の板で判定する。
+        if q.visibility_range_end > 0.0 and q.visibility_range_end <= 0.01: continue
+        var hit := false
+        if live:
+            var box := q.global_transform * q.mesh.get_aabb()
+            hit = box.end.y >= 0.3 and box.intersects(r)
+        if not hit and not on.has(q): continue
+        var m: ShaderMaterial = Kit.real(q.material_override)
+        if hit:
+            var solid: Variant = m.get_shader_parameter("solid")
+            hit = inside(q, eye, me, face if solid == null or float(solid) < 0.5 else Vector3.INF)
+        if hit:
+            var masked := other(m)
+            if q.material_override != masked: q.material_override = masked
+            on[q] = true
+        elif on.has(q):
+            if q.material_override != m: q.material_override = m
+            on.erase(q)
     for q in belts:
         if not is_instance_valid(q): continue
         var o: Array = q.get_meta("over"); var v: Vector3 = q.global_transform.affine_inverse() * me - (o[0] as Vector3); var m: ShaderMaterial = Kit.real(q.material_override)
-        var under: bool = v.dot(o[2]) < -0.6 and v.dot(o[1]) > -2.0 and v.dot(o[1]) < float(o[3]) + 1.5; q.material_override = other(m) if under else m; if under: on[q] = true
+        var under: bool = v.dot(o[2]) < -0.6 and v.dot(o[1]) > -2.0 and v.dot(o[1]) < float(o[3]) + 1.5
+        var wanted := other(m) if under else m
+        if q.material_override != wanted: q.material_override = wanted
+        if under: on[q] = true
+        else: on.erase(q)
     var done := {}
     for q in on.keys():
         if not is_instance_valid(q): on.erase(q); continue

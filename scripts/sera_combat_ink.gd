@@ -16,11 +16,11 @@ static func fits(scale: Vector2, inside: float, outside: float, seam: float) -> 
     return inside < 0.001 and seam > 0.001 and seam <= SEAM_LIMIT and outside >= seam and minf(scale.x, scale.y) >= 0.5
 
 
-static func shader(scale: Vector2, outside: float, tiled := false) -> Shader:
-    var key := "%.6f/%.6f/%.4f/%s" % [scale.x, scale.y, outside, tiled]
+static func shader(scale: Vector2, outside: float, tiled := false, dense := false) -> Shader:
+    var key := "%.6f/%.6f/%.4f/%s/%s" % [scale.x, scale.y, outside, tiled, dense]
     if not _made.has(key):
         var made := Shader.new()
-        made.code = code(scale, outside, tiled)
+        made.code = code(scale, outside, tiled, dense)
         _made[key] = made
     return _made[key]
 
@@ -112,7 +112,17 @@ static func by_steps(spots: Array, unfound: String, read: String) -> String:
     return out + "}\n"
 
 
-static func code(scale: Vector2, outside: float, tiled := false) -> String:
+## 4画素の円。中心を除く48点を、2×2が12回、端の2×1または1×2が4回で覆う。
+## 半整数の座標で隣の点を同時に読む。円の外の点はどの平均にも入れない。
+const DISK_FOUR: Array[Vector2] = [
+    Vector2(-2.5, -1.5), Vector2(-2.5, 1.5), Vector2(-1.5, -2.5),
+    Vector2(-1.5, 0.5), Vector2(-1.5, 2.5), Vector2(-0.5, -1.5),
+    Vector2(0.5, 1.5), Vector2(1.5, -2.5), Vector2(1.5, -0.5),
+    Vector2(1.5, 2.5), Vector2(2.5, -1.5), Vector2(2.5, 1.5),
+    Vector2(-3.5, 0), Vector2(3.5, 0), Vector2(0, -3.5), Vector2(0, 3.5),
+]
+
+static func code(scale: Vector2, outside: float, tiled := false, dense := false) -> String:
     var spots := disk(scale, outside)
     var reach := 1      # 端数の丸めの分
     for p in spots:
@@ -120,10 +130,14 @@ static func code(scale: Vector2, outside: float, tiled := false) -> String:
     var far := ""
     var close := ""
     var middles: Array[Vector2] = []
-    for read in cover(spots):
-        middles.append(Vector2(read.position) + Vector2(read.size - Vector2i.ONE) * 0.5)
+    if dense and spots.size() == 48 and spots.all(func(p: Vector2i): return p.length_squared() <= 16):
+        middles = DISK_FOUR
+    else:
+        for read in cover(spots):
+            middles.append(Vector2(read.position) + Vector2(read.size - Vector2i.ONE) * 0.5)
     var each := ""
-    if tiled:
+    # 重機は矩形のまま、タイル版と同じく線が確定した時点で以後の読取りを省く。
+    if tiled or dense:
         middles = scatter(middles)
         far = by_steps(middles, "most <= 0.01", "most = max(most, green(at + vec2(%.1f, %.1f) * px));")
         close = "            float low = 1.0;\n            float most = 0.0;\n            float own = 0.0;\n"

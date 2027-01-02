@@ -55,9 +55,13 @@ func _late() -> void:
         var q: MeshInstance3D = e[0]; if q.layers == 0 or not q.is_visible_in_tree(): continue
         var t := q.global_transform
         if not drawn and t != e[1]:
-            var b: AABB = e[2]; for c in [b.position, b.end, b.get_center()]: if (t * (c as Vector3)).distance_to((e[1] as Transform3D) * (c as Vector3)) > lim: _fill(); vp.render_target_update_mode = SubViewport.UPDATE_ONCE; drawn = true; break
+            var b: AABB = e[2]; for c in [b.position, b.end, b.get_center()]: if (t * (c as Vector3)).distance_squared_to((e[1] as Transform3D) * (c as Vector3)) > lim * lim: vp.render_target_update_mode = SubViewport.UPDATE_ONCE; drawn = true; break
             if drawn: for w in movers: if is_instance_valid(w[0]): w[1] = (w[0] as Node3D).global_transform
         elif drawn: e[1] = t
+    # 物理が複数回進んでも、影を描く直前の配置だけを送る。高速移動時の追い描きも共通。
+    if drawn:
+        same()
+        _fill()
 ## n の下の物を、影を落とす物・影を受ける物にする。skip の名前は落とさない(受けるだけ)
 func cast(n: Node, skip := ["kcore", "in_heart", "in_gateL", "in_gateR", "halo", "in_core", "in_keel", "in_shaft", "in_gear", "in_cap", "in_lung", "in_rods", "in_rotor"]) -> void:
     if vp == null:
@@ -72,7 +76,10 @@ func _double(q: GeometryInstance3D) -> void:
     var d: GeometryInstance3D
     if q is MultiMeshInstance3D:
         d = MultiMeshInstance3D.new(); var m: MultiMesh = q.multimesh; d.multimesh = m; var lo := thin(m.mesh)
-        if tris(lo) < tris(m.mesh) * 0.8: d.multimesh = m.duplicate(); d.multimesh.mesh = lo; many.append([m, d.multimesh])
+        if tris(lo) < tris(m.mesh) * 0.8:
+            d.multimesh = m.duplicate()
+            d.multimesh.mesh = lo
+            many.append([m, d.multimesh, d, PackedFloat32Array(), null])
     elif q is MeshInstance3D: d = MeshInstance3D.new(); d.mesh = thin(q.mesh); pairs.append([q, d, q.mesh])
     else: return
     d.name = "sd_" + String(q.name); d.material_override = ink; d.layers = BIT; d.custom_aabb = q.custom_aabb; d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; d.set_meta("sera_no_view_edges", true); q.add_child(d); stale = true
@@ -94,10 +101,26 @@ func _pack() -> void:
 func _fill() -> void:
     if stale: _pack()
     for e in many:      # まとめ描きの物も、影には縮めた形を使う。並びだけを元から写す
+        if not is_instance_valid(e[2]) or e[2].layers == 0 or not e[2].is_visible_in_tree():
+            continue
         var m: MultiMesh = e[0]; var o: MultiMesh = e[1]
-        if o.instance_count != m.instance_count: o.instance_count = m.instance_count
+        if o.instance_count != m.instance_count:
+            o.instance_count = m.instance_count
+            e[3] = PackedFloat32Array()
+            e[4] = null
         if o.visible_instance_count != m.visible_instance_count: o.visible_instance_count = m.visible_instance_count
-        var b := m.buffer; if o.buffer != b: o.buffer = b
+        if m.visible_instance_count == 0 or m.instance_count == 0:
+            continue
+        # 停止中の共通履帯はGPUから元の配置も読み戻さない。破断側には印がない。
+        if m.has_meta(&"mega_belt_phase"):
+            var phase: float = m.get_meta(&"mega_belt_phase")
+            if e[4] != null and e[4] == phase: continue
+            e[4] = phase
+        # 写しを書き替えるのはここだけ。比較のために写しのバッファまで読み戻さない。
+        var b := m.buffer
+        if e[3] != b:
+            o.buffer = b
+            e[3] = b
     for g in packs:
         var i := 0; var l: Array = g.of; var mm: MultiMesh = g.mm
         for j in range(l.size() - 1, -1, -1):
@@ -121,8 +144,6 @@ static func thin(m: Mesh) -> Mesh:
 ## 壊れて形が替わった部品は、影の写しも同じ形にする
 var turn := 0
 func same() -> void:
-    var c := get_viewport().get_camera_3d()
-    if c != null and c.cull_mask & BIT: c.cull_mask &= ~BIT      # 影の写しは、本画面には映さない
     turn = (turn + 1) % 8      # 形が替わるのは壊れた時だけなので、8コマに分けて見て回る
     for i in range(pairs.size() - 1 - turn, -1, -8):
         var a: Variant = pairs[i][0]
@@ -138,7 +159,9 @@ func look(at: Vector3, w: float, d := KEY, k := 1.0, deep := 160.0) -> void:
     var f := Engine.get_process_frames()
     if f == last + 1 and at.distance_to(seen_at) < 3.0 and absf(w - seen_w) < 0.1 and d.normalized().dot(seen_d) > 0.9995 and absf(k - seen_k) < 0.05: vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; return
     last = f; seen_at = at; seen_w = w; seen_d = d.normalized(); seen_k = k; vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-    same(); _fill(); var b := Basis.looking_at(-d.normalized(), Vector3.UP if absf(d.normalized().y) < 0.98 else Vector3.FORWARD); var px := w / vp.size.x
+    var c := get_viewport().get_camera_3d()
+    if c != null and c.cull_mask & BIT: c.cull_mask &= ~BIT
+    var b := Basis.looking_at(-seen_d, Vector3.UP if absf(seen_d.y) < 0.98 else Vector3.FORWARD); var px := w / vp.size.x
     var l := b.inverse() * at; l = Vector3(snappedf(l.x, px), snappedf(l.y, px), l.z)      # 画素の単位で動かし、影の縁がちらつかないようにする
     cam.size = w; cam.far = deep; cam.global_transform = Transform3D(b, b * l + b.z * deep * 0.5)
     var m := Projection(Transform3D(Basis.from_scale(Vector3(1.0 / w, -1.0 / w, -1.0 / deep)), Vector3(0.5, 0.5, 0.0))) * Projection(cam.global_transform.affine_inverse())

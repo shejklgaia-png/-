@@ -85,7 +85,9 @@ static func copy(m: ShaderMaterial) -> ShaderMaterial:
     var q: ShaderMaterial = real(m).duplicate(); if q.has_meta("real"): q.remove_meta("real")
     for k: String in shaders: if shaders[k] == q.shader and k.ends_with(FULL): q.shader = shade(k.trim_suffix(FULL)); break
     return q
-static func mine(m: Variant) -> bool: return m is ShaderMaterial and m.shader in shaders.values()
+static func mine(m: Variant) -> bool:
+    # shade() は透過・不透過の両方にこの印を付ける。部品ごとに values() を作らない。
+    return m is ShaderMaterial and m.shader != null and m.shader.has_meta(&"mega_full")
 static var haze := Color("#a89b90")
 ## 巨大重機の舞台の色。形は廃材平原のまま、地平は暖かい砂色、空の上は青灰色にして、黄色い機体と色を分ける
 static func area() -> Dictionary:

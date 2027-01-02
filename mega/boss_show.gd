@@ -272,13 +272,20 @@ func setup(rooms_before_ink := false) -> void:
     for k in INNER + CRANE + ["in_cap", "in_gear", "in_lung", "in_rods", "in_rotor", "head_x", "eye_x", "horn_x"]: parts[k].position.z -= 490.0 if k in CRANE or k in ["in_gear", "in_lung", "in_rods", "in_rotor"] else 400.0; parts[k].visible = false
     for k in parts: rest[k] = parts[k].transform
     var shoe: MeshInstance3D = parts.shoe
+    # 破断する左前だけが独自の形・色を持つ。ほかの5本は親の位置だけが違う。
+    var intact := MultiMesh.new()
+    intact.transform_format = MultiMesh.TRANSFORM_3D
+    intact.mesh = shoe.mesh
+    intact.instance_count = 46
     for sd in ["L", "R"]:
         for i in 3:
-            var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; 
-            if sd == "L" and i == 0: mm.use_colors = true; mm.mesh = parts.shoe_d.mesh
-            else: mm.mesh = shoe.mesh
-            mm.instance_count = 46
-            if mm.use_colors:
+            var mm := intact
+            if sd == "L" and i == 0:
+                mm = MultiMesh.new()
+                mm.transform_format = MultiMesh.TRANSFORM_3D
+                mm.use_colors = true
+                mm.mesh = parts.shoe_d.mesh
+                mm.instance_count = 46
                 for q in 46: mm.set_instance_color(q, Color(1, 1, 1, 1))
             var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = shared; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             var k := "%s%d" % [sd, i]
@@ -302,12 +309,12 @@ func setup(rooms_before_ink := false) -> void:
     for k in ["head", "jaw", "horn", "crown", "mill", "jcap_L", "jcap_R", "jsock_L", "jsock_R", "jaw_xl", "jaw_xr"]: mats[k].set_shader_parameter("wear", 0.5)      # 顔は表情が読めるよう、傷みを控えめに
     for k in parts: if k.begins_with("bw_"): own(k)
     # 履帯を回す大歯車。隣どうしがかみ合う
-    for i in 6: var g := MeshInstance3D.new(); g.mesh = parts.in_gear.mesh; g.material_override = mats.in_gear; g.visible = false; g.set_meta("no_sun", true); parts.in_gear.get_parent().add_child(g); gears.append(g)
+    for i in 6: var g := MeshInstance3D.new(); g.mesh = parts.in_gear.mesh; g.lod_bias = parts.in_gear.lod_bias; g.material_override = mats.in_gear; g.visible = false; g.set_meta("no_sun", true); parts.in_gear.get_parent().add_child(g); gears.append(g)
     # 核の部屋で動く臓器: 息をする肺、脈打つ筋肉、回る羽根
     for k in conv.organ:
         organs[k] = []
         for p in conv.organ[k]:
-            var g := MeshInstance3D.new(); g.mesh = parts[k].mesh; g.material_override = mats[k]; g.visible = false; g.set_meta("no_sun", true); parts.in_core.get_parent().add_child(g); g.position = Vector3(p[0], p[1], p[2]); organs[k].append(g)
+            var g := MeshInstance3D.new(); g.mesh = parts[k].mesh; g.lod_bias = parts[k].lod_bias; g.material_override = mats[k]; g.visible = false; g.set_meta("no_sun", true); parts.in_core.get_parent().add_child(g); g.position = Vector3(p[0], p[1], p[2]); organs[k].append(g)
     for k in ["in_shaft", "in_keel", "in_core", "in_heart", "in_gear"]: mats[k].set_shader_parameter("baked", 1.0)
     for k in ["in_shaft", "in_keel", "in_core", "in_heart"]: mats[k].render_priority = 1      # 壁と床は画面いっぱいで塗りも重い。必ずいちばん後に描いて、手前の相手とセラに隠れる所を塗らずに済ませる
     for k in LIT + CRANE:
@@ -426,7 +433,10 @@ func advance(dt: float) -> void:
     s.shake = maxf(0.0, s.shake - dt * 1.7); jar = minf(s.shake, jar + dt * 18.0)
     _torn(dt)
     for k in fall:
-        var q: Dictionary = fall[k]; q.t += dt; var f := clampf(q.t / q.d, 0.0, 1.0); f = f * f * f if q.get("hard", false) else (1.0 - absf(cos(f * PI * 1.5)) * (1.0 - f) if f > 0.33 else (f / 0.33) * (f / 0.33))
+        var q: Dictionary = fall[k]
+        # 落ち切った部品も破壊済みの印として残す。非表示中は最終姿勢を再設定しない。
+        if q.t > q.d * 3.0 and q.off != Vector3.ZERO and not parts[k].visible: continue
+        q.t += dt; var f := clampf(q.t / q.d, 0.0, 1.0); f = f * f * f if q.get("hard", false) else (1.0 - absf(cos(f * PI * 1.5)) * (1.0 - f) if f > 0.33 else (f / 0.33) * (f / 0.33))
         parts[k].transform = Transform3D(Basis.from_euler(q.rot * f) * rest[k].basis, rest[k].origin + q.off * minf(q.t / q.d, 3.0) * minf(q.t / q.d, 3.0))
         if q.off != Vector3.ZERO and q.t > q.d * 3.0: parts[k].visible = false
     for k in toppled.keys():
@@ -480,12 +490,16 @@ func apply(_dt: float) -> void:
     var bob := sin(T * 7.0) * 0.03 * minf(drive, 1.0)
     var here := Transform3D(Basis.from_euler(Vector3(deg_to_rad(1.25 * t + heel.y), 0, deg_to_rad(-1.35 * t - heel.x))), Vector3(0, bob + sin(T * 47.0) * j, advance_z + sin(T * 39.0) * j * 0.6))
     if transform != here: transform = here      # 同じ値でも入れ直すと、数百の部品の置き方が全部計算し直しになる
-    var step := Kit.belt_length() / 46.0
     if belt_was != advance_z:                 # 止まっている間は履帯を計算し直さない
         belt_was = advance_z
-        for k in belts:
-            if k == "L0" and s.snap > 0.0: continue
-            for i in 46: belts[k].set_instance_transform(i, Kit.belt_at(step * i - advance_z))
+        var step := Kit.belt_length() / 46.0
+        var intact: MultiMesh = belts.R0
+        var breaking: MultiMesh = belts.L0
+        for i in 46:
+            var link_pose := Kit.belt_at(step * i - advance_z)
+            intact.set_instance_transform(i, link_pose)
+            if s.snap <= 0.0: breaking.set_instance_transform(i, link_pose)
+        intact.set_meta(&"mega_belt_phase", advance_z)
     if s.snap > 0.0 and pile_was != [s.snap, s.tilt, advance_z]:
         pile_was = [s.snap, s.tilt, advance_z]; _fallen_belt()
         if within: _tidy()

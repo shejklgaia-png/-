@@ -85,18 +85,25 @@ mediump float seen_by_sun(highp vec3 q) {      // 1=日なた 0=影。4点をな
 #ifndef OUT
 // 室内の床の明かり。核の真下の光る円と、床を走る光の線。いちばん近い光る所からの、向きと距離で照らす
 const vec3 PIT = vec3(0.0, 2.0, 2.45); const float ROOM_Z = -12.6; const float KEEL_Z = -30.6; const vec3 HEART = vec3(0.0, 27.0, 2.55);
-highp float seg(highp vec2 p, highp vec2 a, highp vec2 b, inout highp vec2 near, highp float best) { highp vec2 e = b - a; highp vec2 q = a + e * clamp(dot(p - a, e) / dot(e, e), 0.0, 1.0); highp float d = distance(p, q); if (d < best) { near = q; return d; } return best; }
+highp float seg(highp vec2 p, highp vec2 a, highp vec2 b, inout highp vec2 near, highp float best) { highp vec2 e = b - a; highp vec2 q = a + e * clamp(dot(p - a, e) / dot(e, e), 0.0, 1.0); highp float d = dot(p - q, p - q); if (d < best) { near = q; return d; } return best; }
 mediump vec2 floor_light(highp vec3 p, mediump vec3 m) {      // p, m: 重機の座標での位置と向き。返す値 x: 円の光 y: 線の光
     mediump vec2 out_ = vec2(0.0);
-    highp vec3 pit = p.z > 13.4 ? HEART : PIT; highp vec2 g = p.xz - pit.xy; highp float gl = length(g); highp vec2 q = pit.xy + g * min(1.0, pit.z * 0.8 / max(gl, 0.01)); highp vec3 l = vec3(q.x, 5.0, q.y) - p; mediump float d = length(l); mediump float nd = dot(m, l) / max(d, 0.01);
-    mediump float flat_ = smoothstep(0.85, 0.95, m.y) * (1.0 - smoothstep(5.3, 5.6, p.y));      // 床そのもの: 光る所のまわりが、段をつけて明るむ
-    mediump float fa = 1.0 / (1.0 + d * d / mix(22.0, 62.0, step(5.6, p.y) * baked)); mediump float cel = 0.30 * smoothstep(-0.30, -0.22, nd) + 0.42 * smoothstep(0.10, 0.18, nd) + 0.40 * smoothstep(0.52, 0.60, nd); mediump float e = max(0.0, gl - pit.z);
-    out_.x = mix(fa * cel, 0.62 * exp(-e / 1.6) + 0.10 * exp(-e / 6.0), flat_);
-    highp vec2 a = vec2(abs(p.x), p.z); highp vec2 s = a; highp float b = 99.0;
+    highp vec3 pit = p.z > 13.4 ? HEART : PIT; highp vec2 g = p.xz - pit.xy; highp float gl = length(g);
+    highp vec2 a = vec2(abs(p.x), p.z); highp vec2 s = a; highp float b = 99.0 * 99.0;
     if (p.z > 13.4) b = seg(a, vec2(2.03, 14.7), vec2(2.03, 21.5), s, b); else if (p.z > ROOM_Z - 1.0) { b = seg(a, vec2(2.05, ROOM_Z), vec2(6.4, -2.2), s, b); b = seg(a, vec2(6.4, -2.2), vec2(6.4, 6.2), s, b); b = seg(a, vec2(6.4, 6.2), vec2(2.3, 10.4), s, b); } else b = seg(a, vec2(2.05, KEEL_Z), vec2(2.05, ROOM_Z), s, b);
+    b = sqrt(b);
+    mediump float e = max(0.0, gl - pit.z);
+    // 平らな床では光源までの距離だけで色が決まる。壁用の法線と明暗の段階は混ざらない。
+    mediump vec2 glow_floor = vec2(0.62 * exp(-e / 1.6) + 0.10 * exp(-e / 6.0),
+                                   0.46 * exp(-b / 0.55) + 0.10 * exp(-b / 2.2));
+    mediump float flat_ = smoothstep(0.85, 0.95, m.y) * (1.0 - smoothstep(5.3, 5.6, p.y));      // 床そのもの: 光る所のまわりが、段をつけて明るむ
+    if (flat_ >= 1.0 && p.y <= 5.3) { return glow_floor; }
+    highp vec2 q = pit.xy + g * min(1.0, pit.z * 0.8 / max(gl, 0.01)); highp vec3 l = vec3(q.x, 5.0, q.y) - p; mediump float d = length(l); mediump float nd = dot(m, l) / max(d, 0.01);
+    mediump float fa = 1.0 / (1.0 + d * d / mix(22.0, 62.0, step(5.6, p.y) * baked)); mediump float cel = 0.30 * smoothstep(-0.30, -0.22, nd) + 0.42 * smoothstep(0.10, 0.18, nd) + 0.40 * smoothstep(0.52, 0.60, nd);
+    out_.x = mix(fa * cel, glow_floor.x, flat_);
     mediump vec3 mm = vec3(p.x < 0.0 ? -m.x : m.x, m.yz);
     l = vec3(s.x, 5.0, s.y) - vec3(a.x, p.y, a.y); d = length(l); nd = dot(mm, l) / max(d, 0.01); fa = 1.0 / (1.0 + d * d / mix(3.2, 6.5, baked));
-    out_.y = mix(fa * (0.22 * smoothstep(-0.30, -0.22, nd) + 0.40 * smoothstep(0.10, 0.18, nd) + 0.38 * smoothstep(0.55, 0.62, nd)), 0.46 * exp(-b / 0.55) + 0.10 * exp(-b / 2.2), flat_);
+    out_.y = mix(fa * (0.22 * smoothstep(-0.30, -0.22, nd) + 0.40 * smoothstep(0.10, 0.18, nd) + 0.38 * smoothstep(0.55, 0.62, nd)), glow_floor.y, flat_);
     if (p.z < -29.0 && p.y > 5.6) {      // 縦穴: 壁を下へ走る光の管が、足場の縁を照らす
         l = vec3(6.6, clamp(p.y, 6.2, 22.0), -33.8) - vec3(a.x, p.y, a.y); d = length(l); nd = dot(mm, l) / max(d, 0.01);
         out_.y = max(out_.y, (0.30 + 0.45 * smoothstep(-0.05, 0.05, nd) + 0.35 * smoothstep(0.5, 0.6, nd) + 0.25 * smoothstep(0.85, 0.95, m.y)) / (1.0 + d * d / 26.0));
@@ -207,7 +214,7 @@ void fragment() {
     }
     if (solid > 1.5 && away < 5.0) { if (smoothstep(2.4, 5.0, away) < net(FRAGCOORD.xy)) discard; }      // 作業ロボは、カメラのすぐ前に来た時だけ網目で透ける
 #endif
-    mediump vec2 s = texture(skin, vec3(UV, kind.x)).rg; mediump vec3 c;
+    mediump vec3 c;
     if (kind.y > 0.5) {      // 灯り。数が少ないので、奥行きのある硝子まで画素ごとに描く
         mediump vec3 tint = ca; mediump vec3 n = normalize(mat3(INV_VIEW_MATRIX) * NORMAL); highp vec3 wp = mat3(INV_VIEW_MATRIX) * VERTEX; highp float away_ = length(wp); mediump vec3 eye = wp / away_; mediump float px_ = away_ * 0.0016; mediump float lamp_ = 1.0; mediump float red_ = min(alert.x, 1.0);
         bool lens_ = UV.y > 50.0; mediump vec2 gu = vec2(UV.x, UV.y < 70.0 ? UV.y - 60.0 : UV.y - 80.0); bool glass_ = lens_ && UV.y < 90.0; if (glass_) lamp_ = 1.0 - (UV.y < 70.0 ? length(gu) : max(abs(gu.x), abs(gu.y))); else if (lens_) lamp_ = smoothstep(0.08, 0.50, UV.x);      // 灯りは、縁からの近さを絵の座標に持つ
@@ -215,15 +222,20 @@ void fragment() {
         mediump vec3 hot = tint * 1.25 + vec3(0.10, 0.05, 0.0); if (lens_) hot = mix(tint * (tint.b > tint.r ? vec3(0.20, 0.34, 0.48) : vec3(0.62, 0.50, 0.45)), mix(hot, vec3(1.0, 0.93, 0.74), 0.55 * smoothstep(0.55, 0.95, lamp_)), smoothstep(0.0, 0.6, lamp_));      // 灯りは、枠・硝子・芯の順に明るい
         highp vec3 gX = dFdx(wp); highp vec3 gY = dFdy(wp); mediump float front = max(0.30, -dot(n, eye)); mediump vec3 slip = (eye + n * -dot(n, eye)) / front;      // 奥の物は、見る向きの分だけ表面をすべって見える
         highp float ga = dot(gX, gX); highp float gb = dot(gX, gY); highp float gc = dot(gY, gY); highp float gd = max(ga * gc - gb * gb, 1e-12);
-        mediump vec3 rf = reflect(eye, n); mediump float sky = smoothstep(0.24, 0.28, rf.y + 0.25 * rf.x) * (1.0 - smoothstep(0.44, 0.48, rf.y + 0.25 * rf.x)) + 0.6 * smoothstep(0.55, 0.58, rf.y + 0.25 * rf.x) * (1.0 - smoothstep(0.63, 0.66, rf.y + 0.25 * rf.x));      // 硝子の表の細い映り込み。見る向きで動く
         if (glass_) {      // 暗く透ける硝子の奥で、灯りが光る。UV は硝子の中心からの座標(-1〜1)。作り方は SERA_knowledge の mega_machine_rebuild_20261230/tools/glass.py
             mediump float e0 = lamp_; highp vec2 a2 = vec2(dFdx(UV.x), dFdy(UV.x)); highp vec2 b2 = vec2(dFdx(UV.y), dFdy(UV.y));
             highp vec3 gA = (gX * (gc * a2.x - gb * a2.y) + gY * (ga * a2.y - gb * a2.x)) / gd; highp vec3 gB = (gX * (gc * b2.x - gb * b2.y) + gY * (ga * b2.y - gb * b2.x)) / gd; highp float la = max(length(gA), 1e-3); highp float lb = max(length(gB), 1e-3); highp float lm = max(la, lb);
-            mediump vec2 q2 = gu + vec2(dot(gA, slip), dot(gB, slip)) * (0.42 / lm);      // 奥の灯りは、硝子の半分ほど奥にある
-            mediump float deep; if (UV.y < 70.0) deep = 1.0 - length(q2); else { mediump vec2 w2 = (1.0 - abs(q2)) * vec2(lm / la, lm / lb); deep = min(w2.x, w2.y); mediump vec2 w0 = (1.0 - abs(gu)) * vec2(lm / la, lm / lb); e0 = min(w0.x, w0.y); }
-            mediump float fin_ = 0.88 + 0.12 * step(0.0, sin(q2.x * lm / la * 14.0));      // 奥の反射板の、縦のみぞ
-            mediump vec3 in_ = tint * (0.07 + 0.42 * smoothstep(-0.20, 0.50, deep) * fin_); in_ = mix(in_, tint * 1.20 + vec3(0.08, 0.04, 0.0), smoothstep(0.44, 0.50, deep)); in_ = mix(in_, vec3(1.0, 0.96, 0.84), 0.80 * smoothstep(0.66, 0.74, deep));
-            in_ *= 0.30 + 0.70 * smoothstep(0.03, 0.12, e0); in_ += vec3(0.42, 0.46, 0.50) * sky * 0.40 * smoothstep(0.04, 0.09, e0); hot = mix(in_, tint * 0.95 + vec3(0.06, 0.03, 0.0), smoothstep(0.20, 0.55, lm * px_));      // 小さく見える時は、ならした色でちらつかせない
+            // 遠くで既に単色へ混ざり切る灯りは反射板の溝・奥行きを計算しない。
+            if (lm * px_ >= 0.55) {
+                hot = tint * 0.95 + vec3(0.06, 0.03, 0.0);
+            } else {
+                mediump vec3 rf = reflect(eye, n); mediump float sky = smoothstep(0.24, 0.28, rf.y + 0.25 * rf.x) * (1.0 - smoothstep(0.44, 0.48, rf.y + 0.25 * rf.x)) + 0.6 * smoothstep(0.55, 0.58, rf.y + 0.25 * rf.x) * (1.0 - smoothstep(0.63, 0.66, rf.y + 0.25 * rf.x));      // 硝子の表の細い映り込み。見る向きで動く
+                mediump vec2 q2 = gu + vec2(dot(gA, slip), dot(gB, slip)) * (0.42 / lm);      // 奥の灯りは、硝子の半分ほど奥にある
+                mediump float deep; if (UV.y < 70.0) deep = 1.0 - length(q2); else { mediump vec2 w2 = (1.0 - abs(q2)) * vec2(lm / la, lm / lb); deep = min(w2.x, w2.y); mediump vec2 w0 = (1.0 - abs(gu)) * vec2(lm / la, lm / lb); e0 = min(w0.x, w0.y); }
+                mediump float fin_ = 0.88 + 0.12 * step(0.0, sin(q2.x * lm / la * 14.0));      // 奥の反射板の、縦のみぞ
+                mediump vec3 in_ = tint * (0.07 + 0.42 * smoothstep(-0.20, 0.50, deep) * fin_); in_ = mix(in_, tint * 1.20 + vec3(0.08, 0.04, 0.0), smoothstep(0.44, 0.50, deep)); in_ = mix(in_, vec3(1.0, 0.96, 0.84), 0.80 * smoothstep(0.66, 0.74, deep));
+                in_ *= 0.30 + 0.70 * smoothstep(0.03, 0.12, e0); in_ += vec3(0.42, 0.46, 0.50) * sky * 0.40 * smoothstep(0.04, 0.09, e0); hot = mix(in_, tint * 0.95 + vec3(0.06, 0.03, 0.0), smoothstep(0.20, 0.55, lm * px_));      // 小さく見える時は、ならした色でちらつかせない
+            }
         }
 #ifdef GUARD
         if (lens_ && UV.y > 110.0) {      // 兜のバイザー: 暗く透ける硝子の奥で、1枚の灯りが光る。UV は左右の角度と上下(-1〜1、120 を足した値)。作り方は SERA_knowledge の mega_machine_rebuild_20261230/tools/glass.py
@@ -244,8 +256,15 @@ void fragment() {
         if (alert.x > 1.0) c *= mix(1.0, 0.17, alert.x - 1.0);
         c = mix(c, hot, glow); c = c * veil.a + veil.rgb; ALBEDO = mix(c, cb, worn.z);
     } else {
-        mediump vec2 w = texture(skin, vec3(UV * vec2(0.13, 0.16) + vec2(0.31, 0.57) * kind.x, 8.0)).rg;      // 大きなむらと、離れても読める雨だれ
+        mediump vec2 s = texture(skin, vec3(UV, kind.x)).rg;
+        mediump vec2 w = vec2(0.0);
 #ifdef GUARD
+        // ガーディアンの2枚目は焦げにだけ使う。
+        if (burn > 0.0) {
+#endif
+            w = texture(skin, vec3(UV * vec2(0.13, 0.16) + vec2(0.31, 0.57) * kind.x, 8.0)).rg;      // 大きなむらと、離れても読める雨だれ
+#ifdef GUARD
+        }
         mediump vec3 st = clamp(lt.x * vec3(4.5, 4.5, 6.0) + vec3(1.85, 0.05, -3.04), 0.0, 1.0);      // 明暗の境は、曲面の装甲が粗い三角でまだらに見えないよう幅を持たせる
 #else
         mediump vec3 st = clamp(lt.x * vec3(12.5, 12.5, 16.666667) + vec3(4.25, -0.75, -9.333333), 0.0, 1.0);
