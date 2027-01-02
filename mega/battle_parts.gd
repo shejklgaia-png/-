@@ -11,6 +11,14 @@ func is_intact(id: String) -> bool: return has_part(id) and d.foes[id].hp > 0.0
 func get_part_aim_world(id: String) -> Vector3: return d.foes[id].aim.call() + Vector3.UP * d.world.position.y
 func get_part_center(id: String) -> Vector3: return get_part_aim_world(id)
 func get_part_local_aim(id: String) -> Vector3: return get_part_aim_world(id) - global_position
+## The lock proxy jumps to the next objective. Bind to the machine itself.
+func cut_anchor(id: String, _body: Node3D) -> Node3D:
+    if id == "warden":
+        return d.show.g as Node3D
+    var key: String = {"track": "track_L0", "sg9": "sg_9", "sg2": "sg_2", "brake": "crane_hook",
+        "horn": "jaw", "face": "jaw", "raw": "jaw", "core": "kcore"}.get(id, id)
+    return d.boss.parts.get(key, d.boss) as Node3D
+
 ## 刃が届く高さに合わせ、足元の面から上へ取る
 func get_part_aabb(id: String) -> AABB:
     var h: Vector3 = SIZE[id]; var p := get_part_aim_world(id); return AABB(Vector3(p.x - h.x, 0.1, p.z - h.z), Vector3(h.x * 2.0, h.y * 2.0, h.z * 2.0))

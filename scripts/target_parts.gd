@@ -362,6 +362,13 @@ func has_part(id: String) -> bool:
     return parts.has(id)
 
 
+## Keep FX outside the model tree. Some bosses derive hit volumes from its children.
+func cut_anchor(id: String, body: Node3D) -> Node3D:
+    if parts.has(id):
+        return parts[id].get("node", body) as Node3D
+    return body
+
+
 func trigger_part_hit_fx(id: String, duration: float) -> void:
     if not has_part(id):
         return

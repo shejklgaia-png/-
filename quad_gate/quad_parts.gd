@@ -48,6 +48,9 @@ func gap_to(p: Vector3) -> float:
         best = minf(best, at.distance_to(at.clamp(-half, half)))
     return best
 
+func cut_anchor(id: String, body: Node3D) -> Node3D:
+    return volumes[id].node if volumes.has(id) else body
+
 func get_part_aabb(id: String) -> AABB:
     var a: Dictionary = volumes.get(id, volumes[""])
     var size: Vector3 = a.size

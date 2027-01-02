@@ -679,6 +679,8 @@ var sword_trail: Node3D
 var target_hp: int = TARGET_MAX_HP
 var hit_stop_remaining: float = 0.0
 var _contact_impact := preload("res://scripts/sera_contact_impact.gd").new()
+var _molten_cuts := preload("res://scripts/sera_molten_cut.gd").new()
+var _cut_window := Vector2.ZERO
 var hit_flash_remaining: float = 0.0
 var target_respawn_remaining: float = 0.0
 var damage_popup_remaining: float = 0.0
@@ -2632,6 +2634,7 @@ func _build_hit_effects() -> void:
     # No Sprite3D/black-alpha impact tiles: sparks are depth-tested triangles.
     # The separate sword crescent uses an alpha-masked additive mesh shader.
     add_child(_contact_impact)
+    add_child(_molten_cuts)
     hit_burst = _new_hit_burst()
     hit_burst.name = "LargeVisibleHitBurst"
     add_child(hit_burst)
@@ -2679,6 +2682,7 @@ func _refresh_hp_bar() -> void:
 
 
 func _clear_strike_tracking() -> void:
+    _molten_cuts.finish_swing()
     strike_did_hit = false
     strike_prev_time = 0.0
     strike_prev_blade = PackedVector3Array()
@@ -2755,6 +2759,7 @@ func _check_strike_contact() -> void:
     var interval_begin: float = maxf(active_from, strike_prev_time)
     var interval_end: float = minf(active_to, strike_t)
     if interval_begin <= interval_end and strike_t >= active_from:
+        _cut_window = Vector2(active_from, active_to)
         if strike_prev_blade.size() == 2 and strike_t > strike_prev_time + 0.000001:
             var duration: float = strike_t - strike_prev_time
             var begin_alpha: float = clampf((interval_begin - strike_prev_time) / duration, 0.0, 1.0)
@@ -2794,6 +2799,8 @@ func _check_strike_contact() -> void:
                     part_box.get_center().y,
                     clampf(player.position.z, part_box.position.z, part_box.end.z))
             _register_strike_hit(hit_point)
+    if not strike_did_hit and strike_t <= active_to and not _hammer_equipped():
+        _molten_cuts.remember(rig, strike_t, _claw_equipped())
     strike_prev_time = strike_t
     strike_prev_blade = blade
 
@@ -2870,6 +2877,9 @@ func _register_strike_hit(world_hit: Vector3) -> void:
     var result: Dictionary = _apply_target_part_damage("melee", strike_damage,
         float(breaks[strike_index]), float(staggers[strike_index]),
         float(part_stats.get("stagger_extend", 0.18)))
+    if not vespa_chain and not _hammer_equipped():
+        var side := str(["R", "L", "RL"][strike_index]) if _claw_equipped() else ""
+        _begin_molten_cut(hit_part, result, _cut_window, side, world_hit)
     _show_target_damage_popup(int(result["applied_damage"]),
         _part_hit_surface(hit_part, world_hit))
     var strike_sound: AudioStreamPlayer = melee_finisher_audio if _is_strike_finisher() else hit_audio
@@ -2878,6 +2888,40 @@ func _register_strike_hit(world_hit: Vector3) -> void:
     _spawn_sparks(impact_origin, true)
     if not vespa_chain and not _heavy_equipped() and sword_trail != null:
         sword_trail.call("on_hit", impact_origin)
+
+## Only outgoing, confirmed blade contacts. Lock changes on break must not
+## reattach the old mark to the next part or the body.
+func _begin_molten_cut(hit_part: String, result: Dictionary, window: Vector2, side: String,
+        contact := Vector3.INF) -> void:
+    if int(result.get("applied_damage", 0)) <= 0 and float(result.get("part_damage", 0.0)) <= 0.0:
+        return
+    var weapon := str(rig.call("get_equipment_selection", "weapon_r"))
+    if weapon == "NONE" or HandSlots.is_fist(weapon) or side in ["P", "S"]:
+        return
+    if _arms_equipped():
+        var style: String = _arms().style()
+        if style in ["FIST", "PILE"] or (style == "BUILT" and weapon not in HandSlots.LONG_BLADE_ARMS.values()):
+            return
+        if style == "POLE" and weapon in ["PLC", "PLD"]:
+            return
+        if side not in ["L", "RL"] and not (side == "E" and weapon == "PLE"):
+            side = "R"
+    var part := str(result.get("part", ""))
+    if part.is_empty():
+        part = hit_part
+    var anchor := target
+    var box: AABB
+    if not part.is_empty():
+        if not is_instance_valid(target_parts) or not target_parts.call("has_part", part):
+            return
+        box = target_parts.call("get_part_aabb", part)
+    else:
+        box = _target_hit_aabb()
+    if is_instance_valid(target_parts) and target_parts.has_method("cut_anchor"):
+        anchor = target_parts.call("cut_anchor", part, target)
+    _molten_cuts.begin(rig, anchor, box, player.global_position, window, side,
+        weapon in HandSlots.CLAWS, BLADE_THICKNESS, contact)
+
 
 # Reuse melee1 equipment damage parameters for this single foot impact.
 # No sword trail; the STEP collision sweep stays intact.
@@ -3087,6 +3131,7 @@ func _tick_target_respawn(delta: float) -> void:
 
 
 func _reset_target_after_respawn() -> void:
+    _molten_cuts.clear_marks()
     _stop_player_audio()
     _se.active = not _se.include_boss
     # Shared by timer expiration and training KO recovery. Reset each
@@ -5614,6 +5659,8 @@ func _check_arms_contact() -> void:
             break
         arms_hit += 1
         strike_did_hit = arms_hit >= hits.size()
+    if not strike_did_hit and arms_hit < hits.size() and f >= float(hits[arms_hit]) - 6.0:
+        _molten_cuts.remember(rig, f / ClawArms.FPS, true)
     strike_prev_blade = rig.call("get_blade_world_segment")
 
 func _register_arms_hit(info: Dictionary, index: int) -> void:
@@ -5632,6 +5679,14 @@ func _register_arms_hit(info: Dictionary, index: int) -> void:
         portion * (float(breaks[0]) + float(breaks[1]) + float(breaks[2])),
         portion * (float(staggers[0]) + float(staggers[1]) + float(staggers[2])),
         float(part_stats.get("stagger_extend", 0.18)))
+    # Timed combinations use reach instead of a swept damage volume. Follow
+    # each striking edge only through its own authored follow-through.
+    var side := str(info.sides[index])
+    var contact_frame := float(info.hits[index])
+    var stop_frame := maxf(contact_frame, _heavy_frame()) + (3.0 if side == "T" else ArmsArc.TAIL)
+    if index + 1 < info.hits.size():
+        stop_frame = minf(stop_frame, float(info.hits[index + 1]))
+    _begin_molten_cut(part, result, Vector2(contact_frame - 1.0, stop_frame) / ClawArms.FPS, side)
     var heavy: bool = float(index) in (info.heavy as Array) or index in (info.heavy as Array) \
         or (str(info.get("charge", "")) == "release" and arms_level >= 2) # 強打の効果音を選択
     var box := AABB(target.global_position, Vector3.ZERO)
@@ -6578,6 +6633,7 @@ func _process(delta: float) -> void:
     # rig がスミアを更新した後、命中と停止を処理する。
     # The rig (priority -1) sampled this interval before this parent.
     _contact_impact.advance(delta)
+    _molten_cuts.advance(delta, rig, combat_state == CombatState.STRIKE, BLADE_THICKNESS)
     var hit_stop_at_frame_start: bool = hit_stop_remaining > 0.0
     var heavy_active := combat_state == CombatState.STRIKE and _heavy_equipped()
     var arms_active := heavy_active and _arms_equipped()

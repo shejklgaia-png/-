@@ -969,6 +969,9 @@ func get_leg_attack_mesh_boxes(id: String) -> Array[AABB]:
 func get_body_hit_aabb() -> AABB:
     return _bounds("")
 
+func cut_anchor(id: String, body: Node3D) -> Node3D:
+    return bone_nodes.get(_normalize_boss_part(id), body) as Node3D
+
 func get_part_center(id: String) -> Vector3:
     id = _normalize_boss_part(id)
     if not installed or not bone_nodes.has(id):

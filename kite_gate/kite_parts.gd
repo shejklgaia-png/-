@@ -105,6 +105,9 @@ func get_part_center(id: String) -> Vector3:
 func get_part_aabb(id: String) -> AABB:
     return _boxes.get(id, _boxes[""])
 
+func cut_anchor(id: String, body: Node3D) -> Node3D:
+    return _chest if id.is_empty() else super.cut_anchor(id, body)
+
 func get_part_aim_world(id: String) -> Vector3:
     return get_part_center(id)
 
