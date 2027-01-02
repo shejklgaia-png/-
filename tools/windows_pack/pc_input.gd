@@ -3,6 +3,8 @@ extends CanvasLayer
 const Combat = preload("res://scripts/pc_combat.gd")
 const Menu = preload("res://scripts/pc_menu.gd")
 const Desk = preload("res://scripts/pc_desk.gd")
+const BattleHud = preload("res://scripts/pc_battle_hud.gd")
+const HUD_PREFS := "user://pc_hud.cfg"
 const DEAD := 0.19
 const KEYS := {KEY_ENTER: JOY_BUTTON_A, KEY_KP_ENTER: JOY_BUTTON_A,
     KEY_SPACE: JOY_BUTTON_A, KEY_ESCAPE: JOY_BUTTON_B, KEY_K: JOY_BUTTON_X,
@@ -16,7 +18,10 @@ var device_name := ""
 var playstation := false
 var using_pad := false
 var focused := true
-var help := false
+var guide_mode := 0 # automatic, always, off
+var large_hud := false
+var guide_time := 0.0
+var gauges := BattleHud.new()
 var paused_here := false
 var pause_row := 0
 var combat := Combat.new()
@@ -32,6 +37,11 @@ func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
     process_physics_priority = -90
     layer = 150
+    var prefs := ConfigFile.new()
+    if FileAccess.file_exists(HUD_PREFS) and prefs.load(HUD_PREFS) == OK:
+        guide_mode = clampi(int(prefs.get_value("battle", "guide", 0)), 0, 2)
+        large_hud = bool(prefs.get_value("battle", "large", false))
+    add_child(gauges)
     add_child(desk)
     desk.bind(self)
     Input.joy_connection_changed.connect(_connection)
@@ -54,6 +64,8 @@ func _scene() -> void:
     if paused_here:
         _pause(false)
     menu.bind(scene)
+    if is_instance_valid(menu.room) and menu.room.name == &"CommandNexusWorld":
+        gauges.remember_names(menu.room.BOSS_ENTRIES)
     var battle := scene.get_node_or_null("CompletedFrameContainer/CompletedBattleFrame")
     var actor: Node
     if battle != null:
@@ -63,7 +75,8 @@ func _scene() -> void:
                 break
     combat.bind(actor)
     in_battle = is_instance_valid(actor)
-    help = false
+    gauges.bind(actor)
+    guide_time = 5.0
     _flick_ready = false
     _select_latch = 0
     desk.refresh()
@@ -77,6 +90,7 @@ func _mode(gamepad: bool) -> void:
     if gamepad == using_pad:
         return
     using_pad = gamepad
+    guide_time = 5.0
     if not gamepad:
         menu.release()
     Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if using_pad else Input.MOUSE_MODE_VISIBLE
@@ -173,7 +187,14 @@ func _process(dt: float) -> void:
     if scene != null and scene.get_instance_id() != _scene_id and scene.is_node_ready():
         _scene()
     if _transition():
+        gauges.hide()
+        desk.visible = not in_battle
         return
+    desk.show()
+    if in_battle:
+        gauges.sync(large_hud)
+        if guide_time > 0.0 and combat.live():
+            guide_time = maxf(0.0, guide_time - dt)
     var left := _stick()
     if not in_battle and not paused_here:
         var gate := menu.state() == "DEPLOYMENT"
@@ -190,7 +211,7 @@ func _select(value: float) -> void:
     elif absf(value) > 0.58 and _select_latch != int(signf(value)):
         _select_latch = 1 if value > 0.0 else -1
         if paused_here:
-            pause_row = posmod(pause_row + _select_latch, 2)
+            pause_row = posmod(pause_row + _select_latch, 4)
         else:
             menu.steer(Vector2(0.0, _select_latch))
 
@@ -203,13 +224,32 @@ func _pause(enabled: bool) -> void:
     get_tree().paused = enabled
     desk.refresh()
 
+func _cycle(step: int) -> void:
+    if pause_row == 1:
+        guide_mode = posmod(guide_mode + step, 3)
+        guide_time = 5.0
+    elif pause_row == 2:
+        large_hud = not large_hud
+    else:
+        return
+    var prefs := ConfigFile.new()
+    prefs.set_value("battle", "guide", guide_mode)
+    prefs.set_value("battle", "large", large_hud)
+    prefs.save(HUD_PREFS)
+    desk.refresh()
+
 func _pause_action(btn: int) -> void:
-    if btn == JOY_BUTTON_START or btn == JOY_BUTTON_B:
+    if btn in [JOY_BUTTON_START, JOY_BUTTON_B, JOY_BUTTON_BACK]:
         _pause(false)
-    elif btn in DIR:
-        pause_row = 1 - pause_row
+    elif btn in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]:
+        pause_row = posmod(pause_row + (1 if btn == JOY_BUTTON_DPAD_DOWN else -1), 4)
+    elif btn in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+        _cycle(1 if btn == JOY_BUTTON_DPAD_RIGHT else -1)
     elif btn == JOY_BUTTON_A:
-        var leave := pause_row == 1
+        if pause_row in [1, 2]:
+            _cycle(1)
+            return
+        var leave := pause_row == 3
         _pause(false)
         if leave and is_instance_valid(combat.world):
             combat.world._request_return_to_nexus()
@@ -235,14 +275,19 @@ func _input(event: InputEvent) -> void:
             get_viewport().set_input_as_handled()
         elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
             if in_battle:
-                combat.reset()
+                if desk.pause_hint.has_point(event.position) and combat.live():
+                    _pause(true)
+                    get_viewport().set_input_as_handled()
+                else:
+                    combat.reset()
             elif desk.shortcut(event.position):
                 get_viewport().set_input_as_handled()
         return
     if event is InputEventJoypadMotion:
         if pad < 0 and absf(event.axis_value) > 0.58:
             _device(event.device)
-        if event.device == pad and event.axis <= JOY_AXIS_RIGHT_Y and absf(event.axis_value) > 0.29:
+        if event.device == pad and ((event.axis <= JOY_AXIS_RIGHT_Y and absf(event.axis_value) > 0.29) \
+                or (event.axis == JOY_AXIS_TRIGGER_LEFT and event.axis_value > 0.45)):
             _mode(true)
         get_viewport().set_input_as_handled()
         return
@@ -293,11 +338,9 @@ func _input(event: InputEvent) -> void:
 
 func _battle_button(btn: int) -> void:
     match btn:
-        JOY_BUTTON_START:
+        JOY_BUTTON_START, JOY_BUTTON_BACK:
             if combat.live():
                 _pause(true)
-        JOY_BUTTON_BACK:
-            help = not help
         JOY_BUTTON_X, JOY_BUTTON_RIGHT_SHOULDER:
             combat.action("attack", _walk())
         JOY_BUTTON_A, JOY_BUTTON_B:

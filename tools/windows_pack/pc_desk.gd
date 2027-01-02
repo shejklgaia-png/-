@@ -24,6 +24,10 @@ var _font: Font
 var _title: Font
 var _digits: Font
 var _pad: Dictionary
+var pause_hint := Rect2()
+var _prompt := false
+var _normal := false
+var _branch := false
 
 func bind(layer_node: Node) -> void:
     host = layer_node
@@ -40,8 +44,18 @@ func refresh() -> void:
 
 func sync() -> void:
     var menu: RefCounted = host.menu
-    var now := [host.in_battle, host.help, host.paused_here, host.pause_row, host.using_pad]
-    if not host.in_battle:
+    var now := [host.in_battle, host.paused_here, host.pause_row, host.using_pad, host.playstation]
+    if host.in_battle:
+        var live: bool = host.guide_mode != 2 and not host.paused_here and host.combat.live()
+        _prompt = live and (host.guide_mode == 1 or host.guide_time > 0.0)
+        _normal = false
+        _branch = false
+        if live:
+            var touch: Control = host.combat.world.touch_ui
+            _normal = touch.combo_visible and touch.combo_normal_ready
+            _branch = touch.combo_visible and touch.combo_flick_ready
+        now.append_array([_prompt, _normal, _branch, host.guide_mode, host.large_hud])
+    else:
         _area = menu.state()
         now.append_array([_area, menu.hover, menu.point, menu.down, menu.pointer, menu.row, menu.page_id])
     if now != _last:
@@ -161,35 +175,96 @@ func _side_panels() -> void:
             draw_circle(p, 4, LIGHT, true, -1.0, true)
 
 func _pause_box(row: int) -> Rect2:
-    return Rect2(828, 594 + 110 * row, 620, 92)
+    return Rect2(368, 456 + 117 * row, 648, 96)
 
 func pause_hit(at: Vector2) -> int:
-    for i in 2:
+    for i in 4:
         if _pause_box(i).has_point(at):
             return i
     return -1
 
+func _pause_panel() -> void:
+    draw_rect(Rect2(0, 0, WIDTH, HEIGHT), Color(0.008, 0.023, 0.042, 0.69))
+    draw_rect(Rect2(300, 218, 1676, 864), Color("#07131ff2"))
+    _line(300, 218, 1676, CYAN)
+    draw_rect(Rect2(1084, 294, 2, 710), LINE)
+    _cap(368, 291, "SERA    /    PAUSE")
+    _text(368, 348, "一時停止", 51, LIGHT, _title)
+    var guide: String = ["自動", "常時", "なし"][host.guide_mode]
+    var options := ["", guide, "大" if host.large_hud else "標準", ""]
+    for i in 4:
+        var selected: bool = host.pause_row == i
+        var rect := _pause_box(i)
+        var tone := INK if selected else LIGHT
+        draw_rect(rect, CYAN if selected else SURFACE)
+        _text(396, rect.position.y + 22, ["戦闘を再開", "操作ガイド", "ゲージと文字", "ネクサスへ帰還"][i], 34, tone, _title)
+        if not options[i].is_empty():
+            _text(762, rect.position.y + 24, "‹  " + options[i] + "  ›", 32, tone if selected else CYAN,
+                _title, 230, HORIZONTAL_ALIGNMENT_RIGHT)
+    _text(368, 944, _pad.ok + "  決定      " + _pad.back + "  戻る      ← →  変更", 28, SOFT, _title, 658)
+    _text(1154, 288, "戦闘操作", 40, LIGHT, _title)
+    var rows := _combat_rows()
+    for i in rows.size():
+        var y := 384 + i * 78
+        _line(1154, y - 13, 750, LINE)
+        _text(1154, y, rows[i][1], 30, LIGHT, _font, 414)
+        _text(1576, y, rows[i][0], 30, CYAN, _title, 327, HORIZONTAL_ALIGNMENT_RIGHT)
+
+func _key_width(key: String) -> float:
+    return maxf(48, 22 + _title.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x)
+
+func _legend(at: Vector2, items: Array, right: bool) -> void:
+    if items.is_empty():
+        return
+    var w := 8.0
+    for item in items:
+        w += _key_width(item[0]) + _title.get_string_size(item[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 29).x + 39.0
+    if not right:
+        var factor := 1.16 if host.large_hud else 1.0
+        pause_hint = Rect2(46, HEIGHT - 36 - 72 * factor, w * factor, 72 * factor)
+    var x := at.x - (w if right else 0.0)
+    var y := at.y
+    draw_rect(Rect2(x,y,w,72), Color(0.012,0.041,0.073,0.84))
+    x += 16
+    for item in items:
+        var key: String = item[0]
+        var tone: Color = item[2]
+        var key_w := _key_width(key)
+        if host.using_pad and key.length() == 1:
+            draw_circle(Vector2(x + key_w * 0.5, y + 36), 23, tone, true, -1, true)
+        else:
+            draw_rect(Rect2(x, y + 14, key_w, 44), tone)
+        _text(x, y + 14, key, 28, INK, _title, key_w, HORIZONTAL_ALIGNMENT_CENTER)
+        x += key_w + 12
+        _text(x, y + 13, item[1], 29, tone, _title)
+        x += _title.get_string_size(item[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 29).x + 27.0
+
 func _battle() -> void:
     if host.paused_here:
-        draw_rect(Rect2(0, 0, WIDTH, HEIGHT), Color(0.01, 0.03, 0.06, 0.72))
-        draw_rect(Rect2(762, 373, 752, 541), INK)
-        _line(762, 373, 752, CYAN)
-        _cap(828, 426, "SERA    /    PAUSED")
-        _text(828, 487, "一時停止", 46, LIGHT, _title)
-        for i in 2:
-            var selected: bool = host.pause_row == i
-            var rect := _pause_box(i)
-            draw_rect(rect, CYAN if selected else SURFACE)
-            _text(rect.position.x + 24, rect.position.y + 20, ["戦闘を再開", "ネクサスへ帰還"][i], 34, INK if selected else LIGHT, _title)
-        _text(828, 837, _pad.ok + "   決定       " + _pad.back + "   閉じる", 26, SOFT)
-    elif host.help:
-        draw_rect(Rect2(42, 289, 644, 765), Color(0.025, 0.063, 0.10, 0.94))
-        _cap(70, 325, "BATTLE CONTROLS")
-        var rows := _combat_rows()
-        for i in rows.size():
-            _binding(70, 396 + i * 79, rows[i][0], rows[i][1])
+        _pause_panel()
+        return
+    if not (_prompt or _normal or _branch):
+        return
+    var pad: bool = host.using_pad
+    var ps: bool = pad and host.playstation
+    var items := []
+    if _prompt or _normal:
+        items.append([_pad.x, "追撃" if _normal else "攻撃", CYAN if _normal else LIGHT])
+    if _prompt:
+        items.append([_pad.ok if pad else "Space", "回避", LIGHT])
+        items.append([("L1" if ps else "LB") if pad else "Shift", "ガード", LIGHT])
+    if _prompt or _branch:
+        items.append([_pad.y, "派生可" if _branch else "派生", AMBER if _branch else LIGHT])
+    var scale_hud := 1.16 if host.large_hud else 1.0
+    draw_set_transform(Vector2(WIDTH - 46, HEIGHT - 36), 0, Vector2.ONE * scale_hud)
+    _legend(Vector2(0, -72), items, true)
+    if _prompt:
+        draw_set_transform(Vector2(46, HEIGHT - 36), 0, Vector2.ONE * scale_hud)
+        _legend(Vector2(0, -72), [[_pad.pause if pad else "Esc", "一時停止・操作", LIGHT]], false)
+    draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 func _draw() -> void:
+    pause_hint = Rect2()
     if not is_instance_valid(host):
         return
     if host.using_pad:

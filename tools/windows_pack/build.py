@@ -105,34 +105,15 @@ def prepare(stage, demo):
                     "anchors_preset = -1\nanchor_left = 0.5\nanchor_right = 0.5\nanchor_bottom = 1.0\n"
                     "offset_left = -360.0\noffset_right = 360.0")
         (stage / scene).write_text(text, encoding="utf-8")
-    # Keep the centre free for the active lock. The portrait HUD normally
-    # scales every bar with the full viewport width, obscuring the boss.
-    meters = Path("scripts/sera_clean_training_hud.gd")
-    text = (ROOT / meters).read_text(encoding="utf-8")
-    text = once(text, "var scale_factor: float = size.x / DESIGN_WIDTH",
-                "var scale_factor: float = size.x / (2.0 * DESIGN_WIDTH)")
-    text = once(text, '    _draw_target_row("BOSS", boss_hp, boss_max,',
-                """    draw_set_transform(Vector2(size.x - DESIGN_WIDTH * scale_factor, -58.0 * scale_factor),
-        0.0, Vector2(scale_factor, scale_factor))
-    _draw_target_row("BOSS", boss_hp, boss_max,""")
-    (stage / meters).write_text(text, encoding="utf-8")
-    # Several arenas use batched geometry and draw all text last. Offset
-    # its background, filled bars and labels together in design space.
-    fast = Path("works_gate/works_vitals_hud.gd")
-    text = (ROOT / fast).read_text(encoding="utf-8")
-    text = once(text, "size.x / DESIGN_WIDTH", "size.x / (2.0 * DESIGN_WIDTH)")
-    text = once(text, "const BAR_LEFT := 113.0",
-                "const ENEMY := Vector2(DESIGN_WIDTH, -58.0)\nconst BAR_LEFT := 113.0")
-    for row, end, height in (("BOSS", "695.0", "12.0"), ("PART", "385.0", "7.0")):
-        track = f"_slanted_quad(25.0, {row}_ROW_TOP + 8.0, {end}, {height})"
-        text = once(text, track, f"_slanted_quad(ENEMY.x + 25.0, ENEMY.y + {row}_ROW_TOP + 8.0, "
-                    f"ENEMY.x + {end}, {height})")
-    for x in ("25.0", "694.0"):
-        text = once(text, f"Vector2({x}, top)", f"ENEMY + Vector2({x}, top)")
-    text = once(text, "_slanted_quad(25.0, top + 8.0, lerpf(25.0,",
-                "_slanted_quad(ENEMY.x + 25.0, ENEMY.y + top + 8.0, ENEMY.x + lerpf(25.0,")
-    (stage / fast).parent.mkdir(exist_ok=True, parents=True)
-    (stage / fast).write_text(text, encoding="utf-8")
+    # The PC window draws both meter variants at the monitor's resolution.
+    # Mouse dragging keeps its compass. Pad/keyboard branches are represented
+    # by the actual input glyphs; never draw a simulated thumb for them.
+    for key, old in (("scripts/touch_overlay.gd", "    if dragging or combo_visible:\n        _draw_analog_controller"),
+                     ("works_gate/works_touch_overlay.gd", "    var shown := dragging or combo_visible")):
+        overlay = Path(key)
+        text = (ROOT / overlay).read_text(encoding="utf-8")
+        (stage / overlay).parent.mkdir(exist_ok=True, parents=True)
+        (stage / overlay).write_text(once(text, old, old.replace(" or combo_visible", "")), encoding="utf-8")
     prompt = Path("scripts/sera_title_screen.gd")
     (stage / prompt).write_text((ROOT / prompt).read_text(encoding="utf-8").replace(
         '"Tap to Start"', '"Press any button"'), encoding="utf-8")
