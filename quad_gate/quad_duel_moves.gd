@@ -16,6 +16,7 @@ var poser := Poser.new()
 var fire := Fire.new()
 var health := 1.0
 var automatic := true
+var pace := 1.0                      # 技と技の間の倍率(quad_duel_tuning.gd の rest)
 var slack := 0.0
 var attack_serial := 0
 var last := ""
@@ -213,7 +214,7 @@ func _advance_attack(dt: float, player_pos: Vector3) -> void:
 func _after() -> void:
 	_next = str(_m.get("next", ""))
 	_drive.motion = _flat(_velocity).limit_length(4.0)
-	_idle(float(_m.rest))
+	_idle(float(_m.rest) * pace)
 
 
 ## 表の進みで機体を動かす。速さの変わり方が車体の傾きになる

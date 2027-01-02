@@ -9,13 +9,15 @@ const JOLT_BOUNCES := 7.5
 const JOLT_DECAY := 9.0
 var _sheet: Dictionary
 var _duel: Duel
+var last_blow_tag := ""
 var _jolt := 0.0
 var _jolt_t := 0.0
 
 
 func _ready() -> void:
-	_sheet = Tuning.SHEETS[type]
+	_sheet = Tuning.sheet(type)
 	_duel = FIGHTERS[type].new()
+	_duel.pace = float(_sheet.rest)
 	_moves = _duel
 	BittaranTuning.begin(false)
 	_shield_rules()
@@ -60,6 +62,7 @@ func _update_enemy_fire_eligibility() -> void:
 	super._update_enemy_fire_eligibility()
 	for hit: Dictionary in hits:
 		if _live and not _returning_to_nexus and target_hp > 0 and player_hp > 0.0:
+			last_blow_tag = str(hit.get("tag", ""))
 			incoming_blow = hit.blow
 			# 重い一撃は、盾で受けると大きく削られる
 			BittaranTuning.guard_cost = float(_sheet.guard_cost) * (float(_sheet.guard_heavy) if hit.blow else 1.0)

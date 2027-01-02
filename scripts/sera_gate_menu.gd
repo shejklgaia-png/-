@@ -24,7 +24,9 @@ const LEVELS := {"res://scenes/bittaran_battle.tscn": preload("res://scripts/bit
     "res://quadtwin_gate/quadtwin_battle.tscn": preload("res://quadtwin_gate/quadtwin_tuning.gd"),
     "res://kite_gate/kite_battle.tscn": preload("res://kite_gate/kite_tuning.gd"),
     "res://kite_gate/kite_fine_battle.tscn": preload("res://kite_gate/kite_tuning.gd"),
-    "res://renso_gate/renso_battle.tscn": preload("res://renso_gate/renso_tuning.gd")}
+    "res://renso_gate/renso_battle.tscn": preload("res://renso_gate/renso_tuning.gd"),
+    "res://quad_gate/quad_battle.tscn": preload("res://quad_gate/quad_duel_tuning.gd"),
+    "res://quad_gate/quad_type2_battle.tscn": preload("res://quad_gate/quad_duel_tuning.gd")}
 const LEVEL_CARDS := [["normal", "ノーマル", "NORMAL", "標準の強さ"], ["hard", "ハード", "HARD", "一撃が重い。体力も少ない"]]
 const EDGE := 16.0         ## 枠の左右の余白
 const GAP := 10.0          ## カードの間
