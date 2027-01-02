@@ -918,6 +918,22 @@ func _advance_stream(dt: float) -> void:
         _hurt(30.0, way, false)
 
 
+## 描画済みの主翼の回転面と、自機のカプセルの接触を判定する。
+## 翼の拡縮、尾翼回避の傾き、床への食い込み制限も実メッシュから取得する。
+func _touch_main_rotor() -> bool:
+    var form: MeshInstance3D = _actor.main_form
+    var centre := form.to_global(Vector3.UP * Actor.TIP_Y)
+    var axis := form.global_basis.y.normalized()
+    var radius := Actor.TIP_RADIUS * form.global_basis.x.length()
+    for i in 13:
+        var gap := _player + Vector3.UP * lerpf(0.29, 1.71, float(i) / 12.0) - centre
+        var high := gap.dot(axis)
+        var rim := maxf(0.0, (gap - axis * high).length() - radius)
+        if high * high + rim * rim <= SERA * SERA:
+            return true
+    return false
+
+
 func _advance_blade() -> void:
     if _blade.is_empty():
         return
@@ -930,11 +946,8 @@ func _advance_blade() -> void:
     var struck := false
     var way := _flat(_player - body)
     match str(_blade.kind):
-        "rotor":                                # 倒した翼の前半分。中心から前へ、縁は床から見て楕円
-            var tip := 1.28 * sin(deg_to_rad(_val.pitch))
-            var deep := 2.22 * cos(deg_to_rad(_val.pitch))
-            var p := Vector2(off.x / (2.22 + SERA), (off.z - tip) / (deep + SERA))
-            struck = off.z > tip - 0.3 and p.length() <= 1.0 and float(_val.pitch) > 30.0
+        "rotor":                                # 実際に描画された主翼の回転面
+            struck = _touch_main_rotor()
             way = way.normalized() + _ahead()
         "tail":                                 # 尾の先が相手の角度を通り過ぎた時
             var turn := wrapf(rad_to_deg(atan2(-off.x, -off.z)), -180.0, 180.0)
@@ -949,12 +962,8 @@ func _advance_blade() -> void:
                 struck = struck or _touch(tip.origin - tip.basis.z.normalized() * 1.6, tip.origin, SERA + 0.24)
             struck = struck or (absf(off.x) < 1.0 and off.z > 0.8 and off.z < 2.6)
             way = _ahead()
-        "cut":                                  # 倒した回転翼の面そのものが、自機に触れたか
-            var disc := _actor.rotor_disc()
-            for i in 6:
-                var gap: Vector3 = _player + Vector3.UP * lerpf(0.2, 1.75, i / 5.0) - (disc[0] as Vector3)
-                var high := gap.dot(disc[1])
-                struck = struck or absf(high) < SERA + 0.05 and (gap - (disc[1] as Vector3) * high).length() < 2.22 + SERA * 0.7
+        "cut":                                  # 同じ主翼の回転面を使用
+            struck = _touch_main_rotor()
             way = way.normalized() * 0.5 + _ahead()
     if struck:
         _hurt(_blade.damage, way, true)
