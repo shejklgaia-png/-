@@ -117,7 +117,7 @@ func make_table() -> Dictionary:
 				"FR": [[0.22, Vector3(0, 0.1, 0)], [0.50, Vector3(-0.20, 0, 0.22), "in2"], [4.8, Vector3(-0.20, 0, 0.22)], [5.3, Vector3.ZERO]],
 				"RL": [[0.22, Vector3(0, 0.1, 0)], [0.52, Vector3(0.20, 0, -0.22), "in2"], [4.8, Vector3(0.20, 0, -0.22)], [5.3, Vector3.ZERO]],
 				"RR": [[0.22, Vector3(0, 0.1, 0)], [0.52, Vector3(-0.20, 0, -0.22), "in2"], [4.8, Vector3(-0.20, 0, -0.22)], [5.3, Vector3.ZERO]]}},
-		"過熱乱れ撃ち": {"time": 4.5, "heat": 9.0, "range": Vector2(5.0, 20.0), "weight": 1.6, "rest": 0.0, "late": true, "sided": true, "live": true, "turn": [Vector2(0.0, 4.0)], "lock": 9.0, "slow": 0.7, "chase": 2.1, "bite": 0.26, "rate": 2.6, "danger": 4.1, "main": true, "legs": true,
+		"過熱乱れ撃ち": {"time": 4.5, "heat": 9.0, "range": Vector2(5.0, 20.0), "weight": 1.6, "rest": 0.0, "late": true, "sided": true, "live": true, "turn": [Vector2(0.0, 4.0)], "lock": 9.0, "slow": 0.7, "chase": 1.4, "bite": 0.26, "rate": 2.6, "danger": 4.1, "main": true, "legs": true,
 			"go": [[0.45, Vector3.ZERO], [1.15, Vector3(5.6, 0, 0)], [1.30, Vector3(5.8, 0, 0)], [2.10, Vector3(-4.6, 0, 0)], [2.25, Vector3(-4.8, 0, 0)], [3.05, Vector3(5.6, 0, 0)], [3.20, Vector3(5.8, 0, 0)], [3.80, Vector3(0.6, 0, 0)], [4.3, Vector3(-0.6, 0, 0), "out2"]], "reach": [0.45, 0.5, 3.8, 6.2, 9.0, 3.0], "keep": 4.8,
 			"guns": [Vector2(0.72, 3.95)], "rpm": 12.0, "chip": 5.0, "high": 0.4, "shot": [0.5, 0.8, 3.95, 4.2, 0.35],
 			"does": [[0.05, "noise", "rev", 1.0], [0.48, "noise", "rush"], [1.24, "cannon_shot", 22.0, "shell"], [1.32, "noise", "rush", -2.0], [2.19, "cannon_shot", 22.0, "shell"], [2.27, "noise", "rush", -2.0], [3.14, "cannon_shot", 22.0, "shell"], [3.22, "noise", "rush", -2.0], [3.95, "cannon_shot", 26.0, "shell"], [4.1, "noise", "squeal"]],

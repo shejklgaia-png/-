@@ -11,6 +11,7 @@ var spare: Camera3D
 var mid := Vector3.INF
 var side_way := Vector3.ZERO
 var far := 1.0
+var hidden: Array[Node] = []
 
 func _initialize() -> void:
 	job = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
@@ -24,7 +25,6 @@ func _load() -> void:
 			w = current_scene.get_node_or_null("CompletedFrameContainer/CompletedBattleFrame/BittaranBattleWorld")
 			if w != null and w.get("_live") == true: break
 	w._duel.automatic = false
-	w.set("show_dev", false)
 
 func _side() -> void:
 	if not is_instance_valid(spare):
@@ -38,16 +38,22 @@ func _side() -> void:
 	spare.global_transform = Transform3D(Basis.IDENTITY, mid + side_way * far).looking_at(mid + Vector3.UP * 1.7)
 	spare.make_current()
 
-func _shot(name: String) -> void:
-	for v: String in job.get("views", ["game"]):
+## swap: 画面を1コマずつ交互に撮る。続けて2枚撮ると、その分だけ戦闘が先へ進んでしまうため
+func _shot(name: String, turn: int) -> void:
+	var views: Array = job.get("views", ["game"])
+	for v: String in [views[turn % views.size()]] if job.get("swap", false) else views:
 		if v == "side":
 			_side()
-			for c: Node in root.find_children("*", "CanvasLayer", true, false): c.set("visible", false)
+			for c: Node in root.find_children("*", "CanvasLayer", true, false):
+				if c.get("visible"): hidden.append(c); c.set("visible", false)
 		clock.draw(); await RenderingServer.frame_post_draw
 		var im := root.get_texture().get_image()
 		im.save_jpg("%s_%s_%s.jpg" % [job.out, v, name], 0.9)
 		clock.rest()
-		if v == "side": w.camera.make_current()
+		if v == "side":
+			w.camera.make_current()
+			for c in hidden: c.set("visible", true)
+			hidden.clear()
 
 var worst := {}
 var was := {}
@@ -125,7 +131,7 @@ func _run() -> void:
 		var go := {"left": Vector2(-1, 0), "right": Vector2(1, 0), "back": Vector2(0, 1), "fore": Vector2(0, -1)}
 		while k < times.size():
 			if t >= float(times[k]) - 0.0001:
-				if not job.get("measure", false) and not job.get("table", false): await _shot("%s_%05d" % [r.get("tag", "a"), roundi(float(times[k]) * 1000)])
+				if not job.get("measure", false) and not job.get("table", false): await _shot("%s_%05d" % [r.get("tag", "a"), roundi(float(times[k]) * 1000)], k)
 				k += 1
 			await process_frame
 			t += 1.0 / 60.0
