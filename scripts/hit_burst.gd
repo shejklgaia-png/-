@@ -26,6 +26,7 @@ var spark_origins: Array[Vector3] = []
 var spark_speeds: Array[float] = []
 var spark_sizes: Array[float] = []
 var spark_lives: Array[float] = []
+var last_spark := 0.0
 var spark_gravities: Array[float] = []
 var spark_drifts: Array[float] = []
 var spark_colors: Array[Color] = []
@@ -63,6 +64,7 @@ func _reset_sparks() -> void:
 func start_burst(world_hit: Vector3, blade_sweep: Vector3) -> void:
     origin = world_hit
     elapsed = 0.0
+    last_spark = 0.075  # 接触光の終端
     _reset_sparks()
     var right: Vector3 = view_camera.global_basis.x if view_camera != null else Vector3.RIGHT
     var up: Vector3 = view_camera.global_basis.y if view_camera != null else Vector3.UP
@@ -83,6 +85,7 @@ func start_burst(world_hit: Vector3, blade_sweep: Vector3) -> void:
         spark_speeds.append(rng.randf_range(190.0, 520.0))
         spark_sizes.append(rng.randf_range(4.8, 9.4))
         spark_lives.append(rng.randf_range(0.18, DURATION))
+        last_spark = maxf(last_spark, spark_lives[i])
         spark_gravities.append(rng.randf_range(95.0, 245.0))
         spark_drifts.append(rng.randf_range(-95.0, 95.0))
         spark_colors.append(tones[rng.randi_range(0, tones.size() - 1)])
@@ -128,8 +131,6 @@ func _streak_segment(start: Vector2, finish: Vector2, width: float, tint: Color,
 
 func _spark(i: int, center: Vector2, depth: float, scale_factor: float) -> void:
     var t: float = elapsed / spark_lives[i]
-    if t >= 1.0:
-        return
     var life_left: float = 1.0 - t
     var head: Vector2 = _point_at(i, elapsed, center, scale_factor)
     var halfway: Vector2 = _point_at(i, maxf(0.0, elapsed - TRAIL_LAG * 0.48), center, scale_factor)
@@ -150,7 +151,7 @@ func _spark(i: int, center: Vector2, depth: float, scale_factor: float) -> void:
 
 func _redraw() -> void:
     mesh.clear_surfaces()
-    if elapsed >= DURATION or view_camera == null or view_camera.is_position_behind(origin):
+    if elapsed >= last_spark or view_camera == null or view_camera.is_position_behind(origin):
         return
     # v302: camera depth and pixel scale must follow the struck surface,
     # not target_node (which always points at the whole boss BODY).
@@ -169,6 +170,7 @@ func _redraw() -> void:
         _rect(view_camera.unproject_position(origin), flash_px, Color("ffb85e"), depth + 0.004)
         _rect(view_camera.unproject_position(origin), flash_px * 0.55, Color("fffdf3"), depth - 0.002)
     for i in range(spark_dirs.size()):
+        if elapsed >= spark_lives[i]: continue
         var spawn: Vector2 = view_camera.unproject_position(spark_origins[i])
         _spark(i, spawn, depth, scale_factor)
     mesh.surface_end()

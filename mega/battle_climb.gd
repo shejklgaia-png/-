@@ -47,9 +47,13 @@ func setup(main: Node3D, args: Dictionary) -> void:
 var steps_ := 8
 func _exit_tree() -> void: preload("res://mega/mega_kit.gd").drop(); Engine.max_physics_steps_per_frame = steps_; Engine.remove_meta("sera_place")
 func say() -> void: super.say(); hint_t = 7.0
+const TRAVEL_SPEED := 0.9
 func reset() -> void:
+    boss.ground_travel = 0.0
+    stage.ground_scroll = 0.0
     if sound != null: sound.reset_actions()
     super.reset()
+    if opening_active(): mobs.draw_all()
 
 func snd(n: String, v := 1.0, delay := 0.0) -> void:
     if n.begins_with("mob_") and delay <= 0.0 and sound != null:
@@ -85,6 +89,12 @@ func before(dt: float) -> void:
             if q.a == null: q.a = cs[q.k]
             cs[q.k] = lerp(q.a, q.b, smoothstep(0.0, 1.0, clampf(q.t / q.d, 0, 1)))
         ctw = ctw.filter(func(q): return q.t < q.d)
+        # 履帯と地面と自機に同じ移動量を使う。破壊時の退避先と登り口は重機基準のまま。
+        if surf == "ground" and foes.track.hp > 0.0 and not over and not quiet():
+            var distance := TRAVEL_SPEED * dt
+            boss.ground_travel += distance
+            stage.ground_scroll = fposmod(boss.ground_travel, stage.TILE)
+            P.z -= distance
         boss.aim_at = W() + Vector3.UP; boss.advance(dt)
     place()
 func after(dt: float) -> void:
@@ -104,7 +114,13 @@ func after(dt: float) -> void:
         if act in ["hurt", "strike", "dash"] or over or quiet(): ready_ = {}
         if not near.is_empty(): marks3.ta = map.skin(surf); marks3.tb = map.skin(near.spot.to)
         marks3.advance(dt, near, ready_, P, map, surf)
-        enemies(dt); mobs.hold = over or quiet() or peek in ["end", "over"] or hd in ["rise", "hover", "bite", "stuck"]; mobs.advance(dt); cut_mobs(); fx.advance(dt)
+        # 開幕は出現・射撃タイマーも進めない。タップで peek が外れたフレームから通常進行。
+        if not opening_active():
+            enemies(dt)
+            mobs.hold = over or quiet() or peek in ["end", "over"] or hd in ["rise", "hover", "bite", "stuck"]
+            mobs.advance(dt)
+            cut_mobs()
+        fx.advance(dt)
         shade.position = Vector3(boss.position.x, 0.03, boss.position.z)
     if go_on or not live: _camera(dt); view = cam.global_transform
     boss.unseen(surf if live and leap.is_empty() and shot_w <= 0.0 and Profile.get_battle_fov() <= Profile.BATTLE_FOV_DEFAULT else "")      # 映らない部品の一覧は標準の視野角で調べた物。広げている時は全部描く

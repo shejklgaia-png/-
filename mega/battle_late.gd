@@ -16,7 +16,11 @@ func setup(main: Node3D, args: Dictionary) -> void:
     var k: String = args.get("start", ""); if k != "": args["intro"] = "0"
     super.setup(main, args)
     if k != "": jump(k); m.target_hp = roundi(m.BATTLE_HP * left()); m._refresh_hp_bar(); boss.advance(DT); place(); aims(); cut = true; _camera(DT); view = cam.global_transform; wear_view()
+const TRACK_HIT := 32.0
+const TRACK_INTERVAL := 1.0
+var next_track_hit := 0.0
 func reset() -> void:
+    next_track_hit = 0.0
     boss.near(0); super.reset(); map.build_late(boss); go_at = Vector3.INF; hv_t = 3.0; busy = false; pt = ""; hole = ""; gstage = 0; lifted = false; dropped = false; knocked = false; carrier = ""; show.mad = false; show.stuck = false; show.up_ = false; hint_ham = false
     if show.wave != null: show.wave.clear()
     var add := func(id: String, n: String, s: String, aim: Callable, when := Callable()) -> void: foes[id] = {"name": n, "hp": 1.0, "surf": s, "aim": aim, "when": when}
@@ -279,7 +283,12 @@ func landed() -> void:
 
 # ---- 敵
 func enemies(dt: float) -> void:
-    if surf == "ground" and foes.track.hp > 0.0 and peek != "open" and not busy and not over:      # 近づくまでは、上の砲台が足元を狙う
+    if surf == "ground" and foes.track.hp > 0.0 and not busy and not over:
+        # keep() で押し戻した後の面を使う。側面からの攻撃は安全。
+        if T >= next_track_hit and leap.is_empty() and safe <= 0.0 and Map.track_contact(P):
+            next_track_hit = T + TRACK_INTERVAL
+            hurt_by(Vector3.BACK, TRACK_HIT)
+        # 近づくまでは、上の砲台が足元を狙う
         if flat(W(), boss.W(TRACK)) > 7.0: heavy(dt)
     elif not busy and not over and hd in ["", "done"]: heavy(dt)
     if not surf in LATE: super.enemies(dt); return

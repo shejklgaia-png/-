@@ -13,6 +13,7 @@ const DOCK := Vector3(0, 36.78, -0.6)      # 収まった首。(向き, 前へ�
 var gaze = null; var fq := Quaternion.IDENTITY      # 首を伸ばした時に見る点(null ならセラ)
 var T := 0.0; var hy := 0.0; var hp := 0.0      # 目で追う向き(頭の左右・上下)
 var drive := 0.0; var advance_z := 0.0
+var ground_travel := 0.0  # 戦闘中は機体基準で地面を送る。演出の機体移動とは分ける
 var jar := 0.0      # いまの揺れの大きさ。s.shake を3コマほどで追いかけ、最初の1コマで画面と機体が跳ばないようにする
 var s := {"tilt": 0.0, "shake": 0.0, "jib": -23.6, "swing": 0.0, "bed": 0.0, "bar": 0.0, "belt": 1.0, "hook": Vector3(23, 20, 28), "hookyaw": 90.0, "hooktop": 31.0, "hookspin": 0.0, "roll": 0.0, "hooktip": Vector3(14.5, 38.0, 9.6), "tipw": 0.0, "bite": 0.0, "wild": 0.0,
     "neck": DOCK, "pitch": 0.0, "nyaw": 0.0, "jaw": 8.0, "cowl": 0.0, "watch": 1.0, "sway": 1.0, "free": 0.0, "gunyaw": 0.0, "gunpitch": -8.0, "t1yaw": 14.0, "t1pitch": -6.0, "t1roll": 0.0, "t0yaw": 60.0, "t0pitch": -4.0, "radar": 0.0, "snap": 0.0, "brk": 0.0, "jawroll": 0.0, "jawdrop": 0.0, "nroll": 0.0, "slump": 0.0, "sink": 0.0, "lamp": 44.0, "sag": 0.0, "gate": 0.0, "gem": 1.0, "gem_spin": 1.0}
@@ -260,6 +261,11 @@ func rooms() -> void:
 ## 形のずれが画面の3画素を超えない範囲で、粗い形へ替える(初めの設定は1画素)。絵はほぼ同じで、描く三角が3割から4割減る。この戦いの間だけ
 const ROUGH := 3.0; var view: Viewport; var rough_was := 1.0
 func _enter_tree() -> void: view = get_viewport(); rough_was = view.mesh_lod_threshold; view.mesh_lod_threshold = ROUGH
+# 一時的な付け替えでは保持し、重機が破棄される時に専用の射線用物理空間も解放する。
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_PREDELETE and arms != null:
+        arms.drop_all()
+
 func _exit_tree() -> void:
     if view != null: view.mesh_lod_threshold = rough_was; view = null
     if RenderingServer.frame_pre_draw.is_connected(rooms): RenderingServer.frame_pre_draw.disconnect(rooms)
@@ -268,6 +274,12 @@ func setup(rooms_before_ink := false) -> void:
     if not Engine.has_meta("mega_me"): Engine.set_meta("mega_me", true); RenderingServer.global_shader_parameter_add("mega_room", RenderingServer.GLOBAL_VAR_TYPE_MAT4, Projection()); RenderingServer.global_shader_parameter_add("mega_me", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO); RenderingServer.global_shader_parameter_add("mega_face", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
     var m := Kit.load_model(); model = m.root; shared = m.shared; parts = m.parts; add_child(model); _bones(); _trim()
     for k: String in parts: if k.begins_with("in_"): for q in [parts[k]] + parts[k].find_children("*", "GeometryInstance3D", true, false): q.lod_bias = 0.5      # 内部の壁は暗く、手前の物に隠れる。6画素まで粗くてよい
+    # 外装のうち奥の履帯・側板・甲板は、既存の遠距離用の面へ早めに切り替える。
+    # 顔・可動腕・破壊対象の左前履帯・登り口・武装は従来のまま。
+    for k: String in parts:
+        var deck := (k.begins_with("deck1_") and k.contains("__")) or k.begins_with("deck2__") or k.begins_with("deck3__")
+        if deck or k.begins_with("hull_") or k in ["track_L1", "track_L2"]:
+            if parts[k] is MeshInstance3D: parts[k].lod_bias = 0.6
     conv = JSON.parse_string(FileAccess.get_file_as_string("res://mega/conv.json"))
     for k in INNER + CRANE + ["in_cap", "in_gear", "in_lung", "in_rods", "in_rotor", "head_x", "eye_x", "horn_x"]: parts[k].position.z -= 490.0 if k in CRANE or k in ["in_gear", "in_lung", "in_rods", "in_rotor"] else 400.0; parts[k].visible = false
     for k in parts: rest[k] = parts[k].transform
@@ -289,6 +301,7 @@ func setup(rooms_before_ink := false) -> void:
                 for q in 46: mm.set_instance_color(q, Color(1, 1, 1, 1))
             var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = shared; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             var k := "%s%d" % [sd, i]
+            if k != "L0": mi.lod_bias = 0.6
             if k == "L0": mi.custom_aabb = AABB(Vector3(-10, -4, -20), Vector3(20, 30, 80))
             parts["track_" + k].add_child(mi); belts[k] = mm; parts["belt_" + k] = mi
     pile = Pile.new(); extra = MultiMesh.new(); extra.transform_format = MultiMesh.TRANSFORM_3D; extra.use_colors = true; extra.mesh = parts.shoe_d.mesh; extra.instance_count = pile.loose.size()
@@ -490,16 +503,12 @@ func apply(_dt: float) -> void:
     var bob := sin(T * 7.0) * 0.03 * minf(drive, 1.0)
     var here := Transform3D(Basis.from_euler(Vector3(deg_to_rad(1.25 * t + heel.y), 0, deg_to_rad(-1.35 * t - heel.x))), Vector3(0, bob + sin(T * 47.0) * j, advance_z + sin(T * 39.0) * j * 0.6))
     if transform != here: transform = here      # 同じ値でも入れ直すと、数百の部品の置き方が全部計算し直しになる
-    if belt_was != advance_z:                 # 止まっている間は履帯を計算し直さない
-        belt_was = advance_z
-        var step := Kit.belt_length() / 46.0
+    var phase := advance_z + ground_travel
+    if belt_was != phase:                 # 止まっている間は履帯を計算し直さない
+        belt_was = phase
         var intact: MultiMesh = belts.R0
-        var breaking: MultiMesh = belts.L0
-        for i in 46:
-            var link_pose := Kit.belt_at(step * i - advance_z)
-            intact.set_instance_transform(i, link_pose)
-            if s.snap <= 0.0: breaking.set_instance_transform(i, link_pose)
-        intact.set_meta(&"mega_belt_phase", advance_z)
+        Kit.roll_treads(phase, intact, belts.L0 if s.snap <= 0.0 else null)
+        intact.set_meta(&"mega_belt_phase", phase)
     if s.snap > 0.0 and pile_was != [s.snap, s.tilt, advance_z]:
         pile_was = [s.snap, s.tilt, advance_z]; _fallen_belt()
         if within: _tidy()

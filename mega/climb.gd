@@ -14,7 +14,7 @@ var DT := STEP; var pace := 1.0:      # pace: 時間の流れる速さ。1コマ
 var opt := {"out": "", "from": "0", "to": "999", "step": "2", "start": "S0", "until": ""}
 var world := Node3D.new(); var lean := Node3D.new(); var player: CharacterBody3D; var rig: Node3D
 const Kit_ := preload("res://mega/mega_kit.gd")
-var thru: RefCounted = preload("res://mega/thru.gd").new(); var sun_map: Node; var key := Vector3(-0.45, 0.65, 0.70); var boss: Node3D; var fx: Node3D; var cam := Camera3D.new(); var stage: Node3D; var shade: MeshInstance3D; var mark: MeshInstance3D
+var thru: RefCounted = preload("res://mega/thru.gd").new(); var sun_map: Node; var key := Vector3(-0.45, 0.65, 0.70); var boss: Node3D; var fx: Node3D; var cam: Camera3D; var stage: Node3D; var shade: MeshInstance3D; var mark: MeshInstance3D
 var trail: Node3D; var burst: Node3D
 var T := 0.0; var tick_n := 0
 # セラ
@@ -73,6 +73,8 @@ func _ready() -> void:
     # 足元の丸い影
     mark = MeshInstance3D.new(); var mp := PlaneMesh.new(); mp.size = Vector2(2.4, 2.4); mark.mesh = mp; var mm := ShaderMaterial.new(); mm.shader = load("res://mega/ground_shade.gdshader")
     mm.set_shader_parameter("half_size", Vector2(6.2, 6.2)); mm.set_shader_parameter("pad", Vector2(0.4, 0.4)); mm.set_shader_parameter("strength", 0.5); mark.material_override = mm; mark.set_meta("sera_no_view_edges", true); lean.add_child(mark)
+    # 単独再生だけ新規作成。戦闘シーンの setup では本編カメラを借りる。
+    cam = Camera3D.new()
     cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.far = 420.0; cam.near = 0.1; add_child(cam); cam.make_current()
     burst = load("res://scripts/hit_burst.gd").new(); world.add_child(burst); burst.set("view_camera", cam); burst.set("target_node", boss)
     trail = load("res://scripts/sword_trail.gd").new(); add_child(trail)

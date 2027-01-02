@@ -19,6 +19,7 @@ var _sun_axis := SUN
 var area: Dictionary = {}
 var follow: Node3D
 var _ground: MeshInstance3D
+var ground_scroll := 0.0  # 巨大重機戦の走行距離。空と遠景には加えない
 var _scenery: MeshInstance3D
 var _rng := RandomNumberGenerator.new()
 var _points := PackedVector3Array()
@@ -86,7 +87,7 @@ func _process(_delta: float) -> void:
     if not is_instance_valid(follow):
         return
     var at := follow.get_global_transform_interpolated().origin
-    var center := Vector3(roundf(at.x / TILE) * TILE, 0.0, roundf(at.z / TILE) * TILE)
+    var center := Vector3(roundf(at.x / TILE) * TILE, 0.0, roundf((at.z + ground_scroll) / TILE) * TILE - ground_scroll)
     if _ground.position != center:
         _ground.position = center
     # 自機とボスが離れるとカメラは後ろへ引く。遠景の裏へ回り込まないよう、自機との中間を中心にする
