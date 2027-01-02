@@ -1,0 +1,201 @@
+{
+  "base": 708,
+  "base_pck_sha256": "f0b32e90cd2e5c01a52510bd61a310d2aa9d255ac3562e1369b14de733a7707c",
+  "base_entries": 84,
+  "merged_entries": 111,
+  "version": 352,
+  "game_commit": "cf7c77e7904cd133c5d426cc9139aaf536b94425",
+  "changed": [
+    {
+      "path": "downburst_gate/downburst_battle.gdc",
+      "before": "523d6579ca66341cf4bdf4699fd7542e198f47f472f226e9323366a42b088da6",
+      "sha256": "c30041f92c72f3496015bce380d06e5f85fdca90ab3f9e876d346e03a8229e38"
+    },
+    {
+      "path": "downburst_gate/downburst_moves.gd.remap",
+      "before": null,
+      "sha256": "b8440840e66cf76df563d8bd371ca29bf72e1e1a11ca9721660149f2e648da36"
+    },
+    {
+      "path": "downburst_gate/downburst_moves.gdc",
+      "before": null,
+      "sha256": "c83db5e68eb61e5e6fa21fa8f03341308ee8d19f2947eae8571b3ffe15a71501"
+    },
+    {
+      "path": "downburst_gate/downburst_paint.gdshader",
+      "before": null,
+      "sha256": "09060d9d4f4ed4d881ac8021b4a6c2e391448400e13008dc9f4334e894e89850"
+    },
+    {
+      "path": "gheli_gate/gheli_battle.gd.remap",
+      "before": null,
+      "sha256": "7e6bce0d56a45ec83811b87d15fe3acadae58c60e4830e225d3713ca06e21dcc"
+    },
+    {
+      "path": "gheli_gate/gheli_battle.gdc",
+      "before": null,
+      "sha256": "90ea055c031f524d6c15ba890c3a605b25ccaf23a67e1fcf0e3517e24adc02d5"
+    },
+    {
+      "path": "gheli_gate/gheli_moves.gdc",
+      "before": "fb6bf087520c7f8d18e0f7351069e780ce1f2dccd20015ff7bbd7ff5de220463",
+      "sha256": "0e777fa4efd200e96f6dcbe85feb1bdcf081f797493f4fd532150d8e84daef1b"
+    },
+    {
+      "path": "gheli_gate/gheli_plate.gdshader",
+      "before": null,
+      "sha256": "6b6bcc68e5138039c397aa9239fb566b9730925fdf951101036b4af5c2335f2b"
+    },
+    {
+      "path": "kite_gate/kite_armor_fine.gdshader",
+      "before": null,
+      "sha256": "cc42f77fd5873329800c1a24cde246edeb2752c6b5a5dbde0555af77040cbb18"
+    },
+    {
+      "path": "kite_gate/kite_armor_join.gdshader",
+      "before": null,
+      "sha256": "0d6ddca5b56e3e9742a6db4f1e3d04fbc8e7b759678b45969133ac377500e7fe"
+    },
+    {
+      "path": "kite_gate/kite_battle.gdc",
+      "before": "cf2095176198e74dc741cc49124209a3490ee23c9e06ee0714ecea6d86cc960c",
+      "sha256": "8026f50ba3331a57aea2ea32cb7b8286c9f6e568619a30372f46c9dbe0643066"
+    },
+    {
+      "path": "kite_gate/kite_moves.gdc",
+      "before": "25a5a96f193758782fcf0f1d16a64a38d7b84de1aeb4a0b5d2688c0f1c40c4ed",
+      "sha256": "36787fb3c494dae0aeacbe882dbe34ae933c335a0fc63108fd7fe999f41037a0"
+    },
+    {
+      "path": "mega/armor_ids.gd.remap",
+      "before": null,
+      "sha256": "78669c5ea701e5710052fb5028ea782b8642c6eb54af67d87b7ab387afc86025"
+    },
+    {
+      "path": "mega/armor_ids.gdc",
+      "before": null,
+      "sha256": "dfa900253bf3e84e84b89d77aa18d6dd8dc6399ac644ae97f724ee02dc385666"
+    },
+    {
+      "path": "mega/battle.gdc",
+      "before": "091494ff7751f4fb973430df8bb363a1c29814c7c1a676e92669308a2c153b4f",
+      "sha256": "24195b4ebf12a42ebcee8659d1f32ac1d32ab899425f0e555ed358aa251ed38b"
+    },
+    {
+      "path": "mega/battle_climb.gdc",
+      "before": "788704060610009017e39f002bc4bd42d71edb0445caf7bf4a7da0e9793e4758",
+      "sha256": "7959c73fb5011bde808f44eadd81af1f7eb4e135395fa54978f4e52cd0e0c2b7"
+    },
+    {
+      "path": "mega/battle_guard.gd.remap",
+      "before": null,
+      "sha256": "10b502580813b935653b3e51b1c3d5065dc14d09f30cacd6876da2ced8819c59"
+    },
+    {
+      "path": "mega/battle_guard.gdc",
+      "before": null,
+      "sha256": "b54748c8a337fc03ce8a8530ab3fe2e3a46d8ba1a3b38b405952af71b5882c7d"
+    },
+    {
+      "path": "mega/boss_show.gd.remap",
+      "before": null,
+      "sha256": "3b5055c6ce9c134dc9cee2e82868af0b8d240ed4fa4fd179257b709eae58a4e6"
+    },
+    {
+      "path": "mega/boss_show.gdc",
+      "before": null,
+      "sha256": "881caef7ef3b40bec0757b971cc0fe9303c89a96896e5013bc476a05ec9276a6"
+    },
+    {
+      "path": "mega/line_id.gdshader",
+      "before": null,
+      "sha256": "acd0148372c04a37a58d0e9c9e5ed7581b5ea216efbe33543729f14280c360a7"
+    },
+    {
+      "path": "mega/mega.gdshader",
+      "before": "4813e83f8079f96357a56da942259ae37ac142e106be35aa3ebd455c9f056199",
+      "sha256": "0b7d15a1e74113d239ff1f4f6423145e3f85da0060b729c3cc70fddb9548e8e4"
+    },
+    {
+      "path": "mega/mega_kit.gd.remap",
+      "before": null,
+      "sha256": "e6353776beb670c7713efa5fb39c929701e5c60c7bb6cbc29041c0b6fc6a1cc6"
+    },
+    {
+      "path": "mega/mega_kit.gdc",
+      "before": null,
+      "sha256": "dd5a90ae3335348598a206f45a8cc2b95688b5b437b2e9cd37b4a27ae700c2c8"
+    },
+    {
+      "path": "mega/thru.gd.remap",
+      "before": null,
+      "sha256": "68b53cfd23246e810ae262c1fc4358e2c6f131fcb5406d37699eeb03ace20e66"
+    },
+    {
+      "path": "mega/thru.gdc",
+      "before": null,
+      "sha256": "b219dbe6ca31f1f7972fe678caa4fe9e70e5600b4d45c3ea51ece79473a3b1b1"
+    },
+    {
+      "path": "quadtwin_gate/quadtwin_battle.gdc",
+      "before": "6b901d07dbaeab307bc0d042404db57170da46d7abb8511fdcec88d44c0de9d5",
+      "sha256": "6ee8967a74d739d861fb53b7e4ed3e6bf70fbbc1be96ac9934d0df1df113300c"
+    },
+    {
+      "path": "quadtwin_gate/quadtwin_body.gdshader",
+      "before": null,
+      "sha256": "cd00e097474608bf6cd2ca4bd4f26a874447f585fd6d421950944ef06649e955"
+    },
+    {
+      "path": "quadtwin_gate/quadtwin_moves.gd.remap",
+      "before": null,
+      "sha256": "8eeaefc9b8205ec0e24e3c7fd71c09e71604c22b2123eae4db1b8dc9516c5508"
+    },
+    {
+      "path": "quadtwin_gate/quadtwin_moves.gdc",
+      "before": null,
+      "sha256": "1eafde8f18858c5801306b647230dea34b6cb4108f2948274efc5a06bdea4221"
+    },
+    {
+      "path": "renso_gate/renso_battle.gd.remap",
+      "before": null,
+      "sha256": "160360e214fe1ea880aace583e5cc530e9d0fdb5873659d3ab2df3b07f1cae70"
+    },
+    {
+      "path": "renso_gate/renso_battle.gdc",
+      "before": null,
+      "sha256": "6f5af60b7d938279285298369efdd0de37ed7b0e2a8f576c1763eea0d03a6d2a"
+    },
+    {
+      "path": "renso_gate/renso_body.gdshader",
+      "before": null,
+      "sha256": "a421d2b38aee72a4fe824f8bcd01f7a9c65857e2f30322d3936ffbd4db9e3e30"
+    },
+    {
+      "path": "renso_gate/renso_moves.gd.remap",
+      "before": null,
+      "sha256": "853ad2207ef03a29db927ef90012c3906b593b8ef57511d9aadae546fcffeaaa"
+    },
+    {
+      "path": "renso_gate/renso_moves.gdc",
+      "before": null,
+      "sha256": "a136fb6d41b85ce75fb5ee8820af33c1f49df0ad03191818064f5e71a2770f72"
+    },
+    {
+      "path": "scripts/main.gdc",
+      "before": "efafc10e0bc125f45d06f98390de0b4be5d96537551a92228d2c68147e46d7bf",
+      "sha256": "5341e508d55dd1e470850385b7b5adb31376acb35ec55a238529bf4469c81f54"
+    },
+    {
+      "path": "scripts/sera_gate_menu.gdc",
+      "before": "04b9cfcb8618946fb2201ea5d9fa72e718822c567dc8f763cb7a26dbb565c093",
+      "sha256": "a7e595a7613c0336ef105397c42b623648ee7a7b98ac565a3f2fe9e95a8cdf35"
+    },
+    {
+      "path": "scripts/sera_scene_id_outlines.gdc",
+      "before": "39a350e4292b6d9905c764821fef5256848b5b32177a1e3706c621ba46e06701",
+      "sha256": "f52d2d4228e72b87689bf97413b9b571f2c1d4e5b7648c5325428f911dbd8df7"
+    }
+  ],
+  "removed": []
+}
