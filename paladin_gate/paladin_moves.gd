@@ -69,6 +69,9 @@ const STEPS := {
     "Defeat": [[0.56, "foot_R", 0.4], [1.72, "foot_R", 0.45]],
 }
 
+# 各技の予備動作・当たり・威力は固定し、装甲を失うほど次の技までの間を詰める。
+var rest_scale := 1.0
+var hold_attack := false
 var phase := "stopped"
 var id := ""
 var clip := "Intro"
@@ -330,7 +333,7 @@ func _advance_attack(dt: float, player_pos: Vector3) -> void:
         _show("Dash", 0.0, 0.10)
     else:
         _crowded = _floor(player_pos - _root.global_position).length() < CROWD
-        _idle(float(_m.rest))
+        _idle(float(_m.rest) * rest_scale)
 
 
 ## 叩きつけた剣が落ちる所。
@@ -597,6 +600,11 @@ func _step(dt: float, player_pos: Vector3, stunned: bool) -> void:
             if clip_time >= _actor.clip_length(clip):
                 _idle(0.35)
         "idle":
+            # 震えの間は現在の技や着地を最後まで通し、次の攻撃を始めない。
+            if hold_attack:
+                _wait = 0.0
+                _loop("Idle", dt)
+                return
             _wait -= dt
             _walk(dt, player_pos)
             if _wait <= 0.0:

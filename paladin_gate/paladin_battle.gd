@@ -4,7 +4,8 @@ extends "res://scripts/main.gd"
 const Actor = preload("res://paladin_gate/paladin_actor.gd")
 const Body = preload("res://paladin_gate/paladin_body.gd")
 const Moves = preload("res://paladin_gate/paladin_moves.gd")
-const MUSIC := "res://assets/neural_flow_loop.ogg"
+const PaladinScore = preload("res://paladin_gate/paladin_score.gd")
+const PaladinShell = preload("res://paladin_gate/paladin_shell.gd")
 const ENTRY_Z := -9.0
 const BATTLE_HP := 1200
 const STEP_TICK_MAX := 0.5
@@ -14,6 +15,11 @@ const FRAME_TOP := 2.9
 var _actor := Actor.new()
 var _body := Body.new()
 var _moves := Moves.new()
+var _shell := PaladinShell.new()
+var _score: PaladinScore
+var _passage := -1.0
+var _waiting_for_beat := 0.0
+var _purged := false
 var _ready_to_fight := false
 var _live := false
 var _finished := false
@@ -56,6 +62,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+    if is_instance_valid(_score):
+        _score.stop_battle()
     if _ready_to_fight:
         _moves.stop()
         super._exit_tree()
@@ -88,6 +96,7 @@ func _build_target() -> void:
     target_parts = _body
     target.add_child(_body)
     _body.bind(_actor.meshes)
+    _shell.prepare(_actor)
     for mesh in _actor.meshes:
         WorldCelShading.apply_imported_character_surfaces(mesh)
     var ink := OUTLINE_SCRIPT.new()
@@ -113,16 +122,46 @@ func begin_mission_battle() -> void:
         return
     _live = true
     _moves.begin()
-    var track := ResourceLoader.load(MUSIC, "AudioStream") as AudioStream if ResourceLoader.exists(MUSIC, "AudioStream") else null
-    if track == null:
+    _score = PaladinScore.new()
+    add_child(_score)
+    _score.start_battle()
+
+
+func _break_armor(id: String) -> void:
+    _shell.release(id)
+    var count := _body.broken_count
+    _moves.rest_scale = 1.0 - 0.1 * mini(count, 2)
+    if _score != null:
+        _score.set_break_count(count)
+    if count == Body.ARMOR.size():
+        _moves.hold_attack = true
+
+
+func _advance_purge(delta: float) -> void:
+    if _body.broken_count != Body.ARMOR.size() or _passage >= PaladinScore.RELEASE + PaladinScore.BUILD:
         return
-    var music := AudioStreamPlayer.new()
-    music.name = "PaladinMusic"
-    music.stream = track
-    music.volume_db = -8.0
-    music.finished.connect(music.play.bind(0.0))
-    add_child(music)
-    music.play()
+    if _passage < 0.0:
+        # 次の拍を待つ。音声が停止・遅延した場合にも戦闘を止めない。
+        _waiting_for_beat += delta
+        if _score != null and not _score.passage_started() and _waiting_for_beat < 1.7:
+            return
+        _passage = 0.0
+    _passage += delta
+    if _passage < PaladinScore.RELEASE:
+        # 表示のみに小さな震えを加える。コリジョンやロックの中心は動かさない。
+        var strength := smoothstep(0.0, PaladinScore.RELEASE, _passage)
+        if _moves.phase == "idle":
+            _actor.position.x = (0.003 + 0.008 * strength) * sin(_passage * 72.0)
+        else:
+            _actor.position.x = 0.0
+        return
+    if not _purged:
+        _actor.position.x = 0.0
+        _shell.release("purge")
+        _moves.hold_attack = false
+        _purged = true
+    var rage := smoothstep(0.0, PaladinScore.BUILD, _passage - PaladinScore.RELEASE)
+    _moves.rest_scale = lerpf(0.8, 0.45, rage)
 
 
 func _make_caption() -> void:
@@ -149,7 +188,16 @@ func _make_caption() -> void:
 func _refresh_caption() -> void:
     if _caption != null and not _finished:
         var action := "よろけ" if _moves.phase == "hurt" else _moves.title()
-        _caption.text = "POPE SILVESTEIN   /   " + (action if not action.is_empty() else "教皇シルベスタイン")
+        if not _live:
+            action = "教皇シルベスタイン"
+        elif action.is_empty():
+            if _moves.hold_attack:
+                action = "震え"
+            elif _purged:
+                action = "猛攻" if _passage >= PaladinScore.RELEASE + PaladinScore.BUILD else "全身パージ"
+            else:
+                action = _body.status_line()
+        _caption.text = "POPE SILVESTEIN   /   " + action
 
 
 func _sample() -> void:
@@ -199,6 +247,8 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
     var result := super._apply_target_part_damage(kind, raw_attack, raw_break, weak_stagger, extension)
     if target_hp <= 0:
         _finish_sortie("POPE SILVESTEIN   /   撃破", true)
+    elif _live and bool(result["broken"]):
+        _break_armor(str(result["part"]))
     elif stagger_remaining > 0.0 and before <= 0.0:
         _moves.interrupt()
     return result
@@ -222,22 +272,31 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
     _finished = true
     _live = false
     _falling = defeated
+    _actor.position.x = 0.0
+    var return_delay := 2.0
     if defeated:
         _moves.fall()
+        return_delay = _moves.fall_time() + 0.9
+        if _score != null:
+            return_delay = maxf(return_delay, _score.on_defeated())
     else:
         _moves.stop()
+        if _score != null:
+            _score.stop_battle()
     _pending.clear()
     _caption.text = message
     set_physics_process(false)
     set_process_input(false)
     set_process_unhandled_key_input(false)
-    await get_tree().create_timer(_moves.fall_time() + 0.9 if defeated else 2.0, false).timeout
+    await get_tree().create_timer(return_delay, false).timeout
     if is_inside_tree() and not _returning_to_nexus:
         _request_return_to_nexus()
 
 
 func _process(delta: float) -> void:
     super._process(delta)
+    if _live and not _returning_to_nexus:
+        _advance_purge(delta)
     # 決着の後は物理が止まる。崩れ落ちる動作だけを進める。
     if _falling and not _returning_to_nexus:
         _moves.advance(minf(delta, 0.05), player.global_position, false)
