@@ -1,0 +1,71 @@
+name: SERA Windows v1031
+on:
+  push:
+    branches: [sera-windows-1031]
+    paths: [.github/workflows/windows-1031.yml]
+permissions:
+  contents: read
+env:
+  SOURCE: ab7a4e7b1611fd0f26611dba142ec10c98dd5065
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [SERA, SERA_Trial]
+    env:
+      TITLE: ${{ matrix.edition }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - name: Fetch the pinned Godot
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          cd "$RUNNER_TEMP"
+          at='https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable'
+          curl --fail --silent --show-error --location --max-time 600 -O "$at/Godot_v4.7.2-stable_linux.x86_64.zip" -O "$at/Godot_v4.7.2-stable_export_templates.tpz"
+          printf '%s  %s\n' \
+            9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65 Godot_v4.7.2-stable_linux.x86_64.zip \
+            ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079 Godot_v4.7.2-stable_export_templates.tpz | sha512sum --check --strict
+          unzip -q Godot_v4.7.2-stable_linux.x86_64.zip
+          to="$HOME/.local/share/godot/export_templates/4.7.2.stable"; mkdir -p "$to"
+          unzip -qjo Godot_v4.7.2-stable_export_templates.tpz 'templates/windows_release_x86_64.exe' 'templates/windows_debug_x86_64.exe' templates/version.txt -d "$to"
+          for doc in LICENSE.txt COPYRIGHT.txt; do
+            curl --retry 4 -fsSL "https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/$doc" -o "$doc"
+            test -s "$doc"
+          done
+      - name: Export Windows
+        run: |
+          set -eu
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install --quiet --only-binary :all: zstandard==0.26.0 pillow==13.0.0 fonttools==4.69.1 pyoxipng
+          opt=""
+          if [ "$TITLE" = SERA ]; then opt=--standard; fi
+          "$RUNNER_TEMP/py/bin/python" tools/windows_pack/build.py --godot "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" --notices "$RUNNER_TEMP" --out out $opt
+      - name: Check Windows package and walk code
+        run: |
+          set -eu
+          PYTHONPATH=tools/android_pack "$RUNNER_TEMP/py/bin/python" - <<'PY'
+          import diet,hashlib,os,zipfile
+          t=os.environ["TITLE"]
+          with zipfile.ZipFile(f"out/{t}_Windows_v1031.zip") as z:
+              assert z.testzip() is None
+              assert z.read(f"{t}/{t}.exe").startswith(b"MZ")
+              assert b'1031' in z.read(f"{t}/Readme.txt")
+              p=dict(diet.entries(z.read(f"{t}/{t}.pck")))
+              assert hashlib.sha256(p["scripts/sera_auto_run.gdc"]).hexdigest()=="4a21808a6e26ae4e72b37b1aab772b5f1555e56bb4b43af3d9eb4cce495a0c5e"
+              assert p["scripts/pc_battle_hud.gdc"].startswith(b"GDSC")
+              assert b"sera_pc" in p["project.binary"] and (b"sera_demo" in p["project.binary"])==(t=="SERA_Trial")
+          PY
+          sha256sum out/*.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ matrix.edition }}
+          path: out/*.zip
+          compression-level: 0
+          if-no-files-found: error
