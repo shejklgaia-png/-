@@ -20,9 +20,7 @@ const EDGE_USUAL := [[90.0, 80.0], [125.0, 115.0]]
 const EDGE_POLE := [[80.0, 80.0], [115.0, 115.0]]
 ## 決定の前の境のままにする脚。モノリスは脚の手調整が腰を大きく持ち上げるので、足が滑る（自動計算の走りで直す）。
 const EDGE_BEFORE := [[125.0, 125.0], [160.0, 160.0]]
-const KEEP_EDGE := ["S13", "NEON"]
-## ネオンは専用の走りで、横までは腰が進む向きを向く。左右とも136度から149度の間で後ろ走りへ渡し、右後ろと左後ろで脚がねじれて重なるのを避ける。
-const EDGE_NEON := [[136.0, 136.0], [149.0, 149.0]]
+const KEEP_EDGE := ["S13"]
 static var EDGES: Array = EDGE_USUAL[0]
 static var FULLS: Array = EDGE_USUAL[1]
 # Travel angles and corresponding authored strides, as shares of the edge-to-rear span.
@@ -30,7 +28,7 @@ const TURN_SHARE := [0.0, 0.0857, 0.3143, 0.4571, 0.6286, 0.8, 0.9714, 1.0]
 const STRIDE_SHARE := [0.0, 0.0435, 0.3217, 0.4696, 0.5652, 0.7304, 0.9826, 1.0]
 ## 走る機体ごとに、計算の前に選ぶ。
 static func choose_edge(legs: String, pole: bool) -> void:
-    var pair: Array = (EDGE_NEON if legs == "NEON" else EDGE_BEFORE) if legs in KEEP_EDGE else (EDGE_POLE if pole else EDGE_USUAL)
+    var pair: Array = EDGE_BEFORE if legs in KEEP_EDGE else (EDGE_POLE if pole else EDGE_USUAL)
     EDGES = pair[0]
     FULLS = pair[1]
 static func rear(degrees: float) -> float:
@@ -180,15 +178,11 @@ func sample(index: int, angle: float, phase: float) -> Dictionary:
         offset.y += floor_bias
         if OWN_HEIGHT.has(active_leg_set):
             offset.y -= float(OWN_HEIGHT[active_leg_set])
-        if active_leg_set == "NEON" or active_leg_set == "S04":
+        if active_leg_set == "S04":
             # Use the authored forward/rear transition, not a new gait.
             # The two bind lengths need different pelvis heights. Keeping the
             # deep forward offset in reverse pinned both S04 boots too long.
-            var turn := rear(rad_to_deg(angle))
-            if active_leg_set == "NEON":
-                offset.y -= lerpf(0.216, 0.158, turn)
-            else:
-                offset.y -= lerpf(0.180, 0.144, turn)
+            offset.y -= lerpf(0.180, 0.144, rear(rad_to_deg(angle)))
         if active_leg_set == "TIN":
             # ブリキ機の脚は共通脚より114mm短い。前進・横は90mm、後退は34mm腰を下げる。
             offset.y -= lerpf(0.090, 0.034, rear(rad_to_deg(angle)))
@@ -241,7 +235,7 @@ func support(side: int, point: Vector3, gap: float, root: Vector3,
         planted[side] = true
     var shift := anchors[side]-point
     shift.y = 0.0
-    if active_leg_set == "NEON" or active_leg_set == "S04":
+    if active_leg_set == "S04":
         # The fitted leg has a shorter travel envelope. Roll off the support
         # at toe-off instead of dragging an exhausted anchor along the floor.
         var separation := 0.018 * smoothstep(0.148, 0.205, shift.length()) * (1.0 - smoothstep(0.004, 0.05, gap))

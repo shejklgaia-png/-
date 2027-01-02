@@ -55,22 +55,6 @@ func apply_gait_height(values: Dictionary) -> void:
         if offset(key) != 0.0:
             values[key] = (100.0 + float(values.get(key, 0.0))) * (1.0 + offset(key) * 0.01) - 100.0
 
-## ネオンの脚は専用計算を維持。既存の歩幅・姿勢補正を通し、通常脚への二重適用を避ける。
-func stride_mean() -> float:
-    var standard := super.stride_mean()
-    if not muted and GAIT.cycle != 0.0 and equipment.call("current_for", "legs") == "NEON":
-        return standard * (1.0 + GAIT.cycle * 0.01)
-    return standard
-
-func total(slot: String, motion: String, own := false) -> Dictionary:
-    var values := super.total(slot, motion, own)
-    if not muted and slot == "legs" and motion == "run" and not own and equipment.call("current_for", "legs") == "NEON":
-        apply_gait_height(values)
-        for key in ["toe_front","toe_back","toe_out","knee_out"]:
-            if offset(key) != 0.0:
-                values[key] = float(values.get(key, 0.0)) + offset(key)
-    return values
-
 # 前傾の補正は今の背骨が傾いている面内で行う。正面の走りの傾きは約42度。
 # 同じ値を横走りの背骨にも向け、浅い後ろ走りを直立の反対側まで起こさない。
 func _run_torso(lean: float, side: float, twist: float) -> void:
@@ -96,23 +80,12 @@ func _run_torso(lean: float, side: float, twist: float) -> void:
 # 本編の部位補正後、接地と腕の干渉回避・二重関節配分の前に加える。
 # 時計は走行の1周を共有。停止中の編集でも、前コマに足さず同じ姿勢を再計算する。
 func apply(delta: float) -> void:
-    var empty := entries.is_empty()
-    if empty:
-        for slot in _now:
-            if not (_now[slot] as Dictionary).is_empty():
-                empty = false
-                break
     super.apply(delta)
     if muted or equipment == null or rig == null or rig.get_meta("sera_screening_only", false) or not rig._v107_run():
         return
     var motion := motion_key()
     if motion not in ["run", "start", "stop"]:
         return
-    if empty and equipment.call("current_for", "legs") == "NEON":
-        # 個別補正が0件のときは親の apply が早期終了する。
-        _watch_pose(delta)
-        _delta = delta
-        _present_legs(_legs_target())
     var mix := 1.0
     if motion != "run":
         var moving: RefCounted = rig.get("v107")

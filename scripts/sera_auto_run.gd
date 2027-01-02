@@ -1,5 +1,5 @@
 extends RefCounted
-## 走りの自動計算。ネオンだけは専用の走りのまま。手本は本編のセラホワイトの走りそのもの（sera_auto_run_table.gd）。
+## 走りの自動計算。手本は本編のセラホワイトの走りそのもの（sera_auto_run_table.gd）。
 ## 腰の動きと、股・膝・足首の角度をそのまま写し、長さだけを機体の脚に合わせて縮め伸ばしする。
 ## 1歩の時間も脚の長さに比例させるので、写しただけで足は床に止まる。最後に、着いた足のわずかなずれだけを消す。
 ## 姿勢がすべて決まった後に apply() で腰と脚を書き、次の姿勢計算の前に restore() で外す。腕と胸は元の姿勢のまま。
@@ -102,7 +102,7 @@ func _gait(key_name: String) -> float:
     return gear.part_tuning.offset(key_name) if gear != null else 0.0
 
 func ready() -> bool:
-    return enabled and rig != null and gear != null and String(gear.call("current_for", "legs")) != "NEON" # ネオンは専用の走りのまま
+    return enabled and rig != null and gear != null
 
 ## 走りの時計の進む速さ（1周/秒）。手本の1周を、脚の長さの比で延ばす。
 func rate(cadence: float) -> float:
