@@ -114,7 +114,7 @@ func _run() -> void:
 		var go := {"left": Vector2(-1, 0), "right": Vector2(1, 0), "back": Vector2(0, 1), "fore": Vector2(0, -1)}
 		while k < times.size():
 			if t >= float(times[k]) - 0.0001:
-				if not job.get("measure", false): await _shot("%s_%05d" % [r.get("tag", "a"), roundi(float(times[k]) * 1000)])
+				if not job.get("measure", false) and not job.get("table", false): await _shot("%s_%05d" % [r.get("tag", "a"), roundi(float(times[k]) * 1000)])
 				k += 1
 			await process_frame
 			t += 1.0 / 60.0

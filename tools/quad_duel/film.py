@@ -3,7 +3,7 @@ import glob, json, os, shutil, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
 GODOT = os.environ.get('GODOT', 'godot'); GAME = os.environ.get('SERA_GAME', '.')
 SCENE = {'grey': 'res://quad_gate/quad_battle.tscn', 'green': 'res://quad_gate/quad_type2_battle.tscn'}
-def take(kind, runs, d, views=('game',), size=(360, 780), timeout=900, head=False, **k):
+def take(kind, runs, d, views=('game',), size=(360, 780), timeout=240, head=False, **k):
     h = tempfile.mkdtemp(prefix='qf'); json.dump(dict(scene=SCENE[kind], out=d + '/s', views=list(views), runs=runs, **k), open(h + '/j.json', 'w'))
     env = dict(os.environ, HOME=h, XDG_DATA_HOME=h, XDG_CONFIG_HOME=h, XDG_CACHE_HOME=h)
     cmd = [GODOT, '--path', GAME, '--audio-driver', 'Dummy', '--fixed-fps', '60']

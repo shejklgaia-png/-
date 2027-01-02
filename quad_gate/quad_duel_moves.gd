@@ -5,7 +5,7 @@ extends "res://quad_gate/quad_moves.gd"
 ##  turn 車体を相手へ向けている時刻 / square 近い90度の向きで済ませる(砲塔で殴る技) / lock 狙いが決まる時刻 / rate 砲塔と車体の追う速さ
 ##  go 進み [[時刻, Vector3, つなぎ]…] / live 進む向きを、いつも相手の方から取る / reach 届かせる [決める時刻, 始め, 終わり, 先の長さ, 減らす上限, 足す上限]
 ##  bar 砲身の当たり / wheel 車輪の当たり [始め, 終わり, 威力, 吹っ飛び] / does その時刻に起きる事 [[時刻, 名前, 引数…]]
-##  hull 車体の当たり(wheel と同じ並び。どちらか1回) / guns 機銃 [[始め, 終わり]] 1門の毎秒の数 rpm、威力 chip、弾着の距離 far(0なら相手の所) / slack 隙 [始め, 終わり, 受ける損傷の倍率]
+##  hull 車体の当たり(wheel と同じ並び。どちらか1回) / guns 機銃 [[始め, 終わり]] 1門の毎秒の数 rpm、威力 chip、続けて当たる間 bite、弾着の距離 far(0なら相手の所) / slack 隙 [始め, 終わり, 受ける損傷の倍率]
 const Fire = preload("res://quadtwin_gate/quadtwin_fire.gd")
 const Ground = preload("res://quadtwin_gate/quadtwin_ground.gd")
 const Poser = preload("res://quad_gate/quad_poser.gd")
@@ -34,6 +34,7 @@ var _due := [0.0, 0.0]
 var _bite := 0.0
 var _rounds := 0
 var _furrows: Array[Dictionary] = []
+var _ploughed := false
 var _next := ""
 var _clung := 0.0
 var _puff := 0.0
@@ -306,8 +307,10 @@ func contact(player_pos: Vector3, dt: float) -> Array[Dictionary]:
 	fire.advance(dt, player_pos)
 	var out: Array[Dictionary] = []
 	for h: Dictionary in fire.hits:
-		if not _over:
-			out.append(h)
+		if _over or h.tag == "地走り弾" and _ploughed:       # 床を走る割れは、1本につき1回だけ当たる
+			continue
+		_ploughed = _ploughed or h.tag == "地走り弾"
+		out.append(h)
 	fire.hits.clear()
 	return out
 
@@ -406,7 +409,7 @@ func _shoot_guns(t: float, dt: float, player_pos: Vector3) -> void:
 		if reach < 39.0 and _rounds % 3 == 0:
 			fire.dust.spout(m.origin + way * reach, 0.62)
 		if _bite <= 0.0 and Fire.touches(m.origin, m.origin + way * reach, player_pos, 0.10):
-			_bite = 0.11
+			_bite = float(_m.get("bite", 0.11))
 			fire.hit(_m.get("chip", 6.0), way, false, id, true)
 
 
@@ -503,6 +506,7 @@ func furrow(damage: float, speed: float, long: float) -> void:
 	var way := _floor(_spot - m.origin).normalized()
 	fire.muzzle(m.origin, m.basis.z.normalized(), 1.35)
 	fire.sound("cannon", 1.0, 0.9)
+	_ploughed = false
 	_furrows.append({"at": _floor(m.origin) + way * 1.2, "way": way, "left": long, "speed": speed, "due": 0.0, "damage": damage, "tag": id})
 
 
