@@ -1,0 +1,55 @@
+name: Export SERA 708 update 364 from v1032
+on:
+  push:
+    branches: [sera-release-708-build-364]
+    paths: ['.github/workflows/sera-export-364.yml']
+permissions:
+  contents: read
+env:
+  SOURCE: 74dcd4d75e357e1c7349a8df8a98eca85d7ca1ab
+jobs:
+  export:
+    if: github.repository == 'shejklgaia-png/-' && github.event.before == '74dcd4d75e357e1c7349a8df8a98eca85d7ca1ab' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - name: Fetch the pinned Godot
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          cd "$RUNNER_TEMP"
+          at='https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable'
+          curl --fail --silent --show-error --location --max-time 600 -O "$at/Godot_v4.7.2-stable_linux.x86_64.zip" -O "$at/Godot_v4.7.2-stable_export_templates.tpz"
+          printf '%s  %s\n' \
+            9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65 Godot_v4.7.2-stable_linux.x86_64.zip \
+            ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079 Godot_v4.7.2-stable_export_templates.tpz | sha512sum --check --strict
+          unzip -q Godot_v4.7.2-stable_linux.x86_64.zip
+          to="$HOME/.local/share/godot/export_templates/4.7.2.stable"; mkdir -p "$to"
+          unzip -qjo Godot_v4.7.2-stable_export_templates.tpz templates/android_release.apk templates/android_debug.apk templates/version.txt -d "$to"
+      - name: Prepare the official update and signer input
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install --quiet --only-binary :all: zstandard==0.26.0 pillow==13.0.0 pyoxipng
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --quiet --no-tags --depth=1 --filter=blob:none origin +refs/heads/sera-android-signer:refs/remotes/origin/sera-android-signer +refs/heads/sera-android-updates:refs/remotes/origin/sera-android-updates 88668abdea9717a0d5162f16fcfbb035add0d535 ab7a4e7b1611fd0f26611dba142ec10c98dd5065
+          test "$(git rev-parse origin/sera-android-signer)" = "b602524a64518a382ffc10348df194eaf41c9776"
+          test "$(git rev-parse origin/sera-android-updates)" = "99422baf06acb17bc3398da7f719c390eb28a793"
+          "$RUNNER_TEMP/py/bin/python" tools/android_pack/make_update.py --app 708 --godot "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" --ref "$SOURCE" --out "$RUNNER_TEMP/release" --message "v1032 Shared gait and reverse steering"
+          cd "$RUNNER_TEMP/release"
+          cat signer/reviewed-content/sera-364-overlay.json
+          sha256sum sera-364.pck
+          sha256sum signer/reviewed-content/u364/scripts/*.gdc
+          for name in sera_gait_tuning sera_auto_run sera_running_joints; do test -s "signer/reviewed-content/u364/scripts/$name.gdc"; done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sera-364-signer-input
+          path: ${{ runner.temp }}/release/signer/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
