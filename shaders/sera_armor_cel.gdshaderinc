@@ -1,28 +1,32 @@
 // Device-wide preference registered in project.godot; 1.0 preserves the authored look.
 global uniform float sera_cel_strength;
 
-// Cel Studio WHT HI, expressed in GL Compatibility display colour. Use view space so
+// ARIA R7, expressed in GL Compatibility display colour. Use view space so
 // the key and reflected strips read from both the chase and preview cameras.
 // The supplied geometric normal keeps each facet flat, including mirrored parts.
 // No scene textures, depth reads, extra lights or additional draw passes.
 vec3 sera_armor_cel(vec3 pigment, vec3 normal_view, float metalness,
         float gloss, float highlight_mask, bool baked) {
     vec3 n = normal_view.z < 0.0 ? -normal_view : normal_view;
-    float key = dot(n, normalize(vec3(-0.08, 0.43, 0.44)));
+    float key = dot(n, normalize(vec3(-0.71, 0.73, 0.44)));
     // Continuous flat-face lighting retains form and baked texture at 0%.
     float soft_shade = mix(0.55, 1.05, clamp(key * 0.5 + 0.5, 0.0, 1.0));
-
+    if (baked) {
+        soft_shade = mix(1.0, soft_shade, 0.58);
+    }
     vec3 neutral = pigment * soft_shade;
     if (sera_cel_strength <= 0.0) {
         return neutral;
     }
-    // WHT HI: bake off, band centres -0.445 / 0.215 / 0.445, softness 5.
-    float low_band = smoothstep(-0.670, -0.220, key);
-    float mid_band = smoothstep(0.0025, 0.4275, key);
-    float high_band = smoothstep(0.295, 0.595, key);
-    float shade = 0.486 + 0.115 * low_band + 0.223 * mid_band
+    float low_band = smoothstep(-0.27, -0.18, key);
+    float mid_band = smoothstep(0.095, 0.18, key);
+    float high_band = smoothstep(0.55, 0.61, key);
+    float shade = 0.492 + 0.115 * low_band + 0.223 * mid_band
         + 0.182 * high_band + 0.064 * key;
-
+    // Keep the direction-painted 96x32 atlas from receiving full shadow twice.
+    if (baked) {
+        shade = mix(1.0, shade, 0.58);
+    }
     float lum = dot(pigment, vec3(0.30, 0.60, 0.10));
     float pale = smoothstep(0.47, 0.69, lum);
     float chroma = max(pigment.r, max(pigment.g, pigment.b))
@@ -41,10 +45,10 @@ vec3 sera_armor_cel(vec3 pigment, vec3 normal_view, float metalness,
         * (silk + 0.72 * graze * graze * graze) * (0.67 + pale * 0.62);
     edge += vec3(0.037, 0.041, 0.050)
         * smoothstep(0.68, 0.94, dot(n, normalize(vec3(0.70, 0.65, -0.10)))) * (0.6 + 0.4 * pale);
-    vec3 shine = vec3(0.158, 0.167, 0.178) * strip * (0.58 + 0.48)
-        + vec3(0.075, 0.074, 0.079) * sheen * (0.48 + 0.48 + 0.22 * pale);
-    paint += (edge * 1.38 + shine * 0.42) * 1.03;
-    paint += smoothstep(0.37, 0.95, key) * vec3(0.036, 0.024, 0.013) * (0.56 + 0.48);
+    vec3 shine = vec3(0.158, 0.167, 0.178) * strip * (0.58 + metalness)
+        + vec3(0.075, 0.074, 0.079) * sheen * (0.48 + metalness + 0.22 * pale);
+    paint += (edge + shine * gloss) * highlight_mask;
+    paint += smoothstep(0.37, 0.95, key) * vec3(0.036, 0.024, 0.013) * (0.56 + metalness);
     paint += vec3(0.012, 0.018, 0.026) * smoothstep(-0.84, -0.20, key) * (1.0 - high_band);
     if (pigment.r > 1.5 * pigment.g) {
         paint = mix(base, pigment, 0.62) * (0.71 + 0.28 * shade);
