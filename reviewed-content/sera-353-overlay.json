@@ -1,0 +1,71 @@
+{
+  "base": 708,
+  "base_pck_sha256": "a61c9204ce9213c22367174cd44efdf5bbf7b031379cdeef860dac5c20f8f6b7",
+  "base_entries": 111,
+  "merged_entries": 113,
+  "version": 353,
+  "game_commit": "c8548fe6a0bdd2f00d423a729226594bf0102a4e",
+  "changed": [
+    {
+      "path": "downburst_gate/downburst_battle.gdc",
+      "before": "c30041f92c72f3496015bce380d06e5f85fdca90ab3f9e876d346e03a8229e38",
+      "sha256": "cdba7ac068194e88efaf63305356c3e715f1d5c60a11baa214e605f7ecbbfe7f"
+    },
+    {
+      "path": "gheli_gate/gheli_battle.gdc",
+      "before": "90ea055c031f524d6c15ba890c3a605b25ccaf23a67e1fcf0e3517e24adc02d5",
+      "sha256": "7d449ffa48a735799e40ead05ac366a01177098373963426b4f80e612078234b"
+    },
+    {
+      "path": "gheli_gate/gheli_moves.gdc",
+      "before": "0e777fa4efd200e96f6dcbe85feb1bdcf081f797493f4fd532150d8e84daef1b",
+      "sha256": "ed485d065a35c6aac8d828e58ec3d23ee4461ef729313b5522cd735b8b423e06"
+    },
+    {
+      "path": "kite_gate/kite_battle.gdc",
+      "before": "8026f50ba3331a57aea2ea32cb7b8286c9f6e568619a30372f46c9dbe0643066",
+      "sha256": "2feadbcb5b71644a9c0c7f5ad3a9180b9172901aac377edea801f69d90dea1f1"
+    },
+    {
+      "path": "kite_gate/kite_moves.gdc",
+      "before": "36787fb3c494dae0aeacbe882dbe34ae933c335a0fc63108fd7fe999f41037a0",
+      "sha256": "55782dad3ed4f41b6822078e7b255284fdf9bb40ce46a12c9aa2b2d820cd91b8"
+    },
+    {
+      "path": "mega/battle_guard.gdc",
+      "before": "b54748c8a337fc03ce8a8530ab3fe2e3a46d8ba1a3b38b405952af71b5882c7d",
+      "sha256": "d32736186b776b0a6f80a2a8013cf3f23e1fb267158a90aa512b609003eec7e9"
+    },
+    {
+      "path": "quadtwin_gate/quadtwin_battle.gdc",
+      "before": "6ee8967a74d739d861fb53b7e4ed3e6bf70fbbc1be96ac9934d0df1df113300c",
+      "sha256": "fb6fa6611bbe13fd2c037899db217f163b0992854b81b61c2004d964264b7584"
+    },
+    {
+      "path": "renso_gate/renso_battle.gdc",
+      "before": "6f5af60b7d938279285298369efdd0de37ed7b0e2a8f576c1763eea0d03a6d2a",
+      "sha256": "34cfb7ce745443e2b52602c87550b1d34e260e0fdf06f3843a6d10f3747830f6"
+    },
+    {
+      "path": "scripts/bittaran_battle.gdc",
+      "before": "f5f08ffd3287fd127a66e9f17b57c83b8126c218e2db1751121f84075c9dbb2a",
+      "sha256": "096316d785c1394c99c4907dec6c0f2160c26042a3ed42645f89e7ac8fe27a58"
+    },
+    {
+      "path": "scripts/bittaran_tuning.gd.remap",
+      "before": null,
+      "sha256": "3e847ed99ca9b23053272319df1cd460845afa3fbbce3b031c13139689b58809"
+    },
+    {
+      "path": "scripts/bittaran_tuning.gdc",
+      "before": null,
+      "sha256": "c149e3e9508240b948d283461e21ad900224e435c8993343ce23c5be198a03d8"
+    },
+    {
+      "path": "scripts/main.gdc",
+      "before": "5341e508d55dd1e470850385b7b5adb31376acb35ec55a238529bf4469c81f54",
+      "sha256": "395482e8443a25701f52800d3a1bab52827d80c7aca5446b9df14bff2095e864"
+    }
+  ],
+  "removed": []
+}
