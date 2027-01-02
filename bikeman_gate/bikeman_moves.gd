@@ -1319,7 +1319,7 @@ func _advance_blade(dt: float) -> void:
     _blade_last = now
     if _blade.has("spent") or float(_blade.cool) > 0.0:
         return
-    var wide := SERA + (0.20 if kind == "claw" else 1.22 if kind == "base" else 0.15)
+    var wide := SERA + (0.20 if kind == "claw" else 1.22 if kind == "base" else 0.32 if _blade.get("cut", "") == "face" else 0.15)
     for i in 3:
         var u := (i + 1) / 3.0
         var a: Vector3 = (was[0] as Vector3).lerp(now[0], u)
@@ -1627,7 +1627,7 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
         _advance_blade(step)
         if not _blade.is_empty() and str(_blade.get("kind", "")) != "claw":
             if str(_blade.kind) != "base":
-                fx.wake(tip, (tip - _actor.hip_point()).normalized())
+                fx.wake(tip, (tip - _actor.hip_point()).normalized(), str(_blade.get("cut", "")) == "face")
         elif not _blade.is_empty():
             var hand: String = _blade.hand
             fx.wake(_actor.hand_point(hand), (_actor.hand_point(hand) - _actor.bone_point("forearm_" + hand)).normalized())

@@ -17,10 +17,11 @@ const FINGERS := ["index", "middle", "ring", "pinky", "thumb"]
 ## dig 主翼の先を床へ刺してよい割合。0の間は、先が床より下へ行く分だけ体を持ち上げる
 ## pitch 機首下げ、yaw 左回り、roll 右へ傾く / lp 主脚を前へ、lr 主脚を左へ、lw 主脚を待機から離す割合 / ls 小脚を開く、lf 小脚を前へ
 ## sp 上体を前へ、sy 左へひねる、sr 右へ曲げる / hp hy 頭 / w 腕を縁から離す割合、a 横へ上げる、f 前へ回す、e ひじ、k ひじの向き(0前 90上)、h 手首、t 手のひらの向き、g 指を開く
+## lt 主翼を長い軸のまわりにひねる。0で縁(線)が前、90で平たい側(面)が前
 ## lu 小脚をたたむ(+ 左、- 右)。横倒しで床の側になる方に使う / fl 1で、車体の一番低い所を床に載せる
 ## turn 体の長い軸のまわりの転がり。aw を1にすると、肩の真ん中を、手をついた所 pivot から (ax, ay, az) の点に置く。iL iR 手を床の点に留める割合
 const REST := {"x": 0.0, "y": 0.0, "z": 0.0, "tip": 0.5, "tw": 0.0, "dig": 0.0, "pitch": 0.0, "yaw": 0.0, "roll": 0.0,
-    "lp": -20.0, "lr": 0.0, "lw": 0.0, "ls": 0.0, "lf": 0.0, "lu": 0.0, "fl": 0.0, "sp": 0.0, "sy": 0.0, "sr": 0.0, "hp": 0.0, "hy": 0.0, "look": 1.0,
+    "lp": -20.0, "lr": 0.0, "lt": 0.0, "lw": 0.0, "ls": 0.0, "lf": 0.0, "lu": 0.0, "fl": 0.0, "sp": 0.0, "sy": 0.0, "sr": 0.0, "hp": 0.0, "hy": 0.0, "look": 1.0,
     "wL": 0.0, "aL": 40.0, "fL": 0.0, "eL": 30.0, "kL": 0.0, "hL": 0.0, "tL": 0.0, "gL": 0.0,
     "turn": 0.0, "aw": 0.0, "ax": 0.0, "ay": 1.9, "az": 0.0, "iL": 0.0, "iR": 0.0,
     "wR": 0.0, "aR": 40.0, "fR": 0.0, "eR": 30.0, "kR": 0.0, "hR": 0.0, "tR": 0.0, "gR": 0.0}
@@ -38,6 +39,7 @@ var plants := {"L": [Vector3.ZERO, Vector3.BACK], "R": [Vector3.ZERO, Vector3.BA
 var wingless := false              # 主翼が外れた。ここからは、車体が床より下へ行かないように持ち上げる
 var _low := []                     # 車体と小脚の、一番外の点 [骨, 骨から見た位置]
 var _lift := 0.0
+var _twist := 0.0
 var _i_was := {"L": 0.0, "R": 0.0}
 var _letting := {"L": false, "R": false} # 床から手を離している途中
 var _rim_at := {}
@@ -127,6 +129,12 @@ func bone_point(bone: String) -> Vector3:
     return skeleton.global_transform * skeleton.get_bone_global_pose(_bone[bone]).origin
 
 
+## 主翼の、世界での向き。Y が根元から先、Z が縁、X が平たい側。plain なら、ひねる前の向き
+func wing_basis(plain := false) -> Basis:
+    var b := (skeleton.global_transform.basis * skeleton.get_bone_global_pose(_bone.leg_main).basis).orthonormalized()
+    return b * Basis(Vector3.UP, -deg_to_rad(_twist)) if plain else b
+
+
 func tip_point() -> Vector3:
     return skeleton.global_transform * (skeleton.get_bone_global_pose(_bone.leg_main) * TIP)
 
@@ -194,7 +202,8 @@ func pose(delta: float, v: Dictionary, pin: Vector3, hold: float) -> void:
         var goal := down * Basis(Vector3.RIGHT, deg_to_rad(bind)) * (_rest.leg as Basis)
         leg.basis = Basis(leg.basis.get_rotation_quaternion().slerp(goal.get_rotation_quaternion(), v.lw))
     # 動いた勢いで遅れて振れる分
-    leg.basis = Basis(Vector3.BACK, deg_to_rad(v.get("lag_r", 0.0))) * Basis(Vector3.RIGHT, -deg_to_rad(v.get("lag_p", 0.0))) * leg.basis
+    leg.basis = Basis(Vector3.BACK, deg_to_rad(v.get("lag_r", 0.0))) * Basis(Vector3.RIGHT, -deg_to_rad(v.get("lag_p", 0.0))) * leg.basis.orthonormalized() * Basis(Vector3.UP, deg_to_rad(v.lt))
+    _twist = float(v.lt)
     skeleton.set_bone_pose_rotation(leg_i, leg.basis.get_rotation_quaternion())
     # 車体。中心(待機の高さ)を軸に傾ける
     var skew := _skew(hull.basis) * float(v.get("square", 0.0))

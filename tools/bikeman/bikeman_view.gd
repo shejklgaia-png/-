@@ -5,6 +5,9 @@ extends RefCounted
 var b: Node
 var m: Object
 const ANSWERS := {
+	"pass": [{"act": "step", "lead": 0.26, "way": "out"}, {"act": "step", "lead": 0.24, "way": "side"}],
+	"cut": [{"act": "step", "lead": 0.26, "way": "out"}, {"act": "step", "lead": 0.26, "way": "side"}],
+	"press": [{"act": "step", "lead": 0.30, "way": "side"}],
 	"drop": [{"act": "step", "lead": 0.30, "way": "off"}],
 	"lance": [{"act": "step", "lead": 0.26, "way": "side"}],
 	"sweep": [{"act": "step", "lead": 0.30, "way": "out"}, {"act": "run", "lead": 0.9, "way": "out", "for": 0.9}],
@@ -21,7 +24,7 @@ const ANSWERS := {
 	"ram": [{"act": "step", "lead": 0.30, "way": "side"}],
 }
 ## この間合いより遠ければ、避けなくてよい
-const FAR := {"sweep": 5.0, "flip": 4.6, "claw": 4.4, "land": 3.0, "swing": 6.6, "spin": 6.0}
+const FAR := {"pass": 7.0, "cut": 6.0, "sweep": 5.0, "flip": 4.6, "claw": 4.4, "land": 3.0, "swing": 6.6, "spin": 6.0}
 var _now := {}
 
 

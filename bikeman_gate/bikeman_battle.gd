@@ -3,7 +3,7 @@ extends "res://scripts/main.gd"
 ## 自機の操作、武器、盾、ENは共通の戦闘がそのまま受け持つ。
 const Actor = preload("res://bikeman_gate/bikeman_actor.gd")
 const Body = preload("res://bikeman_gate/bikeman_body.gd")
-const Moves = preload("res://bikeman_gate/bikeman_moves.gd")
+const Moves = preload("res://bikeman_gate/bikeman_rush.gd")
 const Tuning = preload("res://bikeman_gate/bikeman_tuning.gd")
 const DebugPanel = preload("res://bikeman_gate/bikeman_debug.gd")
 const MUSIC := "res://assets/neural_flow_loop.ogg"
@@ -516,7 +516,7 @@ func _frame_points() -> PackedVector3Array:
     var points := PackedVector3Array()
     for i in FRAME.size():
         var at: Vector3 = (FRAME[i] as Vector3).lerp(FRAME_LOW[i], _framed)
-        points.append(at.rotated(Vector3.UP, target.rotation.y) - Vector3.UP * TARGET_BASE_HEIGHT)
+        points.append(at.rotated(Vector3.UP, target.rotation.y) + Vector3.UP * (_moves.lift() * (0.55 if at.y < 1.0 else 1.0) - TARGET_BASE_HEIGHT))
     return points
 
 

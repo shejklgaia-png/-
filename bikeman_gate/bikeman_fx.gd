@@ -31,6 +31,10 @@ var _clang: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
 var _due := 0.0
 var _big: Node3D
+var _plank: Node3D
+var _slips: Array = []
+var _slip := ImmediateMesh.new()
+const SLIP_TIME := 0.42
 var _wing := {}
 var _grind_goal := 0.0
 
@@ -61,6 +65,10 @@ func _ready() -> void:
     ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     ribbon.custom_aabb = AABB(Vector3(-200, -2, -200), Vector3(400, 40, 400))
     add_child(ribbon)
+    var line := ribbon.duplicate() as MeshInstance3D
+    line.name = "RunSlip"
+    line.mesh = _slip
+    add_child(line)
     _air = _voice("Swish", _make_swish(), -6.0)
     _boom = _voice("Stab", _make_boom(), -3.0)
     _clang = _voice("Clang", _make_clang(), -13.0)
@@ -205,9 +213,47 @@ func scar_end() -> void:
 
 
 ## 脚の先の細い軌跡。速く振っている間だけ呼ぶ
-func wake(tip: Vector3, along: Vector3) -> void:
+## broad は、平たい側で打つ時の、幅の広い空気の帯
+func wake(tip: Vector3, along: Vector3, broad := false) -> void:
     _trail_on = true
-    _trail.append([tip, along, 0.0])
+    _trail.append([tip, along, 0.0, broad])
+
+
+## 走りの速さの筋。at は主翼の先、床から少し浮いた細い帯が後ろに残る
+func slip(at: Vector3, power: float) -> void:
+    _slips.append([at, 0.0, power])
+
+
+func _draw_slip(dt: float) -> void:
+    _slips = _slips.filter(func(p: Array) -> bool:
+        p[1] = float(p[1]) + dt
+        return float(p[1]) < SLIP_TIME)
+    _slip.clear_surfaces()
+    if _slips.size() < 2:
+        return
+    _slip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+    for p: Array in _slips:
+        var u := 1.0 - float(p[1]) / SLIP_TIME
+        _slip.surface_set_color(Color(WAKE, 0.55 * u * float(p[2])))
+        _slip.surface_add_vertex((p[0] as Vector3) + Vector3.UP * (0.10 * u))
+        _slip.surface_set_color(Color(WAKE, 0.0))
+        _slip.surface_add_vertex((p[0] as Vector3) - Vector3.UP * (0.10 + 0.14 * u))
+    _slip.surface_end()
+
+
+## 平たい側が床を打った。at は打った帯の真ん中、way は帯の長い向き
+func press(at: Vector3, way: Vector3) -> void:
+    if _plank == null:
+        _plank = Ground.new()
+        _plank.sole = Vector2(0.35, 1.9)
+        _plank.reach = Vector2(1.0, 2.6)
+        _plank.corner = 1.0
+        add_child(_plank)
+    _plank.emit_stomp(Transform3D(Basis(Vector3.UP, atan2(way.x, way.z)), Vector3(at.x, 0.0, at.z)))
+    _boom.pitch_scale = 0.66
+    _boom.play()
+    _clang.pitch_scale = 0.5
+    _clang.play()
 
 
 func smoke(at: Vector3, dt: float) -> void:
@@ -317,6 +363,7 @@ func _advance_scars(dt: float) -> void:
 
 
 func _draw_wake(dt: float) -> void:
+    _draw_slip(dt)
     var keep: Array = []
     for p: Array in _trail:
         p[2] = float(p[2]) + dt
@@ -329,10 +376,12 @@ func _draw_wake(dt: float) -> void:
     _wake.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
     for p: Array in _trail:
         var u := 1.0 - float(p[2]) / WAKE_TIME
-        _wake.surface_set_color(Color(WAKE, 0.42 * u))
+        var broad: bool = p.size() > 3 and p[3]
+        # 縁で斬る時は、先だけの細く明るい筋。平たい側で打つ時は、広くて薄い帯
+        _wake.surface_set_color(Color(WAKE, (0.22 if broad else 0.85) * u))
         _wake.surface_add_vertex(p[0])
-        _wake.surface_set_color(Color(WAKE, 0.0))
-        _wake.surface_add_vertex((p[0] as Vector3) - (p[1] as Vector3) * (WAKE_WIDE + 0.55 * u))
+        _wake.surface_set_color(Color(WAKE, 0.16 * u if broad else 0.0))
+        _wake.surface_add_vertex((p[0] as Vector3) - (p[1] as Vector3) * (2.9 if broad else WAKE_WIDE + 0.55 * u))
     _wake.surface_end()
 
 

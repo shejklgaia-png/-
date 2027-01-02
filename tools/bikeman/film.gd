@@ -40,6 +40,12 @@ func _shot(path: String, cam: String) -> void:
 	clock.rest()
 	if cam != "": w.camera.make_current()
 
+## 走りの記録。位置、向き、速さ、カメラの向き、画面の中の位置(0〜1)
+func _trace(t: float, m: Object) -> Dictionary:
+	var h: Vector3 = m.hub(); var p: Vector3 = w.player.global_position; var size: Vector2 = root.get_visible_rect().size; var tip: Vector3 = w._actor.tip_point()
+	var on := func(at: Vector3) -> Array: return [-9, -9] if w.camera.is_position_behind(at) else [snappedf(w.camera.unproject_position(at).x / size.x, 0.001), snappedf(w.camera.unproject_position(at).y / size.y, 0.001)]
+	return {"t": t, "phase": m.phase, "id": m.id, "ct": m.clip_time, "b": [h.x, h.y, h.z], "tip": [tip.x, tip.y, tip.z], "p": [p.x, p.y, p.z], "yaw": w.camera_yaw, "s": on.call(h), "st": on.call(tip), "blade": not m._blade.is_empty(), "slack": m.slack, "hp": w.player_hp, "bhp": w.target_hp, "v": m.vel.length(), "ride": m._riding, "cut": m.cut_angle}
+
 func _wait_idle() -> void:
 	for i in 720:
 		await process_frame
@@ -49,10 +55,11 @@ func _run() -> void:
 	clock = Clock.new(60.0)
 	for r: Dictionary in job.runs:
 		await _load(r)
-		var m: Object = w._moves; var kind := str(r.move) if r.move is String else str(int(r.move)); var pilot: RefCounted = null; var t := 0.0; var k := 0
+		var m: Object = w._moves; var kind := str(r.move) if r.move is String else str(int(r.move)); var pilot: RefCounted = null; var t := 0.0; var k := 0; var trace: FileAccess = FileAccess.open(r.trace, FileAccess.WRITE) if r.has("trace") else null
 		clock.pause()
 		var n := int(kind) if kind.is_valid_int() else 0
-		if kind not in ["entry", "fight"]:
+		if kind == "rush": m.script_runs = (r.get("runs", []) as Array).duplicate()
+		if kind not in ["entry", "fight", "rush"]:
 			await _wait_idle()
 			m.automatic = false
 			if n >= 10 or kind in ["low", "fall"]:
@@ -66,10 +73,10 @@ func _run() -> void:
 			if n > 0: m.furious = bool(r.get("furious", false)); m._begin(n)
 			elif kind == "break": w.debug_wing(0.0)
 			elif kind == "fall": w.debug_base(0.0)
-		if kind == "fight" or r.get("player", "") == "dodge":
+		if kind == "fight" or kind == "rush" and r.get("player", "") != "stand" or r.get("player", "") == "dodge":
 			var view: RefCounted = load("res://tools/bikeman/bikeman_view.gd").new(); view.setup(w)
-			pilot = load("res://tools/downburst/bots/%s.gd" % ("pilot" if kind == "fight" else "dodger")).new(); pilot.setup(w, view, r.get("who", "expert"), r.get("habit", "free"), int(r.get("seed", 1)))
-			if kind != "fight": pilot.set("answer", int(r.get("answer", 0))); pilot.set("slash", bool(r.get("slash", true))); pilot.circle = float(r.get("circle", 1.0))
+			pilot = load("res://tools/downburst/bots/%s.gd" % ("pilot" if kind in ["fight", "rush"] else "dodger")).new(); pilot.setup(w, view, r.get("who", "expert"), r.get("habit", "free"), int(r.get("seed", 1)))
+			if kind not in ["fight", "rush"]: pilot.set("answer", int(r.get("answer", 0))); pilot.set("slash", bool(r.get("slash", true))); pilot.circle = float(r.get("circle", 1.0))
 		var times: Array = r.get("times", [])
 		if times.is_empty():
 			var s := float(r.get("from", 0.0))
@@ -81,6 +88,7 @@ func _run() -> void:
 				k += 1
 			await process_frame
 			t += 1.0 / 60.0
+			if trace != null and is_instance_valid(w): trace.store_line(JSON.stringify(_trace(t, m)))
 			if pilot != null:
 				if not w._finished: pilot.tick(1.0 / 60.0)
 			elif go.has(r.get("player", "stand")): w.gesture_active = true; w.gesture_max_travel = 300.0; w.direction_input = go[r.player]; w.pointer_origin = Vector2(200, 900); w.pointer_location = w.pointer_origin + go[r.player] * 90.0
