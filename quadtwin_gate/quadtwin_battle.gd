@@ -156,8 +156,7 @@ func _build_target() -> void:
 		for s: float in [-1.0, 1.0]:
 			_corners.append(Vector3(p.x * s, p.y - TARGET_BASE_HEIGHT, p.z))
 	_moves.setup(self, target, _actor)
-	if preload("res://scripts/sera_edition.gd").demo():
-		_counter_armor.append(_actor.look.armor_material())
+	_counter_armor.append(_actor.look.armor_material())
 	if battle_stage != null and battle_stage.demo_light != null:
 		_moves.fire.bounce = battle_stage.demo_light
 		battle_stage.demo_light.bind_armor(_actor.look.armor_material())

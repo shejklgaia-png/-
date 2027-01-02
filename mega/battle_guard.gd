@@ -115,7 +115,6 @@ const CounterTuning = preload("res://scripts/bittaran_tuning.gd")
 var counter_id := ""
 var _counter_back := false
 var _counter_mats: Array[ShaderMaterial] = []
-var _counter_demo := preload("res://scripts/sera_edition.gd").demo()
 
 var _counter_blocked := false
 var _blocked_jaw_job := -1
@@ -130,8 +129,6 @@ func counter_contact() -> void:
         _blocked_jaw_job = boss.rig.job
 
 func sync_counter() -> void:
-    if not _counter_demo:
-        return
     var next := ""
     if live and not over and not busy and foe != "" and foes[foe].hp > 0.0:
         if (foe == "head" and hd == "stuck" and not _counter_blocked) or (foe in HEADS and show.stuck and _blocked_jaw_job != boss.rig.job):

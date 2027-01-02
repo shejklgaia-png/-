@@ -1395,7 +1395,7 @@ func _build_enemy_shooter() -> void:
     enemy_shooter.connect("projectile_hit", Callable(self, "_on_enemy_projectile_hit"))
     add_child(enemy_shooter)
 
-# 体験版の通常ボス用。ビットタランは脚ごと、重機は区間ごとに独自判定。
+# 本編・体験版で共通の通常ボス用。ビットタランは脚ごと、重機は区間ごとに独自判定。
 var _counter_armor: Array[ShaderMaterial] = []
 var _counter_lit := false
 var _counter_contact := false

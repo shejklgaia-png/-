@@ -145,11 +145,10 @@ func _build_target() -> void:
     ink.name = "ViewEdges"
     _actor.model.add_child(ink)
     _moves.setup(self, target, _actor)
-    if preload("res://scripts/sera_edition.gd").demo():
-        for form in _actor.model.find_children("*_form", "MeshInstance3D", true, false):
-            var plate := (form as MeshInstance3D).material_override as ShaderMaterial
-            if plate != null and plate.shader == preload("res://gheli_gate/gheli_plate.gdshader"):
-                _counter_armor.append(plate)
+    for form in _actor.model.find_children("*_form", "MeshInstance3D", true, false):
+        var plate := (form as MeshInstance3D).material_override as ShaderMaterial
+        if plate != null and plate.shader == preload("res://gheli_gate/gheli_plate.gdshader"):
+            _counter_armor.append(plate)
     _sync_body()
 
 
