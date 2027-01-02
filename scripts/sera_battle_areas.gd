@@ -55,16 +55,11 @@ const BOSSES: Dictionary = {
     "res://renso_gate/renso_battle.tscn": "front",
     "res://quad_gate/quad_battle.tscn": "front",
     "res://quad_gate/quad_type2_battle.tscn": "front",
-    "res://walker_gate/barrage_battle.tscn": "front",
-    "res://walker_gate/rampart_battle.tscn": "front",
-    "res://walker_gate/longbow_battle.tscn": "front",
-    "res://bulwark_gate/bulwark_battle.tscn": "front",
     "res://orblance_gate/orblance_battle.tscn": "works",
     "res://works_gate/works_slim_bittaran_battle.tscn": "works",
     "res://scenes/bittaran_battle.tscn": "works",
     "res://kite_gate/kite_battle.tscn": "skyway",
     "res://kite_gate/kite_fine_battle.tscn": "skyway",
-    "res://walker_gate/gale_battle.tscn": "skyway",
     "res://gheli_gate/gheli_battle.tscn": "skyway",
     "res://bikeman_gate/bikeman_battle.tscn": "skyway",
     "res://stingray_gate/stingray_battle.tscn": "skyway",
@@ -76,11 +71,10 @@ const BOSSES: Dictionary = {
     "res://aries_gate/aries_battle.tscn": "cathedral",
     "res://rabbit_gate/halo_rabbit_battle.tscn": "mist",
     "res://rabbit_gate/blade_rabbit_battle.tscn": "mist",
-    "res://walker_gate/nox_battle.tscn": "mist",
     "res://basilisk_gate/basilisk_battle.tscn": "mist",
 }
 ## 出撃先から外したボスの遠景番号を飛ばし、同じ地域の他の戦いの景色を保つ。
-const RETIRED_ORDERS: Dictionary = {"front": [7], "scrap": [0], "works": [0, 1, 2, 3, 5, 6], "skyway": [5], "mist": [4]}
+const RETIRED_ORDERS: Dictionary = {"front": [3, 4, 5, 6, 7], "scrap": [0], "works": [0, 1, 2, 3, 5, 6], "skyway": [2, 5], "mist": [2, 4]}
 
 
 static func area(id: String) -> Dictionary:
