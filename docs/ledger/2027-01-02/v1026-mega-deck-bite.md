@@ -7,4 +7,5 @@
 - 接近　頭戦中は車体下部・履帯等の既存の遠距離用の形を早めに使い、輪郭用の形も同期。頭、顎、目、足場と砲台の細かさは維持。静止した破断履帯・破片は影のための配置の再取得を省き、動いた時に更新する。透過判定は最大19点分の領域を再利用し、静止時の重複したカメラの障害物照会を削減。
 - 参照　2026-12-29-17-references-manual-boss-stage-lighter、2026-12-29-18-references-manual-combat-outline-lighter、2026-12-30-11-references-manual-ink-early-stop。遮蔽の判定範囲と輪郭を保ち、重複した処理と背景の細部から減らす。高速移動時の影の間引きは顔の点滅を避けるため不採用。
 - 確認　変更差分と本番ソースを目視。中断時の破棄、準備未完了時の同期処理、頭戦終了時の表示復帰を確認。CI・テストは実施せず、実機のフレーム時間と見え方、カクつきの解消は未確認。
-- まとめ配信待ち：APK・体験版｜第1甲板の頭部接近・床破壊・火花と影の軽量化
+- まとめ配信済み：2027-01-02、APKは土台708・[更新360](https://github.com/shejklgaia-png/-/actions/runs/53268083794)（3877bd39、14,422,800バイト）。更新359から再構成し、土台のリソースへ重ねて対象11本を読み込み。配信先の署名、サイズ、ファイル全体の一致を確認。SHA-256 18088548319655df6cca6326dfac5f6ee5e57d057ffdeddd7bc40679c5b6a037。
+- [7戦体験版 v1026](https://github.com/shejklgaia-png/-/releases/download/sera-demo-v1026/SERA-game-public-demo-1026.zip)（[署名](https://github.com/shejklgaia-png/-/actions/runs/53267322343)・[公開](https://github.com/shejklgaia-png/-/actions/runs/53268374929)）。公開ZIPのSHA-256 ce0e4f14c3d1e93740aaf76c411a2ac56f15d686889ae0c07d23fac2cf4cb460。署名済みAPKと一致し、変更した巨大重機戦の11本も更新360と一致。両方とも e3442cf4c99ddd9f597a92ca672ea06fad191738 から作成。Android実機での動作とFPSは未確認。
