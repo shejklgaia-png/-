@@ -25,7 +25,10 @@ class NoShooter extends Node3D:
 class Lean extends Node:
     var climb: Node; var late := false
     func _process(_d: float) -> void:
-        if late: climb.shear()
+        if late:
+            climb.shear()
+            # カメラ確定後、共通の輪郭が形を写す前に、映る部屋を決める。
+            climb.boss.rooms()
         else: climb.lean.transform = Transform3D.IDENTITY
 
 ## 回避・EN・盾は、ビットタラン戦で合わせた数値(scripts/bittaran_tuning.gd)と同じ物を使う。あちらの「調整」で変えた値も効く
@@ -60,6 +63,11 @@ func _ready() -> void:
     for a in OS.get_cmdline_user_args(): args[a.get_slice("=", 0)] = a.get_slice("=", 1)
     if not args.has("start") and Engine.has_meta(climb.SAVE): args["start"] = Engine.get_meta(climb.SAVE)
     climb.setup(self, args); target_parts.d = climb
+    # 重機と、侵入後に加わる GuardianHold は world 直下の別の枝。照準用の目印は非表示。
+    climb.world.set_meta(&"sera_id_surface", preload("res://mega/armor_ids.gd"))
+    var ink := OUTLINE_SCRIPT.new()
+    ink.name = "ViewEdges"
+    climb.world.add_child(ink)
     iron_fang.name = "MegaMusic"
     add_child(iron_fang)
     iron_fang.prepare(climb)
@@ -86,7 +94,6 @@ func _build_target() -> void:
     target_hp = _target_health_cap(); var s := TARGET_SCAFFOLD.create_anchor(self, Vector3(18, TARGET_BASE_HEIGHT, 44), Vector3.ONE, 0)
     target = s.target; target_mesh = s.marker; target_mesh.hide(); target_material = target_mesh.material_override as StandardMaterial3D; target_collider = s.collider
     target_parts = Parts.new(); target_parts.name = "MegaParts"; target.add_child(target_parts)
-    var ink := OUTLINE_SCRIPT.new(); ink.name = "ViewEdges"; target_mesh.add_child(ink)
 func _build_enemy_shooter() -> void:
     enemy_shooter = NoShooter.new(); enemy_shooter.name = "NoShooter"; enemy_shooter.process_mode = Node.PROCESS_MODE_DISABLED; add_child(enemy_shooter)
 func begin_mission_battle() -> void:

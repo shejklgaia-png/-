@@ -18,7 +18,9 @@ func setup(main: Node3D, args: Dictionary) -> void:
     # 荷台の材質を作る前に光源の変数を登録する。OFFでは影用カメラも作らない。
     sun_map = load("res://mega/sun.gd").new(int(opt.sunres), main.battle_lighting)
     sun_map.on = main.battle_lighting and opt.sun == "1"
-    fx = Fx.new(); boss = Boss.new(); boss.fx = fx; boss.set_meta("sera_no_view_edges", true); fx.set_meta("sera_no_view_edges", true); world.add_child(boss); world.add_child(fx); boss.setup(); boss.arms.solids()
+    fx = Fx.new(); boss = Boss.new(); boss.fx = fx; fx.set_meta("sera_no_view_edges", true)
+    world.add_child(boss); world.add_child(fx)
+    boss.setup(true); boss.arms.solids()
     add_child(sun_map)
     boss.sun = sun_map
     sun_map.cast(boss)
