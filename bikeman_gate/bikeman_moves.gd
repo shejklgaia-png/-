@@ -572,8 +572,8 @@ func _m_sweep() -> void:
         _way = _ahead()
         _pose({"yaw": -96.0 * _side, "roll": -13.0 * _side, "sy": 32.0 * _side, "sr": 6.0 * _side}, 0.42, "snap")
         _pose({"lp": 46.0, "pitch": -17.0, "tip": 0.36}, 0.18)
-        _glide(_root.global_position + _way * clampf(_gap(_player) - 0.7, 0.3, 3.4 * _reach()), 0.38, "io")
-        _blade = {"kind": "sweep", "until": 1.38, "damage": 82.0, "dust": true})
+        _glide(_root.global_position + _way * clampf(_gap(_player) - 0.9, 0.3, 2.6 * _reach()), 0.38, "io")
+        _blade = {"kind": "sweep", "until": 1.34, "damage": 82.0, "dust": true})
     var late := 1.40
     if furious:
         # 止まりかけた所から、同じ向きへもう一周。今度は斜め上へ抜ける
@@ -586,7 +586,7 @@ func _m_sweep() -> void:
             _pose({"yaw": -456.0 * _side, "roll": -16.0 * _side, "sy": 32.0 * _side}, 0.44, "snap")
             _to("tip", 1.25, 0.40)
             _glide(_root.global_position + _way * clampf(_gap(_player) - 0.9, 0.0, 2.6 * _reach()), 0.38, "io")
-            _blade = {"kind": "sweep", "until": 2.33, "damage": 82.0, "dust": true})
+            _blade = {"kind": "sweep", "until": 2.28, "damage": 82.0, "dust": true})
         _will(2.16, 2.30, "sweep")
         late = 2.35
         _length = 4.3
@@ -1042,12 +1042,12 @@ func _m_swing() -> void:
 func _swing_part(to: float, dur: float, ease: String) -> void:
     var hand := "L" if _side > 0.0 else "R"
     _face(150.0, 0.42)
-    _back_off(1.5, 0.45)
+    _back_off(2.4, 0.45)
     # 腰から先に沈み、軸になる肩を落とす。手は縁から、そのまま床へ
     _pose({"y": Tuning.low - Actor.HEIGHT + 0.06, "pitch": 30.0, "roll": 15.0 * _side, "sp": 26.0, "sy": 16.0 * _side, "ls": 30.0}, 0.34, "swell")
     _rim(0.15)
     _at(0.24, func() -> void:
-        _set_hands(clampf(_flat(_player - _root.global_position).length() - 3.3 * _reach(), 1.5, 3.1 * _reach()), hand)
+        _set_hands(clampf(_flat(_player - _root.global_position).length() - 4.3 * _reach(), 1.4, 3.1 * _reach()), hand)
         _to("i" + hand, 1.0, 0.30, "io")
         _pose({"ax": 0.0, "ay": 1.84, "az": -1.30}, 0.01))
     _at(0.26, func() -> void: _pose({"pitch": 72.0, "sp": 30.0, "sy": 20.0 * _side, "y": 1.75 - Actor.HEIGHT}, 0.30, "swell"))
@@ -1068,9 +1068,9 @@ func _swing_part(to: float, dur: float, ease: String) -> void:
         fx.grind(1.0)
         _to("yaw", to * _side, dur, ease)
         _pose({"pitch": 90.0, "sy": 0.0, "sp": 0.0, "ay": 1.72, "az": -1.58}, 0.34)
-        _blade = {"kind": "base", "until": 1.32 + dur, "damage": 104.0})
+        _blade = {"kind": "base", "until": 1.32 + dur * (0.86 if ease == "snap" else 1.0), "damage": 92.0})
     _at(1.55, func() -> void: fx.swish(0.45))
-    _will(1.84, 1.32 + dur, "swing")
+    _will(1.84, 1.32 + dur * 0.86, "swing")
 
 
 ## 11 縦振り。何で: 太い基部の背と底で、逆立ちを越えて前の床へ叩きつける / 伸び切り: 逆立ちで手から基部まで縦に一直線、当たる時は腰から底まで伸び切って前へ / 限界: 腰の反りは30度まで。両手は床の点に留める
@@ -1232,10 +1232,10 @@ func _m_drop() -> void:
         if not _blade.has("spent") and off.length() <= 2.2 * _reach() + SERA:
             _hurt(96.0, off if off.length() > 0.1 else _ahead(), true)
         _blade = {}
-        _pose({"sp": 22.0, "pitch": 4.0, "ls": 46.0}, 0.10, "out"))
+        _pose({"sp": 36.0, "sy": 16.0 * _side, "pitch": 9.0, "roll": -6.0 * _side, "ls": 50.0}, 0.10, "out"))
     _stop_at(1.57, 1.1)
     _at(2.0, func() -> void: solid = true)
-    _at(2.67, func() -> void: _pose({"y": Tuning.low - Actor.HEIGHT, "fl": 0.0, "sp": 6.0, "pitch": 0.0, "ls": 38.0}, 0.8, "swell"))
+    _at(2.67, func() -> void: _pose({"y": Tuning.low - Actor.HEIGHT, "fl": 0.0, "sp": 6.0, "sy": 0.0, "roll": 0.0, "pitch": 0.0, "ls": 38.0}, 0.8, "swell"))
     _brew = Vector2(0.1, 0.55)
     _will(1.43, 1.50, "land")
 
@@ -1271,7 +1271,7 @@ func _m_ram() -> void:
         _pose({"pitch": -16.0, "sp": 2.0, "ls": 44.0}, 0.34, "io"))
     _at(1.14, func() -> void: _blade = {"kind": "base", "until": 1.47, "damage": 92.0})
     _at(1.40, func() -> void:
-        _pose({"pitch": 20.0, "sp": 12.0}, 0.14, "out")
+        _pose({"pitch": 34.0, "sp": 4.0, "roll": 7.0 * _side}, 0.14, "out")
         _to("fl", 1.0, 0.1))
     _at(1.47, func() -> void:
         fx.fall(_flat(_hull) + _way * 1.2, Vector2(1.3, 1.1), 0.35)
@@ -1281,7 +1281,7 @@ func _m_ram() -> void:
         jolts.append([_flat(_hull), 0.8]))
     _stop_at(1.54, 1.05)
     _at(1.95, func() -> void: solid = true)
-    _at(2.59, func() -> void: _pose({"pitch": 0.0, "sp": 8.0, "fl": 0.0, "ls": 38.0}, 0.7, "swell"))
+    _at(2.59, func() -> void: _pose({"pitch": 0.0, "roll": 0.0, "sp": 8.0, "fl": 0.0, "ls": 38.0}, 0.7, "swell"))
     _brew = Vector2(0.5, 0.94)
     _will(1.26, 1.47, "ram")
 
@@ -1349,8 +1349,8 @@ func _choices() -> Array:
         if gap < 1.6:
             out.append([14, 0.9 + 0.5 * minf(maxf(_hug, _astern), 3.0)])
         if gap < 5.0:
-            out.append([10, 1.5])
-            out.append([12, 0.9])
+            out.append([10, 1.15])
+            out.append([12, 0.7])
         if off < 85.0:
             out.append([11, 1.5])
             if gap > 1.0:
@@ -1544,10 +1544,10 @@ func fall() -> void:
         _pose({"sp": 34.0, "hp": 26.0, "sy": -8.0 * _side}, 0.9, "swell"))
     _at(1.85, func() -> void:
         # 片手が縁から滑り落ちる
-        _arm(off, 1.0, 26.0, 34.0, 12.0, 0.0, 0.8, "swell", 0.0, 0.0, 0.2))
+        _arm(off, 1.0, 44.0, 62.0, 12.0, 0.0, 0.8, "swell", 0.0, 0.0, 0.2))
     _at(2.3, func() -> void:
         fx.sparks(_actor.bone_point("spine1"), 8)
-        _pose({"sp": 62.0, "hp": 38.0, "sr": 9.0 * _side, "roll": -11.0 * _side, "f" + off: 66.0}, 0.7, "in"))
+        _pose({"sp": 62.0, "hp": 38.0, "sr": 9.0 * _side, "roll": -11.0 * _side, "a" + off: 66.0, "f" + off: 72.0}, 0.7, "in"))
     _at(3.02, func() -> void:
         fx.thump(0.8)
         _halt = Vector2(3.1, 99.0))
