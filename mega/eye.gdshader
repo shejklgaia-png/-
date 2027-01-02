@@ -18,7 +18,7 @@ vec4 lamp(vec2 q, float r, vec2 k, float on, float hot) {
     // 奥へくぼんだ反射板(縦みぞの鏡)、その真ん中の電球、手前の透けた硝子。電球は奥にあるので、見る向きで大きくずれる
     vec2 g = h + k * 0.95; float gr_ = length(g); float an_ = atan(g.y, g.x); float flute = mix(0.55 + 0.45 * smoothstep(-0.4, 0.6, sin(an_ * 14.0)), 0.8, clamp(w * 9.0, 0.0, 1.0)); float bowl = smoothstep(0.16, 1.05, gr_);
     vec3 cup = mix(vec3(0.26, 0.17, 0.11), vec3(0.055, 0.038, 0.034), bowl); cup += on * vec3(1.0, 0.46, 0.08) * flute * (0.62 + 0.45 * hot) * exp(-2.3 * gr_ * gr_) * (0.45 + 0.75 * clamp(0.5 - g.y * 0.7, 0.0, 1.0)); c = mix(c, cup, 0.88);
-    float bulb = 1.0 - smoothstep(0.32, 0.32 + w * 1.5 + 0.02, gr_); vec3 bl = mix(vec3(0.42, 0.33, 0.27), mix(vec3(1.0, 0.62, 0.16), vec3(1.0, 0.97, 0.86), smoothstep(0.32, 0.14, gr_)), on); c = mix(c, vec3(0.05, 0.035, 0.03), 0.8 * (1.0 - smoothstep(0.0, 0.05 + w, abs(gr_ - 0.37)))); c = mix(c, bl, bulb);
+    float bulb = 1.0 - smoothstep(0.32, 0.32 + w * 1.5 + 0.02, gr_); vec3 bl = mix(vec3(0.42, 0.33, 0.27), mix(vec3(1.0, 0.62, 0.16), vec3(1.0, 0.97, 0.86), (1.0 - smoothstep(0.14, 0.32, gr_))), on); c = mix(c, vec3(0.05, 0.035, 0.03), 0.8 * (1.0 - smoothstep(0.0, 0.05 + w, abs(gr_ - 0.37)))); c = mix(c, bl, bulb);
     c += on * vec3(1.0, 0.55, 0.14) * (0.55 + 0.75 * hot) * exp(-4.2 * max(gr_ - 0.28, 0.0));
     float fr = smoothstep(0.35, 0.9, fract(d * 4.0)); c *= 0.94 + 0.06 * mix(fr, 0.5, clamp(w * 5.0, 0.0, 1.0));      // 玉に刻まれた、同心の段
     c += vec3(0.85) * bandf(length(h - vec2(-0.36, 0.20)), 0.0, 0.17);
@@ -30,7 +30,7 @@ vec4 lamp(vec2 q, float r, vec2 k, float on, float hot) {
 void fragment() {
     vec3 T = normalize(vt), B = normalize(vb), N = normalize(vn), v = normalize(VERTEX);
     vec3 l = vec3(dot(v, T), dot(v, B), dot(v, N)); vec2 p = UV; float s = sd(p); float px = fwidth(s) + 0.0001;
-    vec3 d = normalize(vec3(l.xy * 0.70, min(l.z, -0.24))); vec2 k = d.xy / -d.z;      // ガラスで曲がって、奥へ進む視線
+    vec2 k = l.xy * 0.70 / max(-l.z, 0.24);      // ガラスで曲がって、奥へ進む視線
     float on = power * (1.0 - burn); float hot = clamp(heat, 0.0, 1.0);
     vec2 A = vec2(1.08, 0.25), Bc = vec2(2.24, 0.27); float ra = 0.33, rb = 0.25;
     // いちばん奥の反射板。面の細かい鏡が、2つの電球を中心に広がる
@@ -53,7 +53,7 @@ void fragment() {
     // 強化ガラスの表面。空の映り込みは見る角度で動く
     float fr = pow(1.0 - clamp(-l.z, 0.0, 1.0), 3.0); vec3 rf = reflect(l, normalize(vec3((p - vec2(1.6, 0.3)) * vec2(0.10, 0.45), 1.0))); vec3 wr = (INV_VIEW_MATRIX * vec4(T * rf.x + B * rf.y + N * rf.z, 0.0)).xyz;
     vec3 sky = mix(vec3(0.17, 0.13, 0.12), vec3(0.80, 0.77, 0.78), smoothstep(-0.05, 0.40, wr.y)); c = mix(c, sky, clamp(0.03 + 0.60 * fr, 0.0, 0.55));
-    float dg = p.x * 0.80 + p.y * 0.60 - rf.x * 0.9; float st = bandf(dg, 1.02, 0.11) + 0.6 * bandf(dg, 1.24, 0.035) + 0.8 * bandf(dg, 2.22, 0.07); c = mix(c, vec3(0.99, 0.97, 0.95), st * 0.26 * smoothstep(0.0, -0.06, s + 0.05));
+    float dg = p.x * 0.80 + p.y * 0.60 - rf.x * 0.9; float st = bandf(dg, 1.02, 0.11) + 0.6 * bandf(dg, 1.24, 0.035) + 0.8 * bandf(dg, 2.22, 0.07); c = mix(c, vec3(0.99, 0.97, 0.95), st * 0.26 * (1.0 - smoothstep(-0.06, 0.0, s + 0.05)));
     // 割れ。当たった所から放射と、同心のひび
     float cr = max(crack, burn);
     if (cr > 0.0) { vec2 h = p - vec2(2.05, 0.34); float hr = length(h); float an = atan(h.y, h.x); float u = (an + 3.1416) * 13.0 / 6.2832; float id = floor(u); float jt = fract(sin(id * 12.99) * 43758.5); float f = abs(fract(u) - 0.3 - 0.4 * jt + 0.05 * (abs(fract(hr * 5.0 + jt) - 0.5) - 0.25)) * hr * 0.483; float w = 0.007 * (1.0 - 0.5 * hr) + fwidth(h.x) * 0.5; float ln = (1.0 - smoothstep(w, w * 1.8, f)) * step(hr, 0.35 + 1.3 * jt); float poly_ = hr * cos((fract(u - 0.3) - 0.5) * 0.483); ln = max(ln, bandf(poly_, 0.17 + 0.05 * jt, w * 1.3) * step(0.25, jt)); ln = max(ln, bandf(poly_, 0.42 + 0.10 * jt, w * 1.2) * step(0.5, jt)); c = mix(c, vec3(0.92, 0.88, 0.84), clamp(ln, 0.0, 1.0) * 0.72 * cr * (1.0 - smoothstep(0.5, 1.7, hr))); c = mix(c, vec3(0.02), cr * (1.0 - smoothstep(0.05, 0.075, hr + 0.015 * sin(an * 7.0)))); }

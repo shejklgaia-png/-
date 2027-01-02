@@ -7,8 +7,12 @@ var mm: MultiMesh; var node: MultiMeshInstance3D; var n := 0; var wisps: Array =
 const SH := """shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, skip_vertex_transform, shadows_disabled;
 varying vec2 p; varying flat vec4 cd; varying float near_; varying flat vec2 up;
-float h(vec2 q) { return fract(sin(dot(q, vec2(41.3, 289.1))) * 43758.5); }
-float ns(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+uniform sampler2D smoke_grid : filter_linear, repeat_disable;
+float ns(vec2 q) {
+    vec2 f = fract(q);
+    // q は -4.1〜95.1。4点の重みだけを決め、補間はテクスチャフィルタで行う。
+    return texture(smoke_grid, (floor(q) + vec2(6.5) + f*f*(3.0-2.0*f)) / 104.0).r;
+}
 void vertex() {
     cd = INSTANCE_CUSTOM; p = UV * 2.0 - 1.0; vec3 o = (VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz; vec3 v; near_ = 1.0;
     if (cd.y < 0.5) {      // 筋: 進む向きに寝かせ、カメラへ面を向ける。遠くても細りすぎない
@@ -17,27 +21,44 @@ void vertex() {
     } else {      // 煙・光・砲口の炎: カメラへ正対
         float a = cd.w * 6.283; mat2 r = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))); v = o + vec3(r * p * cd.x, 0.0); up = vec2(sin(a) * 0.85 - cos(a) * 0.5, cos(a) * 0.85 + sin(a) * 0.5); near_ = smoothstep(1.0, 4.5, -o.z);
     }
-    VERTEX = v; NORMAL = vec3(0.0, 0.0, 1.0);
+    // カメラに近すぎて完全に消えている煙・光は面積をゼロにする。
+    VERTEX = near_ > 0.0 ? v : o; NORMAL = vec3(0.0, 0.0, 1.0);
 }
 void fragment() {
     vec3 c = COLOR.rgb; float k = COLOR.a * near_;
     if (cd.y < 0.5) {      // x=-1 が尾、1 が先。先ほど太く白熱し、尾へ赤く細る
-        float u = p.x * 0.5 + 0.5; float hw = mix(0.10, 1.0, pow(u, 1.6)) * smoothstep(1.0, 0.90, u); float d = abs(p.y) / max(hw, 0.001); float g = pow(max(0.0, 1.0 - d), 1.5); float core = smoothstep(0.52, 0.12, d) * smoothstep(0.30, 0.85, u); float e = smoothstep(0.0, 0.7, u);
+        float u = p.x * 0.5 + 0.5; float hw = mix(0.10, 1.0, pow(max(0.0, u), 1.6)) * (1.0 - smoothstep(0.90, 1.0, u)); float d = abs(p.y) / max(hw, 0.001); float g = pow(max(0.0, 1.0 - d), 1.5); float core = (1.0 - smoothstep(0.12, 0.52, d)) * smoothstep(0.30, 0.85, u); float e = smoothstep(0.0, 0.7, u);
         ALBEDO = (c * g * e * 1.35 + vec3(1.0, 0.80, 0.56) * core) * k; ALPHA = min(1.0, g * e * 0.85 + core) * k;
+    } else if (dot(p, p) >= 1.0) {
+        ALBEDO = vec3(0.0); ALPHA = 0.0;
     } else if (cd.y < 1.5) {      // 煙。縁がちぎれ、上から光を受ける
-        float q = ns(p * 1.7 + cd.w * 37.0) * 0.62 + ns(p * 4.1 + cd.w * 91.0) * 0.38; float r = length(p); float a = smoothstep(1.0, 0.30, r + (q - 0.42) * 0.95) * smoothstep(1.0, 0.86, r) * k; float lit = clamp(0.5 + 0.55 * dot(p, up) + (q - 0.5) * 0.7, 0.0, 1.0);
+        float q = ns(p * 1.7 + cd.w * 37.0) * 0.62 + ns(p * 4.1 + cd.w * 91.0) * 0.38; float r = length(p); float a = (1.0 - smoothstep(0.30, 1.0, r + (q - 0.42) * 0.95)) * (1.0 - smoothstep(0.86, 1.0, r)) * k; float lit = clamp(0.5 + 0.55 * dot(p, up) + (q - 0.5) * 0.7, 0.0, 1.0);
         ALBEDO = c * mix(0.50, 1.18, lit) * a; ALPHA = a;
     } else if (cd.y < 2.5) {      // 光: 弾尾の炎、焼けた先
-        float r = length(p); float g = pow(max(0.0, 1.0 - r), 2.4); float core = smoothstep(0.30, 0.06, r); ALBEDO = (c * g * 1.3 + vec3(1.0, 0.82, 0.58) * core) * k; ALPHA = min(1.0, g * 0.5 + core) * k;
+        float r = length(p); float g = pow(max(0.0, 1.0 - r), 2.4); float core = (1.0 - smoothstep(0.06, 0.30, r)); ALBEDO = (c * g * 1.3 + vec3(1.0, 0.82, 0.58) * core) * k; ALPHA = min(1.0, g * 0.5 + core) * k;
     } else {      // 砲口の炎: 不ぞろいな星形
-        float r = length(p); float a = atan(p.y, p.x); float s = 0.26 + 0.74 * pow(abs(cos(a * 2.5 + cd.w * 9.0)), 5.0) * (0.55 + 0.45 * sin(a * 3.0 + cd.w * 21.0)); float g = smoothstep(s, s * 0.25, r); float core = smoothstep(s * 0.55, s * 0.12, r);
+        float r = length(p); float a = atan(p.y, p.x); float s = 0.26 + 0.74 * pow(abs(cos(a * 2.5 + cd.w * 9.0)), 5.0) * (0.55 + 0.45 * sin(a * 3.0 + cd.w * 21.0)); float g = (1.0 - smoothstep(s * 0.25, s, r)); float core = (1.0 - smoothstep(s * 0.12, s * 0.55, r));
         ALBEDO = (mix(c, vec3(1.0, 0.62, 0.20), g) * g + vec3(0.6, 0.5, 0.36) * core) * k; ALPHA = g * k;
     }
 }"""
+# 従来の格子値 sin(dot(...)) を1度だけ作る。煙の回転・位置・乱数はこれまでと同じ。
+static var smoke_grid: ImageTexture
+static func _grid() -> ImageTexture:
+    if smoke_grid != null: return smoke_grid
+    var values := PackedByteArray()
+    values.resize(104 * 104)
+    var step_ := Vector2(41.3, 289.1)
+    for y in 104:
+        for x in 104:
+            var v := sin(Vector2(x - 6, y - 6).dot(step_)) * 43758.5
+            values[y * 104 + x] = roundi((v - floor(v)) * 255.0)
+    smoke_grid = ImageTexture.create_from_image(Image.create_from_data(104, 104, false, Image.FORMAT_R8, values))
+    return smoke_grid
+
 func _init() -> void:
     rng.seed = 13; mm = MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; var q := QuadMesh.new(); q.size = Vector2(2, 2); mm.mesh = q; mm.instance_count = CAP; mm.visible_instance_count = 0
     node = MultiMeshInstance3D.new(); node.multimesh = mm; node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; node.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 200, 400)); node.set_meta("sera_no_view_edges", true)
-    var m := ShaderMaterial.new(); m.shader = preload("res://mega/mega_kit.gd").paint(SH); m.render_priority = 1; node.material_override = m; add_child(node); set_meta("sera_no_view_edges", true)
+    var m := ShaderMaterial.new(); m.shader = preload("res://mega/mega_kit.gd").paint(SH); m.set_shader_parameter("smoke_grid", _grid()); m.render_priority = 1; node.material_override = m; add_child(node); set_meta("sera_no_view_edges", true)
 func _put(x: Transform3D, w: float, kind: float, sd: float, c: Color, k: float) -> void:
     if n >= CAP: return
     mm.set_instance_transform(n, x); mm.set_instance_custom_data(n, Color(w, kind, 0.0, sd)); mm.set_instance_color(n, Color(c.r, c.g, c.b, clampf(k, 0.0, 1.0))); n += 1
@@ -52,11 +73,17 @@ func smoke(p: Vector3, v: Vector3, r0: float, r1: float, life: float, a := 0.5, 
 func flash(p: Vector3, r: float, c := AMBER) -> void: wisps.append([p, Vector3.ZERO, r, r * 1.15, 0.055, 1.0, c, 0.0, 3.0, rng.randf()])
 func flush(dt: float) -> void:
     var keep: Array = []
+    var drag := exp(-2.4 * dt)
+    var slots := CAP - n
     for q in wisps:
         q[7] += dt; if q[7] >= q[4]: continue
         keep.append(q); if q[7] < 0.0: continue
-        q[0] += q[1] * dt; q[1] *= exp(-2.4 * dt); var f: float = q[7] / q[4]
-        _put(Transform3D(Basis.IDENTITY, q[0]), lerpf(q[2], q[3], 1.0 - pow(1.0 - f, 2.0)), q[8], q[9], q[6], q[5] if q[8] > 2.0 else q[5] * smoothstep(0.0, 0.06, f) * pow(1.0 - f, 1.3))
+        q[0] += q[1] * dt; q[1] *= drag; var f: float = q[7] / q[4]
+        if slots <= 0: continue
+        slots -= 1
+        var alpha: float = q[5] if q[8] > 2.0 else q[5] * smoothstep(0.0, 0.06, f) * pow(1.0 - f, 1.3)
+        if alpha < 0.00392: continue
+        _put(Transform3D(Basis.IDENTITY, q[0]), lerpf(q[2], q[3], 1.0 - (1.0 - f) * (1.0 - f)), q[8], q[9], q[6], alpha)
     wisps = keep; mm.visible_instance_count = n; node.visible = n > 0; n = 0
 ## 弾の形。z が先。kind=0 砲弾(黒い鋼、銅の帯、焼けた底) 1 ミサイル(灰の胴、羽根4枚)
 static func body(kind: int, seg := 9) -> ArrayMesh:

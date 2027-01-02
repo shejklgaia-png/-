@@ -154,8 +154,9 @@ static func swap(parts: Dictionary, path: String) -> void:
     var p := path.get_basename() + "_hi.bin"
     if not FileAccess.file_exists(p): return
     var late_ := path.get_basename() + "_fix.bin"      # 後から直した部品だけの小さい入れ物。大きい方を配り直さずに、その部品だけを替える
-    var made := meshes(GlbFile.bytes(late_)) if FileAccess.file_exists(late_) else {}
-    made.merge(meshes(GlbFile.bytes(p), made))      # 小さい入れ物にある部品は、大きい方からは組み立てない(部屋は、切れの数が違っても部屋ごと替わる)
+    var exterior := path == "res://mega/mega.glb"
+    var made := meshes(GlbFile.bytes(late_), {}, exterior) if FileAccess.file_exists(late_) else {}
+    made.merge(meshes(GlbFile.bytes(p), made, exterior))      # 小さい入れ物にある部品は、大きい方からは組み立てない(部屋は、切れの数が違っても部屋ごと替わる)
     for k: String in made:
         var m_: ArrayMesh = made[k]
         if parts.get(k) is MeshInstance3D: m_.set_meta("hit", parts[k].mesh); parts[k].mesh = m_
@@ -168,12 +169,33 @@ static func swap(parts: Dictionary, path: String) -> void:
             var root: Node = parts.get("root"); if root == null: print("INFO 前に無い部品 ", k); continue
             var c := MeshInstance3D.new(); c.name = k; c.mesh = m_; c.visible = false; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(c); parts[k] = c
 ## 形の入れ物(SGM1): 部品の名前 → [ゲームがそのまま渡せる縮めた頂点と、離れた時の粗い面, 影だけに使う形]。組み立て直しが無いので、読み込みが速い
-static func meshes(b: PackedByteArray, have := {}) -> Dictionary:
+# 顔・荷台のように範囲の大きな部品は、カメラが範囲内に入ると最も細かい段階に張り付く。
+# SGM1に格納済みの三角形の並びを選ぶ。頂点の属性、当たり用の形と影の形はそのまま。
+static func _outside_lod(s: Dictionary, part: String) -> void:
+    var levels: Array = s.get("lods", [])
+    if levels.is_empty() or s.get("index_count", 0) < 3000: return
+    var max_error := 0.021
+    if part.begins_with("eye") or part.begins_with("horn"): max_error = 0.009
+    var used := 0
+    while used + 1 < levels.size() and levels[used] <= max_error:
+        used += 2
+    if used == 0: return
+    var indices: PackedByteArray = levels[used - 1]
+    var width := 4 if s.vertex_count > 65536 else 2
+    if indices.is_empty() or indices.size() % (3 * width) != 0: return
+    s.index_data = indices
+    s.index_count = indices.size() / width
+    if used == levels.size(): s.erase("lods")
+    else: s.lods = levels.slice(used)
+
+static func meshes(b: PackedByteArray, have := {}, exterior := false) -> Dictionary:
     var o := {}; var got := {}; for k: String in have: got[k.get_slice("__p", 0)] = true
     if b.size() < 9 or b.decode_u32(0) != 0x314D4753: return o
     var d: Dictionary = bytes_to_var(b.slice(8))
     for k: String in d:
         if got.has(k.get_slice("__p", 0)): continue
+        if exterior:
+            for surface in d[k][0]: _outside_lod(surface, k)
         var m := ArrayMesh.new(); m.set("_surfaces", d[k][0]); var h := ArrayMesh.new()
         if not d[k][1].is_empty(): h.set("_surfaces", d[k][1])
         m.set_meta("shade", h); if d[k].size() > 2: m.set_meta("cells", d[k][2])

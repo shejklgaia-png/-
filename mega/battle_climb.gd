@@ -13,7 +13,7 @@ func _ready() -> void: pass
 func _physics_process(_d: float) -> void: pass
 func _input(_e: InputEvent) -> void: pass
 func setup(main: Node3D, args: Dictionary) -> void:
-    m = main; opt.merge({"mobs": "2", "sun": "1", "sunres": "1024"}, true); opt.merge(args, true); player = m.player; rig = m.rig; cam = m.camera; stage = m.battle_stage; burst = m.hit_burst; trail = m.sword_trail; air = m.air
+    m = main; opt.merge({"mobs": "2", "sun": "1", "sunres": "640"}, true); opt.merge(args, true); player = m.player; rig = m.rig; cam = m.camera; stage = m.battle_stage; burst = m.hit_burst; trail = m.sword_trail; air = m.air
     shade = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(76, 116); shade.mesh = pm; var sm := ShaderMaterial.new(); sm.shader = load("res://mega/ground_shade.gdshader"); shade.material_override = sm; shade.set_meta("sera_no_view_edges", true); world.add_child(shade)
     # 荷台の材質を作る前に光源の変数を登録する。OFFでは影用カメラも作らない。
     sun_map = load("res://mega/sun.gd").new(int(opt.sunres), main.battle_lighting)

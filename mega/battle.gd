@@ -89,6 +89,21 @@ func _build_world() -> void:
     super._build_world()
     air = (get_node("WorldEnvironment") as WorldEnvironment).environment
     battle_stage.reparent(climb.world, false)
+    # 外の床は色だけを描く背景。地中の履帯や破片の輪郭が透けないように、
+    # 地面と同じ高さの2三角だけを共通の番号画面へ登録する。床自身に線はない。
+    var plane := PlaneMesh.new()
+    plane.size = Vector2(120.0, 154.0)
+    var floor_depth := MeshInstance3D.new()
+    floor_depth.name = "GroundDepth"
+    floor_depth.mesh = plane
+    floor_depth.layers = 0
+    floor_depth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    floor_depth.position = Vector3(0, Stage.FLOOR_Y, 22)
+    floor_depth.set_meta(&"sera_outline_occluder_only", true)
+    battle_stage.add_child(floor_depth)
+    var edges := OUTLINE_SCRIPT.new()
+    edges.name = "ViewEdges"
+    floor_depth.add_child(edges)
 func _build_character() -> void:
     super._build_character(); player.reparent(climb.lean, false)
 func _build_target() -> void:

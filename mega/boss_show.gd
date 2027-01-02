@@ -275,11 +275,14 @@ func setup(rooms_before_ink := false) -> void:
     var m := Kit.load_model(); model = m.root; shared = m.shared; parts = m.parts; add_child(model); _bones(); _trim()
     for k: String in parts: if k.begins_with("in_"): for q in [parts[k]] + parts[k].find_children("*", "GeometryInstance3D", true, false): q.lod_bias = 0.5      # 内部の壁は暗く、手前の物に隠れる。6画素まで粗くてよい
     # 外装のうち奥の履帯・側板・甲板は、既存の遠距離用の面へ早めに切り替える。
-    # 顔・可動腕・破壊対象の左前履帯・登り口・武装は従来のまま。
+    # 目・顎と登り口には、奥の外板よりも細かい段階を残す。輪郭も同じ段階を選ぶ。
     for k: String in parts:
         var deck := (k.begins_with("deck1_") and k.contains("__")) or k.begins_with("deck2__") or k.begins_with("deck3__")
         if deck or k.begins_with("hull_") or k in ["track_L1", "track_L2"]:
-            if parts[k] is MeshInstance3D: parts[k].lod_bias = 0.6
+            if parts[k] is MeshInstance3D: parts[k].lod_bias = 0.42
+        elif parts[k] is MeshInstance3D and not k.begins_with("in_"):
+            parts[k].lod_bias = 0.72 if k in ["head", "horn", "jaw", "eye", "track_L0"] else 0.55
+    for detail in trim: detail.lod_bias = 0.45
     conv = JSON.parse_string(FileAccess.get_file_as_string("res://mega/conv.json"))
     for k in INNER + CRANE + ["in_cap", "in_gear", "in_lung", "in_rods", "in_rotor", "head_x", "eye_x", "horn_x"]: parts[k].position.z -= 490.0 if k in CRANE or k in ["in_gear", "in_lung", "in_rods", "in_rotor"] else 400.0; parts[k].visible = false
     for k in parts: rest[k] = parts[k].transform
@@ -301,16 +304,17 @@ func setup(rooms_before_ink := false) -> void:
                 for q in 46: mm.set_instance_color(q, Color(1, 1, 1, 1))
             var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = shared; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             var k := "%s%d" % [sd, i]
-            if k != "L0": mi.lod_bias = 0.6
-            if k == "L0": mi.custom_aabb = AABB(Vector3(-10, -4, -20), Vector3(20, 30, 80))
+            # 破断時の飛散範囲を常に指定すると、顔のアップでも全ての板が映る判定になる。
+            # 色・輪郭・影ともに、その時点の MultiMesh の実際の範囲を使う。
+            mi.lod_bias = 0.65 if k == "L0" else 0.42
             parts["track_" + k].add_child(mi); belts[k] = mm; parts["belt_" + k] = mi
     pile = Pile.new(); extra = MultiMesh.new(); extra.transform_format = MultiMesh.TRANSFORM_3D; extra.use_colors = true; extra.mesh = parts.shoe_d.mesh; extra.instance_count = pile.loose.size()
     for i in pile.loose.size(): extra.set_instance_color(i, pile.loose_tone[i])
-    var xi := MultiMeshInstance3D.new(); xi.multimesh = extra; xi.material_override = shared; xi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; xi.custom_aabb = AABB(Vector3(-60, -6, -60), Vector3(120, 60, 140)); add_child(xi); parts["loose"] = xi; rest["loose"] = Transform3D.IDENTITY; xi.visible = false
-    bent = MultiMesh.new(); bent.transform_format = MultiMesh.TRANSFORM_3D; bent.use_colors = true; bent.mesh = parts.shoe_e.mesh; bent.instance_count = Pile.BENT.size(); var bi := MultiMeshInstance3D.new(); bi.multimesh = bent; bi.material_override = shared; bi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; bi.custom_aabb = AABB(Vector3(-10, -4, -20), Vector3(20, 30, 80)); parts.track_L0.add_child(bi); parts["bent"] = bi; bi.visible = false
+    var xi := MultiMeshInstance3D.new(); xi.multimesh = extra; xi.material_override = shared; xi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; xi.lod_bias = 0.55; add_child(xi); parts["loose"] = xi; rest["loose"] = Transform3D.IDENTITY; xi.visible = false
+    bent = MultiMesh.new(); bent.transform_format = MultiMesh.TRANSFORM_3D; bent.use_colors = true; bent.mesh = parts.shoe_e.mesh; bent.instance_count = Pile.BENT.size(); var bi := MultiMeshInstance3D.new(); bi.multimesh = bent; bi.material_override = shared; bi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; bi.lod_bias = 0.65; parts.track_L0.add_child(bi); parts["bent"] = bi; bi.visible = false
     for k in ["wheel_x", "beam_x", "shoe_h", "dirt_x"]:
         var mine: Array = Pile.LEFT.filter(func(q): return q[0] == k); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = parts[k].mesh; mm.instance_count = mine.size()
-        var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = shared; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.custom_aabb = xi.custom_aabb; add_child(mi); parts["left_" + k] = mi; rest["left_" + k] = Transform3D.IDENTITY; litter[k] = [mm, mine]; mi.visible = k == "wheel_x"
+        var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = shared; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.lod_bias = 0.55; add_child(mi); parts["left_" + k] = mi; rest["left_" + k] = Transform3D.IDENTITY; litter[k] = [mm, mine]; mi.visible = k == "wheel_x"
     for k in ["wheel_x", "beam_x", "shoe_h", "dirt_x", "shoe_e"]: parts[k].visible = false
     _litter(0.0)
     _belt_make(model)
@@ -799,6 +803,9 @@ func unseen(at_: String) -> void:      # at_ は立っている面。映像の�
     _whole_seen()
     if not UNSEEN.has(at_) or near_v > 0 or within: return
     for w in (UNSEEN[at_] as String).split(" ", false):
+        if w == "eye":
+            for lamp in lamp_n:
+                if lamp.layers != 0: gone.append([lamp, lamp.layers]); lamp.layers = 0
         var n: Node = parts.get(w.get_slice("/", 0))
         if n != null and w.contains("/"): var l := n.get_children().filter(func(e): return e is MultiMeshInstance3D and not String(e.name).begins_with("sd_")); n = l[int(w.get_slice("/", 1))] if l.size() > int(w.get_slice("/", 1)) else null
         if n is VisualInstance3D and n.layers != 0: gone.append([n, n.layers]); n.layers = 0

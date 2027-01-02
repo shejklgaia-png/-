@@ -12,27 +12,22 @@ const SH := "shader_type spatial;\nrender_mode unshaded;\nvarying vec3 n;\nvoid 
 ## 煙・土ぼこり・炎。もこもこに膨らんだ塊が、薄い所から穴が空いて、ちぎれて消える(球のまま縮まない)
 const PUFF := """shader_type spatial;
 render_mode unshaded;
-varying vec3 q; varying vec3 nw; varying vec4 cd;
+varying vec3 q; varying flat vec2 cd;
 float h(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float ns(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y), mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
 void vertex() {
-    cd = INSTANCE_CUSTOM; q = VERTEX * 1.7 + cd.y * 40.0; float a = ns(q); VERTEX *= 0.74 + 0.62 * a;
-    nw = normalize(mat3(MODEL_MATRIX) * NORMAL);
+    cd = INSTANCE_CUSTOM.xy; q = VERTEX * 1.7 + cd.y * 40.0; float a = ns(q); VERTEX *= 0.74 + 0.62 * a;
 }
 void fragment() {
     float a = ns(q * 1.5) * 0.62 + ns(q * 3.6) * 0.38; float face = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
     if (a + 0.42 * smoothstep(0.0, 0.55, face) < 0.36 + 0.95 * smoothstep(0.25, 1.0, cd.x)) discard;
-    vec3 n = normalize(nw + (a - 0.5) * vec3(0.9, 1.3, 0.7)); float k = dot(n, normalize(vec3(-0.45, 0.65, 0.70)));
-    float lit = k > 0.30 ? 1.10 : (k > -0.15 ? 0.84 : 0.62);
-    vec3 c = COLOR.rgb * mix(1.0, lit, COLOR.a); if (cd.z > 0.5 && COLOR.b < 0.9) {      // 炎: 中ほど白く熱く、縁と裂け目ほど赤黒い。熱が段で落ちて、煤になる
-        float e = 0.36 + 0.62 * face + 1.25 * (a - 0.5) - 0.95 * cd.x;
-        c = e > 0.70 ? vec3(1.0, 0.95, 0.70) : (e > 0.46 ? vec3(1.0, 0.76, 0.24) : (e > 0.24 ? vec3(0.98, 0.43, 0.08) : (e > 0.06 ? vec3(0.60, 0.15, 0.05) : vec3(0.15, 0.10, 0.09))));
-    }
-    ALBEDO = c;
+    // 煙は trace.gd に送るので、ここに来るのはすべて炎。
+    float e = 0.36 + 0.62 * face + 1.25 * (a - 0.5) - 0.95 * cd.x;
+    ALBEDO = e > 0.70 ? vec3(1.0, 0.95, 0.70) : (e > 0.46 ? vec3(1.0, 0.76, 0.24) : (e > 0.24 ? vec3(0.98, 0.43, 0.08) : (e > 0.06 ? vec3(0.60, 0.15, 0.05) : vec3(0.15, 0.10, 0.09))));
 }"""
 func _mm(mesh: Mesh, n: int, code := SH, own := false) -> MultiMesh:
     var m := MultiMesh.new()
-    m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = own; m.mesh = mesh; m.instance_count = n; m.visible_instance_count = 0
+    m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = not own; m.use_custom_data = own; m.mesh = mesh; m.instance_count = n; m.visible_instance_count = 0
     var i := MultiMeshInstance3D.new(); i.multimesh = m; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     var mat := ShaderMaterial.new(); mat.shader = Kit.paint(code); i.material_override = mat
     i.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 200, 400))
@@ -44,9 +39,8 @@ func _mm(mesh: Mesh, n: int, code := SH, own := false) -> MultiMesh:
 func _ready() -> void:
     rng.seed = 7; soft.seed = 11
     set_meta("sera_no_view_edges", true)
-    var b := SphereMesh.new(); b.radius = 1.0; b.height = 2.0; b.radial_segments = 8; b.rings = 3
-    var pm := SphereMesh.new(); pm.radius = 1.0; pm.height = 2.0; pm.radial_segments = 14; pm.rings = 8; puff = _mm(pm, CAP, PUFF, true)
-    for i in 3: scraps.append(_mm([_scrap(0), _scrap(1), _girder()][i], CAP)); (get_child(get_child_count() - 1) as MultiMeshInstance3D).material_override.set_shader_parameter("rim", 1.0)
+    var pm := SphereMesh.new(); pm.radius = 1.0; pm.height = 2.0; pm.radial_segments = 10; pm.rings = 6; puff = _mm(pm, CAP, PUFF, true)
+    for mesh in [_scrap(0), _scrap(1), _girder()]: scraps.append(_mm(mesh, CAP))
     streak = _mm(_needle(), 160)
     shot = _mm(Trace.body(0), 90); rocket = _mm(Trace.body(1, 8), 40); trace = Trace.new(); add_child(trace)
     for i in 3: var q: Node3D = load("res://mega/slam.gd").new(); add_child(q); slams.append(q)
@@ -68,7 +62,7 @@ func r3(a: float) -> Vector3: return Vector3(soft.randf_range(-a, a), soft.randf
 func add_puff(p: Vector3, v: Vector3, r: float, life: float, col: Color, hot := false, grow := 1.8) -> void:
     if not hot: var c := col.srgb_to_linear(); trace.smoke(p, v, r * 0.75, r * maxf(grow, 1.4) * 1.35, life * 1.15, 0.58, Color(c.r * tint.r, c.g * tint.g, c.b * tint.b)); return      # 炎でない物は、やわらかい煙で描く
     if puffs.size() >= CAP: puffs.pop_front()
-    puffs.append({"p": p, "v": v, "r": r, "t": 0.0, "life": life, "c": col, "hot": hot, "g": grow, "b": Basis.from_euler(r3(3.0))})
+    puffs.append({"p": p, "v": v, "r": r, "t": 0.0, "life": life, "g": grow, "b": Basis.from_euler(r3(3.0))})
 
 var smoke_col := Color("6d5f5c"); var tint := Color.WHITE      # tint: 室内では、煙や破片を少し暗くする。色を付けると土色と混ざって濁るので、灰色のまま
 var dust_col := Color("a48a72")      # 足元の材質に合わせる。外は土、体の中は鉄の粉
@@ -237,12 +231,11 @@ func advance(dt: float) -> void:
         d.p += d.v * dt; d.v *= exp(-2.6 * dt)
         var f: float = d.t / d.life
         var r: float = d.r * lerpf(0.55, d.g, 1.0 - pow(1.0 - f, 2.0)) * smoothstep(2.0, 6.5, eye.distance_to(d.p))
-        puff.set_instance_transform(k, Transform3D(d.b.scaled(Vector3.ONE * maxf(r, 0.001)), d.p))
-        var c: Color = d.c
-        if d.hot: c = Color("fff2b0").lerp(Color("ff9a2a"), smoothstep(0.0, 0.35, f)).lerp(Color("7a2f1e"), smoothstep(0.45, 0.95, f))
-        c.a = 0.15 if d.hot and f < 0.4 else 1.0
-        if not d.hot: c = Color(c.r * tint.r, c.g * tint.g, c.b * tint.b, c.a)
-        puff.set_instance_color(k, c); puff.set_instance_custom_data(k, Color(f, d.b.x.x * 0.5 + 0.5, 1.0 if d.hot else 0.0, 0)); k += 1; keep.append(d)
+        keep.append(d)
+        if r <= 0.001: continue
+        puff.set_instance_transform(k, Transform3D(d.b.scaled(Vector3.ONE * r), d.p))
+        puff.set_instance_custom_data(k, Color(f, d.b.x.x * 0.5 + 0.5, 1.0, 0))
+        k += 1
     puffs = keep; puff.visible_instance_count = k
     keep = []; var num := [0, 0, 0]
     for d in chips:
