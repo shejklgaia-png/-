@@ -5,4 +5,6 @@
 - 目視で横から後退に入る一歩の大開脚、膝の跳ね、足首の交差を確認して修正。踏み替えだけ足を腰下へ寄せて踵を抑え、膝の軸を整え、腰の急な回転を膝・足首と一緒に緩和した。
 - Godot 4.7.2 の実モデルで確認。セラホワイト剣盾の8方向、各方向が安定した62コマの足先方位中央値（機体正面0度、右正、左足・右足）は、右移動 +66/+71 → +82/+88度、左移動 −59/−50 → −90/−84度。直進の比較区間と、ソーン・スコーピオン各大剣の全周720コマのメッシュ変換は v1030 と一致。Android実機での確認は未実施。
 - セラホワイト剣盾で時計回り・反時計回り各720コマを再生し、前後から切り替えを目視。腰の左右軸に投影した両足首の位置の逆転は両方向とも0コマ。動画は本編の自動計算で作った骨・実メッシュを確認用の色で描画。
-- まとめ配信待ち　APK・7戦体験版・モーションスタジオ。スタジオ v94 は [motion-v94-foot-direction](https://github.com/shejklgaia-png/sera-motion/commit/85df81fe40091f093511b760be6f507da403e529) で準備。配信時に同リポジトリの main に取り込む。既存公開版 v93 の上書きは未実施。
+- 配信済み（2027-01-02）本編 v1031 / ab7a4e7b1611fd0f26611dba142ec10c98dd5065。Android 土台708 [更新363](https://github.com/shejklgaia-png/-/actions/runs/53287013615)、14,462,540 bytes、SHA-256 dcb60ebe0aa5bae5962b97f5279ab40c26ebd5de911071098605057b5b16fc1a。前回から sera_auto_run.gdc のみ更新。土台のリソースに重ねた720コマの角度計算と公開URLの署名・ハッシュを確認。
+- [Android体験版7戦](https://github.com/shejklgaia-png/-/releases/tag/sera-demo-v1031)は署名・7戦のシーン・歩行コードと公開ZIPを照合。モーションスタジオは [v94](https://github.com/shejklgaia-png/sera-motion/commit/85df81fe40091f093511b760be6f507da403e529) を main に反映し、parts.json と HTML の版を確認。
+- [Windows 64ビット本編・体験版](https://github.com/shejklgaia-png/-/releases/tag/sera-windows-v1031)を同じソースから出力。PC戦闘HUD、各版のフラグ、歩行コード一致、ZIP整合性、公開後の両ZIP再取得を確認。EXE未署名。Windows実機とAndroid実機は未確認。後続の後退幅と逆関節の試作は含まない。
