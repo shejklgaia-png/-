@@ -8,4 +8,5 @@
 - 比較撮影　Godot 4.7.2、Linux Mesa llvmpipe、互換レンダラー、照明オン、出力 432×936。seed 107、固定60刻み。保存するコマだけを描画。地上から第1甲板まで31、荷台30、頭部破壊後15。進行地点を指定し、頭部位置・カメラ位置・HPが同じ76組で描画プリミティブの平均 493,751 → 425,196（13.9%減）。描画命令平均 218.9 → 216.7。第1甲板の噛みつき 765,584 → 580,535、荷台直撃 438,615 → 346,425。地上の履帯周辺の減少は小さい。
 - 49組でソフトウェア描画開始から画像読み戻しまでの平均 257.2 → 231.7 ms。うち荷台22組は 222.9 → 224.6 ms と時間短縮は確認できず。連続再生やAndroid実機のFPSは未測定。全ての描画不具合の解消は未確認。
 - 参照　2026-12-29-17-references-manual-boss-stage-lighter、2026-12-29-18-references-manual-combat-outline-lighter、2026-12-30-11-references-manual-ink-early-stop。見えない範囲と画面に対して過剰な面から減らす。輪郭は維持し、隠す床と描く部品の両方を比較する。
-- まとめ配信待ち：APK・体験版｜巨大重機戦の接近時・エフェクトの軽量化と地面の輪郭修正
+- まとめ配信済み：APKは土台708・[更新359](https://github.com/shejklgaia-png/-/actions/runs/53264378155)（3ab1ff6c、14,398,196バイト）。アプリの配信先で署名と更新ファイル全体の一致を確認。SHA-256 6beec012618de0bc81121107ccbefc12dd1d485e587a18e2ae54cb60100761e7。
+- [7戦体験版 v1025](https://github.com/shejklgaia-png/-/releases/download/sera-demo-v1025/SERA-game-public-demo-1025.zip)（[署名](https://github.com/shejklgaia-png/-/actions/runs/53263904199)・[公開](https://github.com/shejklgaia-png/-/actions/runs/53265198372)）。公開ZIPのSHA-256 70c2a9441904e847d8b2671091a6f62c054d2bac6144b72c011cb536c65042fd。署名済みAPKと同一で、今回のスクリプト6点とシェーダー2点は更新359と一致。両方とも f5d927ceb1e8a5b60c9710e44d53d2490bd9f341 から作成。Android実機の動作・FPSは未確認。
