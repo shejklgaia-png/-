@@ -1,0 +1,31 @@
+{
+  "base": 708,
+  "base_pck_sha256": "75469cedc9815a87592a61f82305de5c9ae9f5b49ae69f42301c28e13be8238c",
+  "base_entries": 186,
+  "merged_entries": 186,
+  "version": 358,
+  "game_commit": "3a6ed18492e0ad4f7fe01a9c5e1ca1cb6b998f54",
+  "changed": [
+    {
+      "path": "kite_gate/kite_battle.gdc",
+      "before": "3960daba95f2af1e524e250205305b685abc105d3d2a205236943ea4300181e3",
+      "sha256": "5dcc3aea4f2f94de8cfaea68858c621eff14b5c484e4d58fe8696e55befebad6"
+    },
+    {
+      "path": "kite_gate/kite_moves.gdc",
+      "before": "b2d3e5d14f8382c1d46ca4fe9a0bf015822bb028dd4a549ca30f18b9b6d7546c",
+      "sha256": "00451f0281aa4ec232ea3bd591b2d2dfc9a3a4050af67da59430898b5c119e28"
+    },
+    {
+      "path": "renso_gate/renso_battle.gdc",
+      "before": "b4230b0a9c9847d01afe4047f80f750b6fe9b6b58f19ba8cd89ae14e171e11b6",
+      "sha256": "525b166621d4a8eeb7c7d39ff5e2b3a95ad54e482c167922e888a7e3b1dc6566"
+    },
+    {
+      "path": "renso_gate/renso_moves.gdc",
+      "before": "83e51a6cc03483f9bafdcf443fd356ffefe3f5ef3918ff32e09acccd1f7d34d6",
+      "sha256": "62a342128f5d0f0c0c6dafea3d8ad8a480d1d4be8fb510651c9bdba0d14d70ff"
+    }
+  ],
+  "removed": []
+}
