@@ -1,9 +1,10 @@
-"""分けて録った1戦をつなぎ、技の番号と名前を下に出す。python3 join.py grey|green 部品の置き場 終わりの秒 出力.mp4"""
+"""分けて録った1戦をつなぎ、技の番号と名前を下に出す。python3 join.py grey|green 部品の置き場 録った時に渡した終わりの秒 出力.mp4"""
 import re, subprocess, sys, os
-kind, W, end, out = sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4]; N = 4
+kind, W, plan, out = sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4]; N = 4
 NAMES = {'grey': '横殴り 叩きつけ 突き撃ち 挟み潰し 腹落とし 横滑り当て 地走り弾 顎機銃 回し殴り', 'green': '挟み掃射 回り込み撃ち 稲妻砲 すれ違い払い 砲塔回し撃ち 三点砲 突き放し 排熱 過熱乱れ撃ち'}[kind].split()
-cut = [round((end + .2) * i / N, 2) for i in range(N + 1)]; cut[-1] = end
-L = open(f'{W}/{N-1}.txt').read(); mv = [(float(a), n) for a, n in re.findall(r'MOVE ([\d.]+) \d+ (\S+) +hp', L) if n in NAMES]
+L = open(f"{W}/{N-1}.txt").read(); end = float(re.search(r"END \d+ t ([\d.]+)", L).group(1))   # 録ると録った時に渡した終わりの秒が少し変わるので、録った記録から読む
+cut = [round((plan + .2) * i / N, 2) for i in range(N + 1)]; cut[-1] = end
+mv = [(float(a), n) for a, n in re.findall(r'MOVE ([\d.]+) \d+ (\S+) +hp', L) if n in NAMES]
 f = lambda t: '%d:%02d:%05.2f' % (t // 3600, t % 3600 // 60, t % 60)
 o = ['[Script Info]', 'PlayResX: 540', 'PlayResY: 1170', '[V4+ Styles]', 'Format: Name,Fontname,Fontsize,PrimaryColour,OutlineColour,BackColour,Bold,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV', 'Style: A,UDEV Gothic,30,&H00FFFFFF,&H00201810,&H00000000,1,1,2,0,2,10,10,60', '[Events]', 'Format: Layer,Start,End,Style,Text']
 for i, (t, n) in enumerate(mv): o.append(f'Dialogue: 0,{f(t)},{f(mv[i + 1][0] if i + 1 < len(mv) else min(end, t + 5))},A,{NAMES.index(n) + 1}  {n}')
