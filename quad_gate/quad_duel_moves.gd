@@ -89,7 +89,9 @@ func _gap(p: Vector3) -> float:
 
 func _fits(key: String, distance: float) -> bool:
 	var m: Dictionary = _table[key]
-	if distance < m.range.x or distance > m.range.y or bool(m.get("late", false)) and health > Tuning.LATE:
+	# 主砲か脚を失って技が減ったら、残った技を近くからも出す
+	var near: float = m.range.x * (0.45 if not cannon or broken >= 2 else 1.0)
+	if distance < near or distance > m.range.y or bool(m.get("late", false)) and health > Tuning.LATE:
 		return false
 	if broken >= 2 and bool(m.get("legs", false)):
 		return false
@@ -105,7 +107,7 @@ func _pick(player_pos: Vector3) -> String:
 		if w <= 0.0 or not _fits(key, distance):
 			continue
 		var ago := _recent.size() - _recent.rfind(key) if _recent.has(key) else 9
-		w *= [0.0, 0.0, 0.35, 0.8][mini(ago, 3)] if ago <= 3 else 1.0
+		w *= [0.0, 0.02, 0.35, 0.8][mini(ago, 3)] if ago <= 3 else 1.0       # ほかに出せる技が無い時だけ、同じ技を続ける
 		if w > 0.0:
 			odds[key] = w
 			total += w

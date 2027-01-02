@@ -24,16 +24,17 @@ func _load() -> void:
 			w = current_scene.get_node_or_null("CompletedFrameContainer/CompletedBattleFrame/BittaranBattleWorld")
 			if w != null and w.get("_live") == true: break
 	w._duel.automatic = false
+	w.set("show_dev", false)
 
 func _side() -> void:
 	if not is_instance_valid(spare):
 		spare = w.camera.duplicate(0); spare.top_level = true; w.camera.get_parent().add_child(spare)
 		spare.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; spare.keep_aspect = Camera3D.KEEP_WIDTH; spare.h_offset = 0.0; spare.v_offset = 0.0
-	var a: Vector3 = w.target.global_position * Vector3(1, 0, 1); var b: Vector3 = w.player.global_position * Vector3(1, 0, 1); var goal := a.lerp(b, 0.35)
+	var a: Vector3 = w.target.global_position * Vector3(1, 0, 1); var b: Vector3 = w.player.global_position * Vector3(1, 0, 1); var goal := a.lerp(b, 0.42)
 	if not mid.is_finite():
 		var way := (b - a).normalized(); mid = goal; side_way = Vector3.UP.cross(way) * 18.0 + way * 7.0 + Vector3.UP * 5.0
-	mid = mid.lerp(goal, 0.2); far = lerpf(far, clampf(a.distance_to(b) / 9.0, 1.0, 1.7), 0.1)
-	spare.fov = 34.0
+	mid = mid.lerp(goal, 0.3); far = lerpf(far, clampf(a.distance_to(b) / 9.0, 1.0, 1.7), 0.1)
+	spare.fov = 46.0
 	spare.global_transform = Transform3D(Basis.IDENTITY, mid + side_way * far).looking_at(mid + Vector3.UP * 1.7)
 	spare.make_current()
 
@@ -55,6 +56,8 @@ func _note(key: String, v: float, at: float) -> void:
 
 ## 実際の形の頂点で、床への入りを測る。車輪は球なので中心の高さで見る
 var cloud := {}
+var dots := PackedVector3Array()
+var held := 0.0
 func _measure(t: float) -> void:
 	var act: Node3D = w._actor
 	if cloud.is_empty():
@@ -70,6 +73,14 @@ func _measure(t: float) -> void:
 		var low := 9.0
 		for p in cloud[mi]: low = minf(low, (x * p).y)
 		_note("床 " + ("車輪" if str(mi.name).begins_with("Ball") and not "Ring" in str(mi.name) and not "Bowl" in str(mi.name) else ("砲身" if "Barrel" in str(mi.name) or "Brake" in str(mi.name) else "体 " + str(mi.name))), -low, t)
+	var all := PackedVector3Array([act.muzzle(0).origin, act.muzzle(1).origin, act.point("Chassis", Vector3(0, 1.5, 1.5)), act.point("Chassis", Vector3(1.2, 1.5, -1.5))])
+	for leg: String in Actor.LEGS: all.append_array([act.point("Knee_" + leg), act.point("Sphere_" + leg)])
+	if t < float(job.get("end", 99.0)) and dots.size() == all.size():
+		var fast := 0.0
+		for i in all.size(): fast = maxf(fast, all[i].distance_to(dots[i]) * 60.0)
+		held = held + 1.0 / 60.0 if fast < 0.45 else 0.0
+		_note("止まって見える秒", held, t)
+	dots = all
 	var seat: Vector3 = act.gun_seat(0); var tip: Vector3 = act.muzzle(0).origin
 	for i in 4:
 		var hip: Vector3 = act.point("Hip_" + Actor.LEGS[i]); var knee: Vector3 = act.point("Knee_" + Actor.LEGS[i]); var hub: Vector3 = act.point("Sphere_" + Actor.LEGS[i])
@@ -87,7 +98,7 @@ func _run() -> void:
 	for r: Dictionary in job.runs:
 		seed(int(r.get("seed", 1)))
 		await _load()
-		mid = Vector3.INF; far = 1.0; worst = {}; was = {}; cloud = {}; spare = null
+		mid = Vector3.INF; far = 1.0; worst = {}; was = {}; cloud = {}; dots = PackedVector3Array(); held = 0.0; spare = null
 		var d: Object = w._duel; d._rng.seed = int(r.get("seed", 1)); d._impact._rng.seed = 1
 		clock.pause()
 		for i in 600:
