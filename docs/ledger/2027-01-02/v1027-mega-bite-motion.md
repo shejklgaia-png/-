@@ -8,3 +8,5 @@
 - 確認　v1026の座標記録と実装差分を照合。自動反動の条件、角度指定の解除、着弾とその後の処理を確認。ゲームのCI・テストは実施せず。Android実機のFPSと体感は未確認。
 - まとめ配信済み　2027-01-02、v1028（847ba97b）。土台708・[更新361](https://github.com/shejklgaia-png/-/actions/runs/53273576492)（fc270891、14,476,208バイト）。更新360から再構成し、公開版の署名と全バイトの一致を確認。
 - [7戦体験版 v1028](https://github.com/shejklgaia-png/-/releases/download/sera-demo-v1028/SERA-game-public-demo-1028.zip)（[署名](https://github.com/shejklgaia-png/-/actions/runs/53272245802)・[公開](https://github.com/shejklgaia-png/-/actions/runs/53273670927)）。APK署名、7戦と本編の歩行スクリプト5本の一致、公開ZIPのSHA-256を確認。
+- [体験版APKの直接ダウンロード](https://github.com/shejklgaia-png/-/releases/download/sera-demo-v1028/SERA-game-public-demo-1028.apk)を同じ公開先に追加。[公開記録](https://github.com/shejklgaia-png/-/actions/runs/53274152043)で署名証明書、アプリID、版、公開APKとZIP内APKのSHA-256一致を確認。公開中の更新361は署名、全204ファイルと土台708でのスクリプト7本の読み込みを確認。頭と首の2本はv1027の修正、更新361、体験版v1028で一致。
+- 部分再生　飛び込み開始の9コマ前から2コマ後まで、カメラが1コマで移動した最大距離は1回目4.64→0.95cm、2回目3.30→0.34cm。着弾は684、853コマ目を維持し、直前に首が止まらない。修正後の記録2回で同じ値。記録完了後に検査用プロセスが異常終了。実機の描画時間は未測定。
