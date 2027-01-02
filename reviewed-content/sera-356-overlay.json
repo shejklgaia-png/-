@@ -1,0 +1,26 @@
+{
+  "base": 708,
+  "base_pck_sha256": "8ed8e18ffb06d6ff3b449ccd5d43563fda12e55261ff00da918fd65678f44134",
+  "base_entries": 138,
+  "merged_entries": 138,
+  "version": 356,
+  "game_commit": "d7dd3897ae31f9ee6b8544377a501481c38f3b13",
+  "changed": [
+    {
+      "path": "mega/battle.gdc",
+      "before": "24195b4ebf12a42ebcee8659d1f32ac1d32ab899425f0e555ed358aa251ed38b",
+      "sha256": "f3e59f70895f4c315ca97c55cb29b9abdde154d719a0ed381976c282cf73497c"
+    },
+    {
+      "path": "mega/line_id.gdshader",
+      "before": "acd0148372c04a37a58d0e9c9e5ed7581b5ea216efbe33543729f14280c360a7",
+      "sha256": "e4ec0a2e7c13734b079a8de874fd200f9dbaa7d4e99e99ccb6953eba40ea56b9"
+    },
+    {
+      "path": "scripts/sera_scene_id_outlines.gdc",
+      "before": "f52d2d4228e72b87689bf97413b9b571f2c1d4e5b7648c5325428f911dbd8df7",
+      "sha256": "b21ace4d8fb31779704be7a7eea63d92fdfbfb84fac53b989df910218dc127ce"
+    }
+  ],
+  "removed": []
+}
