@@ -218,6 +218,7 @@ func _refresh_part_preview_canvas_mode() -> void:
 func _refresh_combat_viewport_mode() -> void:
     var combat: bool = false
     _tiled_ink = false
+    var dense := false
     var battle := ""
     for entry in _root_refs.values():
         var ref: WeakRef = entry as WeakRef
@@ -227,6 +228,7 @@ func _refresh_combat_viewport_mode() -> void:
         if is_instance_valid(root) and _is_combat_descendant(root):
             combat = true
             battle = BattleAreas.scene_of(root)
+            dense = _is_combat_descendant(root, &"sera_dense_ink")
             _tiled_ink = _is_combat_descendant(root, &"sera_tiled_ink")
             break
     if battle != _battle_path:
@@ -235,7 +237,7 @@ func _refresh_combat_viewport_mode() -> void:
         _battle_path = battle
         _tile_cache.clear()
         _tiled_for = Vector2i(-1, -1)
-    _crop_tiles = not battle.is_empty() and not _tiled_ink
+    _crop_tiles = not dense and not battle.is_empty() and not _tiled_ink
     _tiled_ink = _tiled_ink or _crop_tiles
     _combat_scene_mode = combat
     _recheck_visibility = true
@@ -1050,6 +1052,9 @@ func _update_combat_bounds(camera: Camera3D, screen: Vector2) -> void:
         var known: Variant = _combat_records.get(key)
         if known == null or not known[6] or (known[8] != null and not known[1].visible):
             continue
+        # 既に全画面なら重機の投影は不要。自機の接触範囲は引き続き求める。
+        if near_plane and known[8] != null and not known[5]:
+            continue
         var record: Array = known
         var box: AABB = (eye * (record[2] as Transform3D)) * (record[3] as AABB)
         var from: Vector3 = box.position
@@ -1699,7 +1704,8 @@ func _rescan() -> bool:
         if source is MeshInstance3D:
             var mesh_copy := MeshInstance3D.new()
             var source_mesh := source as MeshInstance3D
-            mesh_copy.mesh = _id_mesh(source_mesh.mesh)
+            # 重機の複数面を結合し直すと元の距離別LODが落ちる。
+            mesh_copy.mesh = source_mesh.mesh if entry.has("surface") else _id_mesh(source_mesh.mesh)
             _seen_meshes[key] = source_mesh.mesh
             if bool(source_mesh.get_meta("sera_outline_share_skin", false)):
                 var skeleton := source_mesh.get_node_or_null(source_mesh.skeleton) as Skeleton3D
@@ -2001,6 +2007,7 @@ func _sync_combat_copies() -> bool:
         _combat_anchor_pose_frame = frame
         _combat_anchor_pose_cache.clear()
         _combat_anchor_of.clear()
+    var direct_pose := not get_tree().physics_interpolation
     for key in _combat_keys_to_sync():
         var record: Array = _combat_records.get(key, _NO_COMBAT_RECORD)
         if record.is_empty():
@@ -2045,7 +2052,9 @@ func _sync_combat_copies() -> bool:
         if not show_id:
             continue
         var pose: Transform3D
-        if source.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_ON:
+        if direct_pose and record[8] != null:
+            pose = source.global_transform
+        elif source.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_ON:
             pose = source.get_global_transform_interpolated() * (source.global_transform.affine_inverse() * source.global_transform)
         else:
             var parent: Node = source.get_parent()
@@ -2065,7 +2074,7 @@ func _sync_combat_copies() -> bool:
             var original: MeshInstance3D = record[0]
             if _seen_meshes.get(key) != original.mesh:
                 _seen_meshes[key] = original.mesh
-                (clone as MeshInstance3D).mesh = _id_mesh(original.mesh)
+                (clone as MeshInstance3D).mesh = original.mesh if record[8] != null else _id_mesh(original.mesh)
                 record[3] = original.get_aabb()
                 dirty = true
             if record[7]:

@@ -48,7 +48,8 @@ func _build_overlay() -> void:
         n.set_script(load(q[1])); for k: String in kept: n.set(k, kept[k])
         n.queue_redraw()
 func _ready() -> void:
-    set_meta(&"sera_tiled_ink", true)      # 輪郭線を、機体の近くの升目だけで塗る(sera_combat_ink.gd)
+    # 重機が画面を覆うため、升目ごとの空白探索をせず、既存の矩形描画を使う。
+    set_meta(&"sera_dense_ink", true)
     BittaranTuning.begin(not SeraSave.validation_mode)
     climb = Climb.new(); climb.name = "Climb"; add_child(climb); add_child(climb.world); add_child(climb.lean)
     _prepare_boss_tuning(NAME, null, climb.durability)
