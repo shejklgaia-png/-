@@ -52,6 +52,11 @@ static func sample(keys: Array, t: float) -> Variant:
 	return keys[-1][1]
 
 
+## 表でなく、時刻ごとに姿勢を返す関数で動かす(撃破)
+func add_live(clip: String, time: float, by: Callable) -> void:
+	_book[clip] = {"time": time, "tracks": {}, "by": by}
+
+
 func number(clip: String, key: String, t: float) -> float:
 	var tracks: Dictionary = _book[clip].tracks
 	if not tracks.has(key):
@@ -70,6 +75,8 @@ func place(clip: String, key: String, t: float) -> Vector3:
 
 
 func read(clip: String, t: float) -> Actor.Stance:
+	if _book[clip].has("by"):
+		return _book[clip].by.call(t)
 	var s := Actor.Stance.new()
 	var q := Basis(Vector3.UP, quarter * PI * 0.5)
 	var turn := Basis(Vector3.UP, deg_to_rad(number(clip, "yaw", t))) * Basis(Vector3.RIGHT, deg_to_rad(number(clip, "pitch", t))) * Basis(Vector3.BACK, deg_to_rad(number(clip, "roll", t)))

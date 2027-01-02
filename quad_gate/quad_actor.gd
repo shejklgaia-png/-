@@ -62,6 +62,10 @@ var grip := 1.0
 ## 式で作る動き(quad_poser.gd)。名前が @ で始まる動作を受け持つ。無ければGLBの動作だけを使う
 var poser: RefCounted
 
+## 撃破で機体から外れた節 {名前: 世界での置き場所}。節の動きの代わりに、ここへ置く
+var torn := {}
+## 灯りの強さ(撃破で消していく)
+var lamp := 1.0
 var _names := {}
 var _paths := {}
 var _player: AnimationPlayer
@@ -85,6 +89,7 @@ var _seat: Array[Vector3] = []
 var _hip: Array[Node3D] = []
 var _knee: Array[Node3D] = []
 var _ball: Array[Node3D] = []
+var _shin := PackedFloat32Array()
 var _hip_rest: Array[Basis] = []
 var _knee_rest: Array[Basis] = []
 var _barrel: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY, Basis.IDENTITY]
@@ -164,6 +169,7 @@ func load_model(kind: Dictionary, anchor_height: float) -> bool:
         _hip.append(hip)
         _knee.append(knee)
         _ball.append(ball)
+        _shin.append(ball.position.length())
         var way := (knee.position + ball.position).normalized()
         var bend := (knee.position - way * knee.position.dot(way)).normalized()
         var side := way.cross(bend).normalized()
@@ -279,6 +285,7 @@ func apply_pose(clip: String, time: float, link: float) -> void:
             if time < float(key[0]):
                 break
             from = key
+    lit *= lamp
     if not is_equal_approx(lit, _lit):
         _lit = lit
         for paint in _lamps:
@@ -374,13 +381,15 @@ func place(dt: float) -> void:
         _trim[i].quaternion = s.trim[i]
     for i in 4:
         _stand(i, s.hubs[i], hull, dt)
+    for id: String in torn:
+        (joints[id] as Node3D).global_transform = torn[id]
 
 
 ## 車輪 hub へ脚を届かせ、車輪は床の上を進んだ分だけ転がす。
 func _stand(i: int, hub: Vector3, hull: Transform3D, dt: float) -> void:
     var hip := hull * _hip[i].position
     var thigh := _knee[i].position.length()
-    var shin := _ball[i].position.length()
+    var shin := _shin[i]
     var far := clampf(hip.distance_to(hub), absf(thigh - shin) + 0.01, thigh + shin - 0.0005)
     var way := (hub - hip).normalized()
     var side := way.cross(hull.basis * _shown.bends[i]).normalized()
@@ -420,6 +429,11 @@ func _brace(i: int) -> void:
 
 func point(joint: String, local: Vector3 = Vector3.ZERO) -> Vector3:
     return (joints[joint] as Node3D).global_transform * local
+
+
+## 脚の付け根。車体から見た位置
+func hip_rest(i: int) -> Vector3:
+    return _hip[i].position
 
 
 ## 車輪がこの1コマで床の上を動いた量。

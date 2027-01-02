@@ -1,6 +1,6 @@
 extends SceneTree
 ## クアッド2機の技を、本編の戦闘画面のまま撮る。film.py から呼ぶ。描くのは保存するコマだけ(tools/capture_common/shot_clock.gd)。
-## job: {scene, out, views:["game","side"], runs:[{move, dist, bear, z, times | every, to, from, tag, mirror, late, player}]}
+## job: {scene, out, views:["game","side"], runs:[{move, dist, bear, z, times | every, to, from, tag, mirror, late, player, kill 技のその時刻で倒す}]}
 ## 測定(job.measure): 床への入り、床に着いた車輪の滑り、脚の伸び、砲身と脚の近さ、関節の1コマの回転
 const Clock := preload("res://tools/capture_common/shot_clock.gd")
 const Actor := preload("res://quad_gate/quad_actor.gd")
@@ -138,6 +138,7 @@ func _run() -> void:
 			if t >= float(times[k]) - 0.0001:
 				if not job.get("measure", false) and not job.get("table", false): await _shot("%s_%05d" % [r.get("tag", "a"), roundi(float(times[k]) * 1000)], k)
 				k += 1
+			if r.has("kill") and t >= float(r.kill) and not w._finished: w.target_hp = 0; w._finish_sortie("撃破", true)
 			await process_frame
 			t += 1.0 / 60.0
 			if job.get("measure", false): _measure(t)

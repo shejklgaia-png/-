@@ -11,7 +11,7 @@ def take(kind, runs, d, views=('game',), size=(360, 780), timeout=240, head=Fals
     r = subprocess.run(cmd + ['-s', 'res://tools/quad_duel/film.gd', '--', h + '/j.json'], capture_output=True, text=True, timeout=timeout, env=env); shutil.rmtree(h, ignore_errors=True)
     s = r.stdout + r.stderr; seen = set()
     for l in s.splitlines():
-        if (l.startswith(('RUN', 'M ')) or 'SCRIPT ERROR' in l or 'Parse Error' in l or ('at:' in l and 'quad_' in l)) and l not in seen: seen.add(l); print(l[:1800], flush=True)
+        if (l.startswith(('RUN', 'M ')) or 'SCRIPT ERROR' in l or 'Parse Error' in l or ('at:' in l and 'quad_' in l)) and l not in seen: seen.add(l); print(l[:6000], flush=True)
     return s
 def sheet(kind, runs, out, px=170, jobs=4, views=('game', 'side'), crop=(.10, .72)):
     from PIL import Image, ImageDraw

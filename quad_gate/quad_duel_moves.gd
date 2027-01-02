@@ -10,6 +10,7 @@ const Fire = preload("res://quadtwin_gate/quadtwin_fire.gd")
 const Ground = preload("res://quadtwin_gate/quadtwin_ground.gd")
 const Poser = preload("res://quad_gate/quad_poser.gd")
 const DuelDrive = preload("res://quad_gate/quad_duel_drive.gd")
+const Wreck = preload("res://quad_gate/quad_wreck.gd")
 const Tuning = preload("res://quad_gate/quad_duel_tuning.gd")
 const BAR := 0.24
 var poser := Poser.new()
@@ -22,6 +23,8 @@ var slack := 0.0
 var attack_serial := 0
 var last := ""
 var counts := {}
+var kind := "QUAD"                   # 機体の型
+var _wreck: Wreck
 var _snapped := {}                   # 折れた脚
 var _table := {}
 var _way := 0.0                      # 進む向き(世界)。決めた後は変えない
@@ -576,6 +579,42 @@ func advance(dt: float, player_pos: Vector3, stunned: bool) -> void:
 		_clung = _clung + dt if _gap(player_pos) < 4.6 else 0.0
 
 
+# --- 撃破 ---------------------------------------------------------------
+
+func fall() -> void:
+	_wreck = Wreck.new()
+	_wreck.start(_actor, _root, poser.rest, fire, kind, _foe, _snapped, _velocity)
+	poser.add_live("撃破", Wreck.LONG, _wreck.read)
+	_break_off("撃破", 0.20)
+	_actor.dropping = false
+	link = 0.0
+	_link_time = 0.20
+	phase = "fall"
+
+
+func fall_time() -> float:
+	return Wreck.LONG
+
+
+func wreck_middle() -> Vector3:
+	return _wreck.middle()
+
+
+func wreck_points() -> PackedVector3Array:
+	return _wreck.points() if _wreck != null else PackedVector3Array()
+
+
+func _step(dt: float, player_pos: Vector3, stunned: bool) -> void:
+	if phase != "fall":
+		super._step(dt, player_pos, stunned)
+		return
+	_wreck.step(dt)
+	_show(clip, clip_time + dt)
+
+
 func draw(dt: float) -> void:
 	fire.start_draw(dt)
+	if _wreck != null:
+		fire.ruin.advance(dt)
+		_wreck.draw_shades()
 	fire.commit()

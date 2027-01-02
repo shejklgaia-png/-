@@ -17,6 +17,7 @@ var _jolt_t := 0.0
 func _ready() -> void:
 	_sheet = Tuning.sheet(type)
 	_duel = FIGHTERS[type].new()
+	_duel.kind = type
 	_duel.pace = float(_sheet.rest)
 	_duel.recover = float(_sheet.recover)
 	_moves = _duel
@@ -91,6 +92,39 @@ func _finish_sortie(message: String, defeated: bool = false) -> void:
 		_duel.fire.clear()
 		_light_counter(false)
 	super._finish_sortie(message, defeated)
+
+
+func _desired_camera_follow_focus_xz() -> Vector2:
+	if _duel == null or _duel.phase != "fall":
+		return super._desired_camera_follow_focus_xz()
+	var mid: Vector3 = _duel.wreck_middle()
+	return CAMERA_MATH.desired_follow_focus(Vector2(camera_player_render_position.x, camera_player_render_position.z), Vector2(mid.x, mid.z), CAMERA_PLAYER_FOCUS_LEAD_METERS)
+
+
+func _zoom_points() -> PackedVector3Array:
+	var out := super._zoom_points()
+	out.append_array(_duel.wreck_points())
+	return out
+
+
+## 撃破の間は、外れた砲塔や車輪も画面に入れる
+func _minimum_boost_camera_radius() -> float:
+	var safe := super._minimum_boost_camera_radius()
+	var area := get_viewport().get_visible_rect().size
+	var points: PackedVector3Array = _duel.wreck_points()
+	if points.is_empty() or area.x <= 1.0 or area.y <= 1.0:
+		return safe
+	var tan_v := tan(deg_to_rad(camera.fov) * 0.5)
+	var tan_h := tan_v * area.x / area.y
+	if camera.keep_aspect == Camera3D.KEEP_WIDTH:
+		tan_h = tan_v
+		tan_v = tan_h * area.y / area.x
+	var radial := Vector3(sin(camera_yaw), CAMERA_ELEVATION_RATIO, cos(camera_yaw))
+	var focus := Vector3(camera_focus_follow_xz.x, TARGET_BASE_HEIGHT - CAMERA_FOCUS_DROP, camera_focus_follow_xz.y)
+	for point in points:
+		safe = maxf(safe, _camera_radius_for_safe_point(point, focus, camera.global_basis.x.normalized(), camera.global_basis.y.normalized(),
+			radial / radial.length(), radial.length(), tan_h, tan_v, TARGET_FRAME_MARGIN_X, TARGET_FRAME_MARGIN_Y, TARGET_FRAME_BOTTOM))
+	return safe
 
 
 func _process(delta: float) -> void:
