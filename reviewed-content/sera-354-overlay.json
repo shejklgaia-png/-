@@ -1,0 +1,136 @@
+{
+  "base": 708,
+  "base_pck_sha256": "774597b842dcbfa4336a72c74d7c59ba18d4a338597361aa676924e32633f099",
+  "base_entries": 113,
+  "merged_entries": 138,
+  "version": 354,
+  "game_commit": "471004dc5bee586c6f9585ca2a2fb4743e0e8737",
+  "changed": [
+    {
+      "path": ".godot/imported/01_intact.ogg-9ac6eb609da6949665fa518a5239874b.oggvorbisstr",
+      "before": null,
+      "sha256": "8b6dbbb203b259dc2ba8b68505099538d0ae644c7bb1c7619af4413ff30943c9"
+    },
+    {
+      "path": ".godot/imported/02_first.ogg-6c7183775a1289e37e0f39c2bb3d4ce5.oggvorbisstr",
+      "before": null,
+      "sha256": "e965915c8a7247a582ddd1b3762d3cc90d593d549e67f26ed75b9bb07c67b014"
+    },
+    {
+      "path": ".godot/imported/03_remaining.ogg-c248925d49bb6a8f6e5815be20ffcfe2.oggvorbisstr",
+      "before": null,
+      "sha256": "9f439834390f7ff659e29fb535df26971cdf2e8e1e3c96b67b92920b303bc4d4"
+    },
+    {
+      "path": ".godot/imported/04_purge.ogg-650167687908b687cd2bccb04798b357.oggvorbisstr",
+      "before": null,
+      "sha256": "51e5332670fa62ced82cb14025b1a3f09e1a8d2bfe44a08e6d537a50529a44ab"
+    },
+    {
+      "path": ".godot/imported/05_fury.ogg-a0753c1ee8aaeebd049d160d51c90d26.oggvorbisstr",
+      "before": null,
+      "sha256": "99f2a54c1e7a2dab7c042f78b8c6cad2c72a55afc469b655f9de36fcff0c2189"
+    },
+    {
+      "path": ".godot/imported/06_coda.ogg-93bc96bfd5f9755e938d1bc4a2531349.oggvorbisstr",
+      "before": null,
+      "sha256": "b2a048a5bf914e5da09cce2fee3966f927efbf530c231e13854f2cc6c82a8469"
+    },
+    {
+      "path": "paladin_gate/music/01_intact.ogg.import",
+      "before": null,
+      "sha256": "de751e1858196ba80144ee9014495e4402a490f15cdad97a42176eae779d0d75"
+    },
+    {
+      "path": "paladin_gate/music/02_first.ogg.import",
+      "before": null,
+      "sha256": "4d2dd909fcf31c8109b99de41fb2fae0389f06c1721055e43f469a9af220e773"
+    },
+    {
+      "path": "paladin_gate/music/03_remaining.ogg.import",
+      "before": null,
+      "sha256": "fd0afebb6156c8224406d1dee528efca1ea0d7731298655a220f20bb0eec7db6"
+    },
+    {
+      "path": "paladin_gate/music/04_purge.ogg.import",
+      "before": null,
+      "sha256": "901e86f2abae4e52be8160d4f5afa501b9c158b5ff5146b42cd3b57b5e075149"
+    },
+    {
+      "path": "paladin_gate/music/05_fury.ogg.import",
+      "before": null,
+      "sha256": "176850761276f8ddedfe0b42fd2d07d920580a22e020fd6b48cff5164d072600"
+    },
+    {
+      "path": "paladin_gate/music/06_coda.ogg.import",
+      "before": null,
+      "sha256": "6b21979ffd124a9921719b1f3eadac4a77b9ae7b4d755f0fb0e3ff79cbf632fc"
+    },
+    {
+      "path": "paladin_gate/paladin_battle.gd.remap",
+      "before": null,
+      "sha256": "28f43cd2e94dba01bbee40f4febca471740de2d7ee6d4b0c53609bf0e64da5b9"
+    },
+    {
+      "path": "paladin_gate/paladin_battle.gdc",
+      "before": null,
+      "sha256": "346e59dcbbca15f792862034926d3a40eb7cc0d402930af4c8b60cd97b736a9a"
+    },
+    {
+      "path": "paladin_gate/paladin_body.gd.remap",
+      "before": null,
+      "sha256": "cf848be23fa02cbdaf9d4345908586701b9f3acc500db02f50be6b16f3d730d0"
+    },
+    {
+      "path": "paladin_gate/paladin_body.gdc",
+      "before": null,
+      "sha256": "5c3a7e5a4bdbf3a9c52f5cd35fbec75b45e5a2ae3e1f2a8a8ee41c99e3cf12fc"
+    },
+    {
+      "path": "paladin_gate/paladin_moves.gd.remap",
+      "before": null,
+      "sha256": "cbd2a4ce15ac7c7df8788d8c0fd6eadc2668db6c0bfc9c61fd1a18a4c701df7f"
+    },
+    {
+      "path": "paladin_gate/paladin_moves.gdc",
+      "before": null,
+      "sha256": "a103ccc21e2898d0873fc7e590c4022eeb0aadcd49f276a21b90dbf322ad1a9e"
+    },
+    {
+      "path": "paladin_gate/paladin_score.gd.remap",
+      "before": null,
+      "sha256": "e0bd81aebe2495da39138129e8b43c7e096b0486b7aab3705fe2adf28b2e6cb0"
+    },
+    {
+      "path": "paladin_gate/paladin_score.gdc",
+      "before": null,
+      "sha256": "9e1fe518fc4fba31108e0dbb14cfb09667e32bd9e8d9f2e5d5b5c75444043c5f"
+    },
+    {
+      "path": "paladin_gate/paladin_shell.gd.remap",
+      "before": null,
+      "sha256": "d531f4e9bc9b64fe447337e278abbeb6c355921fa8e519077b1975b5566c6d7c"
+    },
+    {
+      "path": "paladin_gate/paladin_shell.gdc",
+      "before": null,
+      "sha256": "d27d3867977bb1ecb6a195a8abc01a0d798841a9ef407417aaea01454c2d28db"
+    },
+    {
+      "path": "scripts/sera_outline_standard.gd.remap",
+      "before": null,
+      "sha256": "7084a6e2d66d43d20f1fc19ea3aaef9b3d8bc5a34b7c4390c6a92c108af22ed0"
+    },
+    {
+      "path": "scripts/sera_outline_standard.gdc",
+      "before": null,
+      "sha256": "a3038dbe678f70fff670671d8ab0a1644bf831164011e52cf7b34892aa476a2c"
+    },
+    {
+      "path": "shaders/sera_armor_cel.gdshaderinc",
+      "before": null,
+      "sha256": "7c82165b227dd6a6884add48bdc109eca046977550e29d4404d4e0589f295835"
+    }
+  ],
+  "removed": []
+}
