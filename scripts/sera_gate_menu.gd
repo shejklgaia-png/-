@@ -153,7 +153,7 @@ func _show_areas() -> void:
     _heading = _text(self, heading, LaboSkin.title_font(), NOTE_SIZE, Color("#b7cbd6"))
     _heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     if Edition.demo():
-        # 各地域の背景と難易度の選択を残し、体験版は直接6戦を並べる。
+        # 各地域の背景と難易度の選択を残し、体験版は収録順に直接並べる。
         for scene: String in Edition.DEMO_BATTLES:
             for area in _groups:
                 for entry in area["bosses"]:

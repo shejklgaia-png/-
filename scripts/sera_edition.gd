@@ -18,6 +18,7 @@ const DEMO_BATTLES := [
     "res://downburst_gate/downburst_battle.tscn",
     "res://renso_gate/renso_battle.tscn",
     "res://mega/mega_battle.tscn",
+    "res://gheli_gate/gheli_battle.tscn",
 ]
 
 static func demo_allows(slot: String, rig_set: String) -> bool:
