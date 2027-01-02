@@ -1,0 +1,97 @@
+name: Publish SERA demo 1011 ZIP
+on:
+  push:
+    branches: [sera-demo-publish-1011]
+    paths: ['.github/workflows/sera-demo-release-1011.yml']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'shejklgaia-png/-' && github.event.before == 'c8548fe6a0bdd2f00d423a729226594bf0102a4e' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_REPO: shejklgaia-png/-
+      FILE: SERA-game-public-demo-1011.zip
+      TAG: sera-demo-v1011
+    steps:
+      - name: Retrieve signed demo build only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/shejklgaia-png/-/actions/artifacts/18444944737/zip > signed.zip
+          echo '3969b5e32355c9837119eaea9e76732ce3ad9810e1c902e1d49ded9206fb8c61  signed.zip' | sha256sum --check --strict
+      - name: Reproduce the shared APK-only ZIP
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, zipfile, hashlib, shutil
+          apk = "SERA-game-public-demo-1011.apk"
+          with zipfile.ZipFile("signed.zip") as src, zipfile.ZipFile(os.environ["FILE"], "x") as dest:
+              info = zipfile.ZipInfo(apk, (2027, 1, 2, 13, 15, 0))
+              info.external_attr = 0o100600 << 16
+              with src.open(apk) as r, dest.open(info, "w") as w:
+                  shutil.copyfileobj(r, w, 1048576)
+          with zipfile.ZipFile(os.environ["FILE"]) as z, z.open(apk) as f:
+              assert z.namelist() == [apk]
+              assert hashlib.file_digest(f,"sha256").hexdigest() == "67073ec16a4924186b137b9f6d6214248f0f63e56b2088b6d89905291ab57c88"
+          PY
+          unzip -p "$FILE" SERA-game-public-demo-1011.apk > demo.apk
+          python3 - <<'PY'
+          import hashlib, zipfile
+          with zipfile.ZipFile("demo.apk") as apk:
+              settings = apk.read("assets/project.binary")
+              assert b"sera_demo" in settings and b"sera_public" in settings
+              import re, struct
+              def asset(path):
+                  return apk.read("assets/"+path)
+              def mapped(path):
+                  target = re.search(rb'(?m)^path="res://([^"]+)"',asset(path))[1].decode()
+                  return asset(target)
+              assert asset("scripts/sera_edition.gdc")
+              known = {"downburst_gate/downburst_battle.gd": "cdba7ac068194e88efaf63305356c3e715f1d5c60a11baa214e605f7ecbbfe7f", "downburst_gate/downburst_moves.gd": "c83db5e68eb61e5e6fa21fa8f03341308ee8d19f2947eae8571b3ffe15a71501", "gheli_gate/gheli_battle.gd": "7d449ffa48a735799e40ead05ac366a01177098373963426b4f80e612078234b", "gheli_gate/gheli_moves.gd": "ed485d065a35c6aac8d828e58ec3d23ee4461ef729313b5522cd735b8b423e06", "kite_gate/kite_battle.gd": "2feadbcb5b71644a9c0c7f5ad3a9180b9172901aac377edea801f69d90dea1f1", "kite_gate/kite_moves.gd": "55782dad3ed4f41b6822078e7b255284fdf9bb40ce46a12c9aa2b2d820cd91b8", "mega/armor_ids.gd": "dfa900253bf3e84e84b89d77aa18d6dd8dc6399ac644ae97f724ee02dc385666", "mega/battle.gd": "24195b4ebf12a42ebcee8659d1f32ac1d32ab899425f0e555ed358aa251ed38b", "mega/battle_climb.gd": "7959c73fb5011bde808f44eadd81af1f7eb4e135395fa54978f4e52cd0e0c2b7", "mega/battle_guard.gd": "d32736186b776b0a6f80a2a8013cf3f23e1fb267158a90aa512b609003eec7e9", "mega/boss_show.gd": "881caef7ef3b40bec0757b971cc0fe9303c89a96896e5013bc476a05ec9276a6", "mega/mega_kit.gd": "dd5a90ae3335348598a206f45a8cc2b95688b5b437b2e9cd37b4a27ae700c2c8", "mega/thru.gd": "b219dbe6ca31f1f7972fe678caa4fe9e70e5600b4d45c3ea51ece79473a3b1b1", "quadtwin_gate/quadtwin_battle.gd": "fb6fa6611bbe13fd2c037899db217f163b0992854b81b61c2004d964264b7584", "quadtwin_gate/quadtwin_moves.gd": "1eafde8f18858c5801306b647230dea34b6cb4108f2948274efc5a06bdea4221", "renso_gate/renso_battle.gd": "34cfb7ce745443e2b52602c87550b1d34e260e0fdf06f3843a6d10f3747830f6", "renso_gate/renso_moves.gd": "a136fb6d41b85ce75fb5ee8820af33c1f49df0ad03191818064f5e71a2770f72", "scripts/main.gd": "395482e8443a25701f52800d3a1bab52827d80c7aca5446b9df14bff2095e864", "scripts/sera_gate_menu.gd": "a7e595a7613c0336ef105397c42b623648ee7a7b98ac565a3f2fe9e95a8cdf35", "scripts/sera_scene_id_outlines.gd": "f52d2d4228e72b87689bf97413b9b571f2c1d4e5b7648c5325428f911dbd8df7", "scripts/sera_edition.gd": "b1d6d2e89031708c0dfd2e79783e8407b130fb71f16265f98994bb5dc9d08c38", "scripts/sera_customize_tiles.gd": "c7252114f4736bb0b894aeb1b5fc61deed15a8ea71f9fdbafa7e8dd2482144c3", "scripts/sera_base_facility_motion.gd": "37370a53c91836d8d1cdc9c3937ca616a64959da79ec415ff6ed192b8bb993be", "scripts/command_nexus.gd": "7dfbe6507b67dbbba22dbfff1097bed9eee62cf19bfd24f9fc78c4f31d744d7c", "scripts/sera_battle_areas.gd": "cea45e63d62b7c294cdaeac14a9ec051f1ab61633c1b92cc0e5e30a485277c51", "scripts/sera_graphics_settings.gd": "c220c2df1a681f39611a80ab6d67b697dbaabbc4b2c7ce731bef24d13f7827c3", "gheli_gate/gheli_actor.gd": "657fe83432810117b9c0a5fe56e8b569c8223d57f52d99829a84d1ce124527cc", "gheli_gate/gheli_fire.gd": "404fdb092f6a243b4585ec29af6a985e03200dfbf133c34cd72a48f6df16161f", "kite_gate/kite_actor.gd": "8cd35a0f8a9b280a77743e96b885107c660999ca3f4518fc5020ee4c803c04f6", "kite_gate/kite_sound.gd": "b31c67168b26a8d1ccec0bd8b992347a0d6ae08e412a879386accf7bbc042a0c", "mega/sun.gd": "e9bd195c7fb818db2c6c77d5069b0e209200f99fb87f3bb0ff3a5a8f3669e067", "renso_gate/renso_stage.gd": "6a3df2c4b3ee750a32f1df00787d26a3692207ba58e81cbda558967dd5c5730f", "scripts/bittaran_battle.gd": "096316d785c1394c99c4907dec6c0f2160c26042a3ed42645f89e7ac8fe27a58", "scripts/bittaran_tuning.gd": "c149e3e9508240b948d283461e21ad900224e435c8993343ce23c5be198a03d8", "scripts/sera_battle_stage.gd": "023903299a2a18d45c67f025fb7f7766f606853ba8499840f87884208118f034", "scripts/sera_combat_ink.gd": "240f55db598d18822f705481cb7639511a695efbf374645cb683d215483b1200", "scripts/sera_combo_info.gd": "ce91e44549e675416b42f098c3b7b0549ef796f6d1d9421d7c479da5f63ed288", "scripts/sera_contact_impact.gd": "34a1eff2dc13d7648a09573552cdf2fbc9f13ebbb3d06113498b9510e770a51d", "scripts/sera_demo_light.gd": "c538235dddd111196df66735e2a0d4977a099a1ad627320b116520a1ec76c16f", "scripts/sera_rig.gd": "783744f4a66fcac36c1ac969de7350db3552d374efdb5fe7f57d06b719015374", "scripts/sera_weapon_smear.gd": "bae537069b02ad01c59673f4532662fcc95070a51293c5d69ebdbc66b106a53c", "scripts/sword_trail.gd": "45df1545bc72703761decf143034d32b3cbdccf4f93b6c92c262982d72991092", "works_gate/works_battle.gd": "326b8262627e75bf621417592230b49edf1c9348bece6a6a87f0852a0f09a4b7", "works_gate/works_boss_skin.gd": "c38f7d3e32874688b148b3bbf3aa5012ae56190e8f916d7f4e4ff011cad631b0", "works_gate/works_slim_battle.gd": "b497863f58f9bb5b881c63d0e5de4ced4466f86c5d279689beaf78fa7f3266a3", "works_gate/works_slim_stage.gd": "e7f27842d72dbbc02d2275bbd05f1cb20b8604c63f7fc4c64d325747bbda7a9f"}
+              for path in known:
+                  body = mapped(path+".remap")
+                  assert body.startswith(b"GDSC") and hashlib.sha256(body).hexdigest() == known[path], path
+              for path, digest in {"assets/.godot/imported/MoralerspaceNeon-Bold.ttf-43fb2712719925bb31e28fa33c4e77d5.fontdata":"170a783543ac7b50ca9e2836591d354264610cfa685d366759f876081f604049","assets/.godot/imported/MoralerspaceNeon-Regular.ttf-f36c01d27cb221ac7453d139fd053049.fontdata":"31fbc6849d2a27a9a7650d2ea246232244dd706d3a3042369df16baccb41a6d1","assets/.godot/imported/UDEVGothic-Bold.ttf-5d37bef656a33ae3267a40c791472879.fontdata":"3093f3801256ec437ac506e29ea16a80226cb4b7156331dec45683b49f9dd34d","assets/.godot/imported/UDEVGothic-Regular.ttf-6c7a25b08cd37977dd53aff10b839f0c.fontdata":"0e2b6eb8c96e695cc18e4e5c739d5e909b8b08576df9f99c49b2f8cd063b32eb","assets/mega/mega_in_hi.bin":"75b8ef8c6c5b8352583d5f04a78493ce4af0906966d94b1086e4127d06c74761","assets/mega/mega_in_fix.bin":"6b4107495c27213e4515d25403719bd98ade6eb2b5997b50dcb0ef0bfcd81a15","assets/mega/mega_hi.bin":"fd7db74329efeec62b7ecd96faf0ec5b56386c10e72cf67bb93464602f8fd4bf","assets/mega/mega_fix.bin":"a2417e44c678ee52b9471623a970b314f95c8ef5fb2af4cb4689a1741c3d4383","assets/mega/guardian_hi.bin":"4efa78b7f87a09069c8f9f02d38a3fccfdb5dfa5a710eae631afe824cdddeb9f","assets/mega/guardian_fix.bin":"15f57ec4a5ab21e561e07baf74bbfc29062864ec2d0a8acd1eae9681d2cf7cdf","assets/downburst_gate/downburst_battle.gdc":"c30041f92c72f3496015bce380d06e5f85fdca90ab3f9e876d346e03a8229e38","assets/downburst_gate/downburst_moves.gdc":"c83db5e68eb61e5e6fa21fa8f03341308ee8d19f2947eae8571b3ffe15a71501","assets/downburst_gate/downburst_paint.gdshader":"09060d9d4f4ed4d881ac8021b4a6c2e391448400e13008dc9f4334e894e89850","assets/gheli_gate/gheli_battle.gdc":"90ea055c031f524d6c15ba890c3a605b25ccaf23a67e1fcf0e3517e24adc02d5","assets/gheli_gate/gheli_moves.gdc":"0e777fa4efd200e96f6dcbe85feb1bdcf081f797493f4fd532150d8e84daef1b","assets/gheli_gate/gheli_plate.gdshader":"6b6bcc68e5138039c397aa9239fb566b9730925fdf951101036b4af5c2335f2b","assets/kite_gate/kite_armor_fine.gdshader":"cc42f77fd5873329800c1a24cde246edeb2752c6b5a5dbde0555af77040cbb18","assets/kite_gate/kite_armor_join.gdshader":"0d6ddca5b56e3e9742a6db4f1e3d04fbc8e7b759678b45969133ac377500e7fe","assets/kite_gate/kite_battle.gdc":"8026f50ba3331a57aea2ea32cb7b8286c9f6e568619a30372f46c9dbe0643066","assets/kite_gate/kite_moves.gdc":"36787fb3c494dae0aeacbe882dbe34ae933c335a0fc63108fd7fe999f41037a0","assets/mega/armor_ids.gdc":"dfa900253bf3e84e84b89d77aa18d6dd8dc6399ac644ae97f724ee02dc385666","assets/mega/battle.gdc":"24195b4ebf12a42ebcee8659d1f32ac1d32ab899425f0e555ed358aa251ed38b","assets/mega/battle_climb.gdc":"7959c73fb5011bde808f44eadd81af1f7eb4e135395fa54978f4e52cd0e0c2b7","assets/mega/battle_guard.gdc":"b54748c8a337fc03ce8a8530ab3fe2e3a46d8ba1a3b38b405952af71b5882c7d","assets/mega/boss_show.gdc":"881caef7ef3b40bec0757b971cc0fe9303c89a96896e5013bc476a05ec9276a6","assets/mega/line_id.gdshader":"acd0148372c04a37a58d0e9c9e5ed7581b5ea216efbe33543729f14280c360a7","assets/mega/mega.gdshader":"0b7d15a1e74113d239ff1f4f6423145e3f85da0060b729c3cc70fddb9548e8e4","assets/mega/mega_kit.gdc":"dd5a90ae3335348598a206f45a8cc2b95688b5b437b2e9cd37b4a27ae700c2c8","assets/mega/thru.gdc":"b219dbe6ca31f1f7972fe678caa4fe9e70e5600b4d45c3ea51ece79473a3b1b1","assets/quadtwin_gate/quadtwin_battle.gdc":"6ee8967a74d739d861fb53b7e4ed3e6bf70fbbc1be96ac9934d0df1df113300c","assets/quadtwin_gate/quadtwin_body.gdshader":"cd00e097474608bf6cd2ca4bd4f26a874447f585fd6d421950944ef06649e955","assets/quadtwin_gate/quadtwin_moves.gdc":"1eafde8f18858c5801306b647230dea34b6cb4108f2948274efc5a06bdea4221","assets/renso_gate/renso_battle.gdc":"6f5af60b7d938279285298369efdd0de37ed7b0e2a8f576c1763eea0d03a6d2a","assets/renso_gate/renso_body.gdshader":"a421d2b38aee72a4fe824f8bcd01f7a9c65857e2f30322d3936ffbd4db9e3e30","assets/renso_gate/renso_moves.gdc":"a136fb6d41b85ce75fb5ee8820af33c1f49df0ad03191818064f5e71a2770f72","assets/scripts/main.gdc":"5341e508d55dd1e470850385b7b5adb31376acb35ec55a238529bf4469c81f54","assets/scripts/sera_gate_menu.gdc":"a7e595a7613c0336ef105397c42b623648ee7a7b98ac565a3f2fe9e95a8cdf35","assets/scripts/sera_scene_id_outlines.gdc":"f52d2d4228e72b87689bf97413b9b571f2c1d4e5b7648c5325428f911dbd8df7"}.items():
+                  assert hashlib.sha256(apk.read(path)).hexdigest() == digest, path
+              for scene in ['works_gate/works_slim_bittaran_battle.tscn', 'kite_gate/kite_fine_battle.tscn', 'quadtwin_gate/quadtwin_battle.tscn', 'downburst_gate/downburst_battle.tscn', 'renso_gate/renso_battle.tscn', 'mega/mega_battle.tscn', 'gheli_gate/gheli_battle.tscn']:
+                  remap = apk.read("assets/"+scene+".remap").decode()
+                  target = remap.split('res://')[1].split('"')[0]
+                  assert apk.getinfo("assets/"+target).file_size > 0, scene
+                  print(scene, target)
+          print("Verified seven demo scenes, scripts, fonts and machinery assets.")
+          PY
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs demo.apk > signer.txt
+          cat signer.txt
+          grep -F "certificate SHA-256 digest: 97b6a3e8a27907915444465cff96799135c652b75f829deb8297753133a8aab3" signer.txt
+          "$tools/aapt2" dump badging demo.apk > details.txt
+          grep -F "package: name='app.seragame.sera.demo' versionCode='1011'" details.txt
+          echo "SHA256=$(sha256sum "$FILE" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          sha256sum "$FILE"
+      - name: Publish the demo as a separate prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'EOF'
+          ## SERA 体験版 v1011 ｜ Android
+
+          [体験版ZIPをダウンロード](https://github.com/shejklgaia-png/-/releases/download/sera-demo-v1011/SERA-game-public-demo-1011.zip)
+
+          ZIPを解凍し、中のAPKをAndroid端末にインストールしてください。体験版は本編と併用できます。アプリ内更新はありません。
+
+          カイトの第2形態以降などで、攻撃を外した後のカウンター受付を修正しました。オレンジ色に光る間のカウンター補正は、本体ダメージ・部位破壊力ともに2倍です。
+          EOF
+          printf '\nZIP SHA-256 `%s`\n' "$SHA256" >> notes.md
+          gh release create "$TAG" "$FILE" --target c8548fe6a0bdd2f00d423a729226594bf0102a4e --prerelease --latest=false --title "SERA 体験版 v1011 ｜ Android" --notes-file notes.md
+      - name: Download the public asset without credentials
+        run: |
+          set -euo pipefail
+          curl -q -fsSL --retry 6 --retry-all-errors --max-time 240 "https://github.com/shejklgaia-png/-/releases/download/$TAG/$FILE" -o public.zip
+          echo "$SHA256  public.zip" | sha256sum --check --strict
+          echo "https://github.com/shejklgaia-png/-/releases/download/$TAG/$FILE"
