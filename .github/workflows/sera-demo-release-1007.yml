@@ -1,0 +1,97 @@
+name: Publish SERA demo 1007 ZIP
+on:
+  push:
+    branches: [sera-demo-publish-1007]
+    paths: ['.github/workflows/sera-demo-release-1007.yml']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'shejklgaia-png/-' && github.event.before == 'ecda8cee54058c4cff6ba82b0289c9019f80760c' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_REPO: shejklgaia-png/-
+      FILE: SERA-game-public-demo-1007.zip
+      TAG: sera-demo-v1007
+    steps:
+      - name: Retrieve signed demo build only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/shejklgaia-png/-/actions/artifacts/18442455376/zip > signed.zip
+          echo '91e6a5579fb5ec47ca2102b7a76308fd0cd2a85ce5ec6f3da0b9e00172fbc7f9  signed.zip' | sha256sum --check --strict
+      - name: Reproduce the shared APK-only ZIP
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, zipfile, hashlib, shutil
+          apk = "SERA-game-public-demo-1007.apk"
+          with zipfile.ZipFile("signed.zip") as src, zipfile.ZipFile(os.environ["FILE"], "x") as dest:
+              info = zipfile.ZipInfo(apk, (2027, 1, 2, 11, 30, 0))
+              info.external_attr = 0o100600 << 16
+              with src.open(apk) as r, dest.open(info, "w") as w:
+                  shutil.copyfileobj(r, w, 1048576)
+          with zipfile.ZipFile(os.environ["FILE"]) as z, z.open(apk) as f:
+              assert z.namelist() == [apk]
+              assert hashlib.file_digest(f,"sha256").hexdigest() == "b4a51115f3bf8e0b377fd506cd6f81127b48d6cc199ab5add4328699fb65b8db"
+          PY
+          unzip -p "$FILE" SERA-game-public-demo-1007.apk > demo.apk
+          python3 - <<'PY'
+          import hashlib, zipfile
+          with zipfile.ZipFile("demo.apk") as apk:
+              settings = apk.read("assets/project.binary")
+              assert b"sera_demo" in settings and b"sera_public" in settings
+              import re, struct
+              def asset(path):
+                  return apk.read("assets/"+path)
+              def mapped(path):
+                  target = re.search(rb'(?m)^path="res://([^"]+)"',asset(path))[1].decode()
+                  return asset(target)
+              assert asset("scripts/sera_edition.gdc")
+              known = {"scripts/sera_edition.gd":"b1d6d2e89031708c0dfd2e79783e8407b130fb71f16265f98994bb5dc9d08c38","scripts/sera_customize_tiles.gd":"c7252114f4736bb0b894aeb1b5fc61deed15a8ea71f9fdbafa7e8dd2482144c3","scripts/sera_base_facility_motion.gd":"37370a53c91836d8d1cdc9c3937ca616a64959da79ec415ff6ed192b8bb993be","scripts/command_nexus.gd":"7dfbe6507b67dbbba22dbfff1097bed9eee62cf19bfd24f9fc78c4f31d744d7c","scripts/sera_battle_areas.gd":"cea45e63d62b7c294cdaeac14a9ec051f1ab61633c1b92cc0e5e30a485277c51","scripts/sera_graphics_settings.gd":"c220c2df1a681f39611a80ab6d67b697dbaabbc4b2c7ce731bef24d13f7827c3","scripts/main.gd":"efafc10e0bc125f45d06f98390de0b4be5d96537551a92228d2c68147e46d7bf","gheli_gate/gheli_actor.gd":"657fe83432810117b9c0a5fe56e8b569c8223d57f52d99829a84d1ce124527cc"}
+              for path in known:
+                  body = mapped(path+".remap")
+                  assert body.startswith(b"GDSC") and hashlib.sha256(body).hexdigest() == known[path], path
+              for path, digest in {"assets/.godot/imported/MoralerspaceNeon-Bold.ttf-43fb2712719925bb31e28fa33c4e77d5.fontdata":"170a783543ac7b50ca9e2836591d354264610cfa685d366759f876081f604049","assets/.godot/imported/MoralerspaceNeon-Regular.ttf-f36c01d27cb221ac7453d139fd053049.fontdata":"31fbc6849d2a27a9a7650d2ea246232244dd706d3a3042369df16baccb41a6d1","assets/.godot/imported/UDEVGothic-Bold.ttf-5d37bef656a33ae3267a40c791472879.fontdata":"3093f3801256ec437ac506e29ea16a80226cb4b7156331dec45683b49f9dd34d","assets/.godot/imported/UDEVGothic-Regular.ttf-6c7a25b08cd37977dd53aff10b839f0c.fontdata":"0e2b6eb8c96e695cc18e4e5c739d5e909b8b08576df9f99c49b2f8cd063b32eb","assets/mega/mega_in_hi.bin":"75b8ef8c6c5b8352583d5f04a78493ce4af0906966d94b1086e4127d06c74761","assets/mega/mega_in_fix.bin":"6b4107495c27213e4515d25403719bd98ade6eb2b5997b50dcb0ef0bfcd81a15","assets/mega/mega_hi.bin":"fd7db74329efeec62b7ecd96faf0ec5b56386c10e72cf67bb93464602f8fd4bf","assets/mega/mega_fix.bin":"a2417e44c678ee52b9471623a970b314f95c8ef5fb2af4cb4689a1741c3d4383","assets/mega/guardian_hi.bin":"4efa78b7f87a09069c8f9f02d38a3fccfdb5dfa5a710eae631afe824cdddeb9f","assets/mega/guardian_fix.bin":"15f57ec4a5ab21e561e07baf74bbfc29062864ec2d0a8acd1eae9681d2cf7cdf"}.items():
+                  assert hashlib.sha256(apk.read(path)).hexdigest() == digest, path
+              for scene in ['works_gate/works_slim_bittaran_battle.tscn', 'kite_gate/kite_fine_battle.tscn', 'quadtwin_gate/quadtwin_battle.tscn', 'downburst_gate/downburst_battle.tscn', 'renso_gate/renso_battle.tscn', 'mega/mega_battle.tscn', 'gheli_gate/gheli_battle.tscn']:
+                  remap = apk.read("assets/"+scene+".remap").decode()
+                  target = remap.split('res://')[1].split('"')[0]
+                  assert apk.getinfo("assets/"+target).file_size > 0, scene
+                  print(scene, target)
+          print("Verified seven demo scenes, scripts, fonts and machinery assets.")
+          PY
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs demo.apk > signer.txt
+          cat signer.txt
+          grep -F "certificate SHA-256 digest: 97b6a3e8a27907915444465cff96799135c652b75f829deb8297753133a8aab3" signer.txt
+          "$tools/aapt2" dump badging demo.apk > details.txt
+          grep -F "package: name='app.seragame.sera.demo' versionCode='1007'" details.txt
+          echo "SHA256=$(sha256sum "$FILE" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          sha256sum "$FILE"
+      - name: Publish the demo as a separate prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'EOF'
+          ## SERA 体験版 v1007 ｜ Android
+
+          [体験版ZIPをダウンロード](https://github.com/shejklgaia-png/-/releases/download/sera-demo-v1007/SERA-game-public-demo-1007.zip)
+
+          ZIPを解凍し、中のAPKをAndroid端末にインストールしてください。体験版は本編と併用できます。アプリ内更新はありません。
+
+          超巨大重機のデータと日本語フォントの読み込みを軽くしました。カスタマイズ一覧では、同じ装備が表示されている間の再計算を減らしました。キラービーを含む7戦と戦闘ライティングの設定はそのままです。
+          EOF
+          printf '\nZIP SHA-256 `%s`\n' "$SHA256" >> notes.md
+          gh release create "$TAG" "$FILE" --target ecda8cee54058c4cff6ba82b0289c9019f80760c --prerelease --latest=false --title "SERA 体験版 v1007 ｜ Android" --notes-file notes.md
+      - name: Download the public asset without credentials
+        run: |
+          set -euo pipefail
+          curl -q -fsSL --retry 6 --retry-all-errors --max-time 240 "https://github.com/shejklgaia-png/-/releases/download/$TAG/$FILE" -o public.zip
+          echo "$SHA256  public.zip" | sha256sum --check --strict
+          echo "https://github.com/shejklgaia-png/-/releases/download/$TAG/$FILE"
