@@ -2,6 +2,7 @@ extends Node3D
 ## 銃口の火、弾の筋、床に散る破片と煙、それに銃声と回転音。見た目と音だけで、当たりは持たない。
 ## 強い着地は bittaran_ground_fx.gd の白い衝撃と割れる床(RULES_EFFECTS_ja.md)。
 ## 粒はすべて使い回しの箱。音は起動時に一度だけ計算して作る(音声素材は使わない)。
+const Actor = preload("res://gheli_gate/gheli_actor.gd")
 const ORDER = preload("res://scripts/render_order_policy.gd")
 const RATE := 22050
 const ROUNDS := 24.0        # 1門あたり毎秒
@@ -41,9 +42,90 @@ func stomp(at: Transform3D) -> void:
     _ground.emit_stomp(at)
 
 
-## 床すれすれを通った物が巻き上げる土
-func scuff(at: Vector3, way: Vector3) -> void:
-    _ground.emit_kick(at, way)
+## 羽根の後ろに沿う4本の短い白い筋。正面向きの板や攻撃範囲の輪にはしない。
+var _wake: MeshInstance3D
+var _trail_paint: StandardMaterial3D
+var _last_scrape := Vector3.INF
+var _scrape_time := 0.0
+const SWEEP := {"kind": "sweep", "hit_window": true}
+
+
+func _build_wake() -> void:
+    var tool := SurfaceTool.new()
+    tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for blade in 4:
+        var start := PI * 0.26 + blade * PI * 0.5
+        for band in 2:
+            for i in 13:
+                var u := i / 12.0
+                var angle := start + u * (1.11 if band == 0 else 0.68)
+                var radial := Vector3(cos(angle), 0.0, sin(angle))
+                var width := (0.090 if band == 0 else 0.022) * (1.0 - u)
+                var radius := 0.998 if band == 0 else 0.85
+                for side in 2:
+                    var alpha := (1.0 - u) * (0.92 if side == 0 else 0.12)
+                    tool.set_color(Color(0.83, 0.94, 1.0, alpha))
+                    tool.add_vertex(radial * (radius - width * side))
+            var base := (blade * 2 + band) * 26
+            for i in 12:
+                for index in [0, 1, 2, 2, 1, 3]:
+                    tool.add_index(base + i * 2 + index)
+    _wake = MeshInstance3D.new()
+    _wake.name = "BladeWake"
+    _wake.mesh = tool.commit()
+    _trail_paint = _ink(false)
+    _trail_paint.render_priority = ORDER.SLASH_SURFACE
+    _wake.material_override = _trail_paint
+    _wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    _wake.hide()
+    add_child(_wake)
+
+
+func rotor_cut(dt: float, main: MeshInstance3D, tail: MeshInstance3D, speed: float,
+        cutting: bool, sweeping: bool, edge: Vector3) -> void:
+    _wake.visible = cutting or sweeping
+    if _wake.visible:
+        var pose := tail.global_transform if sweeping else main.global_transform
+        # 尾翼はX軸、主翼はY軸。縁の高さもGLBの羽根に合わせる。
+        if sweeping:
+            pose = pose.translated_local(Vector3.RIGHT * 0.03) * Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3.ZERO)
+        else:
+            pose = pose.translated_local(Vector3.UP * Actor.TIP_Y)
+        _wake.global_transform = pose.scaled_local(Vector3.ONE * (Actor.TAIL_RADIUS if sweeping else Actor.TIP_RADIUS))
+        _trail_paint.albedo_color = Color(1, 1, 1, smoothstep(0.8, 1.70, speed))
+    if not cutting or edge.y > 0.02:
+        if _last_scrape.is_finite():
+            _ground.advance_attack({}, _last_scrape, _last_scrape, dt)
+            _last_scrape = Vector3.INF
+            _scrape_time = 0.0
+        return
+    var at := Vector3(edge.x, 0.031, edge.z)
+    var axis := main.global_basis.y.normalized()
+    var tangent := axis.cross(Vector3.DOWN).normalized()
+    _ground.advance_attack(SWEEP, at, at, dt, true)
+    var first := not _last_scrape.is_finite()
+    var path := Vector3.ZERO if first else at - _last_scrape
+    _scrape_time -= dt
+    if not first and path.length() < 0.18 and _scrape_time > 0.0:
+        return
+    # 進んだ長さだけ床に溝を残す。静止中も刃が床をかく方向に破片が飛ぶ。
+    if first or path.length() > 0.04:
+        var line := tangent * 0.28 if first else path
+        _sliver(at - path * 0.5, line, Vector3.ZERO, 0.12, 1.15, Color("372f2c"), 0.0)
+    for i in 3:
+        var launch := tangent * (3.5 + i * 1.9) + Vector3.UP * (1.6 + i * 0.63)
+        _sliver(at, launch * 0.052, launch, 0.036, 0.19 + i * 0.042, Color("fff3cf"), 17.0)
+    _last_scrape = at
+    _scrape_time = 0.055
+
+
+## 銃火の粒と同じ描画枠。発射や逸れに使う乱数には触れない。
+func _sliver(at: Vector3, line: Vector3, velocity: Vector3, width: float, life: float, color: Color, pull: float) -> void:
+    if _grit.size() >= BITS:
+        return
+    var basis := Basis.looking_at(line) * Basis.from_scale(Vector3(width, 0.015, line.length() + 0.04))
+    _grit.append({"at": at, "move": velocity, "size": 1.0, "grow": 0.0, "life": life, "age": 0.0,
+        "tint": color, "pull": pull, "turn": basis})
 
 
 ## 速さの付いた刃や尾の風切り
@@ -69,6 +151,7 @@ func _ready() -> void:
     _tracers = _pool("Tracers", streak, TRACERS, false)
     var chip := BoxMesh.new()
     chip.size = Vector3.ONE
+    _build_wake()
     _bits = _pool("Bits", chip, BITS, true)
     for side: String in ["L", "R"]:
         var star := MeshInstance3D.new()

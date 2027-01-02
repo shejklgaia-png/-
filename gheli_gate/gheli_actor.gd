@@ -13,6 +13,16 @@ var model: Node3D
 var joints := {}
 var meshes: Array[MeshInstance3D] = []
 var rotor_speed := 1.0
+## GLB の外端 (m)。回転軸からの距離と、軸に沿った高さ。
+const TIP_RADIUS := 2.608754
+const TIP_Y := 0.208
+const TAIL_RADIUS := 0.622
+const CRUISE_RADIUS := 2.88
+var main_form: MeshInstance3D
+var tail_form: MeshInstance3D
+var blade_speed := 1.0
+var _extra_turn := 0.0
+var _radius := CRUISE_RADIUS
 var _parts: Array[Node3D] = []
 var _source: Array[Transform3D] = []
 var _player: AnimationPlayer
@@ -98,6 +108,12 @@ func load_model(anchor_height: float) -> bool:
             _parts.append(joints[part])
             _rest.append((joints[part] as Node3D).transform)
     _player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+    main_form = joints.MainRotor.get_node_or_null("MainRotor_form") as MeshInstance3D
+    tail_form = joints.TailRotor.get_node_or_null("TailRotor_form") as MeshInstance3D
+    if main_form == null or tail_form == null:
+        push_error("GATLING HELI lacks rotor meshes")
+        return false
+    main_form.scale = Vector3(CRUISE_RADIUS / TIP_RADIUS, 1.0, CRUISE_RADIUS / TIP_RADIUS)
     _learn_rig()
     apply_pose("Arrive", 0.0, 1.0)
     spin(0.0, 0.0)
@@ -164,6 +180,41 @@ func spin(delta: float, barrel: float) -> void:
     _barrel_angle = fposmod(_barrel_angle + delta * barrel * TAU * 4.0, TAU)
     for part: String in BARRELS:
         (joints[part] as Node3D).basis = (_barrel_rest[part] as Transform3D).basis * Basis(Vector3.BACK, _stopped[part.right(1)] if wrecked[part.right(1)] else _barrel_angle * float(BARRELS[part]))
+
+
+## Hover の姿勢・判定用の軸はそのまま。実メッシュと同じ変換で輪郭も回す。
+## 主翼は毎秒4回転、尾翼は6回転なので、元の時計との差だけを加算する。
+func drive_blades(dt: float, speed: float, reach: float, cutting: bool) -> Vector3:
+    if _current == "Down":
+        blade_speed = rotor_speed
+    else:
+        blade_speed = lerpf(blade_speed, speed, 1.0 - exp(-dt * (9.0 if speed > blade_speed else 4.5)))
+    _extra_turn = fposmod(_extra_turn + (blade_speed - rotor_speed) * dt * TAU, TAU)
+    tail_form.basis = Basis(Vector3.RIGHT, _extra_turn * 6.0)
+    _radius = move_toward(_radius, reach, 3.6 * dt)
+    # 長い羽根が尾翼を横切らないよう、尾翼の上縁まで必要な分だけ後縁を上げる。
+    # 回転軸の関節・胴・攻撃面は動かさず、描画用の子メッシュだけに適用する。
+    var mast := joints.MainRotor as Node3D
+    var rear := mast.to_local(tail_form.global_position)
+    var span := maxf(rear.length(), TAIL_RADIUS)
+    var lift := maxf(0.0, asin(clampf(rear.y / span, -1.0, 1.0)) + asin((TAIL_RADIUS + 0.12 - TIP_Y) / span))
+    var crown := Basis(Vector3.UP, _extra_turn * 4.0)
+    if lift > 0.0:
+        crown = Basis(rear.cross(Vector3.UP).normalized(), lift) * crown
+    var extent := _radius
+    var edge := Vector3.INF
+    if cutting:
+        var axis := (mast.global_basis * crown.y).normalized()
+        var centre := mast.global_position + axis * TIP_Y
+        var low := Vector3.DOWN.slide(axis)
+        var slope := low.length()
+        if slope > 0.1:
+            # 左右の傾きや浮遊の揺れが変わっても、床へ食い込むのは先端の数cmまで。
+            extent = minf(extent, (centre.y + 0.065) / slope)
+            edge = centre + low * (extent / slope)
+    var size := extent / TIP_RADIUS
+    main_form.basis = crown * Basis.from_scale(Vector3(size, 1.0, size))
+    return edge
 
 
 ## 飛ぶ向きへの傾きと、よろけの揺れ。x:機首下げ z:横の傾き(ラジアン)

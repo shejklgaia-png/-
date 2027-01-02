@@ -429,7 +429,6 @@ func _m_rotor() -> void:
         _to("pitch", 52.0, 0.24, "in"); _to("y", 2.5, 0.26, "in"); _pair("a", -30.0, 0.26); _pair("g", 46.0, 0.2)
         _glide(_root.global_position + _ahead() * 2.3, 0.28, "in"))
     _at(1.13, func() -> void: _blade = {"kind": "rotor", "until": 1.34, "damage": 92.0})
-    _at(1.2, func() -> void: _blow_dust(3.4, 70.0))
     if furious:
         # 倒した翼のまま、体ごと横へ払う
         _at(1.5, func() -> void: _to("yaw", -34.0 * _side, 0.38); _to("pitch", 44.0, 0.3))
@@ -839,10 +838,35 @@ func _back_off(room: float, dur: float) -> void:
         _glide(_root.global_position - _flat(_player - _root.global_position).normalized() * (room - gap), dur, "io")
 
 
-func _blow_dust(far: float, wide: float) -> void:
-    for i in 3:
-        var way := _ahead().rotated(Vector3.UP, deg_to_rad(lerpf(-wide, wide, i / 2.0)))
-        fire.scuff(hub() + way * far * 0.8, way)
+## 接触後に _blade が消えても、振り抜くまでは翼が回り、床を削る。
+func _drive_rotors(dt: float) -> void:
+    var attack := id if phase == "attack" else 0
+    var speed := lerpf(0.48, 1.46, smoothstep(0.5, 13.0, _speed.length()))
+    var reach := Actor.CRUISE_RADIUS
+    var cutting := false
+    var tail := false
+    if phase == "fall":
+        speed = _actor.rotor_speed
+    elif attack == BURN or attack == 6:
+        speed = _rotor
+    elif attack > 0 and slack <= 0.0:
+        speed = maxf(speed, 1.4 if attack == 8 else 1.2)
+    match attack:
+        4:
+            var second := furious and clip_time >= 1.90
+            cutting = (clip_time >= 0.95 and clip_time <= 1.42) or (second and clip_time <= 2.45)
+            if clip_time > 0.55 and clip_time < 1.48:
+                reach = 3.48
+            elif furious and clip_time < 2.35 and clip_time >= 1.48:
+                reach = 4.52
+        9:
+            cutting = not _path.is_empty() and not solid
+        5:
+            tail = clip_time >= 0.8 and clip_time <= 1.48
+    if cutting or tail:
+        speed = 1.70
+    var edge := _actor.drive_blades(dt, speed, reach, cutting)
+    fire.rotor_cut(dt, _actor.main_form, _actor.tail_form, _actor.blade_speed, cutting, tail, edge)
 
 
 # --- 当たり -------------------------------------------------------------
@@ -1104,6 +1128,7 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
     _actor.apply_pose(_film, _film_time, smoothstep(0.0, 1.0, _link))
     _actor.spin(dt, barrel)
     _lean(dt)
+    _drive_rotors(dt)
     _glow = move_toward(_glow, float(heat) / float(Tuning.heat_full), dt * 1.4)
     _actor.heat(_glow * (0.85 + 0.15 * sin(clip_time * 9.0)) if phase != "fall" else 0.0)
     if phase == "attack":
@@ -1117,7 +1142,7 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
     for side: String in SIDES:
         if _actor.wrecked[side] and phase != "fall":
             fire.leak(_actor.gun_point(side), dt)
-    fire.advance(dt, barrel, _actor.rotor_speed)
+    fire.advance(dt, barrel, _actor.blade_speed)
     _foresee()
 
 
