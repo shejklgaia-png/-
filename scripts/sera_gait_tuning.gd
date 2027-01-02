@@ -71,6 +71,28 @@ func total(slot: String, motion: String, own := false) -> Dictionary:
                 values[key] = float(values.get(key, 0.0)) + offset(key)
     return values
 
+# 前傾の補正は今の背骨が傾いている面内で行う。正面の走りの傾きは約42度。
+# 同じ値を横走りの背骨にも向け、浅い後ろ走りを直立の反対側まで起こさない。
+func _run_torso(lean: float, side: float, twist: float) -> void:
+    var torso: Node3D = _joints.Torso
+    var neck: Node3D = _joints.Neck
+    var head: Node3D = _joints.Head
+    var gaze := head.global_basis
+    var frame := rig.global_basis.orthonormalized()
+    var spine := frame.inverse() * (neck.global_position - torso.global_position).normalized()
+    var axis := Vector3.UP.cross(spine)
+    var incline := atan2(axis.length(), spine.y)
+    var pitch := deg_to_rad(lean)
+    if lean < 0.0:
+        pitch *= minf(1.0, incline / deg_to_rad(42.0))
+    axis = axis.normalized() if axis.length_squared() > 0.000001 else Vector3.LEFT
+    var turn := Quaternion(Vector3.UP, -deg_to_rad(twist)) * Quaternion(Vector3.BACK, -deg_to_rad(side)) * Quaternion(axis, pitch)
+    var half := Quaternion.IDENTITY.slerp(turn, 0.5)
+    _turn_bone(torso, half)
+    _turn_bone(_joints.Chest, half)
+    _keep(head)
+    head.global_basis = gaze
+
 # 本編の部位補正後、接地と腕の干渉回避・二重関節配分の前に加える。
 # 時計は走行の1周を共有。停止中の編集でも、前コマに足さず同じ姿勢を再計算する。
 func apply(delta: float) -> void:
@@ -81,7 +103,7 @@ func apply(delta: float) -> void:
                 empty = false
                 break
     super.apply(delta)
-    if muted or equipment == null:
+    if muted or equipment == null or rig == null or rig.get_meta("sera_screening_only", false) or not rig._v107_run():
         return
     var motion := motion_key()
     if motion not in ["run", "start", "stop"]:
@@ -96,13 +118,15 @@ func apply(delta: float) -> void:
         var moving: RefCounted = rig.get("v107")
         var t: float = moving.transition_time / (moving.START_SECONDS if motion == "start" else moving.STOP_SECONDS)
         mix = smoothstep(0.0, 1.0, t if motion == "start" else 1.0 - t)
+    if not rig._run_cut:
+        mix *= smoothstep(0.0, maxf(0.00001, rig.blend_duration), rig.blending_for)
     var phase := TAU * fposmod(float(rig.get("clip_time")), 1.0)
     var wave := sin(phase)
     var bounce := cos(phase * 2.0)
     if mix > 0.0:
-        _present_torso({"lean":mix * (GAIT.lean + offset("pitch_wave") * bounce),
-            "side":mix * (offset("side") + GAIT.roll_wave * wave),
-            "twist":mix * (GAIT.twist + GAIT.twist_wave * wave)}, "run")
+        _run_torso(mix * (GAIT.lean + offset("pitch_wave") * bounce),
+            mix * (offset("side") + GAIT.roll_wave * wave),
+            mix * (GAIT.twist + GAIT.twist_wave * wave))
         _present_head({"nod":mix * (offset("nod") + offset("nod_wave") * bounce),
             "turn":mix * (offset("turn") + offset("turn_wave") * wave), "tilt":mix * offset("tilt")})
     if HandRules.swings_greatsword(String(equipment.call("current_for", "weapon_r"))):

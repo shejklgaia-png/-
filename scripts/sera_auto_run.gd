@@ -43,7 +43,6 @@ const BACK_IN := 10.0 # 反対の側
 const BACK_FOLLOW := 0.8
 const EDGE_FRONT := 98.0 # これより前なら前走りへ戻る（敵から見た角度。真横は90）
 const EDGE_BACK := 110.0 # これより後ろなら下がる
-const EDGE_TURN := 240.0
 const BACK_LEAST := 128.0 # 後ろ走りで使う、下半身から見た角度のいちばん横寄り
 const FRONT_TURN := 240.0 # 正面が移る速さ（度/秒）
 const LONG_POWER := 0.5
@@ -72,11 +71,10 @@ var _torso: Node3D
 var _saved := {}
 var _last := {}
 var _way := NAN # 進む向き。敵の方を0、右を正（度）
-var _rel := NAN # 下半身の正面から見た、進む向き
 var _psi := NAN # 下半身の正面の、今の向き
 var _backing := false
 var _back := NAN # 後ろ走りの腰の向きを使う割合
-var _edge := EDGE_BACK
+
 var _phi := NAN # 構えで決まる正面。持ち替えた時はなめらかに移る
 var _seen_dir := Vector3.ZERO
 # 長さから決まる値
@@ -108,11 +106,11 @@ func ready() -> bool:
 
 ## 走りの時計の進む速さ（1周/秒）。手本の1周を、脚の長さの比で延ばす。
 func rate(cadence: float) -> float:
-    var at := fposmod(_rel if is_finite(_rel) else 0.0, 360.0) / 360.0 * Table.HEADINGS
+    var at := fposmod(_way if is_finite(_way) else 0.0, 360.0) / 360.0 * Table.HEADINGS
     var i := int(at) % Table.HEADINGS
     var one := lerpf(Table.CYCLE[i], Table.CYCLE[(i + 1) % Table.HEADINGS], at - floorf(at)) * _long_time(leg / MODEL_LEG) * (1.0 - 0.18 * heavy)
     # 斜め後ろは、小股で速く刻む。大股のままだと、横へ開脚して跳ぶ形に見える
-    var w := absf(_rel) if is_finite(_rel) else 0.0
+    var w := absf(_way) if is_finite(_way) else 0.0
     var slant := smoothstep(100.0, 128.0, w) * smoothstep(178.0, 158.0, w)
     one *= (1.0 - REAR_QUICK * slant) * (1.0 + float(own.stride) * 0.01 * (1.0 - slant)) * (1.0 + LEFT_CALM * heavy * _left_run())
     # 基準より速く走る時は、歩幅だけでなく歩調も上げる。歩幅だけだと、斜め後ろで開脚してしまう
@@ -132,9 +130,9 @@ func front_yaw() -> float:
         return 44.0
     return float(FRONT.get(Rules.weapon_class(hand), 20.0))
 
-## 上体の前走りと後ろ走りの境 [右, 左]。脚の切り替えと一緒に、なめらかに動かす
+## 左右とも同じ角度で前走りから後ろ走りに渡す。直前の進行方向には依存しない。
 func edges() -> Array:
-    return [_edge, _edge]
+    return [EDGE_FRONT, EDGE_FRONT]
 
 func _face(delta: float) -> void:
     var yaw_step := FRONT_TURN * delta * (1.0 + _gait("run_turn") * 0.01)
@@ -146,7 +144,6 @@ func _face(delta: float) -> void:
         _backing = true
     elif absf(_way) < EDGE_FRONT:
         _backing = false
-    _edge = move_toward(_edge, EDGE_FRONT - 24.0 if _backing else EDGE_BACK + 2.0, EDGE_TURN * delta) if is_finite(_psi) else (EDGE_FRONT - 24.0 if _backing else EDGE_BACK + 2.0)
     # 左向きの構えで右へ走る時も、身体の前で脚を交差させず前走りを使う。
     # 真横では標準の剣盾と同じ相対角で手本を読む。胸との分担は _pose で決める。
     var right_limit := RIGHT_EDGE - 20.0 * smoothstep(0.0, 18.0, -_phi)
@@ -160,7 +157,6 @@ func _face(delta: float) -> void:
         if absf(lean) < BACK_LEAST:
             goal -= signf(lean) * (BACK_LEAST - absf(lean))
     _psi = goal if is_nan(_psi) else _psi + clampf(wrapf(goal - _psi, -180.0, 180.0), -yaw_step, yaw_step)
-    _rel = wrapf(_way - _psi, -180.0, 180.0)
 
 func applied() -> bool:
     return not _saved.is_empty()
@@ -172,11 +168,14 @@ func restore() -> void:
     _saved.clear()
 
 func _fresh_start() -> void:
-    _rel = NAN
     _psi = NAN
     _phi = NAN
     _back = NAN
     _backing = false
+    _last_chest = NAN
+    _give = 0.0
+    _short = 0.0
+    _sink = 0.0
     _speed = 0.0
     _opens = [NAN, NAN, NAN]
     _plant_yaw = [NAN, NAN]
@@ -689,12 +688,12 @@ func apply(delta: float, active: bool, velocity: Vector3, clock: float) -> void:
 func _pose(delta: float, velocity: Vector3, speed: float, clock: float) -> void:
     _speed = lerpf(_speed, speed, 1.0 - exp(-delta / 0.10))
     var body := rig.get_parent_node_3d()
-    var front := -body.global_basis.z
-    front.y = 0.0
-    front = front.normalized()
-    var frame := Basis(front.cross(Vector3.UP), Vector3.UP, -front)
+    # 上半身と同じ V107 の向きで動作を選ぶ。ロック先が動いても実際の進行方向を保つ。
     var dir := Vector3(velocity.x, 0.0, velocity.z) / speed
-    var way := rad_to_deg(dir.signed_angle_to(front, Vector3.UP)) # 右が正
+    var local: Vector2 = rig.run_direction_smoothed
+    var way := rad_to_deg(atan2(local.x, local.y))
+    var front := dir.rotated(Vector3.UP, deg_to_rad(way)).normalized()
+    var frame := Basis(front.cross(Vector3.UP), Vector3.UP, -front)
     var turned := is_finite(_way) and dir.angle_to(_seen_dir) > deg_to_rad(4.0)
     _seen_dir = dir
     if _root_seen.is_finite() and _root_seen.distance_to(rig.global_position) > 0.5: # 場所を移された時は、足の止め直し
@@ -705,20 +704,15 @@ func _pose(delta: float, velocity: Vector3, speed: float, clock: float) -> void:
         _bend = [NAN, NAN]
         turned = false
     _root_seen = rig.global_position
-    # 手本を読む向きは、急に変わってもなめらかに追う
-    if not is_finite(_way):
-        _way = way
+    # 方向の選択を遅らせず、急な切り返しだけ直前の表示姿勢から補間する。
     var turn_ratio := 1.0 + _gait("run_turn") * 0.01
-    var far := wrapf(way - _way, -180.0, 180.0)
-    var jumped := turned and absf(far) > 30.0
-    if jumped:
-        _way = way
-    else:
-        _way = wrapf(_way + clampf(far * (1.0 - exp(-delta * turn_ratio / 0.055)), -500.0 * delta * turn_ratio, 500.0 * delta * turn_ratio), -180.0, 180.0)
+    var far := wrapf(way - _way, -180.0, 180.0) if is_finite(_way) else 0.0
+    var jumped := absf(far) > 30.0
+    _way = way
     _step_time = delta
     _face(delta)
-    frame = Basis(Vector3.UP, -deg_to_rad(_psi)) * frame
-    _compose(_rel, clock)
+    # 48方向の表はすでに正面=0度。構えの角度は姿勢用で、モーションの検索には足さない。
+    _compose(_way, clock)
     if jumped:
         _turn_time = (TURN_SECONDS + 0.035 * smoothstep(110.0, 165.0, absf(far))) / turn_ratio
     _bridge(jumped, delta)
@@ -739,13 +733,13 @@ func _pose(delta: float, velocity: Vector3, speed: float, clock: float) -> void:
     # 脚が長い機体は、同じ速さなら小股で済む。その分だけ膝を伸ばして高く走る
     # スタジオで腰を高くしてある機体は、大きい方を使う
     hips.y += maxf(leg * LONG_TALL * maxf(0.0, 1.0 - _long_time(size) / size * sqrt(maxf(1.0, speed / Table.SPEED))), tall) + 0.03 * heavy * leg
-    hips.y += (_row[1] - _hip_mean(_rel)) * leg * float(own.bob) * 0.01
+    hips.y += (_row[1] - _hip_mean(_way)) * leg * float(own.bob) * 0.01
     var hip_q := Basis(_quat(3))
     var basis := frame * hip_q
     # 斜め後ろ。構えのぶん右を向いた腰を敵の正面へ戻し、足を開き、振る足を外へ回す（本編で9体に入れた直しと同じ）
     # 向きを急に変えた時に、開き方と腰の向きを1コマで切り替えない
-    var opens := [smoothstep(108.0, 128.0, _rel) * smoothstep(176.0, 158.0, _rel), smoothstep(-108.0, -128.0, _rel) * smoothstep(-176.0, -158.0, _rel),
-        smoothstep(-78.0, -88.0, _rel) * smoothstep(-104.0, -94.0, _rel)]
+    var opens := [smoothstep(108.0, 128.0, _way) * smoothstep(176.0, 158.0, _way), smoothstep(-108.0, -128.0, _way) * smoothstep(-176.0, -158.0, _way),
+        smoothstep(-78.0, -88.0, _way) * smoothstep(-104.0, -94.0, _way)]
     for i in 3:
         _opens[i] = opens[i] if is_nan(_opens[i]) else move_toward(_opens[i], opens[i], delta * OPEN_PACE)
     var rear: float = _opens[0] + _opens[1]
@@ -753,11 +747,11 @@ func _pose(delta: float, velocity: Vector3, speed: float, clock: float) -> void:
     var narrow := maxf(0.0, -wider) # 腰幅の狭い脚は、開く所では手本の幅まで戻す
     var ahead := frame.inverse() * basis * Vector3.FORWARD
     var facing := rad_to_deg(atan2(ahead.x, -ahead.z)) # 右向きが正
-    var straight := 0.0 # 後ろへ下がる間、腰は下半身の正面を向く
+    var straight := _psi # 後退時の腰は武器の構えに合わせる
     # 横から後ろへ急に変えても、腰は1コマで回さない
-    var back_goal := smoothstep(95.0, 118.0, absf(_rel))
+    var back_goal := Run176.rear(_way)
     _back = back_goal if is_nan(_back) else move_toward(_back, back_goal, delta / TURN_SECONDS)
-    var back := smoothstep(0.0, 1.0, _back)
+    var back := _back
     var chest := frame.inverse() * (_torso.get_node("Chest") as Node3D).global_basis * Vector3.FORWARD
     var chest_yaw := rad_to_deg(atan2(chest.x, -chest.z))
     straight = facing + clampf(wrapf(straight - facing, -180.0, 180.0), -60.0, 60.0)
@@ -766,10 +760,19 @@ func _pose(delta: float, velocity: Vector3, speed: float, clock: float) -> void:
     var hip_yaw := facing + (straight - facing) * back
     var over_twist := wrapf(hip_yaw - chest_yaw, -180.0, 180.0)
     var spare := maxf(0.0, absf(over_twist) - lerpf(TWIST_LIMIT, 35.0, back)) * signf(over_twist)
-    var right_run := smoothstep(0.0, 18.0, -_phi) * smoothstep(40.0, 70.0, _rel) * (1.0 - back)
+    var right_run := smoothstep(0.0, 18.0, -_phi) * smoothstep(40.0, 70.0, _way) * (1.0 - back)
     var share := CHEST_GIVE + 24.0 * right_run
     _give = lerpf(_give, clampf(spare, -share, share), 1.0 - exp(-_step_time / 0.05))
-    var short := spare - clampf(spare, -share, share)
+    # 切り返しで上体の手本が替わる瞬間も、直前の胸の向きから連続して追う。
+    var next_chest := chest_yaw + _give
+    if is_finite(_last_chest) and delta > 0.0:
+        var step := 720.0 * turn_ratio * delta
+        var change := wrapf(next_chest - _last_chest, -180.0, 180.0)
+        next_chest = _last_chest + clampf(change, -step, step)
+    _last_chest = wrapf(next_chest, -180.0, 180.0)
+    var give := wrapf(next_chest - chest_yaw, -180.0, 180.0)
+    var delta_yaw := wrapf(hip_yaw - next_chest, -180.0, 180.0)
+    var short := signf(delta_yaw) * maxf(0.0, absf(delta_yaw) - lerpf(TWIST_LIMIT, 35.0, back))
     # 腰のねじれを戻した角度は、長柄の足先・膝も一緒に戻す。
     var follow := Basis(Vector3.UP, deg_to_rad(short) * right_run)
     basis = Basis(Vector3.UP, deg_to_rad(short)) * basis
@@ -778,10 +781,10 @@ func _pose(delta: float, velocity: Vector3, speed: float, clock: float) -> void:
     side.y = 0.0
     side = side.normalized()
     var middle := ((_legs[0][0] as Node3D).position + (_legs[1][0] as Node3D).position) * 0.5
-    var keep := Basis(Vector3.UP, -deg_to_rad(_give)) * _torso.global_basis
+    var keep := Basis(Vector3.UP, -deg_to_rad(give)) * _torso.global_basis
     # 足の前後の振れは、必ず 速さ×時間。ふつうの速さなら 1 で、手本のまま
-    var reach := speed / (_rate * Table.SPEED * _round_pick(Table.CYCLE, _rel) * size)
-    var travel := frame * Vector3(sin(deg_to_rad(_rel)), 0.0, -cos(deg_to_rad(_rel)))
+    var reach := speed / (_rate * Table.SPEED * _round_pick(Table.CYCLE, _way) * size)
+    var travel := dir
     var span := _gait("rear_span") * 0.01
     var rear_bend := _gait("rear_bend")
     var front_bend := _gait("front_bend")
@@ -803,10 +806,10 @@ func _pose(delta: float, velocity: Vector3, speed: float, clock: float) -> void:
         var point := frame * (ankle * leg)
         var along := point.dot(travel)
         # 床に着いている間に進む長さは、必ず 速さ×時間。手本との差を、着く所と離れる所へ半分ずつ足し、宙で戻す
-        var mid := _round_pick(Table.MID[i], _rel) * leg
+        var mid := _round_pick(Table.MID[i], _way) * leg
         var less := minf(reach, 1.0)
         var step_long := speed / _rate * float(_long[i])
-        var step_model := Table.SPEED * _round_pick(Table.CYCLE, _rel) * float(_duty[i]) * size * less
+        var step_model := Table.SPEED * _round_pick(Table.CYCLE, _way) * float(_duty[i]) * size * less
         var u: float = _along_u[i]
         var long: float = _long[i]
         var push := (step_long - step_model) * 0.5
@@ -911,11 +914,11 @@ func _pose(delta: float, velocity: Vector3, speed: float, clock: float) -> void:
         var to: Vector3 = goals[i][0] - hip_at
         var most := leg * 0.99
         var flat := Vector2(to.x, to.z).length()
-        if float(goals[i][1]) < 0.05:
-            drop = maxf(drop, -to.y - sqrt(maxf(0.01, most * most - flat * flat)))
+        var near_ground := 1.0 - smoothstep(0.01, 0.13, float(goals[i][1]))
+        drop = maxf(drop, near_ground * (-to.y - sqrt(maxf(0.01, most * most - flat * flat))))
     # 向きを急に変えた時に、残った足へ引かれて腰が1コマで落ちないよう、速さに上限を付ける
     _sink = move_toward(_sink, lerpf(_sink, maxf(0.0, drop), 1.0 - exp(-delta / 0.03)), SINK_SPEED * delta)
-    hips.y -= maxf(drop, _sink) if axis_edit else _sink
+    hips.y -= _sink
     _waist.global_transform = Transform3D(basis.scaled_local(_waist.global_basis.get_scale()), hips - basis * middle)
     _torso.global_basis = keep
     for i in 2:
@@ -929,6 +932,7 @@ var _turn_scale := 0.0
 var _turn_room := 0.0 # 急な切り返し直後だけ使う踏み替えの残り割合
 var _root_seen := Vector3.INF
 var _sink := 0.0
+var _last_chest := NAN
 var _give := 0.0
 var _short := 0.0
 var _step_time := 0.0
