@@ -1,0 +1,60 @@
+name: Publish SERA Windows v1031
+on:
+  push:
+    branches: [sera-windows-publish-1031]
+    paths: [.github/workflows/publish-windows-1031.yml]
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'shejklgaia-png/-' && github.event.before == 'ab7a4e7b1611fd0f26611dba142ec10c98dd5065' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_REPO: shejklgaia-png/-
+      TAG: sera-windows-v1031
+    steps:
+      - name: Verify the two Windows builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GH_REPO/actions/runs/53287883245 | jq -e '.conclusion=="success" and .head_sha=="8169dfef75c10c4b8e95a14df1544f5fb45a1be7"'
+          for title in SERA SERA_Trial; do
+            case "$title" in
+              SERA) id=18461648261; sum=2b86a0148902fcc0cb1d0798c9674af5c9621c7efcde3265fab0548da82ab871;;
+              SERA_Trial) id=18462620687; sum=352e3bf3da1505a955c540967dc02bc0747f4b40fca1dcaf0587e7a7c34fa042;;
+            esac
+            gh api repos/$GH_REPO/actions/artifacts/$id/zip > artifact.zip
+            echo "$sum  artifact.zip" | sha256sum --check --strict
+            file="${title}_Windows_v1031.zip"
+            unzip -p artifact.zip "$file" > "$file"
+            unzip -tq "$file"
+            sha256sum "$file" >> SHA256SUMS
+          done
+          cat SHA256SUMS
+      - name: Publish Windows packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'NOTES'
+          Windows 64ビット用です。横移動の足の向きと、後退に切り替えるときの膝の跳ねや脚の交差を修正しました。PC用の戦闘ゲージを維持しています。
+
+          - 本編は SERA_Windows_v1031.zip
+          - 体験版（7戦）は SERA_Trial_Windows_v1031.zip
+
+          ZIPをすべて展開し、同じフォルダーにEXEとPCKを置いた状態で起動してください。EXEは未署名です。
+          NOTES
+          gh release create "$TAG" SERA*.zip SHA256SUMS --target ab7a4e7b1611fd0f26611dba142ec10c98dd5065 --prerelease --latest=false --title 'SERA v1031 ｜ Windows 64ビット' --notes-file notes.md
+      - name: Re-download both public ZIPs
+        run: |
+          set -euo pipefail
+          mkdir public
+          cd public
+          for file in ../SERA*.zip; do
+            curl -q -fsSL --retry 6 --retry-all-errors --max-time 240 "https://github.com/$GH_REPO/releases/download/$TAG/${file##*/}" -O
+          done
+          sha256sum -c ../SHA256SUMS
