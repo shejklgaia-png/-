@@ -100,6 +100,9 @@ func setup(owner_rig: Node3D, handler: RefCounted) -> void:
     rig = owner_rig
     gear = handler
 
+func _gait(key_name: String) -> float:
+    return gear.part_tuning.offset(key_name) if gear != null else 0.0
+
 func ready() -> bool:
     return enabled and rig != null and gear != null and String(gear.call("current_for", "legs")) != "NEON" # ネオンは専用の走りのまま
 
@@ -114,6 +117,7 @@ func rate(cadence: float) -> float:
     one *= (1.0 - REAR_QUICK * slant) * (1.0 + float(own.stride) * 0.01 * (1.0 - slant)) * (1.0 + LEFT_CALM * heavy * _left_run())
     # 基準より速く走る時は、歩幅だけでなく歩調も上げる。歩幅だけだと、斜め後ろで開脚してしまう
     _rate = cadence / one * sqrt(maxf(1.0, _speed / Table.SPEED / maxf(cadence, 0.01)))
+    _rate /= 1.0 + _gait("cycle") * 0.01
     return _rate
 
 ## 1周の時間の比。脚が長い機体は、振り子と同じく長さの平方根で延ばす。長さのまま延ばすと、同じ速さでも大きく跳んで開いてしまう
@@ -133,8 +137,9 @@ func edges() -> Array:
     return [_edge, _edge]
 
 func _face(delta: float) -> void:
+    var yaw_step := FRONT_TURN * delta * (1.0 + _gait("run_turn") * 0.01)
     var want := front_yaw()
-    _phi = want if is_nan(_phi) else move_toward(_phi, want, FRONT_TURN * delta)
+    _phi = want if is_nan(_phi) else move_toward(_phi, want, yaw_step)
     var off := wrapf(_way - _phi, -180.0, 180.0)
     # 真横までは前走り、その先は敵を向いたまま下がる。境の近くで行き来しても、幅の内では入れ替えない
     if absf(_way) > EDGE_BACK:
@@ -154,7 +159,7 @@ func _face(delta: float) -> void:
         var lean := wrapf(_way - goal, -180.0, 180.0)
         if absf(lean) < BACK_LEAST:
             goal -= signf(lean) * (BACK_LEAST - absf(lean))
-    _psi = goal if is_nan(_psi) else _psi + clampf(wrapf(goal - _psi, -180.0, 180.0), -FRONT_TURN * delta, FRONT_TURN * delta)
+    _psi = goal if is_nan(_psi) else _psi + clampf(wrapf(goal - _psi, -180.0, 180.0), -yaw_step, yaw_step)
     _rel = wrapf(_way - _psi, -180.0, 180.0)
 
 func applied() -> bool:
@@ -253,6 +258,11 @@ func measure() -> bool:
     var need: float = (float(boot[1]) - float(boot[0])) * REAR_ROOM + 0.02
     lanes = [clampf(need - gap - 0.09, 0.0, 0.2) * 0.5, clampf(need - gap, 0.0, 0.2) * 0.5]
     _measure_arms(thigh_box, shin_box, boot)
+    # 装備ごとの計測が終わった時だけ共通の歩行設定を加える。
+    gear.part_tuning.apply_gait_height(own)
+    for item in ["knee", "kick", "toe_front", "toe_back"]:
+        own[item] += _gait(item)
+    knee_out += _gait("knee_out")
     return true
 
 ## 機体の大きさ。胴・腕・脚の部品の、箱にした時の体積の合計（m3）
@@ -534,13 +544,17 @@ var _long := [0.2, 0.2] # この機体での長さ
 var _along_u := [0.0, 0.0] # 着いてからの位相
 func _compose(way: float, clock: float) -> void:
     _read(way, clock)
+    var duty_change := _gait("duty")
     for i in 2:
         var land := _round_phase(Table.LAND[i], way)
         _duty[i] = maxf(0.05, _round_pick(Table.DUTY[i], way))
         # 真横の左の前走りだけは、重い機体も足を床に留めすぎない。宙の時間が詰まり、すねが1コマで大きく回ってしまう
         _long[i] = lerpf(_duty[i], maxf(_duty[i], HEAVY_DUTY), heavy * (1.0 - LEFT_LIGHT * _left_run()))
+        if duty_change != 0.0:
+            # 着地の中心を動かさず、支持時間に合わせて足の軌道を読み替える。
+            _long[i] = clampf(float(_long[i]) * (1.0 + duty_change * 0.01), 0.04, 0.49)
         _along_u[i] = fposmod(clock - land + (float(_long[i]) - float(_duty[i])) * 0.5, 1.0)
-    if heavy <= 0.0:
+    if heavy <= 0.0 and duty_change == 0.0:
         return
     var whole := _row.duplicate()
     for i in 2:
@@ -694,18 +708,19 @@ func _pose(delta: float, velocity: Vector3, speed: float, clock: float) -> void:
     # 手本を読む向きは、急に変わってもなめらかに追う
     if not is_finite(_way):
         _way = way
+    var turn_ratio := 1.0 + _gait("run_turn") * 0.01
     var far := wrapf(way - _way, -180.0, 180.0)
     var jumped := turned and absf(far) > 30.0
     if jumped:
         _way = way
     else:
-        _way = wrapf(_way + clampf(far * (1.0 - exp(-delta / 0.055)), -500.0 * delta, 500.0 * delta), -180.0, 180.0)
+        _way = wrapf(_way + clampf(far * (1.0 - exp(-delta * turn_ratio / 0.055)), -500.0 * delta * turn_ratio, 500.0 * delta * turn_ratio), -180.0, 180.0)
     _step_time = delta
     _face(delta)
     frame = Basis(Vector3.UP, -deg_to_rad(_psi)) * frame
     _compose(_rel, clock)
     if jumped:
-        _turn_time = TURN_SECONDS + 0.035 * smoothstep(110.0, 165.0, absf(far))
+        _turn_time = (TURN_SECONDS + 0.035 * smoothstep(110.0, 165.0, absf(far))) / turn_ratio
     _bridge(jumped, delta)
     if jumped:
         # 切り返しの初速は旧姿勢で既に引き継いだ。前の遊脚の速度をもう一度足さない。
@@ -767,7 +782,17 @@ func _pose(delta: float, velocity: Vector3, speed: float, clock: float) -> void:
     # 足の前後の振れは、必ず 速さ×時間。ふつうの速さなら 1 で、手本のまま
     var reach := speed / (_rate * Table.SPEED * _round_pick(Table.CYCLE, _rel) * size)
     var travel := frame * Vector3(sin(deg_to_rad(_rel)), 0.0, -cos(deg_to_rad(_rel)))
+    var span := _gait("rear_span") * 0.01
+    var rear_bend := _gait("rear_bend")
+    var front_bend := _gait("front_bend")
     var goals := []
+    var spread := _gait("width") + absf(sin(deg_to_rad(_way))) * _gait("side_width")
+    spread += smoothstep(95.0, 150.0, absf(_way)) * _gait("rear_width")
+    var extra_arc := _gait("arc")
+    var extra_reach := _gait("reach")
+    var toe_yaw := _gait("toe_out")
+    var clearance_mm := _gait("clearance")
+    var landing := 0.0
     var drop := 0.0
     var guard := smoothstep(0.0, 0.50, _turn_room) * smoothstep(1.16, 0.89, _turn_room) * _turn_scale
     for i in 2:
@@ -798,6 +823,8 @@ func _pose(delta: float, velocity: Vector3, speed: float, clock: float) -> void:
         lift = maxf(lift * 0.4, lift * (1.0 + float(own.lift) * 0.01) + swing * 0.001 * lerpf(float(own.kick), float(own.knee), fore))
         point = follow * point
         point += Vector3(hips.x, 0.0, hips.z) + side * sgn * (wider + float(own.width) * 0.001 * (1.0 - rear) + narrow * (rear + left) + (LEFT_LANE + _short + LEFT_ARC * swing) * left * _long_time(size) + float(lanes[0]) * float(_opens[0]) + float(lanes[1]) * float(_opens[1]))
+        if spread != 0.0 or extra_arc != 0.0 or extra_reach != 0.0:
+            point += (travel * extra_reach + side * sgn * (spread + swing * extra_arc)) * 0.001
         point.y = 0.0
         point = _hold(i, point, lift, turned, delta)
         if _turn_room > 0.0:
@@ -811,6 +838,8 @@ func _pose(delta: float, velocity: Vector3, speed: float, clock: float) -> void:
         var flat := Basis(Vector3.UP, atan2(-foot.x.z, foot.x.x))
         foot = Basis(flat.get_rotation_quaternion().slerp(foot.get_rotation_quaternion(), pitch * (1.0 - back * 0.34)))
         foot = foot * Basis(Vector3.RIGHT, deg_to_rad(lerpf(float(own.toe_back), float(own.toe_front), fore)) * swing)
+        if toe_yaw != 0.0:
+            foot = Basis(Vector3.UP, -sgn * deg_to_rad(toe_yaw)) * foot
         # 足首が高くても、靴が傾くとつま先は接地しうる。離地後は靴底を基準に弧を確保する。
         var step_phase := clampf((u - long) / maxf(0.01, 1.0 - long), 0.0, 1.0)
         var arc := smoothstep(0.0, 0.18, step_phase) * smoothstep(1.0, 0.82, step_phase)
@@ -827,8 +856,14 @@ func _pose(delta: float, velocity: Vector3, speed: float, clock: float) -> void:
             drift = clampf(wrapf(float(_plant_yaw[i]) - yaw, -PI, PI), -0.38, 0.38) * back
         _yaw_offset[i] = move_toward(float(_yaw_offset[i]), drift, delta * 6.0)
         foot = Basis(Vector3.UP, float(_yaw_offset[i])) * foot
+        if clearance_mm != 0.0:
+            lift = maxf(0.0, lift + clearance_mm * arc * 0.001)
+            clearance = maxf(0.0, clearance + clearance_mm * arc * 0.001)
         var sole_floor := floor_y + _sole_depth(i, foot)
         point.y = maxf(ground + lift, sole_floor + maxf(clearance, float(_hop[i])))
+        var air_edit := arc * smoothstep(0.008, 0.070, point.y - sole_floor)
+        if span != 0.0 and dev < 0.0:
+            point += travel * (dev * span * air_edit * smoothstep(0.0, 0.15, -dev / leg))
         if _turn_room > 0.0:
             point.y = lerpf(point.y, minf(point.y, maxf(sole_floor + 0.04 * leg, hips.y - 0.61 * leg)), guard)
             # 踏み替えの途中で腰の回転と足運びが重なっても、一瞬で足を振り抜かない。
@@ -847,7 +882,29 @@ func _pose(delta: float, velocity: Vector3, speed: float, clock: float) -> void:
         var hinge_dir := follow * open * frame * hinge
         if _turn_room > 0.0:
             hinge_dir = hinge_dir.lerp(basis.x, smoothstep(0.0, 0.7, _turn_room) * _turn_scale)
-        goals.append([point, point.y - ground, foot, hinge_dir])
+        goals.append([point, point.y - ground, foot, hinge_dir, air_edit * lerpf(rear_bend, front_bend, fore), sole_floor])
+        landing = maxf(landing, 1.0 - smoothstep(0.0, long * 0.5, absf(u - long * 0.5)))
+    var sway := _gait("sway")
+    if sway != 0.0:
+        hips += side * (0.001 * sway * sin(TAU * clock))
+    hips.y += 0.001 * (_gait("waist") - _gait("sink") * landing)
+    # 足の目標を固定した後で骨盤と上体を一緒に動かし、股関節から解き直す。
+    var axis_edit: bool = gear.part_tuning.axis_change()
+    if axis_edit:
+        var change: Transform3D = gear.part_tuning.axis_pose(front, 1.0)
+        hips += change.origin
+        basis = change.basis * basis
+        keep = change.basis * keep
+    var leg_id: String = gear.current_for("legs")
+    var reverse_legs: bool = leg_id in ["SPK", "TAL"] and not gear.part_tuning.muted and gear.part_tuning.motion_key() == "run" and gear.split_joints.has_method("plan")
+
+    if reverse_legs:
+        gear.split_joints.planned_leg = leg_id
+        var bounce := cos(TAU * 2.0 * (float(_along_u[0]) - 0.5 * float(_long[0])))
+        hips.y = floor_y + float(sole[0]) + leg * ((0.84 if leg_id == "SPK" else 0.80) - 0.025 * bounce * (1.0 + float(own.bob) * 0.01))
+        hips.y += 0.001 * (_gait("waist") - _gait("sink") * landing)
+        hips.y += 0.001 * _gait("spk_waist" if leg_id == "SPK" else "tal_waist")
+        gear.split_joints.plan(self, goals, hips, basis, middle, speed, dir, spread)
     # 着いた足が届く高さまで、腰を下げる
     for i in 2:
         var hip_at: Vector3 = hips + basis * ((_legs[i][0] as Node3D).position - middle)
@@ -858,11 +915,13 @@ func _pose(delta: float, velocity: Vector3, speed: float, clock: float) -> void:
             drop = maxf(drop, -to.y - sqrt(maxf(0.01, most * most - flat * flat)))
     # 向きを急に変えた時に、残った足へ引かれて腰が1コマで落ちないよう、速さに上限を付ける
     _sink = move_toward(_sink, lerpf(_sink, maxf(0.0, drop), 1.0 - exp(-delta / 0.03)), SINK_SPEED * delta)
-    hips.y -= _sink
+    hips.y -= maxf(drop, _sink) if axis_edit else _sink
     _waist.global_transform = Transform3D(basis.scaled_local(_waist.global_basis.get_scale()), hips - basis * middle)
     _torso.global_basis = keep
     for i in 2:
         _solve(i, goals[i][0], basis, goals[i][3], goals[i][2], right_run)
+        if goals[i][4] != 0.0:
+            gear.part_tuning.swing_knee(_legs[i][2], goals[i][4], goals[i][5])
     _open_arms(delta, clock)
 
 var _last_step := [Vector3.INF, Vector3.INF]

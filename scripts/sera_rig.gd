@@ -3223,11 +3223,13 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
     # 前走りと後ろ走りの境をまたぐ時に、腰を1コマで裏返さない。回す速さに上限を付ける。
     var enemy_way := -walker.global_basis.z
     var hip_goal := Vector3(enemy_way.x,0.0,enemy_way.z).normalized().signed_angle_to(forward,Vector3.UP)+toward+square
+    var tuning: RefCounted = equipment_handler.get("part_tuning")
+    var turn_step: float = NEON_HIP_RATE * delta * (1.0 + tuning.offset("run_turn") * 0.01)
     var tick := Engine.get_process_frames()
     var fresh := not is_finite(_neon_hip_yaw) or tick-_neon_hip_tick>1
     if fresh:
         _neon_hip_yaw=hip_goal
-    _neon_hip_yaw=wrapf(_neon_hip_yaw+clampf(wrapf(hip_goal-_neon_hip_yaw,-PI,PI),-NEON_HIP_RATE*delta,NEON_HIP_RATE*delta),-PI,PI)
+    _neon_hip_yaw=wrapf(_neon_hip_yaw+clampf(wrapf(hip_goal-_neon_hip_yaw,-PI,PI),-turn_step,turn_step),-PI,PI)
     _neon_hip_tick=tick
     var late := wrapf(_neon_hip_yaw-hip_goal,-PI,PI)
     var hip_turn := Basis(Vector3.UP,toward+square+late)
@@ -3249,6 +3251,19 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
     var cadence: float=lerpf(RunSpeedPolicy.REFERENCE_SPEED/old_period,1.0/new_period,weight)*RunSpeedPolicy.cadence(run_gait_ratio)/equipment_handler.part_tuning.stride_mean()
     var fore: float=(equipment_handler.part_tuning.ratio("run","front")-equipment_handler.part_tuning.ratio("run","back"))*0.5*equipment_handler.part_tuning.STRIDE_HALF
     var ratio: float=v107.velocity.length()/maxf(0.001,RunSpeedPolicy.REFERENCE_SPEED*cadence*new_period)
+    var duty: float = tuning.offset("duty")
+    var span: float = tuning.offset("rear_span") * 0.01
+    var rear_bend: float = tuning.offset("rear_bend")
+    var front_bend: float = tuning.offset("front_bend")
+    var bends := Vector2.ZERO
+    var support := NeonHighGait.stance_seconds(angle) / NeonRace.CYCLE
+    var contact := clampf(support * (1.0 + 0.01 * duty), 0.01, 0.49)
+    var lane_mm: float = tuning.offset("width") + smoothstep(95.0, 150.0, absf(angle)) * tuning.offset("rear_width") + absf(sin(deg_to_rad(angle))) * tuning.offset("side_width")
+    var reach_mm: float = tuning.offset("reach")
+    var swing_mm: float = tuning.offset("arc")
+    var knee_mm: float = tuning.offset("knee")
+    var kick_mm: float = tuning.offset("kick")
+    var clearance_mm: float = tuning.offset("clearance")
     for chain in _leg_hinge_constraints:
         if bool(chain[6]):
             continue
@@ -3259,11 +3274,28 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
         feet[side]=foot
         var g := foot.global_transform
         g.basis=Basis(Vector3.UP,square+late)*g.basis
-        var step := NeonHighGait.flight(phase,side,ratio,angle)
+        var foot_phase := phase
+        var foot_ratio := ratio
+        var t := fposmod(phase + 0.5 * side + (contact - support) * 0.5, 1.0)
+        var flight := clampf((t - contact) / (1.0 - contact), 0.0, 1.0)
+        if duty != 0.0:
+            foot_phase = (t * support / contact if t <= contact else lerpf(support, 1.0, flight)) - 0.5 * side
+            foot_ratio *= contact / support
+        var step := NeonHighGait.flight(foot_phase,side,foot_ratio,angle)
         # 斜め後ろで足がすれ違う時は、振る足を外へ回して通す
         var swing_out := maxf(0.0,absf(step.x)-0.082)*signf(step.x)*NEON_DIAGONAL_ARC*absf(sin(deg_to_rad(angle)))*backing
         var mark := global_position+lanes*step.x+lanes.normalized()*swing_out-travel*(step.z-fore)
         mark.y = floors[side]+step.y
+        var free := smoothstep(0.0, 0.15, flight) * smoothstep(1.0, 0.85, flight)
+        if reach_mm != 0.0 or lane_mm != 0.0 or swing_mm != 0.0:
+            mark += travel * (reach_mm * 0.001) + lanes.normalized() * ((-0.001 if side == 0 else 0.001) * (lane_mm + swing_mm * free))
+        if free > 0.0 and (knee_mm != 0.0 or kick_mm != 0.0 or clearance_mm != 0.0):
+            var rise := lerpf(kick_mm, knee_mm, smoothstep(-0.22, 0.22, -step.z))
+            mark.y = floors[side] + maxf(0.4 * step.y, step.y + 0.001 * free * (clearance_mm + rise * smoothstep(0.02, 0.12, step.y)))
+        var air_edit := free * smoothstep(0.008, 0.070, mark.y - floors[side])
+        if span != 0.0 and step.z > 0.0:
+            mark -= travel * (step.z * span * air_edit * smoothstep(0.0, 0.15, step.z))
+        bends[side] = weight * air_edit * lerpf(rear_bend, front_bend, smoothstep(-0.22, 0.22, -step.z))
         var legacy := g.origin
         legacy.y = v107.standard_stride_y(legacy.y,floors[side])
         g.origin=legacy.lerp(mark,weight)
@@ -3295,6 +3327,14 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
     desired.origin.x=lerpf(original.origin.x,global_position.x,weight)
     desired.origin.z=lerpf(original.origin.z,global_position.z,weight)
     desired.origin.y=lerpf(original.origin.y,NeonHighGait.hip_height(phase,angle)+walker.global_position.y,weight)
+    var height_mm: float = tuning.offset("waist")
+    var sway_mm: float = tuning.offset("sway")
+    var sink_mm: float = tuning.offset("sink")
+    if height_mm != 0.0 or sway_mm != 0.0 or sink_mm != 0.0:
+        var center_phase := phase - 0.5 * support
+        var landing := 1.0 - smoothstep(0.0, contact * 0.5, absf(wrapf(center_phase, -0.25, 0.25)))
+        desired.origin.y += weight * 0.001 * (height_mm - sink_mm * landing)
+        desired.origin += hip_right * (weight * 0.001 * sway_mm * sin(TAU * clip_time))
     # Keep the user's original waist/torso forward lean and upper pose
     # for A; only change pelvis trajectory, footsteps and stance width.
     var head: Node3D = bones[RUN_HEAD_BONE_UUID]
@@ -3308,10 +3348,17 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
     var chest_goal := atan2(-chest_hold.z.x,-chest_hold.z.z)-walker.global_rotation.y
     if fresh:
         _neon_chest_yaw=chest_goal
-    _neon_chest_yaw=wrapf(_neon_chest_yaw+clampf(wrapf(chest_goal-_neon_chest_yaw,-PI,PI),-NEON_HIP_RATE*delta,NEON_HIP_RATE*delta),-PI,PI)
+    _neon_chest_yaw=wrapf(_neon_chest_yaw+clampf(wrapf(chest_goal-_neon_chest_yaw,-PI,PI),-turn_step,turn_step),-PI,PI)
     var chest_late := wrapf(_neon_chest_yaw-chest_goal,-PI,PI)
     chest_hold=Basis(Vector3.UP,chest_late)*chest_hold
-    if outer*weight>0.005:
+    var axis_edit: bool = tuning.axis_change()
+    if axis_edit:
+        var change: Transform3D = tuning.axis_pose(enemy_way, weight)
+        desired.origin += change.origin
+        desired.basis = change.basis * desired.basis
+        chest_hold = change.basis * chest_hold
+        gaze = change.basis * gaze
+    if axis_edit or outer*weight>0.005:
         # A true planted boot has first priority at the ends of the new
         # short contact rail. A free shoe may pick up instead of lowering
         # the whole body. The same rigid-link solver is used below.
@@ -3330,7 +3377,7 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
             var drop:=sqrt(maxf(0.0,usable*usable-across))
             var limit:=goal.origin.y+drop-(planned_hip.y-desired.origin.y)
             if goal.origin.y<=floors[side]+0.012:
-                highest=minf(highest,lerpf(desired.origin.y,limit,smoothstep(0.15,0.9,outer*weight)))
+                highest=minf(highest,limit if axis_edit else lerpf(desired.origin.y,limit,smoothstep(0.15,0.9,outer*weight)))
             else:
                 goal.origin.y+=minf(0.045,maxf(0.0,desired.origin.y-limit))*outer*weight
                 goals[side]=goal
@@ -3343,6 +3390,8 @@ func _plant_neon_race(delta: float, weight: float, floors: Array[float]) -> bool
     head.global_basis=gaze
     for side in 2:
         _solve_v107_standard_foot(feet[side],goals[side])
+        if bends[side] != 0.0 and not v107.run176.planted[side]:
+            tuning.swing_knee(feet[side], bends[side], floors[side])
     return true
 
 
