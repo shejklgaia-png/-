@@ -10,6 +10,12 @@ signal page_changed
 const Edition = preload("res://scripts/sera_edition.gd")
 const Areas = preload("res://scripts/sera_battle_areas.gd")
 const LaboSkin = preload("res://scripts/sera_labo_round_skin.gd")
+## 同じ戦闘の通常版 → ハイ版。別の技や構成を持つ派生戦はまとめない。
+const HIGH_SCENES := {
+    "res://scenes/bittaran_battle.tscn": "res://works_gate/works_slim_bittaran_battle.tscn",
+    "res://kite_gate/kite_battle.tscn": "res://kite_gate/kite_fine_battle.tscn",
+}
+
 ## 難しさを選べるボス。場面と、選んだ難しさを覚えて戦闘に渡す台本(picked と pick を持つ)
 const LEVELS := {"res://scenes/bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),
     "res://works_gate/works_slim_bittaran_battle.tscn": preload("res://scripts/bittaran_tuning.gd"),
@@ -56,7 +62,19 @@ func setup(entries: Array) -> void:
         _want(_area_path(area["id"]))
     if Edition.demo():
         entries = entries.filter(func(entry: Dictionary) -> bool: return entry["scene"] in Edition.DEMO_BATTLES)
+    # 収録されている両版が揃った時だけ、起動モードと違う方を外す。
+    var hidden_scenes: Dictionary = {}
+    if not SeraSave.validation_mode:
+        var available: Dictionary = {}
+        for entry in entries:
+            available[entry["scene"]] = true
+        for low: String in HIGH_SCENES:
+            var high: String = HIGH_SCENES[low]
+            if available.has(low) and available.has(high):
+                hidden_scenes[low if SeraSave.high_model_mode else high] = true
     for entry in entries:
+        if hidden_scenes.has(entry["scene"]):
+            continue
         var home := others
         for group in _groups:
             if group["id"] == Areas.BOSSES.get(entry["scene"], ""):
