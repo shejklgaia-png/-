@@ -1,0 +1,72 @@
+name: Load SERA update 364 over base 708
+on:
+  push:
+    branches: [sera-release-708-load-364]
+    paths: ['.github/workflows/sera-load-364.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  SOURCE: 74dcd4d75e357e1c7349a8df8a98eca85d7ca1ab
+jobs:
+  export:
+    if: github.repository == 'shejklgaia-png/-' && github.event.before == '74dcd4d75e357e1c7349a8df8a98eca85d7ca1ab' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 88668abdea9717a0d5162f16fcfbb035add0d535
+          persist-credentials: false
+      - name: Fetch the pinned Godot
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 88668abdea9717a0d5162f16fcfbb035add0d535
+          cd "$RUNNER_TEMP"
+          at='https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable'
+          curl --fail --silent --show-error --location --max-time 600 -O "$at/Godot_v4.7.2-stable_linux.x86_64.zip" -O "$at/Godot_v4.7.2-stable_export_templates.tpz"
+          printf '%s  %s\n' \
+            9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65 Godot_v4.7.2-stable_linux.x86_64.zip \
+            ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079 Godot_v4.7.2-stable_export_templates.tpz | sha512sum --check --strict
+          unzip -q Godot_v4.7.2-stable_linux.x86_64.zip
+          to="$HOME/.local/share/godot/export_templates/4.7.2.stable"; mkdir -p "$to"
+          unzip -qjo Godot_v4.7.2-stable_export_templates.tpz templates/android_release.apk templates/android_debug.apk templates/version.txt -d "$to"
+      - name: Retrieve verified release files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh api repos/shejklgaia-png/-/actions/artifacts/18463042600/zip > input.zip
+          echo 'f365dbe73634d0eeb72dcd6c15f3c83d7593c45ed4985b2c7f7751c34f49906c  input.zip' | sha256sum -c
+      - name: Load the three updated scripts in Godot 4.7.2
+        run: |
+          set -euo pipefail
+          godot="$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64"
+          "$godot" --headless --import > "$RUNNER_TEMP/import.log" 2>&1
+          "$godot" --headless --export-pack Android "$RUNNER_TEMP/base.pck" > "$RUNNER_TEMP/pack.log" 2>&1
+          cd "$RUNNER_TEMP"
+          unzip -q input.zip
+          curl -fsSL --retry 4 'https://raw.githubusercontent.com/shejklgaia-png/-/99422baf06acb17bc3398da7f719c390eb28a793/base-708/sera-363.pck' -o old.pck
+          python3 tools/sera_rebuild_pack.py old.pck reviewed-content/u364 reviewed-content/sera-364-overlay.json update.pck reviewed-content/sera-364-allowlist.json
+          cat > load.gd <<'GD'
+          extends SceneTree
+          func _initialize():
+              if not ProjectSettings.load_resource_pack(OS.get_cmdline_user_args()[0], true):
+                  quit(2)
+                  return
+              for key in ["sera_gait_tuning","sera_auto_run","sera_running_joints"]:
+                  var s = load("res://scripts/"+key+".gd")
+                  if not s or not s.can_instantiate():
+                      quit(3)
+                      return
+                  if key == "sera_gait_tuning":
+                      var expected = {"roll_wave":1,"blade_roll":-1,"blade_yaw":-21,"grip_wave":-65,"R_elbow":1,"twist_wave":1,"lean":-23,"run_turn":1,"blade_pitch":29,"toe_back":-34,"L_twist":1,"grip_x":24,"waist_z":107,"knee_out":-5,"kick":-41,"grip_z":-83,"grip_y":-150,"width":3,"lift":50,"duty":-40,"waist":100,"twist":10,"rear_span":35,"knee":150,"front_bend":-32,"reach":-120,"spk_waist":-85,"tal_waist":-100,"cycle":20,"bob":2,"clearance":-70,"toe_front":-11,"rear_bend":53}
+                      if s.GAIT != expected:
+                          quit(4)
+                          return
+                  print("Loaded ",key)
+              print("Verified 33 gait settings")
+              quit()
+          GD
+          timeout 60 "$godot" --headless --fixed-fps 60 --main-pack "$PWD/base.pck" --script "$PWD/load.gd" -- "$PWD/update.pck" 2>&1 | tee load.log
+          grep -Fx 'Verified 33 gait settings' load.log
