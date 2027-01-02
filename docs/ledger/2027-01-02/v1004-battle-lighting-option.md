@@ -6,4 +6,4 @@
 - OFF は共通の平行光を消し、一定の環境光と材質固有の基本の陰影を残す。屋外は通常の空と床に戻し噴射・砲火の照り返しを無効化。ビットタラン2戦は専用の照明を作らず、ハイの煤煙・天窓反射・床の照り返し・動的な影を省き足元の丸い影を残す。超巨大重機は影用の画面・カメラ・複製を作らず、夕光と内部の照り返しを止める。命中色・警報・攻撃予兆は維持。重機の背景生成を2回から1回にし、荷台材質の前に光源を登録。
 - SERA_knowledge の sera-game-settings-current、2026-12-29-18-references-manual-combat-outline-lighter、2026-12-30-11-references-manual-ink-early-stop、2026-12-30-02-references-manual-million-poly-battle、2026-12-29-02-texture-manual-saturation-budget と本編 v983・v984・v986・v988 を参照。共通描画の重複を先に削り、既存の枠線の統合対象や画質を変えない。過去の負荷測定値は流用しない。
 - コードと差分で設定の表示・保存・再読込、通常の地域・ドレッドノート・白色工廠・重機の分岐、影カメラが無い時の処理を確認。CI・動作テスト禁止のため描画結果・端末での設定保持・実機の負荷差は未確認。
-- まとめ配信待ち：APK｜全戦闘の描画と戦闘ライティング設定
+- 配信済み：APK 更新350（土台708）・[7戦体験版 v1005](https://github.com/shejklgaia-png/-/releases/download/sera-demo-v1005/SERA-game-public-demo-1005.zip)。詳細は [v1005 配信記録](v1005-demo-killer-bee.md)。
