@@ -1,0 +1,36 @@
+{
+  "base": 708,
+  "base_pck_sha256": "2706f9a32314370b7ad45f0e593e04a7b79976aa01c8833998899818e5ab7d42",
+  "base_entries": 204,
+  "merged_entries": 206,
+  "version": 362,
+  "game_commit": "3dabf605abce23ba0372c8aa35d1f6492aa477e5",
+  "changed": [
+    {
+      "path": "scripts/sera_auto_run.gdc",
+      "before": "f366ff7ff1c77fa1a51ba9fefe578534df534e97168241dd014210889a81f562",
+      "sha256": "2ebf288ddc317efc094db70fefedc00ddf86cda74bd91c44d855cebe6024d9ae"
+    },
+    {
+      "path": "scripts/sera_gait_tuning.gdc",
+      "before": "c1816d8bfea9d466cdfae707cdb4c5f8d2eeaff2d1e9a5ee3b1d973862748ee2",
+      "sha256": "bdb617e05dbc2a20ff548e3974d59a2f3acbda8fe180f4d11f73bed73db5ae67"
+    },
+    {
+      "path": "scripts/sera_r176_run.gd.remap",
+      "before": null,
+      "sha256": "68ac179b25ef945b8c00d0d1fdf6b054cb0479f1d067fc3db492b42433e37fca"
+    },
+    {
+      "path": "scripts/sera_r176_run.gdc",
+      "before": null,
+      "sha256": "4a4b532278395506818de09fa386bb0648ab96c32246c9e9dbb2bc0dbd6109bc"
+    },
+    {
+      "path": "scripts/sera_rig.gdc",
+      "before": "532f1b4d375f219f95bf14d375fe0d5e1cd0ec489f648967d1d296a0cb85e6a2",
+      "sha256": "35755a2933b93dd5cb4f5839717bcb405504d90c9729e36a6209da0b9b5d0671"
+    }
+  ],
+  "removed": []
+}
