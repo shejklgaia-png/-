@@ -59,6 +59,8 @@ var burn := 0.0
 var muzzles: Array[Vector3] = [Vector3(0.0, 0.0, 2.2725), Vector3(0.0, 0.108, 0.578), Vector3(0.0, 0.108, 0.578)]
 ## 車輪が床をつかんで転がる割合
 var grip := 1.0
+## 式で作る動き(quad_poser.gd)。名前が @ で始まる動作を受け持つ。無ければGLBの動作だけを使う
+var poser: RefCounted
 
 var _names := {}
 var _paths := {}
@@ -177,11 +179,15 @@ func load_model(kind: Dictionary, anchor_height: float) -> bool:
 
 
 func clip_length(clip: String) -> float:
+    if poser != null and poser.has(clip):
+        return poser.length(clip)
     return _player.get_animation(_names[clip]).length
 
 
 ## 動作がその時刻までに機体を進める量。x 左、y 左回り、z 前。
 func travel(clip: String, time: float) -> Vector3:
+    if poser != null and poser.has(clip):
+        return Vector3.ZERO
     return Travel.at(_paths.get(clip, PackedFloat32Array()), time)
 
 
@@ -233,11 +239,15 @@ func _read() -> Stance:
 
 ## 動作の、その時刻の姿勢を読む。つなぎの間は、見えていた姿勢から寄せていく。
 func apply_pose(clip: String, time: float, link: float) -> void:
-    if _current != clip:
-        _player.play(_names[clip], 0.0)
-        _current = clip
-    _player.seek(clampf(time, 0.0, clip_length(clip) - 0.0001), true, true)
-    var next := _read()
+    var next: Stance
+    if poser != null and poser.has(clip):
+        next = poser.read(clip, time)
+    else:
+        if _current != clip:
+            _player.play(_names[clip], 0.0)
+            _current = clip
+        _player.seek(clampf(time, 0.0, clip_length(clip) - 0.0001), true, true)
+        next = _read()
     if clip == IDLE:
         # 待機の動作に入っている見回しは、相手をとらえている戦闘中には使わない
         for i in 3:
@@ -299,6 +309,22 @@ func rebase() -> float:
     _sway = back * _sway
     _sway_speed = back * _sway_speed
     return turned
+
+
+## 待機の動作の始まりの姿勢。式で作る動きは、ここからのずれで書く
+func rest_stance() -> Stance:
+    _player.play(_names[IDLE], 0.0)
+    _current = IDLE
+    _player.seek(0.0, true, true)
+    var s := _read()
+    for i in 3:
+        s.guns[i].x -= s.turret
+    s.turret = 0.0
+    return s
+
+
+func shown() -> Stance:
+    return _shown
 
 
 # --- showing it ---------------------------------------------------------

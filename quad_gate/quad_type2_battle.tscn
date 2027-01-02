@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 [ext_resource type="Script" path="res://scripts/bittaran_complete_frame_presenter.gd" id="1"]
-[ext_resource type="Script" path="res://quad_gate/quad_battle.gd" id="2"]
+[ext_resource type="Script" path="res://quad_gate/quad_duel_battle.gd" id="2"]
 
 [node name="QuadType2Battle" type="Control"]
 layout_mode = 3
