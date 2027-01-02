@@ -3,7 +3,7 @@ extends "res://scripts/main.gd"
 ## 自機の操作、武器、盾、ENは共通の戦闘がそのまま受け持つ。
 const Actor = preload("res://bikeman_gate/bikeman_actor.gd")
 const Body = preload("res://bikeman_gate/bikeman_body.gd")
-const Moves = preload("res://bikeman_gate/bikeman_rush.gd")
+const Moves = preload("res://bikeman_gate/bikeman_arc.gd")
 const Tuning = preload("res://bikeman_gate/bikeman_tuning.gd")
 const DebugPanel = preload("res://bikeman_gate/bikeman_debug.gd")
 const MUSIC := "res://assets/neural_flow_loop.ogg"

@@ -33,6 +33,9 @@ var _due := 0.0
 var _big: Node3D
 var _plank: Node3D
 var _slips: Array = []
+var _sweeps: Array = []
+var _sweep := ImmediateMesh.new()
+const SWEEP_TIME := 0.36
 var _slip := ImmediateMesh.new()
 const SLIP_TIME := 0.42
 var _wing := {}
@@ -69,6 +72,10 @@ func _ready() -> void:
     line.name = "RunSlip"
     line.mesh = _slip
     add_child(line)
+    var band := ribbon.duplicate() as MeshInstance3D
+    band.name = "SwingArc"
+    band.mesh = _sweep
+    add_child(band)
     _air = _voice("Swish", _make_swish(), -6.0)
     _boom = _voice("Stab", _make_boom(), -3.0)
     _clang = _voice("Clang", _make_clang(), -13.0)
@@ -219,6 +226,28 @@ func wake(tip: Vector3, along: Vector3, broad := false) -> void:
     _trail.append([tip, along, 0.0, broad])
 
 
+## 1振り全体の軌道。振り始めから止まるまで、通った跡が短く残る。broad は平たい側で打つ時の、広く薄い帯
+func sweep(tip: Vector3, hip: Vector3, broad: bool) -> void:
+    _sweeps.append([tip, tip.lerp(hip, 0.72 if broad else 0.16), 0.0, 0.26 if broad else 0.62])
+
+
+func _draw_sweep(dt: float) -> void:
+    _sweeps = _sweeps.filter(func(p: Array) -> bool:
+        p[2] = float(p[2]) + dt
+        return float(p[2]) < SWEEP_TIME)
+    _sweep.clear_surfaces()
+    if _sweeps.size() < 2:
+        return
+    _sweep.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+    for p: Array in _sweeps:
+        var u := 1.0 - float(p[2]) / SWEEP_TIME
+        _sweep.surface_set_color(Color(WAKE, float(p[3]) * u))
+        _sweep.surface_add_vertex(p[0])
+        _sweep.surface_set_color(Color(WAKE, 0.0))
+        _sweep.surface_add_vertex((p[0] as Vector3).lerp(p[1], u))
+    _sweep.surface_end()
+
+
 ## 走りの速さの筋。at は主翼の先、床から少し浮いた細い帯が後ろに残る
 func slip(at: Vector3, power: float) -> void:
     _slips.append([at, 0.0, power])
@@ -364,6 +393,7 @@ func _advance_scars(dt: float) -> void:
 
 func _draw_wake(dt: float) -> void:
     _draw_slip(dt)
+    _draw_sweep(dt)
     var keep: Array = []
     for p: Array in _trail:
         p[2] = float(p[2]) + dt

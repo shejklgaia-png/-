@@ -44,7 +44,7 @@ func _shot(path: String, cam: String) -> void:
 func _trace(t: float, m: Object) -> Dictionary:
 	var h: Vector3 = m.hub(); var p: Vector3 = w.player.global_position; var size: Vector2 = root.get_visible_rect().size; var tip: Vector3 = w._actor.tip_point()
 	var on := func(at: Vector3) -> Array: return [-9, -9] if w.camera.is_position_behind(at) else [snappedf(w.camera.unproject_position(at).x / size.x, 0.001), snappedf(w.camera.unproject_position(at).y / size.y, 0.001)]
-	return {"t": t, "phase": m.phase, "id": m.id, "ct": m.clip_time, "b": [h.x, h.y, h.z], "tip": [tip.x, tip.y, tip.z], "p": [p.x, p.y, p.z], "yaw": w.camera_yaw, "s": on.call(h), "st": on.call(tip), "blade": not m._blade.is_empty(), "slack": m.slack, "hp": w.player_hp, "bhp": w.target_hp, "v": m.vel.length(), "ride": m._riding, "cut": m.cut_angle}
+	return {"t": t, "phase": m.phase, "id": m.id, "ct": m.clip_time, "b": [h.x, h.y, h.z], "tip": [tip.x, tip.y, tip.z], "p": [p.x, p.y, p.z], "yaw": w.camera_yaw, "s": on.call(h), "st": on.call(tip), "blade": not m._blade.is_empty(), "slack": m.slack, "hp": w.player_hp, "bhp": w.target_hp, "v": m.vel.length(), "ride": m.get("_riding") == true, "stage": m.get("stage"), "lap": m.get("lap"), "hip": [w._actor.hip_point().x, w._actor.hip_point().y, w._actor.hip_point().z], "sh": on.call(w._actor.hip_point()), "cam": w.camera_radius, "yw": rad_to_deg(w._actor.wing_basis().y.angle_to(Vector3.DOWN)), "cut": m.cut_angle}
 
 func _wait_idle() -> void:
 	for i in 720:
