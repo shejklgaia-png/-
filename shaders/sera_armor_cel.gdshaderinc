@@ -21,8 +21,9 @@ vec3 sera_armor_cel(vec3 pigment, vec3 normal_view, float metalness,
     float low_band = smoothstep(-0.27, -0.18, key);
     float mid_band = smoothstep(0.095, 0.18, key);
     float high_band = smoothstep(0.55, 0.61, key);
-    float shade = 0.492 + 0.115 * low_band + 0.223 * mid_band
-        + 0.182 * high_band + 0.064 * key;
+    // Deepen shadow bands while retaining the original sunlit level (1.012).
+    float shade = 0.360 + 0.148 * low_band + 0.275 * mid_band
+        + 0.229 * high_band + 0.064 * key;
     // Keep the direction-painted 96x32 atlas from receiving full shadow twice.
     if (baked) {
         shade = mix(1.0, shade, 0.58);
