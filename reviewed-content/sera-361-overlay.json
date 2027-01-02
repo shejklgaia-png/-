@@ -1,0 +1,61 @@
+{
+  "base": 708,
+  "base_pck_sha256": "18088548319655df6cca6326dfac5f6ee5e57d057ffdeddd7bc40679c5b6a037",
+  "base_entries": 198,
+  "merged_entries": 204,
+  "version": 361,
+  "game_commit": "847ba97b9c38f7492e60e13acbae478b55848779",
+  "changed": [
+    {
+      "path": "mega/neck_rig.gdc",
+      "before": "13061074220b9db81e7316753114eafc039720f76f8f54df66142ed22b6f41e4",
+      "sha256": "6cc3afce45f5e6f079142324027c64c6e2b914073629aa322b5f0c79193a3507"
+    },
+    {
+      "path": "mega/play.gdc",
+      "before": "0f377362985598110fc41d5b2b6b4f4331d6a35b02215c300f5e02a4773d40d2",
+      "sha256": "7e3c2cbf7e294bc2c2d01faa9dd32937def07e7874e21910d4aaf15eaaeac57b"
+    },
+    {
+      "path": "scripts/sera_auto_run.gd.remap",
+      "before": null,
+      "sha256": "861480be30c773f4db2246acb0b395365ce3a41b3dc3e6481d07210e23120083"
+    },
+    {
+      "path": "scripts/sera_auto_run.gdc",
+      "before": null,
+      "sha256": "f366ff7ff1c77fa1a51ba9fefe578534df534e97168241dd014210889a81f562"
+    },
+    {
+      "path": "scripts/sera_equipment.gdc",
+      "before": "666a4b5e2ee95b2466b210febd72de461b7fa6c9955cc93df8b8f2d6939796bb",
+      "sha256": "48d84711f985976dcf2b438a26df3c901376790e335dc6d6484c4d1cc093e922"
+    },
+    {
+      "path": "scripts/sera_gait_tuning.gd.remap",
+      "before": null,
+      "sha256": "ffad17ad9036d1d51de4ff600c0b87a8c20c34adb81755825e57f5b5a6c3b794"
+    },
+    {
+      "path": "scripts/sera_gait_tuning.gdc",
+      "before": null,
+      "sha256": "c1816d8bfea9d466cdfae707cdb4c5f8d2eeaff2d1e9a5ee3b1d973862748ee2"
+    },
+    {
+      "path": "scripts/sera_rig.gdc",
+      "before": "e58ddcb29dc8a135b0292864e9d59d6c437f05fb3ac21e936a4b526e596536f7",
+      "sha256": "532f1b4d375f219f95bf14d375fe0d5e1cd0ec489f648967d1d296a0cb85e6a2"
+    },
+    {
+      "path": "scripts/sera_running_joints.gd.remap",
+      "before": null,
+      "sha256": "c5af0e37f37b87e1d7ddb4a516501af36d864bfc3aa4dd4f664ea2cf0055b976"
+    },
+    {
+      "path": "scripts/sera_running_joints.gdc",
+      "before": null,
+      "sha256": "2f002d7d7127611ca48b5c71ffd2e650f8932208f4404ce4dcfc4edc64f9123a"
+    }
+  ],
+  "removed": []
+}
