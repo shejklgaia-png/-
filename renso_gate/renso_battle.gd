@@ -299,7 +299,7 @@ func _advance_target_motion(delta: float) -> void:
 	_moves.health = float(target_hp) / maxf(1.0, Tuning.boss_hp)
 	_moves.advance(delta, player.global_position, stagger_remaining > 0.0 or part_break_remaining > 0.0)
 	_pending.append_array(_moves.fire.hits)
-	_update_counter(_moves.attack_serial, _moves.phase == "attack" and _moves.slack > 0.0)
+	_update_counter(_moves.attack_serial, _moves.counter_open())
 	_moves.fire.hits.clear()
 
 
@@ -743,8 +743,9 @@ func _pointer_on_step_hud(pos: Vector2) -> bool:
 
 
 func _counter_candidates() -> Array:
+	if _moves.firing_counter():
+		return Parts.ALL   # 砲撃を支えた前脚と後部の鋤
 	match _moves.id:
-		1, 2, 3, 8, 9, 10: return Parts.ALL   # 砲撃を支えた前脚と後部の鋤
 		5, 13: return _moves.striking_legs
 		6, 7, 18: return ["spade_" + _moves._side.to_lower()]
 		14, 16: return [""]

@@ -32,9 +32,12 @@ const MG := Vector3(1.05, 0.0, 3.35)
 const Chase = preload("res://scripts/sera_shield_chase.gd")
 const NAMES := {1: "伏せ撃ち", 2: "交互射撃", 3: "曲射", 4: "子機展開", 5: "踏み潰し", 6: "鋤落とし", 7: "鋤払い", 8: "機銃掃射", 9: "反動後退", 10: "両砲斉射", 11: "放熱", 12: "全機展開", 13: "跳び旋回", 14: "体当たり", 15: "飛び退き", 16: "振り向き体当たり", 17: "背後への子機", 18: "後ろ足の払い"}
 const COUNT := 15
+const FIRE_COUNTER_TAIL := 0.5
 
 var id := 0
 var striking_legs := []
+var _shots_pending := 0
+var _fire_counter_until := -INF
 var attack_serial := 0
 var phase := "stopped"           # stopped / wait / entry / idle / attack / hurt / fall
 var clip_time := 0.0             # 技の中の秒
@@ -495,7 +498,7 @@ func _land_shot(s: String, up: float, land: float) -> void:
 		_to(s + ".collar", 30.0, 0.3)
 		_to(s + ".shield", 30.0, 0.3)
 		_track = {"gun": [s], "low": 0.55, "lead": 0.30, "twist": 24.0, "quick": 22.0, "until": land - 0.12, "steady": land})
-	_at(land + 0.01, func() -> void:
+	_at_shot(land + 0.01, func() -> void:
 		_cannon(s, 18.0, true)                 # 何度も出る一発なので、伏せ撃ちより軽い
 		_blast["tilt"] = 3.4                   # 踏ん張る前に撃つので、撃った側が大きく持ち上がり、反対の脚と尻へ沈む
 		_to("y", -0.78, 0.13, "out")
@@ -538,7 +541,29 @@ func _will(t: float, until: float, kind: String, more := {}) -> void:
 	_strikes.append(d)
 
 
+# 反動後退の着地弾など、実際に組まれた発射だけ数える。弾間も受付を切らない。
+func _at_shot(t: float, shoot: Callable) -> void:
+	_shots_pending += 1
+	_at(t, func() -> void:
+		_shots_pending -= 1
+		_fire_counter_until = INF if _shots_pending > 0 else _clock + FIRE_COUNTER_TAIL
+		shoot.call())
+
+
+func firing_counter() -> bool:
+	# 高速時に構え直しが先に終わっても、残りの0.5秒は技の速度で縮めない。
+	return (phase == "attack" or (phase == "idle" and _fire_counter_until < INF)) and _clock < _fire_counter_until
+
+
+func counter_open() -> bool:
+	if _shots_pending > 0 or _fire_counter_until > -INF:
+		return firing_counter()
+	return phase == "attack" and slack > 0.0
+
+
 func _begin(n: int, side := "") -> void:
+	_shots_pending = 0
+	_fire_counter_until = -INF
 	id = n
 	attack_serial += 1
 	phase = "attack"
@@ -687,7 +712,7 @@ func _m_low() -> void:
 		_track["low"] = 0.55
 		_track["until"] = 1.24)
 	_hold_at = 1.24
-	_at(1.42, func() -> void: _cannon(s, 38.0, true))
+	_at_shot(1.42, func() -> void: _cannon(s, 38.0, true))
 	_will(1.42, 1.62, "shell", {"side": s})
 	_after_shot(1.42, s, 3.35, 1.5, 0.30)
 
@@ -900,7 +925,7 @@ func _m_pair() -> void:
 				_to(rest + ".el", 64.0, 0.42, "back")
 			_actor.look.lamp("Collar_" + s, 2.2)
 			fire.sound("latch"))
-		_at(when, func() -> void: _cannon(s, 24.0, false))
+		_at_shot(when, func() -> void: _cannon(s, 24.0, false))
 		_will(when, when + 0.35, "light", {"side": s})
 	var last := t + 0.78 * (free.size() - 1)
 	var falls := _lame(free[-1])
@@ -930,7 +955,7 @@ func _m_lob() -> void:
 	var count := 4 if furious else 3
 	for i in count:
 		var s: String = guns[i % guns.size()]
-		_at(0.95 + 0.38 * i, func() -> void:
+		_at_shot(0.95 + 0.38 * i, func() -> void:
 			var m := _muzzle(s)
 			var scatter := Vector3(_rng.randf_range(-0.5, 0.5), 0, _rng.randf_range(-0.5, 0.5))
 			fire.lob(m.origin, m.basis.z, _lob_spot(i) + scatter, 2.05 + 0.24 * i, 31.0, "曲射")
@@ -1330,6 +1355,7 @@ func _m_strafe() -> void:
 	_at(1.10, func() -> void:
 		_to("yaw", -way * 24.0, 1.25)
 		_to("roll", 5.0 * way, 1.25)
+		_fire_counter_until = INF
 		_bullets = {"left": 1.25, "due": 0.0, "hits": 0, "cool": 0.0})
 	_will(1.66, 2.10, "strafe", {"way": -way})
 	_at(2.40, func() -> void: _open(0.7, 1.1))
@@ -1366,6 +1392,7 @@ func _advance_bullets(dt: float, player: Vector3) -> void:
 		g.hits = int(g.hits) + 1
 		fire.hit(8.0, way, false, clip, int(g.hits) > 1)
 	if g.left <= 0.0:
+		_fire_counter_until = _clock + FIRE_COUNTER_TAIL
 		_bullets = {}
 
 
@@ -1391,7 +1418,7 @@ func _m_recoil() -> void:
 		_track = {"gun": [s], "low": 0.0, "until": 0.92})
 	_hold_at = 0.90
 	var other := "R" if s == "L" else "L"
-	_at(1.06, func() -> void:
+	_at_shot(1.06, func() -> void:
 		var m := _muzzle(s)
 		fire.muzzle(m.origin, m.basis.z, 1.35)
 		fire.wave(_floor_at(s), "big", 24.0, true, clip, 1.0)
@@ -1493,7 +1520,7 @@ func _m_line() -> void:
 	_hold_at = 1.50
 	for i in 3:
 		var t := 1.75 + 0.30 * i
-		_at(t, func() -> void:
+		_at_shot(t, func() -> void:
 			for s: String in ["L", "R"]:
 				var m := _muzzle(s)
 				fire.shell(m.origin, m.basis.z, 62.0, 0.42, 50.0, true, "lob", 38.0, clip)
@@ -2239,6 +2266,8 @@ func set_automatic(on: bool) -> void:
 
 ## 鋤が折れた、よろけた
 func interrupt(left: bool, right: bool, fore_left := true, fore_right := true) -> void:
+	_fire_counter_until = -INF
+	_shots_pending = 0
 	if phase in ["fall", "stopped"]:
 		return
 	var gone := ""
