@@ -363,7 +363,7 @@ func _advance_target_motion(delta: float) -> void:
         _visual_dt = delta
     _pending_contact = _moves.advance(delta, player.global_position,
         _sockets.is_intact(KiteParts.LEFT), _sockets.is_intact(KiteParts.RIGHT), stunned)
-    _update_counter(_moves.attack_serial, not _held and _moves.counter_open(player.global_position))
+    _update_counter(_moves.attack_serial, not _held and _moves.counter_open())
     if _moves.can_grab(player.global_position):
         _try_grab()
 
@@ -1300,10 +1300,5 @@ func _enforce_screen_edge(bearing: float, delta: float) -> void:
 
 
 func _counter_candidates() -> Array:
-    # よろけに移ると id はゼロに戻る。直前の攻撃の当たりを使う。
-    var used := _moves.striking_parts
-    var ids := []
-    for part in _sockets.targets():
-        if part in used:
-            ids.append(part)
-    return ids
+    # 攻撃に使った部位を問わず、形態別のロック候補と発光・2倍補正をそろえる。
+    return _sockets.targets()

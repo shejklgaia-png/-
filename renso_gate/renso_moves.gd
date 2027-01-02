@@ -556,6 +556,9 @@ func firing_counter() -> bool:
 
 
 func counter_open() -> bool:
+	# 子機展開・全機展開・背後への子機。展開時の隙は通常の弱点倍率だけに使う。
+	if id in [4, 12, 17]:
+		return false
 	if _shots_pending > 0 or _fire_counter_until > -INF:
 		return firing_counter()
 	return phase == "attack" and slack > 0.0

@@ -280,7 +280,6 @@ const TOUCH := 0.05
 const SLAM := 0.09
 
 var id := 0
-var striking_parts := {}
 var attack_serial := 0
 var phase := "stopped"
 var passing := false
@@ -621,13 +620,6 @@ func _begin(n: int) -> void:
         return
     id = n
     _m = MOVES[n]
-    striking_parts.clear()
-    for strike: Array in _m.get("hit", []):
-        for segment: Array in strike[2]:
-            match segment[0]:
-                "wing_l", "wing_r": striking_parts[segment[0]] = true
-                "knee_l", "knee_r": striking_parts["lower"] = true
-                "body", "hood": striking_parts[""] = true
     _recent.append(n)
     if n in EXTRA:
         _shown[n] = true
@@ -1540,7 +1532,7 @@ func exposed() -> bool:
 
 ## カウンターの可否は弱点倍率と独立。脚を失った後は技の途中で
 ## _reel に切り替わる。被弾による hurt や形態移行は含めない。
-func counter_open(from: Vector3) -> bool:
+func counter_open() -> bool:
     if reeling():
         return true
     if phase != "attack" or _afar or holding or _caught or id == BORE:
@@ -1548,7 +1540,8 @@ func counter_open(from: Vector3) -> bool:
     if id == 4:
         # 二段目の判定が切れてから。次の技に派生すればその時点で閉じる。
         return clip_time > float(_m.hit[-1][1])
-    return exposed() and _open_side(from)
+    # 方向は通常の弱点倍率だけに使う。受付中は現在のロック候補すべてが対象。
+    return exposed()
 
 func _open_side(from: Vector3) -> bool:
     if _m.open[2] != "back":
