@@ -408,7 +408,7 @@ func set_open_leg(code: String, power: float) -> void:
             _open_skin.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
         _paint_leg(code, _open_skin)
     if code != "":
-        _open_skin.albedo_color = Color(1.0, 0.52, 0.10, clampf(power, 0.0, 1.0) * 0.52)
+        _open_skin.albedo_color = Color(1.0, 0.52, 0.10, clampf(power, 0.0, 1.0) * 0.24)
 
 func _paint_leg(code: String, skin: Material) -> void:
     if code == "": return

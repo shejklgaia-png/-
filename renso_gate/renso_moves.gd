@@ -34,6 +34,7 @@ const NAMES := {1: "伏せ撃ち", 2: "交互射撃", 3: "曲射", 4: "子機展
 const COUNT := 15
 
 var id := 0
+var striking_legs := []
 var attack_serial := 0
 var phase := "stopped"           # stopped / wait / entry / idle / attack / hurt / fall
 var clip_time := 0.0             # 技の中の秒
@@ -1060,10 +1061,12 @@ func _m_all() -> void:
 # 5 踏み潰し ------------------------------------------------------------------
 ## 近い側の前脚を高く上げ、相手の足元へ落とす
 func _m_stomp() -> void:
+	striking_legs = ["leg_" + _side.to_lower()]
 	_stomp_with(_side, 0.0, _pace())
 	var end := 1.02
 	if furious or _rng.randf() < 0.25:
 		var other := "R" if _side == "L" else "L"
+		striking_legs.append("leg_" + other.to_lower())
 		_stomp_with(other, 1.02, 0.9)
 		end = 2.0
 	_at(end + 0.10, func() -> void: _open(0.95, 1.2))
@@ -1534,6 +1537,7 @@ func _m_hop() -> void:
 		var hip := _flat(Actor.root_of(near))
 		var rest := _flat(Actor.home(near))
 		reach = hip + (rest + reach - hip).limit_length(2.6) - rest
+		striking_legs = ["leg_" + near.to_lower()]
 		_slide["near"] = near
 		_slide["reach"] = reach
 		for k: String in Actor.LEGS:

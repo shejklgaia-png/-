@@ -180,12 +180,23 @@ func status_line() -> String:
 func trigger_part_hit_fx(id: String, duration: float) -> void:
 	_flashing = id if is_intact(id) else ""
 	_left = duration * 0.6
-	var side := "L" if _flashing == LEFT else "R"
-	if _flashing in LEGS:
-		side = _side(_flashing)
-		look.flash(["Hip_" + side, "Knee_" + side, "Foot_" + side, "Greave_" + side, "Toe_" + side, "Cap_" + side])
-		return
-	look.flash(BODY_KEYS if _flashing == "" else ["Boom_" + side, "Fore_" + side, "Blade_" + side])
+	look.flash(_part_keys(_flashing))
+
+
+func _part_keys(id: String) -> Array:
+	if id == "":
+		return BODY_KEYS
+	var side := _side(id)
+	if id in LEGS:
+		return ["Hip_" + side, "Knee_" + side, "Foot_" + side, "Greave_" + side, "Toe_" + side, "Cap_" + side]
+	return ["Boom_" + side, "Fore_" + side, "Blade_" + side]
+
+
+func show_counter(ids: Array) -> void:
+	var keys := []
+	for id: String in ids:
+		keys.append_array(_part_keys(id))
+	look.counter(keys)
 
 
 func advance_part_hit_fx(delta: float) -> void:

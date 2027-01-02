@@ -189,3 +189,9 @@ func reset_parts() -> void:
 	for id: String in FANS:
 		parts[id].integrity = Tuning.nacelle_hp
 		parts[id].broken = false
+
+
+func show_counter(ids: Array) -> void:
+	look.mood(1, 3, 1.0 if LEFT in ids else 0.0)
+	look.mood(2, 3, 1.0 if RIGHT in ids else 0.0)
+	look.mood(3, 3, 1.0 if "" in ids else 0.0)

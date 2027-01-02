@@ -245,3 +245,10 @@ func reset_parts() -> void:
         parts[id].integrity = Tuning.lower_hp if id == LOWER else Tuning.wing_hp
         parts[id].broken = false
         (parts[id].node as Node3D).show()
+
+
+func show_counter(ids: Array) -> void:
+    var meshes := []
+    for id: String in ids:
+        meshes.append_array(_impact_meshes[id])
+    look.counter(meshes)

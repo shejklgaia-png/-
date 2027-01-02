@@ -173,3 +173,10 @@ func reset_parts() -> void:
 	for id: String in TRACKS:
 		parts[id].integrity = Tuning.track_hp
 		parts[id].broken = false
+
+
+func show_counter(ids: Array) -> void:
+	var keys := []
+	for id: String in ids:
+		keys.append("Hub_L" if id == LEFT else "Hub_R")
+	look.counter(keys)

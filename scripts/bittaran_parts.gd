@@ -1143,7 +1143,7 @@ func advance_part_hit_fx(delta: float) -> void:
                 0.18 if destroyed else float(record["energy"]), 0.52, power)
             if not open_leg_id.is_empty() and id == open_leg_id:
                 # 盾にも機体にも当たらず床へ抜けた脚。装甲の合わせ目が開き、閉じるまで灯る。
-                var open: float = sqrt(open_leg_power)
+                var open: float = sqrt(open_leg_power) * 0.5
                 tint = tint.lerp(OPEN_LEG_GLOW, open * 0.30)
                 glow_color = glow_color.lerp(OPEN_LEG_GLOW, open)
                 energy = lerpf(energy, 0.55, open)

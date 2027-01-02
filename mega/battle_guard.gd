@@ -116,19 +116,20 @@ func is_open(id: String) -> bool:
 # 重機は部位と本体で同じ耐久を使う。1回の命中で適用するのは片方だけ。
 const CounterTuning = preload("res://scripts/bittaran_tuning.gd")
 var counter_id := ""
-var _counter_back := false
+var _counter_key := ""
 var _counter_mats: Array[ShaderMaterial] = []
 
 var _counter_blocked := false
 var _blocked_jaw_job := -1
-# 固有の開口演出がない近接技は、最終判定の後から動作終了まで。
-# hole を変更すると通常防御や技の中断条件も変わるので分けておく。
+# 手や盾はロックできない。突進後に背面の継ぎ目を狙える時だけ点灯。
 var _counter_from := INF
 
 func _warden_opening() -> bool:
-    if hole != "":
-        return hole != "back" or back_
-    return _counter_from < INF and show.clk[0] >= _counter_from
+    if not back_:
+        return false
+    if last in ["bloom", "dive"]:
+        return hole == "back"
+    return last == "shove" and show.clk[0] >= _counter_from
 
 func bite(deep: bool, tell: float) -> void:
     _counter_blocked = false
@@ -146,19 +147,29 @@ func sync_counter() -> void:
             next = foe
         elif foe == "warden" and not _counter_blocked and _warden_opening() and is_open(foe):
             next = foe
-    if next == counter_id and (next != "warden" or _counter_back == back_):
+    var key := ""
+    if next == "warden":
+        key = "hub"
+    elif next == "head":
+        key = "jaw"
+    elif next in HEADS:
+        # mouth() と同じ側の顎関節。骨格露出後は残っている動力筒を使う。
+        mouth()
+        if boss.jaw_n >= 2:
+            key = "jaw_xl" if js > 0.0 else "jaw_xr"
+        else:
+            key = ("jsock_" if boss.jb[js] else "jcap_") + ("L" if js > 0.0 else "R")
+    if next == counter_id and key == _counter_key:
         return
     for mat in _counter_mats:
         thru.counter_light(mat, 0.0)
     _counter_mats.clear()
     counter_id = next
-    _counter_back = back_
+    _counter_key = key
     if next == "warden":
-        for key in (["hub", "vert"] if back_ else ["body"]):
-            _counter_mats.append(show.g.mats[key])
+        _counter_mats.append(show.g.mats[key])
     elif next != "":
-        for key in (["head", "jaw", "horn"] if next == "horn" else ["head", "jaw"]):
-            _counter_mats.append(boss.mats[key])
+        _counter_mats.append(boss.mats[key])
     for mat in _counter_mats:
         thru.counter_light(mat, 1.0)
 
@@ -271,9 +282,7 @@ func spent(c0: Array, most: float) -> Callable:
 func slap() -> void:
     var k := [0.0]
     watch(M.SLAP_, k, [[28.0, false], [50.0, true]])
-    _counter_from = float(M.SLAP_.hits[-1]) + 0.12
     await show.technique(M.SLAP_, {}, k)
-    _counter_from = INF
 ## 連撃。途中で背後へ回られたら、振りと振りの間で止まり、背後を薙ぎ払う
 func combo() -> void:
     var g := gen; var k := [0.0]; var D: Dictionary = M.COMBO_.duplicate(); var turned := [0.0, false]; tip("around"); watch(M.COMBO_, k, [[24.0, false], [24.0, false], [28.0, false], [28.0, false], [46.0, true]])
@@ -281,9 +290,7 @@ func combo() -> void:
         turned[0] = turned[0] + DT if back_ and act != "hurt" else 0.0; if turned[0] < 0.14 or t < 0.70 or t > M.COMBO_.hits[-1] - 0.30: return false      # 最後の一撃まで進んだら、そのまま振り切る
         for h in M.COMBO_.hits: if t > h - 0.30 and t < h + 0.12: return false
         turned[1] = true; return true
-    _counter_from = float(D.hits[-1]) + 0.12
     await show.technique(D, {}, k)
-    _counter_from = INF
     if not alive(g) or foes.warden.hp <= 0.0: return
     if turned[1]: note("move", "reap"); await reap_back()
 ## 背後への薙ぎ払い。盾が通った向きにいて、届く長さの中なら当たる。飛ばす向きは、外側と、盾の進む向きを合わせた向き
@@ -316,11 +323,7 @@ func stamp_hit() -> void:
 func leave() -> void:
     var g := gen; var sw := randf() < 0.5 and hip().z < 9.9; if opt.has("sweep"): sw = opt.sweep == "1"      # 奥で払うと、盾が壁に入る
     if sw: note("move", "sweep"); swat()
-    if sw:
-        _counter_blocked = false
-        _counter_from = 0.92
     await show.leave(sw)
-    _counter_from = INF
     if alive(g): shut()
 func swat() -> void:
     var g := gen; var jb: int = show.job; await ticked

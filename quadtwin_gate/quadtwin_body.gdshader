@@ -12,6 +12,9 @@ varying vec3 worn;
 #include "res://shaders/sera_armor_cel.gdshaderinc"
 #include "res://shaders/sera_demo_light.gdshaderinc"
 
+uniform float counter_mask[96];
+varying flat float counter_light;
+
 void vertex() {
 	int packed = int(CUSTOM0.w + 0.5);
 	int i = packed / 2;
@@ -22,10 +25,11 @@ void vertex() {
 	skin = CUSTOM0.rgb;
 	glows = float(packed - i * 2);
 	now = state[i];
+	counter_light = counter_mask[i];
 	worn = COLOR.rgb;
 }
 
-uniform float counter_light = 0.0;
+
 
 void fragment() {
 	// 形に入れた面の向きをそのまま使う。平らな面は1つの向き、丸い面だけなめらか(quadtwin_look.gd と同じ考え)
@@ -40,5 +44,5 @@ void fragment() {
 		paint = demo_steel(paint, shaped, VERTEX, INV_VIEW_MATRIX);
 	}
 	ALBEDO = clamp(mix(paint, hit_tint.rgb, hit_tint.a * now.y), vec3(0.0), vec3(1.0));
-    ALBEDO = mix(ALBEDO, vec3(1.0, 0.42, 0.044), 0.72 * counter_light);
+    ALBEDO = mix(ALBEDO, vec3(1.0, 0.42, 0.044), 0.32 * counter_light);
 }

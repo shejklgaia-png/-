@@ -280,6 +280,7 @@ const TOUCH := 0.05
 const SLAM := 0.09
 
 var id := 0
+var striking_parts := {}
 var attack_serial := 0
 var phase := "stopped"
 var passing := false
@@ -620,6 +621,13 @@ func _begin(n: int) -> void:
         return
     id = n
     _m = MOVES[n]
+    striking_parts.clear()
+    for strike: Array in _m.get("hit", []):
+        for segment: Array in strike[2]:
+            match segment[0]:
+                "wing_l", "wing_r": striking_parts[segment[0]] = true
+                "knee_l", "knee_r": striking_parts["lower"] = true
+                "body", "hood": striking_parts[""] = true
     _recent.append(n)
     if n in EXTRA:
         _shown[n] = true

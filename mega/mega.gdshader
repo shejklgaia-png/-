@@ -194,7 +194,7 @@ void vertex() {
 #ifndef OUT
     if (baked > 0.5) hc *= mix(vec3(0.95, 1.12, 1.08), vec3(0.95, 0.82, 1.02), smoothstep(8.0, 22.0, mp.y));      // 奥へ行くほど霞み、床の近くは青緑、天井は青紫に沈む
 #endif
-    float orange = max(heat, 0.72 * counter_light);
+    float orange = max(heat, 0.32 * counter_light);
     veil = vec4(0.0, 0.0, 0.0, 1.0); veil.rgb = mix(veil.rgb, vec3(1.0, 0.36, 0.05), orange); veil.rgb = mix(veil.rgb, vec3(1.0), flash); veil.a = (1.0 - orange) * (1.0 - flash); if (emit < 0.5) { veil.rgb = mix(veil.rgb, hc, hz); veil.a *= 1.0 - hz; } else { ca = tint; cb = hc; worn.z = hz; }
 }
 mediump float net(highp vec2 at) {      // 網目の順番(4×4)

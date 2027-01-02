@@ -161,7 +161,7 @@ func _build_target() -> void:
 		for s: float in [-1.0, 1.0]:
 			_corners.append(Vector3(p.x * s, p.y - TARGET_BASE_HEIGHT, p.z))
 	_moves.setup(self, target, _actor)
-	_counter_armor.append(_actor.look.paint)
+
 	if battle_stage != null and battle_stage.demo_light != null:
 		_moves.fire.bounce = battle_stage.demo_light
 		battle_stage.demo_light.bind_armor(_actor.look.paint)
@@ -654,3 +654,11 @@ func _pointer_on_step_hud(pos: Vector2) -> bool:
 		if area != null and area.is_visible_in_tree() and area.get_global_rect().has_point(pos):
 			return true
 	return super._pointer_on_step_hud(pos)
+
+
+func _counter_candidates() -> Array:
+	match _moves.id:
+		5: return Parts.FANS
+		6: return _moves.stamping_fans
+		1, 2, 10, 11: return [""] if _moves.hub_near(player.global_position) else []
+	return []

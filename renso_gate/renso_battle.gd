@@ -165,7 +165,7 @@ func _build_target() -> void:
 		for s: float in [-1.0, 1.0]:
 			_corners.append(Vector3(p.x * s, p.y - TARGET_BASE_HEIGHT, p.z))
 	_moves.setup(self, target, _actor)
-	_counter_armor.append(_actor.look.armor_material())
+
 	if battle_stage != null and battle_stage.demo_light != null:
 		_moves.fire.bounce = battle_stage.demo_light
 		battle_stage.demo_light.bind_armor(_actor.look.armor_material())
@@ -740,3 +740,12 @@ func _pointer_on_step_hud(pos: Vector2) -> bool:
 		if area != null and area.is_visible_in_tree() and area.get_global_rect().has_point(pos):
 			return true
 	return super._pointer_on_step_hud(pos)
+
+
+func _counter_candidates() -> Array:
+	match _moves.id:
+		1, 2, 3, 8, 9, 10: return Parts.ALL   # 砲撃を支えた前脚と後部の鋤
+		5, 13: return _moves.striking_legs
+		6, 7, 18: return ["spade_" + _moves._side.to_lower()]
+		14, 16: return [""]
+	return []
