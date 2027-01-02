@@ -1,0 +1,136 @@
+name: Publish SERA demo 1005 ZIP
+on:
+  push:
+    branches: [sera-demo-publish-1005]
+    paths: ['.github/workflows/sera-demo-release-1005.yml']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'shejklgaia-png/-' && github.event.before == '69a37ac2c0bcea7eb7e35706628db5d9e3a77b6d' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_REPO: shejklgaia-png/-
+      FILE: SERA-game-public-demo-1005.zip
+      TAG: sera-demo-v1005
+    steps:
+      - name: Retrieve signed demo build only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/shejklgaia-png/-/actions/artifacts/18440397044/zip > signed.zip
+          echo '14f5dd58bd4281ea7aed29973c85f9984eb4860f8f948269f49ac47e8260883f  signed.zip' | sha256sum --check --strict
+      - name: Reproduce the shared APK-only ZIP
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, zipfile, hashlib, shutil
+          apk = "SERA-game-public-demo-1005.apk"
+          with zipfile.ZipFile("signed.zip") as src, zipfile.ZipFile(os.environ["FILE"], "x") as dest:
+              info = zipfile.ZipInfo(apk, (2027, 1, 2, 11, 30, 0))
+              info.external_attr = 0o100600 << 16
+              with src.open(apk) as r, dest.open(info, "w") as w:
+                  shutil.copyfileobj(r, w, 1048576)
+          with zipfile.ZipFile(os.environ["FILE"]) as z, z.open(apk) as f:
+              assert z.namelist() == [apk]
+              assert hashlib.file_digest(f,"sha256").hexdigest() == "5956bcb608aa01203c12a149d2278787e72dfc642340442bc85791822bbff223"
+          PY
+          unzip -p "$FILE" SERA-game-public-demo-1005.apk > demo.apk
+          python3 - <<'PY'
+          import hashlib, zipfile
+          with zipfile.ZipFile("demo.apk") as apk:
+              settings = apk.read("assets/project.binary")
+              assert b"sera_demo" in settings and b"sera_public" in settings
+              import re, struct
+              def asset(path):
+                  return apk.read("assets/"+path)
+              def mapped(path):
+                  target = re.search(rb'(?m)^path="res://([^"]+)"',asset(path))[1].decode()
+                  return asset(target)
+              assert asset("scripts/sera_edition.gdc")
+              for path in ["gheli_gate/gheli_actor.gd","gheli_gate/gheli_moves.gd","gheli_gate/gheli_fire.gd","scripts/main.gd","scripts/sera_graphics_settings.gd","scripts/sera_edition.gd","kite_gate/kite_moves.gd","kite_gate/kite_battle.gd"]:
+                  body = mapped(path+".remap")
+                  assert body.startswith(b"GDSC"), path
+                  digest = hashlib.sha256(body).hexdigest()
+                  known = {"gheli_gate/gheli_actor.gd":"657fe83432810117b9c0a5fe56e8b569c8223d57f52d99829a84d1ce124527cc","gheli_gate/gheli_moves.gd":"fb6bf087520c7f8d18e0f7351069e780ce1f2dccd20015ff7bbd7ff5de220463","gheli_gate/gheli_fire.gd":"404fdb092f6a243b4585ec29af6a985e03200dfbf133c34cd72a48f6df16161f","scripts/main.gd":"efafc10e0bc125f45d06f98390de0b4be5d96537551a92228d2c68147e46d7bf","scripts/sera_graphics_settings.gd":"c220c2df1a681f39611a80ab6d67b697dbaabbc4b2c7ce731bef24d13f7827c3","scripts/sera_edition.gd":"b1d6d2e89031708c0dfd2e79783e8407b130fb71f16265f98994bb5dc9d08c38","kite_gate/kite_moves.gd":"25a5a96f193758782fcf0f1d16a64a38d7b84de1aeb4a0b5d2688c0f1c40c4ed","kite_gate/kite_battle.gd":"cf2095176198e74dc741cc49124209a3490ee23c9e06ee0714ecea6d86cc960c"}
+                  if path in known: assert digest == known[path], path
+                  print(path, digest)
+              for scene in ['works_gate/works_slim_bittaran_battle.tscn', 'kite_gate/kite_fine_battle.tscn', 'quadtwin_gate/quadtwin_battle.tscn', 'downburst_gate/downburst_battle.tscn', 'renso_gate/renso_battle.tscn', 'mega/mega_battle.tscn', 'gheli_gate/gheli_battle.tscn']:
+                  remap = apk.read("assets/"+scene+".remap").decode()
+                  target = remap.split('res://')[1].split('"')[0]
+                  assert apk.getinfo("assets/"+target).file_size > 0, scene
+                  print(scene, target)
+          print("Seven demo scenes and compiled gameplay scripts present.")
+          PY
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs demo.apk > signer.txt
+          cat signer.txt
+          grep -F "certificate SHA-256 digest: 97b6a3e8a27907915444465cff96799135c652b75f829deb8297753133a8aab3" signer.txt
+          "$tools/aapt2" dump badging demo.apk > details.txt
+          grep -F "package: name='app.seragame.sera.demo' versionCode='1005'" details.txt
+          echo "SHA256=$(sha256sum "$FILE" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          sha256sum "$FILE"
+      - name: Publish the demo as a separate prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'EOF'
+          ## SERA 体験版 v1005 ｜ Android
+
+          [体験版ZIPをダウンロード](https://github.com/shejklgaia-png/-/releases/download/sera-demo-v1005/SERA-game-public-demo-1005.zip)
+
+          ZIPを解凍し、中のAPKをAndroid端末にインストールしてください。体験版は本編と併用できます。アプリ内更新はありません。
+
+          既存の6戦に加え、7戦目にキラービーを収録しました。出撃ゲートの「キラービー」からノーマルとハードを選べます。主翼が高速移動と攻撃に合わせて加速し、斬撃で床を削ります。
+
+          戦闘の描画処理を軽くし、設定の「画質・表示」に「戦闘ライティング」を追加しました。カイトの錐揉み十二連は初撃から最終打まで1.5秒です。
+          EOF
+          printf '\nZIP SHA-256 `%s`\n' "$SHA256" >> notes.md
+          gh release create "$TAG" "$FILE" --target 69a37ac2c0bcea7eb7e35706628db5d9e3a77b6d --prerelease --latest=false --title "SERA 体験版 v1005 ｜ Android" --notes-file notes.md
+      - name: Download the public asset without credentials
+        run: |
+          set -euo pipefail
+          curl -q -fsSL --retry 6 --retry-all-errors --max-time 240 "https://github.com/shejklgaia-png/-/releases/download/$TAG/$FILE" -o public.zip
+          echo "$SHA256  public.zip" | sha256sum --check --strict
+          echo "https://github.com/shejklgaia-png/-/releases/download/$TAG/$FILE"
+  verify-app-update:
+    if: github.repository == 'shejklgaia-png/-' && github.event.before == '69a37ac2c0bcea7eb7e35706628db5d9e3a77b6d' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions: {}
+    steps:
+      - name: Retrieve the signed full game update through the app's public feed
+        run: |
+          set -euo pipefail
+          feed='https://raw.githubusercontent.com/shejklgaia-png/-/refs/heads/sera-android-updates/base-708/'
+          cat > app.pem <<'EOF'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAldtOY/WAzDFpyGsCPrr6
+          Mv02INvsnscaQecl101pMmoyc51v0n8T83+/NiPpAy//QhpADpGf2MITm1QCPndH
+          QzWrPklG5zJPyeLhDxVYNKEG4+r8AH/EafSEfYQJcrabehgfQYM7RytxkZYQj63Y
+          zofq6JELUkuNqwfVmmINRqF+5VFtz1DtND8VcEg1oAzC+UW45l1NyhnouZqlfvYb
+          il5wwuvi+uJvYWcyuZ3lq0Rkg6WG8J+maJzwIGKtn3R92+OOjGQ3nAcMOzsBHvyC
+          C/7bJHzpNBFEbDjnEDtQzmg2HvkeqXl3q7ipxH8Raag3kI2zkF+taxr410d6LAVX
+          eFF/lVjXamf88hrxHab87KJa3AZDggRveyzbtTMCHnQgQWZOZv1b34aMSIjs++Ba
+          Ya1mUh0w6gxAj6DROUeeBZzVzjDlL4DYReuj26R+eWlJv0MbT51FQqcgdOGQgeoo
+          Fk6b/GT4P8UZTl+lOKxqoR6plzegoAlwNKOodkUOQaTLAgMBAAE=
+          -----END PUBLIC KEY-----
+          EOF
+          curl -q -fsSL --retry 4 --retry-all-errors --max-time 90 "${feed}latest.manifest?version=350" -o latest.manifest
+          sed '$d' latest.manifest > payload
+          sed -n 's/^signature=//p' latest.manifest | base64 -d > sig
+          openssl dgst -sha256 -verify app.pem -signature sig payload
+          head -6 latest.manifest
+          grep -Fx 'base=708' payload
+          grep -Fx 'version=350' payload
+          grep -Fx 'pack=sera-350.pck' payload
+          grep -Fx 'sha256=f793aa92acb651ff6ae98359d81c2bfa668b4f2528da9a4309b5159ced87bb4b' payload
+          grep -Fx 'bytes=9968904' payload
+          curl -q -fsSL --retry 4 --retry-all-errors --max-time 90 "${feed}sera-350.pck" -o sera-350.pck
+          test "$(stat -c %s sera-350.pck)" = "9968904"
+          echo 'f793aa92acb651ff6ae98359d81c2bfa668b4f2528da9a4309b5159ced87bb4b  sera-350.pck' | sha256sum --check --strict
