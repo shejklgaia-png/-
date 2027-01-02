@@ -1,0 +1,46 @@
+{
+  "base": 708,
+  "base_pck_sha256": "f793aa92acb651ff6ae98359d81c2bfa668b4f2528da9a4309b5159ced87bb4b",
+  "base_entries": 78,
+  "merged_entries": 84,
+  "version": 351,
+  "game_commit": "ecda8cee54058c4cff6ba82b0289c9019f80760c",
+  "changed": [
+    {
+      "path": "scripts/command_nexus.gdc",
+      "before": "460cfd4ed6d1cbd16365277dcdb8322dc81c7051c5fb53e744b6ff47ebcee652",
+      "sha256": "7dfbe6507b67dbbba22dbfff1097bed9eee62cf19bfd24f9fc78c4f31d744d7c"
+    },
+    {
+      "path": "scripts/sera_base_facility_motion.gd.remap",
+      "before": null,
+      "sha256": "5701392e609674d7af3a2e7986383f7c19ccdf63bcbdd47a2c628d2e5e9007e3"
+    },
+    {
+      "path": "scripts/sera_base_facility_motion.gdc",
+      "before": null,
+      "sha256": "37370a53c91836d8d1cdc9c3937ca616a64959da79ec415ff6ed192b8bb993be"
+    },
+    {
+      "path": "scripts/sera_battle_areas.gd.remap",
+      "before": null,
+      "sha256": "2fa1a73c371ee508af9aab1f9eb3d29ed96be206e7182307997d1ef398b4d71b"
+    },
+    {
+      "path": "scripts/sera_battle_areas.gdc",
+      "before": null,
+      "sha256": "cea45e63d62b7c294cdaeac14a9ec051f1ab61633c1b92cc0e5e30a485277c51"
+    },
+    {
+      "path": "scripts/sera_customize_tiles.gd.remap",
+      "before": null,
+      "sha256": "fe6058060d0b01737f271acaab866aeb97d7af306df0c572db6901f741d52913"
+    },
+    {
+      "path": "scripts/sera_customize_tiles.gdc",
+      "before": null,
+      "sha256": "c7252114f4736bb0b894aeb1b5fc61deed15a8ea71f9fdbafa7e8dd2482144c3"
+    }
+  ],
+  "removed": []
+}
