@@ -16,6 +16,17 @@ func plan(auto: RefCounted, goals: Array, hips: Vector3, basis: Basis, middle: V
     var front := -body.global_basis.z
     var axis := front.rotated(Vector3.UP, -deg_to_rad(auto._psi))
     _heading = front.lerp(axis, 0.65).normalized()
+    # ターゲットを向く上体と独立して、足・膝・接地幅の基準を移動軸へ回す。
+    var yaw := rad_to_deg(stride.signed_angle_to(front, Vector3.UP))
+    var goal := wrapf(yaw + 180.0, -180.0, 180.0) if auto._backing else yaw
+    var start := rad_to_deg(_heading.signed_angle_to(front, Vector3.UP))
+    var mix_axis := smoothstep(0.0, 45.0, absf(yaw))
+    var steer := lerpf(start, clampf(goal, -88.0, 88.0), mix_axis)
+    var turn: float = steer if is_nan(auto.reverse_steer) else move_toward(auto.reverse_steer, steer, 390.0 * auto._step_time)
+    auto.reverse_steer = turn
+    var pivot := smoothstep(12.0, 90.0, absf(turn - steer))
+    if mix_axis > 0.0 or pivot > 0.0:
+        _heading = front.rotated(Vector3.UP, -deg_to_rad(turn))
     var right := _heading.cross(Vector3.UP)
     var length: float = auto.leg
     var travel: float = speed / maxf(0.01, auto._rate)
@@ -47,9 +58,9 @@ func plan(auto: RefCounted, goals: Array, hips: Vector3, basis: Basis, middle: V
         var hip: Vector3 = hips + basis * (auto._legs[i][0].position - middle)
         var lane: float = spread + float(auto.own.width) + arch * tune.offset("arc") + 2.0 * tune.offset("knee_out")
         reach += tune.offset("reach") * 0.001 - arch * (1.0 - fore) * tune.offset("rear_span") * 0.0012
-        var center := rig.global_position + front.cross(Vector3.UP) * (sign_side * float(auto.half))
+        var center := rig.global_position + front.cross(Vector3.UP).lerp(right, mix_axis * smoothstep(0.0, 80.0, absf(turn))) * (sign_side * float(auto.half))
         center += shift
-        var point := center + stride * reach + right * (sign_side * lane * 0.001)
+        var point := center + stride * reach * (1.0 - 0.70 * pivot) + right * (sign_side * lane * 0.001)
         point.y = floor_y + auto._sole_depth(i, boot) + arch * maxf(0.02, lift)
         point.y += swing * sweep * (1.0 - fore) * (0.13 if thorn else 0.20)
         # 骨盤の偏りや斜め移動でも脚を伸ばし切らない。限界の手前から歩幅を丸める。
@@ -62,8 +73,15 @@ func plan(auto: RefCounted, goals: Array, hips: Vector3, basis: Basis, middle: V
         # v89からの追加分。大剣・前進で左右それぞれ1.35倍 / 1.30倍に校正。
         # 接地中はゼロ。低速と横移動では通常の振り幅に滑らかに戻す。
         var scale_pair := Vector2(0.5347702, 0.5435901) if thorn else Vector2(0.3885294, 0.4018173)
-        var extra := arch * (0.35 - sweep) * scale_pair[i] * (extent / length)
+        var extra := (1.0 - pivot) * arch * (0.35 - sweep) * scale_pair[i] * (extent / length)
         point += stride * extra
+        # 踏み替え中も着地点が左右の中央を越えないよう、足幅をなめらかに確保する。
+        var room_side := (point - rig.global_position - shift).dot(right) * sign_side
+        var gap := 0.155 * length - room_side
+        var ease := 0.04 * length
+        if gap > -ease:
+            var pad := gap if gap > ease else pow(gap + ease, 2) / (4.0 * ease)
+            point += right * (sign_side * pad * smoothstep(0.0, 15.0, absf(yaw)))
         var dist_xz := Vector2(point.x - hip.x, point.z - hip.z)
         var limit := length * (1.215 if thorn else 1.105)
         var edge := limit * 0.85

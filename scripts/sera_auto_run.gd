@@ -75,6 +75,7 @@ var _rel := NAN # 構えを基準にした、走行表を読む角度
 var _stance := NAN # 構えを実空間へ戻す回転
 var _edge := EDGE_BACK
 var _reverse := false
+var reverse_steer := NAN
 var _forward := 1.0
 var _pivot_time := 1.0
 var _last_hip := NAN
@@ -126,6 +127,10 @@ func rate(cadence: float) -> float:
     # 基準より速く走る時は、歩幅だけでなく歩調も上げる。歩幅だけだと、斜め後ろで開脚してしまう
     _rate = cadence / one * sqrt(maxf(1.0, _speed / Table.SPEED / maxf(cadence, 0.01)))
     _rate /= 1.0 + _gait("cycle") * _forward * 0.01
+    # 後ろ半周のみ接地時間と歩幅を一緒に延ばす。横方向と前進は元の周期を保つ。
+    if is_finite(_way):
+        var gain := smoothstep(90.0, 130.0, absf(_way))
+        _rate /= 1.0 + gain * (0.12 if _reverse else 0.25)
     return _rate
 
 ## 1周の時間の比。脚が長い機体は、振り子と同じく長さの平方根で延ばす。長さのまま延ばすと、同じ速さでも大きく跳んで開いてしまう
@@ -207,6 +212,7 @@ func restore() -> void:
     _saved.clear()
 
 func _fresh_start() -> void:
+    reverse_steer = NAN
     _psi = NAN
     _rel = NAN
     _stance = NAN
