@@ -4,4 +4,11 @@
 - 一覧は表示候補が変わる境界を保持し、品目・表示範囲の変化時に再計算。LABOは印刷アームの対応表と停止姿勢を再利用。事前の独立比較では表示・選択など9,424点と部品姿勢150,829点が一致。前回のこの2区間は描画なしの固定入力ループで、起動時の固定FPS指定はなし。
 - 新規APKでは重機の置換済みの14行だけを梱包コピーから除き、現行の4書体の内容を保って512 KiB単位に再圧縮。取り込み時・梱包後の一致を確認する処理を追加。修正版が後で変わる場合の更新にも対応。重機の形状・動作原本は保持。
 - SERA_knowledge の sera-game-settings-current、前回のv1005の比較結果、app-708、v1005、v1006を参照。今回の範囲外の枠線・短いキー検索・音源削除・体験版のモデル削除・通信方式変更は見送り。実装差分を確認、ゲームCI・テストは実施せず。
-- まとめ配信待ち：APK・体験版｜共通の処理軽減と梱包時の容量削減
+- まとめ配信済み：APK 更新351（土台708）と[7戦体験版 v1007](https://github.com/shejklgaia-png/-/releases/download/sera-demo-v1007/SERA-game-public-demo-1007.zip)。APK本体の置き換えは確認待ち。
+
+### 2027-01-02 まとめ配信の記録
+
+- 対象は [v1007 ecda8cee](https://github.com/shejklgaia-png/-/commit/ecda8cee54058c4cff6ba82b0289c9019f80760c)。前回のv1005からv1006の単体出撃6体の整理も含む。体験版は7戦を維持。
+- [署名・公開](https://github.com/shejklgaia-png/-/actions/runs/53239042459)。[更新351](https://github.com/shejklgaia-png/-/commit/6c01794413358da9a89a3da141d11e4090ef388e) は84件、うち7件追加・差替え。更新350からの復元、コンパイル済み35本の参照、アプリの通常の取得先での公開一覧・署名・実ファイル一致を確認。10,008,216 B、SHA-256 f0b32e90cd2e5c01a52510bd61a310d2aa9d255ac3562e1369b14de733a7707c。
+- [体験版作成・署名](https://github.com/shejklgaia-png/-/actions/runs/53238757862) と[公開・再取得](https://github.com/shejklgaia-png/-/actions/runs/53240038215)。app.seragame.sera.demo、versionCode 1007、従来の証明書でv2/v3署名。APKはv1005の457,717,740 Bから440,444,908 Bに縮小。7戦の場面、APK更新と共通のスクリプト8本、巨大重機の有効235行、4書体の梱包を確認。ログインなしで取得したZIPのSHA-256 ad20672f047ee1b657e4f966df91955637258aad93ce32e85df322ad0fb51bcc。内包APKのSHA-256 b4a51115f3bf8e0b377fd506cd6f81127b48d6cc199ab5add4328699fb65b8db。
+- 土台708のアプリ内更新は一覧と製造処理を軽くする。既にインストールされているAPK内部の巨大重機と書体の容量は変わらない。梱包の軽量化は新規APK作成時に有効。Android実機の動作と負荷は未確認。
