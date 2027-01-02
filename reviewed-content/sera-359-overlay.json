@@ -1,0 +1,61 @@
+{
+  "base": 708,
+  "base_pck_sha256": "eece0db023f165eb48fee88908c8b7ebac8bc9c410d7df52b761208350a6a447",
+  "base_entries": 186,
+  "merged_entries": 192,
+  "version": 359,
+  "game_commit": "f5d927ceb1e8a5b60c9710e44d53d2490bd9f341",
+  "changed": [
+    {
+      "path": "mega/battle.gdc",
+      "before": "f3e59f70895f4c315ca97c55cb29b9abdde154d719a0ed381976c282cf73497c",
+      "sha256": "b0faa9e4f6db6071dba940e625eb677b0dc1898a9dcec9792bbc83bc3a20a109"
+    },
+    {
+      "path": "mega/battle_climb.gdc",
+      "before": "44dd444b496c4c7a656a08bad1541664b0b676ea673d7acaba7c6f6e64752d59",
+      "sha256": "c9aa45ecfbefe4f7a392a6a39e7eebd15fe14a6591a04726497b5a3d797e4d50"
+    },
+    {
+      "path": "mega/boss_show.gdc",
+      "before": "356be8c43d764b5344e40fde117def86ad7672c11640e6a9ed9ae596d90abe90",
+      "sha256": "723726abc0d359c292f3c5c4a6a237d2d05a7b341320b63d23b0f1056d216094"
+    },
+    {
+      "path": "mega/eye.gdshader",
+      "before": null,
+      "sha256": "eb7d75b732ef94d46959196ce632a25a0eae5dd38dac0bb147909c7b4bf313f3"
+    },
+    {
+      "path": "mega/fx.gd.remap",
+      "before": null,
+      "sha256": "456732edaa2e9dc1b151ceadd171cbef04f9b6b480e6d861d6b4a2ac6b83681c"
+    },
+    {
+      "path": "mega/fx.gdc",
+      "before": null,
+      "sha256": "63f822f24881fe40fb04e3d7c73f4d8af2c590848488476a2192abd334bf4c45"
+    },
+    {
+      "path": "mega/halo.gdshader",
+      "before": null,
+      "sha256": "93f81e0fb7db65f12c141440979a9923cc9de79fa949ff22d71874a5a3222cc9"
+    },
+    {
+      "path": "mega/mega_kit.gdc",
+      "before": "03e3559c2502cefa86a7e68701af3c2a875b6061396307ae6968999711b60bce",
+      "sha256": "13c2ea4cac3fd4f2cf4d09d005d570728cf62ff1e0159aeaa4f8476a3078c38a"
+    },
+    {
+      "path": "mega/trace.gd.remap",
+      "before": null,
+      "sha256": "94d1f714cd34a5f273c60dd3d077be6288d8bace20f6fd7b07aa383cdd39f3af"
+    },
+    {
+      "path": "mega/trace.gdc",
+      "before": null,
+      "sha256": "0f5cd4c7352b5a5ec888d355713ed607d35544560cb0df4708d02b636d93d8bf"
+    }
+  ],
+  "removed": []
+}
