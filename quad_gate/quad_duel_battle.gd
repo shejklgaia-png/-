@@ -18,6 +18,7 @@ func _ready() -> void:
 	_sheet = Tuning.sheet(type)
 	_duel = FIGHTERS[type].new()
 	_duel.kind = type
+	_sturdy = Tuning.STURDY.get(type, {})
 	_duel.pace = float(_sheet.rest)
 	_duel.recover = float(_sheet.recover)
 	_moves = _duel

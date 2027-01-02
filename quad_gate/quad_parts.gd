@@ -6,6 +6,7 @@ var volumes := {}
 var solids := {}
 var flash_left := 0.0
 var hud_cue := ""
+var sturdy := {}                    # 部位の丈夫さを、戦闘ごとに変える {部位: 倍率}
 var _orange: StandardMaterial3D
 var _lit: Array[MeshInstance3D] = []
 const LABELS := {"head":"HEAD","leg_fl":"FRONT L","leg_fr":"FRONT R","leg_rl":"REAR L","leg_rr":"REAR R"}
@@ -29,6 +30,7 @@ func install(model: Node3D, physical: AnimatableBody3D, b: Dictionary, tuning: R
         var hp := 180.0 if id == "head" else 100.0
         if tuning != null:
             hp = tuning.active("head" if id == "head" else "leg", hp)
+        hp *= float(sturdy.get(id, 1.0))
         parts[id] = {"display":LABELS[id], "integrity":hp, "max_integrity":hp, "broken":false, "defense":0.10}
     sync_volumes()
 

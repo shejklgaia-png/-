@@ -126,6 +126,11 @@ func _fits(key: String, distance: float) -> bool:
 	return cannon or not bool(m.get("main", false))
 
 
+## その技を、何回前に出したか
+func _ago(key: String) -> int:
+	return _recent.size() - _recent.rfind(key) if _recent.has(key) else 9
+
+
 func _pick(player_pos: Vector3) -> String:
 	var distance := _gap(player_pos)
 	var total := 0.0
@@ -134,8 +139,10 @@ func _pick(player_pos: Vector3) -> String:
 		var w := float(_table[key].weight)
 		if w <= 0.0 or not _fits(key, distance):
 			continue
-		var ago := _recent.size() - _recent.rfind(key) if _recent.has(key) else 9
-		w *= [0.0, 0.02, 0.35, 0.8][mini(ago, 3)] if ago <= 3 else 1.0       # ほかに出せる技が無い時だけ、同じ技を続ける
+		var ago := _ago(key)
+		if _table[key].has("kin"):                       # 出だしが似た技は、どちらかが出たばかりなら両方控える
+			ago = mini(ago, _ago(_table[key].kin) + 1)
+		w *= [0.0, 0.02, 0.2, 0.45, 0.8][ago] if ago <= 4 else 1.0       # ほかに出せる技が無い時だけ、同じ技を続ける
 		if w > 0.0:
 			odds[key] = w
 			total += w
@@ -164,7 +171,7 @@ func _begin(key: String) -> void:
 	counts[key] = int(counts.get(key, 0)) + 1
 	_m = _table[key]
 	_recent.append(key)
-	if _recent.size() > 3:
+	if _recent.size() > 4:
 		_recent.pop_front()
 	phase = "attack"
 	var ways := _sides(_m)

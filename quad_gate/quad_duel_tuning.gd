@@ -12,6 +12,8 @@ const SHEETS := {
 		"normal": {"boss_hp": 1700.0, "sera_hp": 800.0, "power": 1.75, "guard_cost": 1.1, "guard_heavy": 1.9, "rest": 1.0, "recover": 1.0},
 		"hard": {"boss_hp": 1700.0, "sera_hp": 600.0, "power": 1.9, "guard_cost": 1.1, "guard_heavy": 2.0, "rest": 0.9, "recover": 1.0}},
 }
+## 部位の丈夫さの倍率(元の値は砲塔180、脚100)。緑は主砲が序盤で壊れて砲の技が消えるので、2倍
+const STURDY := {"QUAD_TYPE2": {"head": 2.0}}
 ## 体力がこの割合を切ると、後半だけの技が混ざる
 const LATE := 0.5
 static var force := ""             # 試行の道具だけが使う。入っていれば、選んだ難しさより先に効く

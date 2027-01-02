@@ -34,7 +34,7 @@ func _run() -> void:
 		if not is_instance_valid(w) or not is_instance_valid(w._duel): break
 		if w.player_hp <= 0.0: print("LOST ", snappedf(t, 0.1)); quit(3); return
 		if d.attack_serial != was:
-			was = d.attack_serial; print("MOVE ", snappedf(t, 0.01), " ", Engine.get_process_frames(), " ", d.last, " hp ", roundi(w.player_hp))
+			was = d.attack_serial; print("MOVE ", snappedf(t, 0.01), " ", Engine.get_process_frames(), " ", d.last, " hp ", roundi(w.player_hp), " 間 ", snappedf(d._gap(w.player.global_position), 0.1), " 砲 ", d.cannon)
 		if w._finished: after += 1.0 / 60.0
 		else: p.tick(1.0 / 60.0)
 	print("END ", Engine.get_process_frames(), " t ", snappedf(t, 0.1), " hp ", w.player_hp if is_instance_valid(w) else -1.0)

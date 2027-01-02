@@ -28,6 +28,7 @@ var _finished := false
 var _pending: Array[Dictionary] = []
 var _caption: Label
 var _corners := PackedVector3Array()
+var _sturdy := {}
 
 
 func _ready() -> void:
@@ -93,6 +94,7 @@ func _build_target() -> void:
     _boxes.name = "QuadContactAndLock"
     target_parts = _boxes
     target.add_child(_boxes)
+    _boxes.sturdy = _sturdy
     _boxes.install(_actor.model, target_collider, _bind, _boss_tune)
     _boxes.leg_broken.connect(_on_leg_broken)
     var ink := OUTLINE_SCRIPT.new()

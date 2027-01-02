@@ -13,7 +13,7 @@ func make_table() -> Dictionary:
 		"FR": [[1.52, Vector3.ZERO], [1.84, Vector3(0.15, 0.42, 0.2), "out"], [2.02, Vector3(0.1, 0, 0.2), "in2"], [3.0, Vector3(0.1, 0, 0.2)], [3.5, Vector3.ZERO]],
 		"RR": [[1.56, Vector3.ZERO], [1.88, Vector3(0.1, 0.55, 0.1), "out"], [2.08, Vector3(0.1, 0, 0.1), "in2"], [3.0, Vector3(0.1, 0, 0.1)], [3.5, Vector3.ZERO]]}
 	return {
-		"横殴り": {"parts": ["head"], "time": 3.75, "range": Vector2(0.0, 6.8), "weight": 1.0, "rest": 0.30, "sided": true, "square": true, "turn": [Vector2(0.0, 0.95)], "lock": 1.02, "rate": 1.5, "danger": 1.5,
+		"横殴り": {"parts": ["head"], "kin": "回し殴り", "time": 3.75, "range": Vector2(0.0, 6.8), "weight": 1.0, "rest": 0.30, "sided": true, "square": true, "turn": [Vector2(0.0, 0.95)], "lock": 1.02, "rate": 1.5, "danger": 1.5,
 			"go": [[1.0, Vector3.ZERO], [1.34, Vector3(0, 0, 0.6), "in2"], [1.75, Vector3(0, 0, 0.9), "out2"]], "reach": [1.02, 1.05, 1.34, 3.7, 1.2, 2.4], "keep": 2.6,
 			"bar": [[1.30, 1.47, 30.0, true]], "slack": [1.60, 3.05],
 			"does": [[0.05, "noise", "servo"], [1.08, "noise", "rush"], [1.30, "step_down", "FL", 1.3], [2.00, "bump", 1.2], [2.02, "step_down", "FR", 1.0], [2.08, "step_down", "RR", 1.1], [2.42, "noise", "pull"], [2.50, "bump", 0.7], [2.64, "bump", 0.6], [2.92, "bump", 0.9], [3.05, "noise", "servo"]],
@@ -25,7 +25,7 @@ func make_table() -> Dictionary:
 				"tur": [[0.62, -84.0], [1.06, -95.0], [1.62, 88.0], [1.90, 92.0], [2.36, 95.0], [2.66, 84.0, "out2"], [3.08, 76.0], [3.74, 0.0]],
 				"gp": [[0.6, -15.0], [1.10, -19.0], [1.25, 4.0], [1.335, 38.0], [1.43, -12.0], [1.60, -18.0], [1.76, -12.0], [2.0, 33.0, "in2"], [2.16, 24.0, "out2"], [2.34, 33.0, "in2"], [2.66, 28.0], [3.0, 32.0], [3.20, -14.0, "out2"], [3.50, -15.0], [3.72, 0.0]],
 				"slide": [[0.6, -0.1], [1.10, -0.15], [1.32, 0.0, "in"]]}.merged(swing_legs)},
-		"叩きつけ": {"parts": ["head"], "time": 4.3, "range": Vector2(0.0, 7.0), "weight": 1.1, "rest": 0.35, "sided": true, "turn": [Vector2(0.0, 1.35)], "lock": 1.50, "danger": 1.95, "main": true, "legs": true,
+		"叩きつけ": {"parts": ["head"], "time": 4.3, "range": Vector2(0.0, 7.0), "weight": 1.1, "rest": 0.35, "sided": true, "turn": [Vector2(0.0, 1.35)], "lock": 1.50, "danger": 1.95, "legs": true,
 			"go": [[1.5, Vector3.ZERO], [1.84, Vector3(0, 0, 0.5), "in2"]], "reach": [1.50, 1.52, 1.84, 4.05, 1.6, 2.6], "pull": "in2", "keep": 2.4,
 			"slack": [1.95, 3.25],
 			"does": [[0.05, "noise", "pump"], [0.62, "noise", "servo"], [1.60, "noise", "rush"], [1.80, "step_down", "FL", 1.4], [1.80, "step_down", "FR", 1.4], [1.86, "bar_slam", "shell", 36.0], [2.40, "noise", "pull"], [2.52, "bump", 0.8], [2.66, "step_down", "RL", 0.9], [2.90, "noise", "pull", 1.0, 0.9], [3.02, "bump", 0.9], [3.22, "bump", 1.3], [3.40, "step_down", "RL", 1.0], [3.44, "step_down", "RR", 1.1]],
@@ -124,7 +124,7 @@ func make_table() -> Dictionary:
 				"RR": [[0.72, Vector3.ZERO], [0.90, Vector3(0, 0.24, 0.1)], [1.07, Vector3.ZERO, "in2"], [1.52, Vector3.ZERO], [1.70, Vector3(0, 0.24, 0.1)], [1.87, Vector3.ZERO, "in2"]],
 				"FR": [[1.10, Vector3.ZERO], [1.28, Vector3(0, 0.30, 0.1)], [1.45, Vector3.ZERO, "in2"], [1.90, Vector3.ZERO], [2.08, Vector3(0, 0.30, 0.1)], [2.25, Vector3.ZERO, "in2"]],
 				"RL": [[1.12, Vector3.ZERO], [1.30, Vector3(0, 0.24, 0.1)], [1.47, Vector3.ZERO, "in2"], [1.92, Vector3.ZERO], [2.10, Vector3(0, 0.24, 0.1)], [2.27, Vector3.ZERO, "in2"]]}},
-		"回し殴り": {"parts": ["head"], "time": 5.1, "range": Vector2(0.0, 7.2), "weight": 1.3, "rest": 0.40, "late": true, "sided": true, "square": true, "turn": [Vector2(0.0, 0.95)], "lock": 1.02, "again": [Vector2(1.60, 2.08)], "rate": 1.5, "danger": 2.6,
+		"回し殴り": {"parts": ["head"], "kin": "横殴り", "time": 5.1, "range": Vector2(0.0, 7.2), "weight": 1.3, "rest": 0.40, "late": true, "sided": true, "square": true, "turn": [Vector2(0.0, 0.95)], "lock": 1.02, "again": [Vector2(1.60, 2.08)], "rate": 1.5, "danger": 2.6,
 			"go": [[1.0, Vector3.ZERO], [1.34, Vector3(0, 0, 0.6), "in2"], [1.95, Vector3(0, 0, 0.9), "out2"], [2.42, Vector3(0, 0, 2.3), "in2"], [2.9, Vector3(0, 0, 2.7), "out2"]], "reach": [1.02, 1.05, 1.34, 3.7, 1.2, 2.4], "keep": 2.6,
 			"bar": [[1.30, 1.47, 24.0, true], [2.34, 2.56, 32.0, true]], "slack": [2.72, 4.45],
 			"does": [[0.05, "noise", "servo"], [1.08, "noise", "rush"], [1.30, "step_down", "FL", 1.3], [2.02, "noise", "rush", 1.0, 0.9], [2.38, "step_down", "FR", 1.4], [3.08, "bump", 1.5], [3.12, "step_down", "FR", 1.0], [3.16, "step_down", "RR", 1.2], [3.50, "noise", "pull"], [3.60, "bump", 0.7], [3.94, "bump", 1.0], [3.98, "noise", "pull", 0.0, 0.9], [4.08, "bump", 0.7], [4.32, "bump", 0.9], [4.45, "noise", "servo"]],
