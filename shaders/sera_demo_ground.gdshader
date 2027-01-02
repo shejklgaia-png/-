@@ -5,6 +5,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 uniform vec3 haze_color = vec3(0.5);
 uniform vec2 haze_range = vec2(16.0, 120.0);
 uniform vec4 weather;
+uniform highp vec2 sun_along;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 varying highp vec3 world_point;
 
@@ -16,9 +17,8 @@ void fragment() {
     // 床が24mずつ移っても、雲の影と噴射の反射はその場に残す。
     vec3 path = world_point - CAMERA_POSITION_WORLD;
     float away = length(path.xz);
-    vec2 along = normalize(day_axis.xz);
-    vec2 crosswind = vec2(-along.y, along.x);
-    vec2 deck = vec2(dot(world_point.xz, crosswind), dot(world_point.xz, along));
+    vec2 crosswind = vec2(-sun_along.y, sun_along.x);
+    vec2 deck = vec2(dot(world_point.xz, crosswind), dot(world_point.xz, sun_along));
     float cloud = texture(grain, deck * vec2(0.025, 0.011) + vec2(TIME * weather.x, 0.34)).r;
     float wear = texture(grain, deck * vec2(0.32, 0.094)).r;
     float shade = weather.w * (1.0 - smoothstep(0.31, 0.66, cloud));

@@ -18,8 +18,9 @@ vec3 reflected_light(vec4 emitter, vec3 point, vec3 n) {
 }
 
 vec3 bounce_light(vec3 point, vec3 n) {
-    vec3 glow = vec3(0.0);
-    if (source_a.w != 0.0) glow = reflected_light(source_a, point, n);
+    // 強い順に詰めるので、先頭が空なら発光源なし。
+    if (source_a.w == 0.0) return vec3(0.0);
+    vec3 glow = reflected_light(source_a, point, n);
     if (source_b.w != 0.0) glow += reflected_light(source_b, point, n);
     return glow / (1.0 + glow);
 }

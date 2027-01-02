@@ -17,6 +17,7 @@ var _hit := {}
 var _near := Vector3.ZERO
 var _cold := 0.0
 var _power := 1.0
+var foundry_lighting := true
 var _open := ""
 var _dark := {}        # 灯の消えた脚
 var _loose: Array[WeakRef] = []
@@ -88,6 +89,8 @@ func _paint(key: String) -> ShaderMaterial:
     if not _paints.has(key):
         var own := ShaderMaterial.new()
         own.shader = _paint_of(key.contains("/"))
+        if not foundry_lighting:
+            own.set_shader_parameter(&"foundry_lighting", false)
         own.set_shader_parameter("world_key", 1.0)
         own.set_shader_parameter("grain", 0.0055)
         own.set_shader_parameter("led_gap", 0.030)

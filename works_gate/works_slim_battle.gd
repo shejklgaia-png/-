@@ -34,6 +34,7 @@ func _make_battle_stage() -> Node3D:
 
 func _new_boss_skin() -> RefCounted:
     _skin = preload("res://works_gate/works_slim_boss_skin.gd").new()
+    _skin.foundry_lighting = battle_lighting
     return _skin
 
 
@@ -50,6 +51,8 @@ func _ready() -> void:
     _bittaran_code = "BITTARAN HIGH"
     _se.include_boss = true
     super._ready()
+    if not battle_lighting:
+        return
     var mat := _shadow.material_override as ShaderMaterial
     mat.set_shader_parameter(&"lean", Vector2(0.31, -0.07))
     mat.set_shader_parameter(&"shade", Color(0.045,0.072,0.096,0.43))

@@ -139,10 +139,16 @@ static func code(scale: Vector2, outside: float, tiled := false) -> String:
         for p in spots:
             each += "                one = texelFetch(mesh_id_texture, clamp(spot + ivec2(%d, %d), ivec2(0), edge), 0).g; ink = ink || (one > 0.14 && one < 0.3);\n" % [p.x, p.y]
     var seam := ""
+    var diagonal := ""
     for p: Vector2i in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
         var x: String = {-1: "less.x", 0: "spot.x", 1: "more.x"}[p.x]
         var y: String = {-1: "less.y", 0: "spot.y", 1: "more.y"}[p.y]
-        seam += "        low = min(low, rank(ivec2(%s, %s), here.g, %s));\n" % [x, y, p.x == 0 or p.y == 0]
+        if p.x == 0 or p.y == 0:
+            seam += "        low = min(low, rank(ivec2(%s, %s), here.g, true));\n" % [x, y]
+        else:
+            diagonal += "            low = min(low, rank(ivec2(%s, %s), here.g, false));\n" % [x, y]
+    # 上下左右で既に境界なら、斜めの4点で判定は覆らない。
+    seam += "        if (low >= cutoff) {\n" + diagonal + "        }\n"
     var place := (TILE_VERTEX if tiled else WHOLE_VERTEX).replace("TILE", str(TILE)).replace("REACH", str(reach)).replace("READS", str(TILE / 2 + reach))
     return CODE.replace("//VERTEX", place).replace("//NEAR", "near_player > 0.5 && " if tiled else "").replace("//FAR", far).replace("//CLOSE", close).replace("//EACH", each).replace("//SEAM", seam)
 
@@ -166,23 +172,36 @@ void vertex() {
     bool own = false;      // 自機があるかもしれない。どの平均も相手の値(0.1255)か0なら、無いと言い切れる(相手の縁は背景が混じるので、ある側に入れる)
     if (low.x < high.x && low.y < high.y) {
         vec2 first = tile * TILE.0 - REACH.0 + 1.0;
-        vec2 body_low = vec2(100000.0);      // 機体がある範囲
-        vec2 body_high = vec2(-100000.0);
-        for (int y = 0; y < READS; y++) {
-            for (int x = 0; x < READS; x++) {
-                vec2 at = first + vec2(float(x), float(y)) * 2.0;
-                float one = green(at / size);
-                if (one > 0.01) {
-                    body_low = min(body_low, at);
-                    body_high = max(body_high, at);
-                    own = own || one < 0.1235 || one > 0.1275;
+        // 元と同じ2画素間隔の格子から、対角の2点を先に見る。
+        // どちらも機体なら、線の余白を足すと升目全体を覆う。
+        // 自機の有無も確定した時だけ、残りの読み取りを省く。
+        float left_sample = green((first + vec2(REACH.0 * 2.0)) / size);
+        float right_sample = green((first + vec2(TILE.0 - 2.0)) / size);
+        bool filled = min(left_sample, right_sample) > 0.01;
+        bool player_seen = min(left_sample, right_sample) < 0.1235 || max(left_sample, right_sample) > 0.1275;
+        bool apart = high.x + 1.0 / size.x < player_contact_bounds.x || low.x - 1.0 / size.x > player_contact_bounds.z;
+        if (filled && (player_seen || apart)) {
+            found = true;
+            own = player_seen;
+        } else {
+            vec2 body_low = vec2(100000.0);      // 機体がある範囲
+            vec2 body_high = vec2(-100000.0);
+            for (int y = 0; y < READS; y++) {
+                for (int x = 0; x < READS; x++) {
+                    vec2 at = first + vec2(float(x), float(y)) * 2.0;
+                    float one = green(at / size);
+                    if (one > 0.01) {
+                        body_low = min(body_low, at);
+                        body_high = max(body_high, at);
+                        own = own || one < 0.1235 || one > 0.1275;
+                    }
                 }
             }
+            found = body_low.x < body_high.x + 1.0;
+            low = max(low, (body_low - 1.0 - REACH.0) / size);
+            high = min(high, (body_high + 1.0 + REACH.0) / size);
+            found = found && low.x < high.x && low.y < high.y;
         }
-        found = body_low.x < body_high.x + 1.0;
-        low = max(low, (body_low - 1.0 - REACH.0) / size);
-        high = min(high, (body_high + 1.0 + REACH.0) / size);
-        found = found && low.x < high.x && low.y < high.y;
     }
     near_player = own ? 1.0 : 0.0;
     vec2 uv = mix(low, high, VERTEX.xy + 0.5);
@@ -231,8 +250,9 @@ void fragment() {
         float low = 1000.0;
         ivec2 less = max(spot - 1, ivec2(0));
         ivec2 more = min(spot + 1, edge);
+        float cutoff = here.r + here.b * 256.0 - 0.002;
 //SEAM
-        ink = low < here.r + here.b * 256.0 - 0.002;
+        ink = low < cutoff;
         // 相手の体の上に、自機の外側の線を引く。
         if (//NEAR!ink && here.g < 0.14 && SCREEN_UV.x >= player_contact_bounds.x && SCREEN_UV.x <= player_contact_bounds.z &&
                 SCREEN_UV.y >= player_contact_bounds.y && SCREEN_UV.y <= player_contact_bounds.w) {

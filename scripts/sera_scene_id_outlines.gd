@@ -54,6 +54,7 @@ var _ungrouped_sync_keys: Array = []
 # drawn meshes each frame and look at a hidden one again only after its
 # visibility has actually changed.
 var _drawn_keys: Dictionary = {}
+var _visible_combat_keys: Array = []  # 表示集合の変化時だけ作り直す。
 var _visibility_changed_keys: Dictionary = {}
 var _recheck_visibility: bool = true
 var _player_source_keys: Dictionary = {}
@@ -121,6 +122,7 @@ var _crop_tiles := false
 var _tile_cache := {}
 var _rigid_ids := BattleIDs.new()
 var _culled_ids := {}
+var _next_culled_ids := {}
 var _tiled_for := Vector2i.ZERO # 今の板が覆っている番号の絵の大きさ。0 = 1枚の板
 var _convex_ink: Node
 var _styled_sources: Dictionary = {} # Visible IDs, excludes background depth masks.
@@ -1037,8 +1039,7 @@ func _update_combat_bounds(camera: Camera3D, screen: Vector2) -> void:
     var limit := (id_size + Vector2.ONE * 0.125 - center) / slope
     var pixel := Vector2.ONE / slope
     var cull := not _battle_path.is_empty() and id_viewport.msaa_3d == Viewport.MSAA_DISABLED
-    if not _culled_ids.is_empty():
-        _restore_culled_ids()
+    # 前のコマで隠した部品は、そのまま判定する。画面に戻る物だけを再表示。
     var low := Vector2(INF, INF)
     var high := Vector2(-INF, -INF)
     var own_low := Vector2(INF, INF)
@@ -1074,14 +1075,25 @@ func _update_combat_bounds(camera: Camera3D, screen: Vector2) -> void:
                 var shape := copy.mesh as ArrayMesh
                 var mat := copy.material_override as ShaderMaterial
                 if copy.skin == null and shape != null and shape.get_blend_shape_count() == 0 and mat != null and mat.shader == SHARED_ID_OPEN:
-                    copy.layers = 0
-                    _culled_ids[key] = copy
+                    if copy.layers != 0:
+                        copy.layers = 0
+                    _next_culled_ids[key] = copy
                     continue
         low = low.min(a)
         high = high.max(b)
         if player_source:
             own_low = own_low.min(a)
             own_high = own_high.max(b)
+    if not _culled_ids.is_empty() or not _next_culled_ids.is_empty():
+        for key in _culled_ids:
+            if not _next_culled_ids.has(key):
+                var returning: MeshInstance3D = _culled_ids[key]
+                if is_instance_valid(returning):
+                    returning.layers = 1
+        _culled_ids.clear()
+        var empty := _culled_ids
+        _culled_ids = _next_culled_ids
+        _next_culled_ids = empty
     # カメラの軸からの傾き -> 画面の割合。上下は逆になる。
     var zoom := Vector2(lens.x.x, lens.y.y) * 0.5
     var shift := Vector2(0.5 - lens.z.x * 0.5, 0.5 + lens.z.y * 0.5)
@@ -1260,15 +1272,19 @@ func _sync_camera(source_camera: Camera3D) -> bool:
             _screen_material.set_shader_parameter("mesh_id_texel", Vector2(
                 1.0 / float(desired.x), 1.0 / float(desired.y)))
         dirty = true
-    if _last_camera != source_camera.global_transform or (
-            _last_camera_fov != source_camera.fov) or (
+    # 位置だけが変わるコマに、投影条件を再設定しない。
+    var camera_pose := source_camera.global_transform
+    if _last_camera != camera_pose:
+        _last_camera = camera_pose
+        id_camera.global_transform = camera_pose
+        dirty = true
+    if _last_camera_fov != source_camera.fov or (
             _last_camera_size != source_camera.size) or (
             _last_camera_projection != source_camera.projection) or (
             _last_camera_near != source_camera.near) or (
             _last_camera_far != source_camera.far) or (
             _last_camera_aspect != source_camera.keep_aspect) or (
             _last_camera_mask != source_camera.cull_mask):
-        _last_camera = source_camera.global_transform
         _last_camera_fov = source_camera.fov
         _last_camera_size = source_camera.size
         _last_camera_projection = source_camera.projection
@@ -1286,7 +1302,6 @@ func _sync_camera(source_camera: Camera3D) -> bool:
         # Do not inherit arbitrary per-effect source render masks: the
         # originals have already been checked for visibility/culling.
         id_camera.cull_mask = 1
-        id_camera.global_transform = source_camera.global_transform
         dirty = true
     # Bittaran's camera shake uses projection offsets, not a node transform.
     # Mirror both independently: a stationary global_transform must not
@@ -1859,6 +1874,7 @@ func _note_visibility_change(key: int) -> void:
 
 
 func _stop_watching(key: int) -> void:
+    _visible_combat_keys = []
     _drawn_keys.erase(key)
     _visibility_changed_keys.erase(key)
     _combat_records.erase(key)
@@ -1876,10 +1892,15 @@ func _combat_keys_to_sync() -> Array:
         _recheck_visibility = false
         _combat_records.clear()
         _drawn_keys.clear()
+        _visible_combat_keys = []
         _visibility_changed_keys.clear()
         return _copies.keys()
     if _visibility_changed_keys.is_empty():
-        return _drawn_keys.keys()
+        if _visible_combat_keys.size() != _drawn_keys.size():
+            _visible_combat_keys = _drawn_keys.keys()
+        return _visible_combat_keys
+    # 同数で別の部品に入れ替わることもある。次回は確定後の一覧を取る。
+    _visible_combat_keys = []
     var keys: Array = _drawn_keys.keys()
     for key in _visibility_changed_keys:
         if not _drawn_keys.has(key) and _copies.has(key):
@@ -2004,7 +2025,8 @@ func _sync_combat_copies() -> bool:
         if not show_id:
             _drawn_keys.erase(key)
             continue
-        _drawn_keys[key] = true
+        if not _drawn_keys.has(key):
+            _drawn_keys[key] = true
         var pose: Transform3D
         if source.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_ON:
             pose = source.get_global_transform_interpolated() * (source.global_transform.affine_inverse() * source.global_transform)
@@ -2030,8 +2052,11 @@ func _sync_combat_copies() -> bool:
                 record[3] = original.get_aabb()
                 dirty = true
             if record[7]:
-                record[3] = original.custom_aabb
-                (clone as MeshInstance3D).custom_aabb = original.custom_aabb
+                # 頂点が動く部品は境界が同じでも描画の更新を続ける。
+                var live_box := original.custom_aabb
+                record[3] = live_box
+                if (clone as MeshInstance3D).custom_aabb != live_box:
+                    (clone as MeshInstance3D).custom_aabb = live_box
                 dirty = true
             if original.has_meta(&"sera_outline_skin_pose_stamp") or original.has_meta(&"sera_outline_sync_morph") or clone.has_meta(&"sera_wr05_skin_proxy"):
                 dirty = _sync_soft_copy(original, clone as MeshInstance3D) or dirty

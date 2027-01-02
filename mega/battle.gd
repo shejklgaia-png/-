@@ -70,10 +70,16 @@ func _ready() -> void:
 func _record_sera_save(method: String, arguments: Array = []) -> void:
     if method == "record_game_time": super._record_sera_save(method, arguments)
 func _target_health_cap() -> int: return BATTLE_HP
+# 通常の廃材平原を組み立てて捨てず、最初から重機用の配色で一度だけ作る。
+func _make_battle_stage() -> Node3D:
+    var terrain := Stage.new()
+    terrain.build_scene(Area.scene_of(self), load("res://mega/mega_kit.gd").area(), 3, battle_lighting)
+    return terrain
+
 func _build_world() -> void:
-    super._build_world(); air = (get_node("WorldEnvironment") as WorldEnvironment).environment
-    if battle_stage != null: battle_stage.free()
-    battle_stage = Stage.new(); battle_stage.build_scene(Area.scene_of(self), load("res://mega/mega_kit.gd").area(), 3); battle_stage.tint(air, get_node("KeyLight")); climb.world.add_child(battle_stage); floor_stage.visible = false
+    super._build_world()
+    air = (get_node("WorldEnvironment") as WorldEnvironment).environment
+    battle_stage.reparent(climb.world, false)
 func _build_character() -> void:
     super._build_character(); player.reparent(climb.lean, false)
 func _build_target() -> void:

@@ -645,6 +645,7 @@ var blur_velocity: Vector3 = Vector3.ZERO
 var blur_active_this_physics_frame: bool = false
 var blur_step_this_physics_frame: bool = false
 var _motion_blur_option_enabled: bool = true
+var battle_lighting: bool = true  # 出撃ごとに一度だけ読み、背景・装甲・影で共有。
 # v216: one acceleration flare for each STEP or new melee homing action,
 # not a continuous flicker while the action remains active.
 var thruster_accel_previous_step: bool = false
@@ -825,6 +826,7 @@ func _ready() -> void:
     # enables the mesh-derived, depth-tested visible convex-corner pass.
     set_meta("sera_combat_convex_ink", true)
     _motion_blur_option_enabled = GraphicsSettings.get_enabled("motion_blur")
+    battle_lighting = GraphicsSettings.get_enabled("battle_lighting")
     DisplayProfile.apply(get_window())
     FrameRateSettings.apply("combat")
     # Enable interpolation only in training. Animated joints and menus must
@@ -1223,6 +1225,11 @@ func _build_world() -> void:
     if battle_stage != null:
         battle_stage.tint(env, sun)
         add_child(battle_stage)
+    if not battle_lighting:
+        # 共通の平行光を描画から外す。標準材質は一定の環境光で読みやすく保つ。
+        sun.visible = false
+        env.ambient_light_color = Color("eef1f6")
+        env.ambient_light_energy = 1.0
 
     # The ground is a repeating visual tile, not a physical movement boundary.
     # Snap its origin by one grid interval to avoid visible grid drift.

@@ -6,23 +6,47 @@ const BIT := 1 << 19; const KEY := Vector3(-0.45, 0.65, 0.70)
 const DEPTH := "shader_type spatial;\nrender_mode unshaded, cull_back, depth_draw_opaque, shadows_disabled;\nglobal uniform mat4 mega_sun;\nvarying highp float z;\nvoid vertex() { z = (mega_sun * (MODEL_MATRIX * vec4(VERTEX, 1.0))).z; }\nvoid fragment() { float q = floor(clamp(z, 0.0, 1.0) * 32767.0); float a = floor(q / 1024.0); q -= a * 1024.0; float b = floor(q / 32.0); ALBEDO = (vec3(a, b, q - b * 32.0) * 5.0 + 89.0) / 255.0; }"
 ## 割れる前は床の一部で、影を落としても見える所が無い。割れた時に loosen() で落とし始める
 const WHOLE := ["slab_", "flap_", "drop_", "crumb"]; var held := []
-var vp := SubViewport.new(); var cam := Camera3D.new(); var on := true; var ink := ShaderMaterial.new(); var pairs := []
-func _init(res := 1024) -> void:
+var vp: SubViewport
+var cam: Camera3D
+var ink: ShaderMaterial
+var on := true
+var pairs := []
+func _init(res := 1024, lighting := true) -> void:
     if not Engine.has_meta("mega_sun"):
         Engine.set_meta("mega_sun", true)
         RenderingServer.global_shader_parameter_add("mega_sun", RenderingServer.GLOBAL_VAR_TYPE_MAT4, Projection())
         RenderingServer.global_shader_parameter_add("mega_sun_d", RenderingServer.GLOBAL_VAR_TYPE_VEC3, KEY.normalized())
         RenderingServer.global_shader_parameter_add("mega_sun_k", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)      # 強さ, 1画素の幅(m), 1画素(UV), 奥行き(m)
+        RenderingServer.global_shader_parameter_add("mega_lighting", RenderingServer.GLOBAL_VAR_TYPE_BOOL, true)
+    # 前回の内部戦で使った光の向き、強さ、影の参照範囲を持ち越さない。
+    RenderingServer.global_shader_parameter_set("mega_lighting", lighting)
+    RenderingServer.global_shader_parameter_set("mega_sun_d", KEY.normalized())
+    RenderingServer.global_shader_parameter_set("mega_sun_k", Vector4.ZERO)
+    on = lighting
+    if not on:
+        return
+    vp = SubViewport.new()
+    cam = Camera3D.new()
+    ink = ShaderMaterial.new()
     vp.size = Vector2i(res, res); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.msaa_3d = Viewport.MSAA_DISABLED; vp.positional_shadow_atlas_size = 0
     cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.cull_mask = BIT; cam.near = 0.5
     var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color.WHITE; cam.environment = e
     vp.add_child(cam); add_child(vp)
     ink.shader = preload("res://mega/mega_kit.gd").paint(DEPTH)
-func _ready() -> void: cam.make_current(); RenderingServer.frame_pre_draw.connect(_late)
+func _ready() -> void:
+    if vp == null:
+        return
+    cam.make_current()
+    RenderingServer.frame_pre_draw.connect(_late)
 ## 速く動く大きな部品(頭、あご、首、ガーディアンの体)。影の絵を描いた時の場所から、影の画素で SLIP を超えて動いていたら、そのコマも影を描く。
 ## 描かないと、部品が自分の前の姿の影に入り、1コマおきに暗くなって点滅する(頭は1コマに30cm動く。影の1画素は4cm)
 var movers := []; const SLIP := 1.5
-func watch(l: Array) -> void: for q in l: if q is MeshInstance3D and q.mesh != null: movers.append([q, Transform3D(), q.mesh.get_aabb()])
+func watch(l: Array) -> void:
+    if vp == null:
+        return
+    for q in l:
+        if q is MeshInstance3D and q.mesh != null:
+            movers.append([q, Transform3D(), q.mesh.get_aabb()])
 func _late() -> void:
     if not on or last < 0 or not is_inside_tree(): return
     var drawn := vp.render_target_update_mode != SubViewport.UPDATE_DISABLED; var lim := seen_w / vp.size.x * SLIP
@@ -36,6 +60,8 @@ func _late() -> void:
         elif drawn: e[1] = t
 ## n の下の物を、影を落とす物・影を受ける物にする。skip の名前は落とさない(受けるだけ)
 func cast(n: Node, skip := ["kcore", "in_heart", "in_gateL", "in_gateR", "halo", "in_core", "in_keel", "in_shaft", "in_gear", "in_cap", "in_lung", "in_rods", "in_rotor"]) -> void:
+    if vp == null:
+        return
     for q in ([n] + n.find_children("*", "GeometryInstance3D", true, false)):
         if not q is GeometryInstance3D: continue
         var m = q.material_override
@@ -105,6 +131,8 @@ func same() -> void:
 ## 見ている点 at のまわり w m四方を写す。d は光の来る向き
 var last := -9; var seen_at := Vector3.ZERO; var seen_w := 0.0; var seen_d := Vector3.ZERO; var seen_k := 0.0
 func look(at: Vector3, w: float, d := KEY, k := 1.0, deep := 160.0) -> void:
+    if vp == null:
+        return
     if not on or k <= 0.0: vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; last = -9; RenderingServer.global_shader_parameter_set("mega_sun_k", Vector4.ZERO); return
     # 影の絵は1コマおきに描く。描かないコマは、前の絵と、その時の置き場所をそのまま使う。速く動く物が映っている時だけ、_late() がそのコマも描く。場面が切り替わった時は、待たずに描く
     var f := Engine.get_process_frames()

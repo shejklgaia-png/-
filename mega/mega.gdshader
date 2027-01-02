@@ -49,6 +49,7 @@ global uniform highp vec4 mega_me;
 global uniform highp vec4 mega_face;    // 首の場面で、カメラと顔の間の甲板も抜く
 global uniform highp mat4 mega_room;      // 画面の座標 → 重機の座標。床の明かりの場所を知るため
 // 落ちる影(sun.gd)
+global uniform bool mega_lighting;
 global uniform highp mat4 mega_sun;
 uniform mediump sampler2D mega_sun_tex : filter_nearest, repeat_disable, hint_default_white;
 global uniform highp vec4 mega_sun_k;
@@ -140,7 +141,7 @@ void vertex() {
     }
 #ifndef OUT
     pa = vec3(0.0); pb = vec3(0.0); rl = vec4(0.0); rp = mp; rn = mat3(mega_room) * n;
-    if (lamp.w > 0.0) {      // 核に向いた面だけ、段のついた青い光を受ける
+    if (mega_lighting && lamp.w > 0.0) {      // 核に向いた面だけ、段のついた青い光を受ける
         vec2 g = vec2(0.0); if (baked > 0.5) g = vec2(UV2.y * 2.04 * (1.0 - emit), clamp((fract(UV2.x * 8.0) - 0.04) / 0.92, 0.0, 1.0) * (1.0 - emit));
         vec3 ld = lamp.xyz - wp; float ll = length(ld); float nd = dot(n, ld / ll); float fa = clamp(1.0 - ll / 40.0, 0.0, 1.0); float live = clamp(lamp.w / 40.0, 0.0, 1.6);
         rl.xy = floor_light(mp, rn) * live;
@@ -161,13 +162,15 @@ void vertex() {
 #endif
     // 屋外は日陰に空の青、稜線に砂ぼこり越しの夕光。影の判定は同じ深度画像を使う。
 #ifdef OUT
-    float grazing = 1.0 - clamp(abs(dot(eye, n)), 0.0, 1.0);
-    float dusk = grazing * grazing * smoothstep(-0.25, 0.64, n.y - 0.38 * n.x - 0.88 * n.z);
-    ca = ca * vec3(0.82, 0.91, 1.04) + vec3(0.13, 0.099, 0.060) * dusk * occ;
-    cb = cb * vec3(1.08, 1.0, 0.90) + vec3(0.095, 0.078, 0.061) * dusk * occ;
+    if (mega_lighting) {
+        float grazing = 1.0 - clamp(abs(dot(eye, n)), 0.0, 1.0);
+        float dusk = grazing * grazing * smoothstep(-0.25, 0.64, n.y - 0.38 * n.x - 0.88 * n.z);
+        ca = ca * vec3(0.82, 0.91, 1.04) + vec3(0.13, 0.099, 0.060) * dusk * occ;
+        cb = cb * vec3(1.08, 1.0, 0.90) + vec3(0.095, 0.078, 0.061) * dusk * occ;
+    }
 #else
     // 核の二拍と停電に追従。警報中は反射を弱め、既存の赤い回転灯と狙いの合図を優先する。
-    if (lamp.w > 0.0 && emit < 0.5) {
+    if (mega_lighting && lamp.w > 0.0 && emit < 0.5) {
         float response = clamp(lamp.w * 0.025, 0.0, 1.0) * (1.0 - smoothstep(0.0, 1.0, alert.x));
 #ifdef GUARD
         float rail = smoothstep(0.06, 0.76, rl.z) * smoothstep(-0.45, 0.56, rn.y);
@@ -256,7 +259,7 @@ void fragment() {
         if (lamp.w <= 0.0) { if (mega_sun_k.x > 0.0 && st.x > 0.0) sun = 1.0 - mega_sun_k.x * (1.0 - seen_by_sun(sq)); }
         else {
 #ifndef GUARD
-            if (rn.y > 0.85 && rp.y < 5.6) fl = floor_light(rp, vec3(0.0, 1.0, 0.0)) * clamp(lamp.w / 40.0, 0.0, 1.6);      // 床に落ちる光の形だけは、画素ごと
+            if (mega_lighting && rn.y > 0.85 && rp.y < 5.6) fl = floor_light(rp, vec3(0.0, 1.0, 0.0)) * clamp(lamp.w / 40.0, 0.0, 1.6);      // 床に落ちる光の形だけは、画素ごと
 #endif
             if (mega_sun_k.x > 0.0 && fl.x > 0.02) cs = 1.0 - mega_sun_k.x * (1.0 - seen_by_sun(sq));      // 内部では、核の光だけがさえぎられる
         }
@@ -285,12 +288,14 @@ void fragment() {
         mediump float gs = clamp(lt.z + gz_ * 0.8, 0.0, 1.0); gs *= gs; gs *= gs; c += (cb * 0.30 + 0.05) * (gs * gs * mi * lt.w * 0.55);      // 鋼の鈍い照り。肌の凹凸で割れて、厚い鉄に見える
 #ifndef OUT
         if (lamp.w > 0.0) {
-            mediump float cx = fl.x * mix(0.25, 1.0, cs);
+            if (mega_lighting) {
+                mediump float cx = fl.x * mix(0.25, 1.0, cs);
 #ifdef GUARD
-            c += (pa * (cx * 1.05 + fl.y * 0.55) + pb) * r; c += smoothstep(0.60, 0.72, rl.z) * mix(vec3(0.36, 0.17, 0.05), vec3(0.15, 0.27, 0.31), smoothstep(-0.15, 0.45, rn.y)) * mix(0.4, 1.0, lt.w);      // 動く相手の縁だけは、必ず拾う
+                c += (pa * (cx * 1.05 + fl.y * 0.55) + pb) * r; c += smoothstep(0.60, 0.72, rl.z) * mix(vec3(0.36, 0.17, 0.05), vec3(0.15, 0.27, 0.31), smoothstep(-0.15, 0.45, rn.y)) * mix(0.4, 1.0, lt.w);      // 動く相手の縁だけは、必ず拾う
 #else
-            c += (pa * (cx * 1.55 + fl.y * 1.05) + pb) * r; mediump float spend = mix(rl.w, 1.0, smoothstep(0.30, 1.05, fl.x * 1.15 + fl.y * 0.75 + rl.z)); if (alert.x > 0.0) spend = max(spend, 0.8); c = mix(vec3(dot(c, vec3(0.30, 0.56, 0.14))), c, spend);
+                c += (pa * (cx * 1.55 + fl.y * 1.05) + pb) * r; mediump float spend = mix(rl.w, 1.0, smoothstep(0.30, 1.05, fl.x * 1.15 + fl.y * 0.75 + rl.z)); if (alert.x > 0.0) spend = max(spend, 0.8); c = mix(vec3(dot(c, vec3(0.30, 0.56, 0.14))), c, spend);
 #endif
+            }
             if (alert.x > 0.0) {      // 警報: 明るさは残して色だけを赤へ寄せ、回る灯りが壁をなめていく
                 mediump float al = min(alert.x, 1.0); highp vec2 rd = rp.xz - vec2(0.0, rp.z > 14.6 ? 27.0 : 2.0); mediump float rll = max(length(rd), 0.3);
                 mediump float r2 = max(0.0, dot(rd / rll, vec2(cos(alert.y), sin(alert.y)))); r2 *= r2; mediump float r4 = r2 * r2; mediump float ray = r4 * r4 * r2 * smoothstep(-0.35, 0.35, 0.25 - dot(normalize(vec3(rd.x, rn.y * 2.0, rd.y)), rn)) * clamp(1.3 - rll / 16.0, 0.0, 1.0);
@@ -300,7 +305,9 @@ void fragment() {
         }
 #endif
 #ifdef GUARD
-        c += (cb * 0.36 + 0.012) * vec3(0.92, 0.98, 1.06) * (smoothstep(0.66, 0.94, rl.w) * r) * clamp(1.15 - 1.1 * c, 0.10, 1.0);      // 装甲のつや。天井の灯りの映り込みを、見る向きで動かす
+        if (mega_lighting) {
+            c += (cb * 0.36 + 0.012) * vec3(0.92, 0.98, 1.06) * (smoothstep(0.66, 0.94, rl.w) * r) * clamp(1.15 - 1.1 * c, 0.10, 1.0);      // 装甲のつや。天井の灯りの映り込みを、見る向きで動かす
+        }
 #endif
         if (burn > 0.0) c = mix(c, c * vec3(0.30, 0.265, 0.255) + vec3(0.008), clamp(burn * (0.55 + 0.75 * w.r) + 0.35 * burn * (1.0 - lt.w), 0.0, 1.0));      // すすは、むらを付けて残す
         ALBEDO = c * veil.a + veil.rgb;

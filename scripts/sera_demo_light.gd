@@ -42,7 +42,10 @@ func dress(ground: ShaderMaterial, scenery: ShaderMaterial, area: Dictionary) ->
     _sun = Vector3(sun.r, sun.g, sun.b)
     _fill = Vector3(fill.r, fill.g, fill.b)
     var grain := load("res://works_gate/works_grit.res") as Texture2D
+    # 雲と路面の向きは戦闘中に変わらない。画素ごとの正規化を省く。
+    var along := Vector2(direction.x, direction.z).normalized()
     for material: ShaderMaterial in [ground, scenery]:
+        material.set_shader_parameter(&"sun_along", along)
         _daylight(material)
         material.set_shader_parameter(&"weather", area.weather)
         material.set_shader_parameter(&"grain", grain)

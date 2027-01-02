@@ -11,6 +11,7 @@ const OPTIONS: Dictionary = {
     "character_outline": true,
     "part_outline": true,
     "motion_blur": true,
+    "battle_lighting": true,
     "adaptive_3d_resolution": false,
     "freeze_base_background": false,
     "compact_ui_atlas": false,

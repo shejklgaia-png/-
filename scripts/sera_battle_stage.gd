@@ -35,13 +35,13 @@ static func make(battle: Node) -> Node3D:
     if scene.is_empty():
         return null
     var stage: Node3D = load("res://scripts/sera_battle_stage.gd").new()
-    stage.build_scene(scene, Areas.area(Areas.BOSSES[scene]), Areas.order_of(scene))
+    stage.build_scene(scene, Areas.area(Areas.BOSSES[scene]), Areas.order_of(scene), battle.battle_lighting)
     return stage
 
 
 ## 地域表はゲートと共用。本編と体験版の戦闘ごとの空の色は戦闘用の写しにだけ入れる。
-func build_scene(scene: String, which: Dictionary, order: int) -> void:
-    if DemoLight.PROFILES.has(scene):
+func build_scene(scene: String, which: Dictionary, order: int, lighting: bool) -> void:
+    if lighting and DemoLight.PROFILES.has(scene):
         demo_light = DemoLight.new()
         which = which.merged(DemoLight.PROFILES[scene], true)
     build(which, order)

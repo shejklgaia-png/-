@@ -4,8 +4,12 @@ extends "res://works_gate/works_stage.gd"
 const FINE := "res://works_gate/models/stage_slim.res"
 
 
-static func make(_battle: Node) -> Node3D:
+var _furnace_air := true
+
+
+static func make(battle: Node) -> Node3D:
     var stage: Node3D = load("res://works_gate/works_slim_stage.gd").new()
+    stage._furnace_air = battle.battle_lighting
     stage.build(Areas.area("works"), 0)
     return stage
 
@@ -15,6 +19,8 @@ func _book() -> String:
 
 # ハイの遠景用材質も複製前に設定。低解像度の濃度データを共用する。
 func _behind() -> ShaderMaterial:
+    if not _furnace_air:
+        return super._behind()
     for surface: ShaderMaterial in [_look, _move]:
         surface.set_shader_parameter(&"furnace_air", true)
         surface.set_shader_parameter(&"grit", preload("res://works_gate/works_grit.res"))

@@ -67,6 +67,9 @@ func _make_battle_stage() -> Node3D:
 
 ## 足元の影。元の楕円は置き場所の印だけを残し(元の処理が動かす)、体の形をした影に替える。
 func _add_round_ground_shadow(node_name: String, holder: Node3D, local_position: Vector3) -> void:
+    if not battle_lighting:
+        super._add_round_ground_shadow(node_name, holder, local_position)
+        return
     var mark := Node3D.new()
     mark.name = node_name
     mark.position = local_position
@@ -76,13 +79,17 @@ func _add_round_ground_shadow(node_name: String, holder: Node3D, local_position:
 func _ready() -> void:
     set_meta(&"sera_tiled_ink", true)      # 輪郭線を、機体の近くの升目だけで塗る(sera_combat_ink.gd)
     super._ready()
-    _shadow = _new_shadow()
-    add_child(_shadow)
+    if battle_lighting:
+        _shadow = _new_shadow()
+        add_child(_shadow)
     _dress_railgun()
-    _shadow.add_caster(rig)
-    _shadow.add_caster(bittaran_visual_r5)
+    if battle_lighting:
+        _shadow.add_caster(rig)
+        _shadow.add_caster(bittaran_visual_r5)
     preload("res://works_gate/works_optics.gd").run(self, _skin)
-    var jet := preload("res://works_gate/works_floor_glow.gd").run(self, _works.get("_floor_look"), _skin)
+    var jet: Node3D
+    if battle_lighting:
+        jet = preload("res://works_gate/works_floor_glow.gd").run(self, _works.get("_floor_look"), _skin)
     preload("res://works_gate/works_warmup.gd").run(camera, [hit_burst, bittaran_dirt_fx, bittaran_railgun, boss_death_particles, jet])
 
 

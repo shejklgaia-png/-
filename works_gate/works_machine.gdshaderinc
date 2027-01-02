@@ -18,6 +18,9 @@ uniform vec4 joint_rows[51];             // 部品17個ぶんの置き場所。1
 uniform float charge = 0.0;              // 砲の溜め 0〜1
 #endif
 global uniform float sera_cel_strength;
+#ifdef TRIM
+uniform bool foundry_lighting = true;
+#endif
 uniform mediump float world_key = 0.0;           // 1 = 光を場面に固定する(ボス)。0 = 画面に固定する(自機)
 uniform mediump float shade_depth = 0.62;        // 計算済みの陰の濃さ
 uniform mediump vec3 shade_tint = vec3(0.13, 0.15, 0.20);
@@ -269,32 +272,34 @@ void fragment() {
         col = col * (1.0 - 0.42 * mix(0.30, frame, seen)) + (vec3(1.0) - col) * wave * wave * 0.45 * mix(1.0, 1.0 - frame, seen) * clamp(lamp_power, 0.0, 1.0);
     }
 #ifdef TRIM
-    // ハイだけ。広い窓の拡散と、切削面の細い映り込みを分ける。
-    mediump vec3 an = normalize(bend);
-    mediump vec3 wn = mat3(INV_VIEW_MATRIX)*an;
-    mediump vec3 view_ray = normalize(VERTEX);
-    mediump vec3 sheen_ray = mat3(INV_VIEW_MATRIX)*reflect(view_ray,an);
-    vec3 overhead = (INV_VIEW_MATRIX * vec4(VERTEX,1.0)).xyz;
-    float phase = dot(overhead,vec3(0.052,0.03536,0.02184))+0.37;
-    mediump float in_sun = 1.0-smoothstep(0.09,0.395,abs(fract(phase)-0.5));
-    mediump float cap = smoothstep(-0.38,0.82,dot(wn,vec3(-0.57,0.81,0.13)));
-    mediump float steep = 1.0-clamp(dot(an,-view_ray),0.0,1.0);
-    mediump float back = smoothstep(0.1,0.88,dot(wn,vec3(0.64,0.49,-0.59)));
-    mediump float edge_light = smoothstep(0.73,0.98,steep);
-    mediump float west = dot(sheen_ray, vec3(-0.693,0.716,0.081));
-    mediump float line = smoothstep(0.982,0.997,west);
-    mediump float cold = smoothstep(0.84,0.92,dot(sheen_ray,vec3(0.787,0.285,-0.546)));
-    mediump float glint = (0.03+shade_rim.y*0.97)*smoothstep(-0.22,0.82,wn.y);
-    mediump vec3 face = col*mix(vec3(0.37,0.49,0.60),vec3(0.927,0.904,0.866),cap);
-    face *= mix(0.48,1.0,open_sky) * mix(vec3(0.744,0.815,0.909),vec3(1.0),in_sun);
-    face += (vec3(0.088,0.083,0.066)*smoothstep(0.78,1.0,cap) + vec3(0.49,0.402,0.29)*line
-          + vec3(0.25,0.23,0.191)*glint + vec3(0.15,0.293,0.39)*(back*(0.42+edge_light)+0.57*cold)
-          + vec3(0.30,0.27,0.221)*edge_light*cap) * open_sky;
-    // 漆喰のように真っ白になるのを避け、上面の継ぎ目を残す。
-    mediump float peak = max(face.r,max(face.g,face.b));
-    face *= 1.0 / (1.0 + max(peak-0.875,0.0)*0.75);
-    mediump float cover = (1.0-kind.y)*(1.0-clamp(open_glow+hit_tint.a+glow_over.a,0.0,1.0));
-    col = mix(col,face,cover);
+    if (foundry_lighting) {
+        // ハイだけ。広い窓の拡散と、切削面の細い映り込みを分ける。
+        mediump vec3 an = normalize(bend);
+        mediump vec3 wn = mat3(INV_VIEW_MATRIX)*an;
+        mediump vec3 view_ray = normalize(VERTEX);
+        mediump vec3 sheen_ray = mat3(INV_VIEW_MATRIX)*reflect(view_ray,an);
+        vec3 overhead = (INV_VIEW_MATRIX * vec4(VERTEX,1.0)).xyz;
+        float phase = dot(overhead,vec3(0.052,0.03536,0.02184))+0.37;
+        mediump float in_sun = 1.0-smoothstep(0.09,0.395,abs(fract(phase)-0.5));
+        mediump float cap = smoothstep(-0.38,0.82,dot(wn,vec3(-0.57,0.81,0.13)));
+        mediump float steep = 1.0-clamp(dot(an,-view_ray),0.0,1.0);
+        mediump float back = smoothstep(0.1,0.88,dot(wn,vec3(0.64,0.49,-0.59)));
+        mediump float edge_light = smoothstep(0.73,0.98,steep);
+        mediump float west = dot(sheen_ray, vec3(-0.693,0.716,0.081));
+        mediump float line = smoothstep(0.982,0.997,west);
+        mediump float cold = smoothstep(0.84,0.92,dot(sheen_ray,vec3(0.787,0.285,-0.546)));
+        mediump float glint = (0.03+shade_rim.y*0.97)*smoothstep(-0.22,0.82,wn.y);
+        mediump vec3 face = col*mix(vec3(0.37,0.49,0.60),vec3(0.927,0.904,0.866),cap);
+        face *= mix(0.48,1.0,open_sky) * mix(vec3(0.744,0.815,0.909),vec3(1.0),in_sun);
+        face += (vec3(0.088,0.083,0.066)*smoothstep(0.78,1.0,cap) + vec3(0.49,0.402,0.29)*line
+              + vec3(0.25,0.23,0.191)*glint + vec3(0.15,0.293,0.39)*(back*(0.42+edge_light)+0.57*cold)
+              + vec3(0.30,0.27,0.221)*edge_light*cap) * open_sky;
+        // 漆喰のように真っ白になるのを避け、上面の継ぎ目を残す。
+        mediump float peak = max(face.r,max(face.g,face.b));
+        face *= 1.0 / (1.0 + max(peak-0.875,0.0)*0.75);
+        mediump float cover = (1.0-kind.y)*(1.0-clamp(open_glow+hit_tint.a+glow_over.a,0.0,1.0));
+        col = mix(col,face,cover);
+    }
 #endif
     col += near_light * (0.30 + col);
     ALBEDO = clamp(col, vec3(0.0), vec3(1.0));

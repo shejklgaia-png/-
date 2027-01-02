@@ -5,6 +5,7 @@ uniform highp vec3 day_axis;
 uniform vec3 day_tint;
 uniform vec3 sky_fill;
 uniform vec4 weather;
+uniform highp vec2 sun_along;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 varying highp vec3 sight;
 
@@ -17,7 +18,7 @@ void vertex() {
 
 void fragment() {
     vec3 ray = normalize(sight);
-    vec2 crosswind = normalize(vec2(-day_axis.z, day_axis.x));
+    vec2 crosswind = vec2(-sun_along.y, sun_along.x);
     float along = dot(ray.xz, crosswind);
     float drift = weather.x * TIME;
     float veil = texture(grain, vec2(along * 0.87 + drift, ray.y * 2.1 + 0.53)).r;

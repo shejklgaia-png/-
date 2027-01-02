@@ -5437,6 +5437,7 @@ func _ensure_fps_tab_rows() -> void:
     var accent: Color = Color("#d7e6ed")
     for spec in [
         {"scope": "cel_strength", "title": "セルシェーダー強度", "group": 0},
+        {"scope": "battle_lighting", "title": "戦闘ライティング", "group": 0},
         {"scope": "display", "title": "画面表示", "group": 0},
         {"scope": "base_outline", "title": "拠点の枠線", "group": 0},
         {"scope": "character_outline", "title": "全身キャラ枠線", "group": 0},
@@ -5588,9 +5589,9 @@ func _layout_fps_option_controls() -> void:
     var footer_top: float = focus_panel.size.y - margin - back_height
     var note_height: float = clampf(focus_panel.size.y * 0.06, 42.0, 58.0)
     var available: float = maxf(1.0, footer_top - note_height - 12.0 - top)
-    # Reserve space for six rows including the two-line direct selector.
-    # Keep row height stable while switching tabs.
-    var row_height: float = clampf((available - gap * 5.0) / 6.65, 30.0, 96.0)
+    # 画質・表示だけ7行。セル強度と解像度の選択欄は通常の1.65行分。
+    var rows := 7 if system_graphics_tab == 0 else 6
+    var row_height: float = clampf((available - gap * (rows - 1)) / (rows + 0.65), 30.0, 96.0)
     var cursor: float = top
     for entry in system_fps_rows:
         if int(entry["group"]) != system_graphics_tab:
@@ -5688,7 +5689,7 @@ func _refresh_fps_option_controls() -> void:
             value.text = "%d FPS  >" % FrameRateSettings.get_limit(scope)
     if system_fps_note != null:
         var help: Array[String] = [
-            "0%：セル調なし / 100%：標準の画風\n枠線・発光・質感は維持します。",
+            "セル強度 0%：セル調なし / 100%：標準\n戦闘ライティングは次の出撃から反映します。",
             "各行をタップしてFPS上限を変更。この端末に保存されます。\nBASEの画面は「BASE」と「施設の動き」の高い方で描画します。",
             "MAX：ゲーム画面の実ピクセル数に合わせます。\n75%・50%・25%はMAX比。UI・タッチ操作は変更しません。",
             "標準は100%。−10 / +10 で音量を微調整できます。\n試聴中も調整でき、変更は端末に保存されます。",
@@ -5771,6 +5772,9 @@ func _tap_fps_option_control(point: Vector2) -> void:
         if GraphicsSettings.OPTIONS.has(scope):
             var next_enabled: bool = not GraphicsSettings.get_enabled(scope)
             if GraphicsSettings.set_enabled(scope, next_enabled):
+                if scope == "battle_lighting":
+                    _refresh_fps_option_controls()
+                    return
                 # NEXUS can preview BASE and character ink changes immediately.
                 var compositor: Node = get_viewport().get_node_or_null(
                     "SeraIDOutlineLayer/SeraIDOutlineControl")
