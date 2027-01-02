@@ -11,8 +11,10 @@ var job := 0      # 首を動かしている振り付けの番号。新しい振
 func take() -> int: job += 1; return job
 func _init(boss: Node3D) -> void: b = boss
 var keep_roll := false
+var _pose_set := false
 func begin(soft_entry := false) -> void:
     if on: return
+    _pose_set = false
     p = b.at("head"); to = p; v = Vector3.ZERO; var x: Basis = b.xf("head").basis.orthonormalized(); e = Vector3(rad_to_deg(atan2(x.z.x, x.z.z)), rad_to_deg(-asin(clampf(x.z.y, -1, 1))), rad_to_deg(asin(clampf(x.x.y, -1, 1)))); look = Vector3(e.x, e.y, 0); ev = Vector3.ZERO; acc = Vector3.ZERO; peak = 0.0; rail = false; on = true
     # 見上げる開幕では、追視中の傾きが通常の首振りの上限を超える。
     # 同じ Y-X-Z 順で引き継ぎ、ばねで範囲内へ戻してから通常の制限に戻す。
@@ -30,22 +32,33 @@ func mouth() -> Vector3: return p + face(e) * (IO + Basis(Vector3.RIGHT, deg_to_
 func turn(yaw: float, pitch: float, roll := 0.0) -> void: look = Vector3(e.x + wrapf(yaw - e.x, -180.0, 180.0), pitch, roll)
 ## 決めた道を進む間(食らいつき)。ばねは休ませ、速さだけを渡しておくので、終わった所から勢いがつながる
 func put(q: Vector3, dt: float) -> void: rail = true; v = v.lerp((q - p) / maxf(dt, 0.001), 0.6); p = q
-func free_() -> void: rail = false; v = v.limit_length(16.0); to = p
+## 位置と角度を両方指定したコマだけ、向きのばねも休める。次の追従はこの姿勢から始める。
+func put_pose(q: Vector3, angles: Vector3, dt: float) -> void:
+    put(q, dt)
+    e = angles
+    look = angles
+    ev = Vector3.ZERO
+    _pose_set = true
+func free_() -> void: _pose_set = false; rail = false; v = v.limit_length(16.0); to = p
 func kick(dv: Vector3, de := Vector3.ZERO) -> void: v += dv; ev += de
 func step(dt: float) -> void:
     t += dt; quiet_t += dt
     for q in rings: q.t += dt
     rings = rings.filter(func(q): return q.t < 1.6)
+    var fixed_angles := _pose_set
+    _pose_set = false
     if not on: return
     var was := v; var k := idle
     var sway := Vector3(0.42 * sin(t * 0.93) + 0.20 * sin(t * 2.17 + 1.0), 0.30 * sin(t * 1.41 + 0.5) + 0.10 * sin(t * 3.30), 0.34 * sin(t * 0.71 + 2.0) + 0.14 * sin(t * 1.90)) * k      # 息づかい。周期の違う波を重ね、同じ動きを繰り返さない
     if not rail:
         for i in 2: var h := dt * 0.5; var w := TAU * f; v += ((to + sway - p) * w * w - v * 2.0 * z * w) * h; p += v * h
-    acc = acc.lerp((v - was) / maxf(dt, 0.001), 0.25); var fwd := Vector3(sin(deg_to_rad(e.x)), 0, cos(deg_to_rad(e.x))); var side := Vector3(fwd.z, 0, -fwd.x)
-    # 頭の重さは手首より前にある。上へ引かれると鼻先が遅れて下がり、横へ振られると顔が遅れてついてくる
-    var lag := Vector3(clampf(-acc.dot(side) * 0.34, -11, 11), clampf(acc.y * 0.24 - acc.dot(fwd) * 0.10, -10, 10), 0.0)
-    var g := look + lag + Vector3(2.6 * sin(t * 0.81 + 0.4) + 1.1 * sin(t * 2.30), 2.0 * sin(t * 1.41 - 0.35) + 0.6 * sin(t * 2.9), 1.0 * sin(t * 0.63 + 1.1)) * k
-    for i in 2: var h := dt * 0.5; var w := TAU * fe; ev += ((g - e) * w * w - ev * 2.0 * ze * w) * h; e += ev * h
+    acc = acc.lerp((v - was) / maxf(dt, 0.001), 0.25)
+    if not fixed_angles:
+        var fwd := Vector3(sin(deg_to_rad(e.x)), 0, cos(deg_to_rad(e.x))); var side := Vector3(fwd.z, 0, -fwd.x)
+        # 頭の重さは手首より前にある。上へ引かれると鼻先が遅れて下がり、横へ振られると顔が遅れてついてくる
+        var lag := Vector3(clampf(-acc.dot(side) * 0.34, -11, 11), clampf(acc.y * 0.24 - acc.dot(fwd) * 0.10, -10, 10), 0.0)
+        var g := look + lag + Vector3(2.6 * sin(t * 0.81 + 0.4) + 1.1 * sin(t * 2.30), 2.0 * sin(t * 1.41 - 0.35) + 0.6 * sin(t * 2.9), 1.0 * sin(t * 0.63 + 1.1)) * k
+        for i in 2: var h := dt * 0.5; var w := TAU * fe; ev += ((g - e) * w * w - ev * 2.0 * ze * w) * h; e += ev * h
     if keep_roll and absf(e.z) <= 4.0: keep_roll = false
     if not keep_roll: e.z = clampf(e.z, -4.0, 4.0)
     var sp := v.length(); peak = maxf(peak * (1.0 - 0.6 * dt), sp)      # 大きく動いて止まった所で鳴る

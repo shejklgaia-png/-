@@ -477,17 +477,29 @@ func bite(deep: bool, tell: float) -> void:
     var iv: Transform3D = boss.transform.affine_inverse(); var me: Vector3 = iv * W(); var z := Vector3(BITE_X, 9.5, clampf(me.z, 10.8, 14.0)); hd_c = map.rest * z; hd_u = Vector3(sin(deg_to_rad(-BITE_YAW)), 0, -cos(deg_to_rad(BITE_YAW)))
     fx.warn(boss.W(z), 3.4, tell + 0.16, true); show.rev(tell); snd("lock", 0.7); eyes(1.0); note("bite"); t = 0.0; rig.f = 1.15; rig.z = 0.7; var from: Vector3 = Rig.wrist(hover_tip(), Vector3(BITE_YAW, 14, 0), 11.0); boss.tw("jaw", 20.0, tell * 0.45, "io"); boss.tw("jaw", 40.0, tell * 0.40, "out", tell * 0.45)
     while t < tell:
+        # 溜めで引き切っただけの減速は衝撃に数えない。着弾時の反動は別に出す。
+        rig.peak = 0.0
         t += DT; var u := smoothstep(0.0, tell * 0.62, t); rig.idle = 1.0 - 0.9 * u; rig.to = from + Vector3(1.8, 4.6, maxf(-3.0, 0.2 - from.z)) * u + Vector3(0.10 * sin(t * 57.0), 0.07 * sin(t * 71.0), 0) * smoothstep(0.5, 1.0, t / tell); rig.turn(BITE_YAW, lerpf(14.0, 25.0, u)); _goal(0.06)
         await ticked; if g != gen: return
     # 2. 飛び込む。始めは重く、床に近いほど速い。口は触れる直前がいちばん大きい
-    hd = "bite"; snd("swing", 1.0); var a: Vector3 = rig.p; var e0: Vector3 = rig.e; var dig := 1.55 if deep else 0.5; var e1 := Vector3(BITE_YAW, BITE_PITCH, 0); var to := Rig.wrist(z - Vector3(0, dig, 0), e1, BITE_JAW); boss.tw("jaw", 47.0, 0.14, "out"); t = 0.0
-    var over := Rig.wrist(z + Vector3(0, 0.3, -0.5), Vector3(BITE_YAW, 4.0, 0), 47.0)      # 口を開けたまま、床に触れる形
-    while t < 0.20: t += DT; var u := pow(clampf(t / 0.20, 0, 1), 2.1); rig.put(a.lerp(over, u) + Vector3(0, 0.9 * sin(PI * u), 0), DT); rig.e = e0.lerp(Vector3(BITE_YAW, 4.0, 0), u); await ticked; if g != gen: return
+    hd = "bite"; snd("swing", 1.0); var a: Vector3 = rig.p; var e0: Vector3 = rig.e; var dig := 1.55 if deep else 0.5; var e1 := Vector3(BITE_YAW, BITE_PITCH, 0); var to := Rig.wrist(z - Vector3(0, dig, 0), e1, BITE_JAW); boss.tw("jaw", 47.0, 0.14, "out")
+    var open_face := Vector3(BITE_YAW, 4.0, 0)
+    var over := Rig.wrist(z + Vector3(0, 0.3, -0.5), open_face, 47.0)
+    # 60Hzで従来どおり13コマ後に着弾。最後の2コマが同じ位置にならないよう全区間に配分する。
+    var dive_steps := maxi(1, roundi(13.0 * STEP / DT))
+    for i in range(1, dive_steps + 1):
+        var u := pow(float(i) / dive_steps, 2.1)
+        rig.put_pose(a.lerp(over, u) + Vector3(0, 0.9 * sin(PI * u), 0), e0.lerp(open_face, u), DT)
+        await ticked; if g != gen: return
     # 3. 下あごが床へもぐり、上の牙が落ちて、噛み合う
     boss.s.shake = 0.45; snd("slam", 1.0); fx.slam(hd_c, 3.4); fx.shards(hd_c + Vector3.UP * 0.4, 10, 0.32, 10.0); blow(hd_c, 3.4); boss.tw("jaw", BITE_JAW, 0.11, "in"); a = rig.p; t = 0.0
     if deep: crater(z)
     else: gouge(z, false)
-    while t < 0.13: t += DT; var u := 1.0 - pow(1.0 - clampf(t / 0.13, 0, 1), 2.0); rig.put(a.lerp(to, u), DT); rig.e = Vector3(BITE_YAW, 4.0, 0).lerp(e1, u); await ticked; if g != gen: return
+    while t < 0.13:
+        t += DT
+        var u := 1.0 - pow(1.0 - clampf(t / 0.13, 0, 1), 2.0)
+        rig.put_pose(a.lerp(to, u), open_face.lerp(e1, u), DT)
+        await ticked; if g != gen: return
     snd("clank", 1.0); rig.v = Vector3.ZERO; rig.ev = Vector3.ZERO; rig.clank(1.0 if deep else 0.7)
     if deep: await stuck_in(to, e1); return
     # 浅い時: 床板をくわえて引きはがし、首を振って放り投げる
