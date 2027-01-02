@@ -1,5 +1,5 @@
 extends "res://scripts/sera_part_tuning.gd"
-## モーションスタジオ v91 の autoWalk.gait。装備単位の調整データには混ぜない。
+## モーションスタジオ v96 の autoWalk.gait。装備単位の調整データには混ぜない。
 ## 長さは mm、角度は度、割合は基準からの増減。腰高の追加分だけ脚ごとに選ぶ。
 const GAIT := {
     "roll_wave": 1,
@@ -7,33 +7,34 @@ const GAIT := {
     "blade_yaw": -21,
     "grip_wave": -65,
     "R_elbow": 1,
-    "cycle": 15,
     "twist_wave": 1,
     "lean": -23,
     "run_turn": 1,
-    "toe_front": 22,
     "blade_pitch": 29,
-    "toe_back": -64,
+    "toe_back": -34,
     "L_twist": 1,
     "grip_x": 24,
-    "waist_x": -140,
-    "waist_z": 180,
+    "waist_z": 107,
     "knee_out": -5,
     "kick": -41,
     "grip_z": -83,
     "grip_y": -150,
-    "width": 2,
-    "lift": 22,
-    "duty": -5,
+    "width": 3,
+    "lift": 50,
+    "duty": -40,
     "waist": 100,
     "twist": 10,
     "rear_span": 35,
-    "rear_bend": 73,
-    "knee": 17,
+    "knee": 150,
     "front_bend": -32,
-    "reach": -82,
+    "reach": -120,
     "spk_waist": -85,
-    "tal_waist": -100
+    "tal_waist": -100,
+    "cycle": 20,
+    "bob": 2,
+    "clearance": -70,
+    "toe_front": -11,
+    "rear_bend": 53
 }
 
 func offset(key: String) -> float:
@@ -41,12 +42,12 @@ func offset(key: String) -> float:
 
 # 腰と胸は武器によって別々の方向を向くため、プレイヤーの正面を基準にする。
 func axis_change() -> bool:
-    return not muted and (GAIT.waist_z != 0.0 or GAIT.waist_x != 0.0 or offset("axis_roll") != 0.0 or offset("axis_pitch") != 0.0)
+    return not muted and (GAIT.waist_z != 0.0 or offset("waist_x") != 0.0 or offset("axis_roll") != 0.0 or offset("axis_pitch") != 0.0)
 
 func axis_pose(forward: Vector3, weight: float) -> Transform3D:
     var front := Vector3(forward.x, 0.0, forward.z).normalized()
     var right := front.cross(Vector3.UP)
-    var shift: Vector3 = (front * GAIT.waist_z + right * GAIT.waist_x) * (0.001 * weight)
+    var shift: Vector3 = (front * GAIT.waist_z + right * offset("waist_x")) * (0.001 * weight)
     var tilt := Basis(front, deg_to_rad(offset("axis_roll") * weight)) * Basis(right, -deg_to_rad(offset("axis_pitch") * weight))
     return Transform3D(tilt, shift)
 
