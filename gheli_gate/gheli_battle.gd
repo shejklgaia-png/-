@@ -357,6 +357,7 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
         _finish_sortie("キラービー   /   撃破", true)
     elif stagger_remaining > 0.0 and before <= 0.0:
         _pending.clear()
+        _light_counter(false)
         _moves.interrupt()
         _refresh_caption()
     return result

@@ -3284,8 +3284,8 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
     var hit_id: String = locked_target_part_id
     if BittaranTuning.on and not hit_id.is_empty() and hit_id == open_leg_id():
         # 打ち終えて床に残っている脚は、装甲の合わせ目が開いている。
-        raw_attack = roundi(raw_attack * BittaranTuning.leg_damage)
-        raw_break *= BittaranTuning.leg_break
+        raw_attack = roundi(raw_attack * BittaranTuning.COUNTER_MULTIPLIER)
+        raw_break *= BittaranTuning.COUNTER_MULTIPLIER
     var attacking_leg_at_hit: String = (str(
         bittaran_rig.get("authored_leg_id")) if bittaran_rig != null else "")
     var active_at_hit: bool = (bittaran_rig != null and not str(

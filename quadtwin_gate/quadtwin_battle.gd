@@ -380,6 +380,7 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float, 
 		_finish_sortie("クアッド・アウトリガー   /   撃破", true)
 	elif bool(result.get("broken", false)) or (stagger_remaining > 0.0 and before <= 0.0):
 		_pending.clear()
+		_light_counter(false)
 		_moves.interrupt(_parts.is_intact(Parts.LEFT), _parts.is_intact(Parts.RIGHT))
 	return result
 

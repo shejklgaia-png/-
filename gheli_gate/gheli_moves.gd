@@ -271,7 +271,9 @@ func _clear_act() -> void:
 func _begin(n: int) -> void:
     _clear_act()
     id = n
-    attack_serial += 1
+    # 過熱停止は直前の射撃の後隙。同じ技の接触結果を引き継ぐ。
+    if n != BURN:
+        attack_serial += 1
     phase = "attack"
     clip = name_of(n)
     clip_time = 0.0

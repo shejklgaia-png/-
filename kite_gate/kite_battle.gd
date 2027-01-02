@@ -363,7 +363,7 @@ func _advance_target_motion(delta: float) -> void:
         _visual_dt = delta
     _pending_contact = _moves.advance(delta, player.global_position,
         _sockets.is_intact(KiteParts.LEFT), _sockets.is_intact(KiteParts.RIGHT), stunned)
-    _update_counter(_moves.attack_serial, _moves.phase == "attack" and not _held and _moves.open_rate(player.global_position) > 1.0)
+    _update_counter(_moves.attack_serial, not _held and _moves.counter_open(player.global_position))
     if _moves.can_grab(player.global_position):
         _try_grab()
 
@@ -516,6 +516,7 @@ func _bore(way: Vector3) -> void:
     if not damage_reaction_active:
         return
     _moves.bore()
+    _counter_serial = _moves.attack_serial
     _counter_contact = true
     _light_counter(false)
     _held = true
@@ -835,6 +836,7 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
         _pending_contact = {}
         _end_move_fx()
         _moves.legs = _sockets.is_intact(KiteParts.LOWER)
+        _light_counter(false)
         _moves.interrupt(_sockets.is_intact(KiteParts.LEFT), _sockets.is_intact(KiteParts.RIGHT))
         _refresh_labels()
     return result

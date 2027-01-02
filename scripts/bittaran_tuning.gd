@@ -24,8 +24,10 @@ static var en_pause: float = 0.6        # 使ってから回復が始まるま�
 static var guard_cost: float = 0.6
 static var guard_rate: float = 10.0
 static var guard_pause: float = 1.0
-static var leg_break: float = 4.0       # 空を切って開いた脚への部位破壊力
-static var leg_damage: float = 2.0      # 空を切って開いた脚への本体ダメージ
+
+# 全戦闘の橙色カウンター。難易度・旧調整データで変化させない。
+const COUNTER_MULTIPLIER := 2.0
+
 # --- ビットタラン
 static var boss_hp: float = 2800.0
 static var leg_hp: float = 700.0        # 前脚。後脚はこの0.86倍
@@ -72,8 +74,6 @@ const ITEMS := [
         ["step_en", "ステップのEN消費", 10.0, 50.0, 1.0, "", "元は15。ENは全部で100"],
         ["en_rate", "ENの回復", 8.0, 40.0, 1.0, "", "毎秒の量。元は24"]]],
     ["攻めと守り", [
-        ["leg_break", "灯った脚への部位破壊力", 1.0, 4.0, 0.1, " 倍", "空を切らせて、橙色に灯った脚を斬った時"],
-        ["leg_damage", "灯った脚への本体ダメージ", 1.0, 4.0, 0.1, " 倍", "同じく、ボスの体力を削る量"],
         ["guard_cost", "盾の消耗", 0.5, 3.0, 0.1, " 倍", "大きいほど、盾が早く割れる"],
         ["sera_hp", "セラの体力", 200.0, 800.0, 20.0, "", "標準機の値。元は320"]]],
     ["ビットタランの攻撃", [

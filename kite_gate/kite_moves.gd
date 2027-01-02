@@ -1530,14 +1530,30 @@ func slam(at: Vector3) -> void:
 func exposed() -> bool:
     return phase == "reel" or not _afar and phase == "attack" and _m.has("open") and (clip != WHIFF and clip != "天鉤" or _missed) and clip_time >= float(_m.open[0]) and clip_time <= float(_m.open[1])
 
+## カウンターの可否は弱点倍率と独立。脚を失った後は技の途中で
+## _reel に切り替わる。被弾による hurt や形態移行は含めない。
+func counter_open(from: Vector3) -> bool:
+    if reeling():
+        return true
+    if phase != "attack" or _afar or holding or _caught or id == BORE:
+        return false
+    if id == 4:
+        # 二段目の判定が切れてから。次の技に派生すればその時点で閉じる。
+        return clip_time > float(_m.hit[-1][1])
+    return exposed() and _open_side(from)
+
+func _open_side(from: Vector3) -> bool:
+    if _m.open[2] != "back":
+        return true
+    return _floor(from - _root.global_position).normalized().dot(_forward()) <= 0.1
+
 ## 今の姿勢で、この位置から斬られた時の損傷の倍率
 func open_rate(from: Vector3) -> float:
     if not exposed():
         return 1.0
     if phase == "reel":
         return Tuning.reel_rate
-    var off := _floor(from - _root.global_position).normalized()
-    if _m.open[2] == "back" and off.dot(_forward()) > 0.1:
+    if not _open_side(from):
         return 1.0
     return float(_m.open[3])
 

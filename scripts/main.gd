@@ -2807,8 +2807,8 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
     # defense mitigates the incoming attack. Break power stays independent.
     if target_parts != null:
         if _counter_lit:
-            raw_attack = roundi(raw_attack * BittaranTuning.leg_damage)
-            raw_break *= BittaranTuning.leg_break
+            raw_attack = roundi(raw_attack * BittaranTuning.COUNTER_MULTIPLIER)
+            raw_break *= BittaranTuning.COUNTER_MULTIPLIER
         if _boss_tune != null:
             raw_attack = roundi(raw_attack * _boss_tune.outgoing)
         result = target_parts.call(

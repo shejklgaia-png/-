@@ -18,6 +18,9 @@ const HALL := AABB(Vector3(-7.9, 5.3, -9.2), Vector3(15.8, 13.0, 22.4)); const D
 var gcut: Array = []; var clang_k := -1; var last := ""; var fars := 0; var back_ := false; var deep := 0.0; var cuts := 0; var cranes: Node3D = null; var wild := false; var crane_t := 0.0; var log_t: Array = []
 
 func reset() -> void:
+    _counter_from = INF
+    _counter_blocked = false
+    _blocked_jaw_job = -1
     super.reset(); foes.warden.aim = func(): return show.g.hub_at() if back_ else show.g.chest_at()
     last = ""; fars = 0; linger = 0.0; show.caged = false; wild = false; back_ = false; M.stance = 0; show.tempo = 1.0; show.pinned = cornered; corner_ = false
 func hip() -> Vector3: return gl(show.g.parts.hip)
@@ -118,6 +121,14 @@ var _counter_mats: Array[ShaderMaterial] = []
 
 var _counter_blocked := false
 var _blocked_jaw_job := -1
+# 固有の開口演出がない近接技は、最終判定の後から動作終了まで。
+# hole を変更すると通常防御や技の中断条件も変わるので分けておく。
+var _counter_from := INF
+
+func _warden_opening() -> bool:
+    if hole != "":
+        return hole != "back" or back_
+    return _counter_from < INF and show.clk[0] >= _counter_from
 
 func bite(deep: bool, tell: float) -> void:
     _counter_blocked = false
@@ -133,7 +144,7 @@ func sync_counter() -> void:
     if live and not over and not busy and foe != "" and foes[foe].hp > 0.0:
         if (foe == "head" and hd == "stuck" and not _counter_blocked) or (foe in HEADS and show.stuck and _blocked_jaw_job != boss.rig.job):
             next = foe
-        elif foe == "warden" and not _counter_blocked and hole != "" and (hole != "back" or back_) and is_open(foe):
+        elif foe == "warden" and not _counter_blocked and _warden_opening() and is_open(foe):
             next = foe
     if next == counter_id and (next != "warden" or _counter_back == back_):
         return
@@ -153,7 +164,7 @@ func sync_counter() -> void:
 
 func hit(id: String, raw: float) -> bool:
     if counter_id != "" and id == counter_id:
-        raw *= CounterTuning.leg_damage if id == "warden" else CounterTuning.leg_break
+        raw *= CounterTuning.COUNTER_MULTIPLIER
     if id == "core": var gone := super.hit(id, raw); hit_core(); return gone
     if id != "warden": return super.hit(id, raw)
     var was: float = foes.warden.hp; var lo: float = FLOORS[gstage]; if was <= 0.0 or not is_open(id): return false
@@ -257,7 +268,12 @@ func spent(c0: Array, most: float) -> Callable:
         return c0[0] or T - t0[0] > most or not alive(g)
 
 # ---- 技
-func slap() -> void: var k := [0.0]; watch(M.SLAP_, show.clk, [[28.0, false], [50.0, true]]); await show.technique(M.SLAP_, {}, k)
+func slap() -> void:
+    var k := [0.0]
+    watch(M.SLAP_, k, [[28.0, false], [50.0, true]])
+    _counter_from = float(M.SLAP_.hits[-1]) + 0.12
+    await show.technique(M.SLAP_, {}, k)
+    _counter_from = INF
 ## 連撃。途中で背後へ回られたら、振りと振りの間で止まり、背後を薙ぎ払う
 func combo() -> void:
     var g := gen; var k := [0.0]; var D: Dictionary = M.COMBO_.duplicate(); var turned := [0.0, false]; tip("around"); watch(M.COMBO_, k, [[24.0, false], [24.0, false], [28.0, false], [28.0, false], [46.0, true]])
@@ -265,7 +281,10 @@ func combo() -> void:
         turned[0] = turned[0] + DT if back_ and act != "hurt" else 0.0; if turned[0] < 0.14 or t < 0.70 or t > M.COMBO_.hits[-1] - 0.30: return false      # 最後の一撃まで進んだら、そのまま振り切る
         for h in M.COMBO_.hits: if t > h - 0.30 and t < h + 0.12: return false
         turned[1] = true; return true
-    await show.technique(D, {}, k); if not alive(g) or foes.warden.hp <= 0.0: return
+    _counter_from = float(D.hits[-1]) + 0.12
+    await show.technique(D, {}, k)
+    _counter_from = INF
+    if not alive(g) or foes.warden.hp <= 0.0: return
     if turned[1]: note("move", "reap"); await reap_back()
 ## 背後への薙ぎ払い。盾が通った向きにいて、届く長さの中なら当たる。飛ばす向きは、外側と、盾の進む向きを合わせた向き
 func reap_back() -> void:
@@ -297,7 +316,12 @@ func stamp_hit() -> void:
 func leave() -> void:
     var g := gen; var sw := randf() < 0.5 and hip().z < 9.9; if opt.has("sweep"): sw = opt.sweep == "1"      # 奥で払うと、盾が壁に入る
     if sw: note("move", "sweep"); swat()
-    await show.leave(sw); if alive(g): shut()
+    if sw:
+        _counter_blocked = false
+        _counter_from = 0.92
+    await show.leave(sw)
+    _counter_from = INF
+    if alive(g): shut()
 func swat() -> void:
     var g := gen; var jb: int = show.job; await ticked
     while alive(g) and jb == show.job and show.clk[0] < 0.62:
@@ -367,7 +391,14 @@ func hoop_hit() -> void:
                     var out := ((me() - hip()) * Vector3(1, 0, 1)).normalized(); hurt_by(boss.transform.basis * (out + Vector3.UP.cross(out) * show.side), 30.0, true); note("hoop", [snappedf(show.clk[0], 0.01), snappedf(r, 0.1)]); return
         await ticked
 ## 背後の相手ごと、背骨に引かれて壁ぎわまで飛び退る
-func shove() -> void: var g := gen; swat(); rush(0.64, 1.45, 30.0); await show.leave(true); if alive(g): shut()
+func shove() -> void:
+    var g := gen
+    swat()
+    rush(0.64, 1.45, 30.0)
+    _counter_from = 1.45
+    await show.leave(true)
+    _counter_from = INF
+    if alive(g): shut()
 ## 檻の盾は、柵にしない。中に残された時も、そのまま歩いて出られる
 func blocks() -> Array:
     if surf != "core" or not show.caged: return super.blocks()

@@ -401,6 +401,7 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float, 
 		if bool(result.get("broken", false)) and _live and not _returning_to_nexus:
 			_update_part_music()
 		_pending.clear()
+		_light_counter(false)
 		_moves.interrupt(_parts.is_intact(Parts.LEFT), _parts.is_intact(Parts.RIGHT), _parts.is_intact("leg_l"), _parts.is_intact("leg_r"))
 	return result
 
