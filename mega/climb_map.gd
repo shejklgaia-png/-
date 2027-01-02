@@ -65,9 +65,16 @@ func spot(n: String) -> Dictionary:
     return {}
 
 ## 履帯が無傷の間は、地面に崩れた束が無く、履帯の正面まで近づける
+# 左前の履板の左右端と先端。角は側面扱い。左奥は地上の範囲外まで塞ぐ。
+const TRACK_LEFT := 13.16
+const TRACK_RIGHT := 21.64
+const TRACK_FRONT := 39.5
+static func track_contact(p: Vector3) -> bool:
+    return p.x > TRACK_LEFT and p.x < TRACK_RIGHT and absf(p.z - (TRACK_FRONT + BODY)) < 0.001
+
 var pile_ground := {}
 func whole(on_: bool) -> void:
-    if on_: pile_ground = S.ground; _surface("ground", [Vector3(12, 0, 31.5), Vector3(33, 0, 31.5), Vector3(33, 0, 67), Vector3(12, 0, 67)], Vector3.UP, Vector3.ZERO, false); _block("ground", Vector2(16.4, 36.0), Vector2(1, 0), Vector2(6.0, 5.6))
+    if on_: pile_ground = S.ground; _surface("ground", [Vector3(12, 0, 31.5), Vector3(33, 0, 31.5), Vector3(33, 0, 67), Vector3(12, 0, 67)], Vector3.UP, Vector3.ZERO, false); _block("ground", Vector2(16.4, 35.0), Vector2(1, 0), Vector2(TRACK_RIGHT - 16.4, TRACK_FRONT - 35.0))
     else: S.ground = pile_ground
 ## 砲が項垂れた後: 砲身・砲塔の屋根が歩ける面になる
 func gun_down(b: Node3D) -> void:

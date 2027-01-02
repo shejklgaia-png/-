@@ -7,6 +7,7 @@ render_mode unshaded, cull_front, depth_draw_opaque;
 uniform sampler2D source_texture : source_color, filter_nearest, repeat_disable;
 uniform vec4 source_tint : source_color = vec4(1.0);
 uniform bool character_cel = false;
+uniform int raven_surface = 0;
 uniform float environment_cel_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float environment_cel_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform int material_hint = 0; // 1 external shell, 2 joint/mechanism
@@ -184,6 +185,10 @@ void fragment() {
         float alloy = mix(0.32, max(finish.y, 0.0), finish.y >= 0.0 ? mask : 0.0);
         float gloss = mix(1.0, 1.65 * (1.0 - finish.x), finish.x >= 0.0 ? mask : 0.0);
         shaded = sera_armor_cel(original, flat_normal, alloy, gloss, wear_result.a, baked_palette);
+        if (raven_surface != 0 && sera_cel_strength > 0.0) {
+            shaded = sera_raven_finish(shaded, original, flat_normal, raven_surface,
+                gloss, wear_result.a);
+        }
     } else if (!character_cel && kind != 2 && environment_cel_strength > 0.0) {
         shaded = sera_world_cel(shaded, world_normal, environment_cel_strength, environment_cel_gloss);
         shaded = max(shaded, original * scene_min_brightness);

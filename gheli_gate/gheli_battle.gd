@@ -145,10 +145,6 @@ func _build_target() -> void:
     ink.name = "ViewEdges"
     _actor.model.add_child(ink)
     _moves.setup(self, target, _actor)
-    for form in _actor.model.find_children("*_form", "MeshInstance3D", true, false):
-        var plate := (form as MeshInstance3D).material_override as ShaderMaterial
-        if plate != null and plate.shader == preload("res://gheli_gate/gheli_plate.gdshader"):
-            _counter_armor.append(plate)
     _sync_body()
 
 
@@ -351,6 +347,8 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
     _body.broke = ""
     var result := super._apply_target_part_damage(kind, roundi(raw_attack * rate), raw_break * rate, weak_stagger, extension)
     if _body.broke != "":
+        if _body.broke in _counter_ids:
+            _light_counter(target_hp > 0)
         _moves.wreck(Body.GUNS[_body.broke])
         _body.broke = ""
     if target_hp <= 0:
@@ -520,3 +518,7 @@ func _minimum_boost_camera_radius() -> float:
             camera.global_basis.x.normalized(), camera.global_basis.y.normalized(), radial / scale_factor,
             scale_factor, tan_h, tan_v, 0.04, 0.19, TARGET_FRAME_BOTTOM))
     return safe
+
+
+func _counter_candidates() -> Array:
+    return ["gun_l", "gun_r"] if Moves.uses_gun(_moves.id) else []

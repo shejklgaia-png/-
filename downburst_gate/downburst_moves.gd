@@ -29,6 +29,7 @@ const BELLY := [Vector3(0, 0, -0.5), Vector3(1.3, 2.5, 2.0)]
 const TAIL := [Vector3(0, 0, -4.2), Vector3(0.75, 2.5, 1.7)]
 
 var id := 0
+var stamping_fans := []
 var attack_serial := 0
 var phase := "stopped"           # stopped / wait / entry / idle / attack / hurt / fall
 var clip_time := 0.0             # 技の中の秒
@@ -831,7 +832,9 @@ func _m_stamp() -> void:
 		order = ["R" if broken.L else "L"]
 	_face(70.0, 0.45)
 	_hover_to = 0.5
+	stamping_fans.clear()
 	for i in order.size():
+		stamping_fans.append("fan_" + str(order[i]).to_lower())
 		_stamp_with(order[i], 0.98 + 0.86 * i, i == 0)
 	var end := 0.98 + 0.86 * (order.size() - 1)
 	_at(end + 0.22, func() -> void: _open(1.0, 1.1))

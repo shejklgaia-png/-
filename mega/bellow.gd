@@ -17,14 +17,33 @@ static func bellow(c: Node, b: Node3D, fx: Node3D, o: Dictionary) -> bool:
     while t < T2:
         t += dt; var u := smoothstep(0.0, T2, t); var y: float = yaw.call(); var sh := smoothstep(0.35, 1.0, t / T2); rig.to = (at.call() as Vector3) + (Vector3(0, lerpf(-1.5, 3.1, u), 0) - fwd(y) * lerpf(1.5, 2.3, u)) * m + Vector3(0.10 * sin(t * 61.0), 0.07 * sin(t * 77.0), 0) * sh; rig.turn(y, lerpf(p0 + 13.0, p0 - 26.0, u)); b.s.jaw = 3.0 + 5.0 * u + 1.2 * sin(t * 66.0) * sh; b.heat("eye", lerpf(e0, 1.0, u)); tick.call(); await c.ticked; if not go.call(): return false
     # 3. 頭を前へ突き出しながら、一瞬で開き切る。あごは止め具に当たって跳ね返る
-    var y0: float = yaw.call(); b.heat("eye", 1.0); c.snd("roar", 1.0); b.s.shake = maxf(b.s.shake, 0.55 * k); rig.f = 2.1; rig.z = 0.58; rig.kick(fwd(y0) * 9.0 * m + Vector3(0, -7.0, 0) * m, Vector3(0, 95.0, 0)); breath(c, b, fx, k, hold, go); t = 0.0
-    while t < 0.20: t += dt; var u := 1.0 - pow(1.0 - clampf(t / 0.20, 0, 1), 2.4); rig.to = (at.call() as Vector3) + (fwd(y0) * 1.7 + Vector3(0, 0.6, 0)) * m; rig.turn(y0, p0 - 9.0); b.s.jaw = lerpf(8.0, open + 6.0, u); tick.call(); await c.ticked; if not go.call(): return false
+    var y0: float = yaw.call(); b.heat("eye", 1.0); c.snd("roar", 1.0); b.s.shake = maxf(b.s.shake, 0.55 * k); rig.f = 2.1; rig.z = 0.58; breath(c, b, fx, k, hold, go); t = 0.0
+    # 最初の咆哮だけ、引き上げから突き出しへ約6コマでつなぐ。合計の勢いと発声時刻は同じ。
+    var first: bool = o.get("first", false)
+    var from_pos: Vector3 = rig.to
+    var from_pitch: float = rig.look.y
+    var impulse := (fwd(y0) * 9.0 + Vector3.DOWN * 7.0) * m
+    var sent := 0.0
+    while t < 0.20:
+        t += dt
+        var u := 1.0 - pow(1.0 - clampf(t / 0.20, 0, 1), 2.4)
+        var w := smoothstep(0.0, 0.1, t) if first else 1.0
+        if w > sent:
+            rig.kick(impulse * (w - sent), Vector3(0, 95.0 * (w - sent), 0))
+            sent = w
+        var goal := (at.call() as Vector3) + (fwd(y0) * 1.7 + Vector3(0, 0.6, 0)) * m
+        rig.to = from_pos.lerp(goal, w) if first else goal
+        rig.turn(y0, lerpf(from_pitch, p0 - 9.0, w))
+        b.s.jaw = lerpf(8.0, open + 6.0, u)
+        tick.call()
+        await c.ticked
+        if not go.call(): return false
     rig.rings.append({"t": 0.0, "k": 0.8 * k, "s": 1.0}); c.snd("clank", 0.6)
     # 4. 吠え続ける。右へ長く、左へ短く、また右へ長く。のどの震えが、あごと首に伝わる
     t = 0.0; rig.f = 1.15; rig.z = 0.62; rig.idle = 0.5
     while t < hold:
         t += dt; var x := t / hold; var w := (sin(PI * clampf(x / 0.42, 0, 1)) if x < 0.42 else (-0.8 * sin(PI * (x - 0.42) / 0.20) if x < 0.62 else 0.9 * sin(PI * (x - 0.62) / 0.38))); var y: float = yaw.call(); var fade := 1.0 - smoothstep(0.72, 1.0, x); var side := fwd(y + 90.0)
-        rig.to = (at.call() as Vector3) + (fwd(y) * lerpf(0.6, 1.5, fade) + Vector3(0, 0.5 * absf(w) + 0.4 * fade, 0) + side * 0.95 * w) * m + Vector3(0.05 * sin(t * 83.0), 0.05 * sin(t * 71.0), 0) * fade; rig.turn(y + 9.0 * w, p0 - 9.0 * fade - 3.0 * absf(w), 3.0 * w); b.s.jaw = lerpf(open * 0.55, open, fade) + (2.1 * sin(t * 43.0) + 1.1 * sin(t * 67.0)) * fade; b.s.shake = maxf(b.s.shake, 0.17 * k * fade); tick.call(); await c.ticked; if not go.call(): return false
+        rig.to = (at.call() as Vector3) + (fwd(y) * lerpf(0.6, 1.5, fade) + Vector3(0, 0.5 * absf(w) + 0.4 * fade, 0) + side * 0.95 * w) * m + Vector3(0.05 * sin(t * 83.0), 0.05 * sin(t * 71.0), 0) * fade; rig.turn(y + 9.0 * w, p0 - 9.0 * fade - 3.0 * absf(w), 3.0 * w); b.s.jaw = lerpf(open * 0.55, open, fade) + (6.0 * (1.0 - smoothstep(0.0, 0.12, t)) if first else 0.0) + (2.1 * sin(t * 43.0) + 1.1 * sin(t * 67.0)) * fade; b.s.shake = maxf(b.s.shake, 0.17 * k * fade); tick.call(); await c.ticked; if not go.call(): return false
     # 5. 息が切れて閉じる。頭は重さで一度下がってから、落ち着く
     t = 0.0; var j1: float = b.s.jaw; rig.f = 0.95; rig.z = 0.6; rig.idle = 0.8
     while t < 0.42: t += dt; var u := clampf(t / 0.42, 0, 1); var y: float = yaw.call(); rig.to = (at.call() as Vector3) + Vector3(0, -0.8 * sin(PI * u), 0) * m; rig.turn(y, p0 + 5.0 * sin(PI * u)); b.s.jaw = lerpf(j1, 9.0, u * u); tick.call(); await c.ticked; if not go.call(): return false

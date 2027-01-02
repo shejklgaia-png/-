@@ -1,15 +1,15 @@
 extends RefCounted
 ## キラービー戦の時計と技。共通の戦闘の物理コマからだけ進める。
-## 個性: 撃つほど銃身が焼け、銃の技を Tuning.heat_full 回出すと焼き切れて座り込む。
+## 個性: 撃つほど銃身が焼け、銃の技を Tuning.heat_full 回出すと過熱。冷却中も回転翼、尾、脚で攻める。
 ##       弾の線は、逃げると浴び続け、迎えて横切れば当たらない(Tuning.soak 秒浴びたら当たり。回避の無敵は無い)。
 ##       懐には、回転翼、尾、銃身の突き、脚が来る。
 const Actor = preload("res://gheli_gate/gheli_actor.gd")
 const Fire = preload("res://gheli_gate/gheli_fire.gd")
 const Tuning = preload("res://gheli_gate/gheli_tuning.gd")
 const Body = preload("res://gheli_gate/gheli_body.gd")
-const NAMES := {1: "掃射", 2: "挟み撃ち", 3: "航過掃射", 4: "回転翼斬り", 5: "尾の薙ぎ", 6: "脚落とし", 7: "銃身突き", 8: "大掃射", 9: "傾き斬り", 10: "弧の掃射", 11: "焼き切れ"}
+const NAMES := {1: "掃射", 2: "挟み撃ち", 3: "航過掃射", 4: "回転翼斬り", 5: "尾の薙ぎ", 6: "脚落とし", 7: "銃身突き", 8: "大掃射", 9: "傾き斬り", 10: "弧の掃射"}
 const COUNT := 10
-const BURN := 11
+const COOL_SECONDS := 3.6          # 以前と同じ冷却時間。技の時計から独立
 const GUNS := [1, 2, 3, 8, 10]
 const SIDES := {"L": 1.0, "R": -1.0}
 const LINK := 0.36
@@ -99,7 +99,7 @@ var _side := 1.0
 var _seq := 0
 var _glow := 0.0
 var _landed := 0
-var _burnt := false
+var _cool_left := 0.0
 var side_wish := 0.0                # 撮影と技デバッグで、左右を決める。0なら毎回選ぶ
 var _path := {}                    # 弧を描いて飛ぶ道
 var _over := false                 # 決着した(試行の道具が見る)
@@ -134,6 +134,8 @@ func arriving() -> bool:
 ## 奥の空から機首を起こして入り、脚をしまってから戦い始める
 func begin() -> void:
     if phase == "stopped":
+        heat = 0
+        _cool_left = 0.0
         fire.start_rotor()
         _root.position += _turned(_actor.travel("Arrive", 0.0))
         _last_at = _root.global_position
@@ -247,6 +249,9 @@ func _take() -> void:
 
 
 func _clear_act() -> void:
+    # 射撃の終了・中断時に一度だけ開始。近接技への移行では延長しない。
+    if phase == "attack" and id in GUNS and heat >= Tuning.heat_full:
+        _cool_left = COOL_SECONDS
     _events = []
     _strikes = []
     _next_event = 0
@@ -264,16 +269,13 @@ func _clear_act() -> void:
     _want = Vector3.ZERO
     slack = 0.0
     solid = true
-    _burnt = false
     fire.cease()
 
 
 func _begin(n: int) -> void:
     _clear_act()
     id = n
-    # 過熱停止は直前の射撃の後隙。同じ技の接触結果を引き継ぐ。
-    if n != BURN:
-        attack_serial += 1
+    attack_serial += 1
     phase = "attack"
     clip = name_of(n)
     clip_time = 0.0
@@ -282,19 +284,14 @@ func _begin(n: int) -> void:
     _side = 1.0 if _bearing(_player) >= 0.0 else -1.0
     if n != 1:
         _take()
-    call(["", "_m_sweep", "_m_pincer", "_m_pass", "_m_rotor", "_m_tail", "_m_drop", "_m_sting", "_m_great", "_m_cut", "_m_arc", "_m_burn"][n])
+    call(["", "_m_sweep", "_m_pincer", "_m_pass", "_m_rotor", "_m_tail", "_m_drop", "_m_sting", "_m_great", "_m_cut", "_m_arc"][n])
     _events.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
 
 func _finish() -> void:
-    var was := id
-    if was != BURN:
-        _recent.push_front(was)
-        if _recent.size() > 3:
-            _recent.pop_back()
-    if was in GUNS and (heat >= Tuning.heat_full or was == 8):
-        _begin(BURN)
-        return
+    _recent.push_front(id)
+    if _recent.size() > 3:
+        _recent.pop_back()
     _rest_for(0.8)
 
 
@@ -560,6 +557,7 @@ func _m_great() -> void:
     _at(8.05, func() -> void:
         _shoot(false)
         heat = Tuning.heat_full
+        _open(_length - 8.05)
         _to("yaw", 56.0 * _side, 0.4, "out"); _to("roll", 0.0, 0.5, "back"))
     _will(1.95, 4.65, "great")
     _will(5.3, 8.05, "great")
@@ -811,30 +809,6 @@ func wreck(side: String) -> void:
     fire.burst(_actor.gun_point(side))
 
 
-## 11 焼き切れ。銃身が焼けて撃てず、脚を出して座り込み、冷えるまで動けない
-func _m_burn() -> void:
-    _length = 5.2
-    _rotor = 0.8
-    _pair("g", 50.0, 0.7); _pair("a", 30.0, 0.7); _pair("h", 6.0, 0.6); _pair("w", 6.0, 0.6); _pair("e", -65.0, 0.7)
-    _to("gear", 1.0, 0.7); _to("pitch", 9.0, 0.35); _to("roll", 7.0, 0.4)
-    _at(0.1, func() -> void:
-        _burnt = true
-        _open(4.0))
-    _at(0.35, func() -> void: _to("y", SIT - 0.14, 0.45, "in"); _to("pitch", 0.0, 0.45); _to("roll", 0.0, 0.5))
-    _at(0.8, func() -> void:
-        fire.thump(_flat(_root.global_position))
-        jolts.append([_flat(_root.global_position), 0.45])
-        _rotor = 0.45
-        _to("y", SIT, 0.5, "back"))
-    _at(3.6, func() -> void:
-        heat = 0
-        _rotor = 1.3)
-    _at(4.1, func() -> void:
-        _burnt = false
-        _to("y", 3.04, 0.9); _pair("g", 14.0, 0.8); _pair("a", 0.0, 0.9); _pair("e", 0.0, 0.9))
-    _at(4.4, func() -> void: _to("gear", 0.0, 0.8))
-
-
 ## 近い相手からは、構えながら離れる
 func _back_off(room: float, dur: float) -> void:
     var gap := _gap(_player)
@@ -851,7 +825,7 @@ func _drive_rotors(dt: float) -> void:
     var tail := false
     if phase == "fall":
         speed = _actor.rotor_speed
-    elif attack == BURN or attack == 6:
+    elif attack == 6:
         speed = _rotor
     elif attack > 0 and slack <= 0.0:
         speed = maxf(speed, 1.4 if attack == 8 else 1.2)
@@ -918,6 +892,22 @@ func _advance_stream(dt: float) -> void:
         _hurt(30.0, way, false)
 
 
+## 描画済みの主翼の回転面と、自機のカプセルの接触を判定する。
+## 翼の拡縮、尾翼回避の傾き、床への食い込み制限も実メッシュから取得する。
+func _touch_main_rotor() -> bool:
+    var form: MeshInstance3D = _actor.main_form
+    var centre := form.to_global(Vector3.UP * Actor.TIP_Y)
+    var axis := form.global_basis.y.normalized()
+    var radius := Actor.TIP_RADIUS * form.global_basis.x.length()
+    for i in 13:
+        var gap := _player + Vector3.UP * lerpf(0.29, 1.71, float(i) / 12.0) - centre
+        var high := gap.dot(axis)
+        var rim := maxf(0.0, (gap - axis * high).length() - radius)
+        if high * high + rim * rim <= SERA * SERA:
+            return true
+    return false
+
+
 func _advance_blade() -> void:
     if _blade.is_empty():
         return
@@ -930,11 +920,8 @@ func _advance_blade() -> void:
     var struck := false
     var way := _flat(_player - body)
     match str(_blade.kind):
-        "rotor":                                # 倒した翼の前半分。中心から前へ、縁は床から見て楕円
-            var tip := 1.28 * sin(deg_to_rad(_val.pitch))
-            var deep := 2.22 * cos(deg_to_rad(_val.pitch))
-            var p := Vector2(off.x / (2.22 + SERA), (off.z - tip) / (deep + SERA))
-            struck = off.z > tip - 0.3 and p.length() <= 1.0 and float(_val.pitch) > 30.0
+        "rotor":                                # 実際に描画された主翼の回転面
+            struck = _touch_main_rotor()
             way = way.normalized() + _ahead()
         "tail":                                 # 尾の先が相手の角度を通り過ぎた時
             var turn := wrapf(rad_to_deg(atan2(-off.x, -off.z)), -180.0, 180.0)
@@ -949,12 +936,8 @@ func _advance_blade() -> void:
                 struck = struck or _touch(tip.origin - tip.basis.z.normalized() * 1.6, tip.origin, SERA + 0.24)
             struck = struck or (absf(off.x) < 1.0 and off.z > 0.8 and off.z < 2.6)
             way = _ahead()
-        "cut":                                  # 倒した回転翼の面そのものが、自機に触れたか
-            var disc := _actor.rotor_disc()
-            for i in 6:
-                var gap: Vector3 = _player + Vector3.UP * lerpf(0.2, 1.75, i / 5.0) - (disc[0] as Vector3)
-                var high := gap.dot(disc[1])
-                struck = struck or absf(high) < SERA + 0.05 and (gap - (disc[1] as Vector3) * high).length() < 2.22 + SERA * 0.7
+        "cut":                                  # 同じ主翼の回転面を使用
+            struck = _touch_main_rotor()
             way = way.normalized() * 0.5 + _ahead()
     if struck:
         _hurt(_blade.damage, way, true)
@@ -962,6 +945,10 @@ func _advance_blade() -> void:
 
 
 # --- 選ぶ ---------------------------------------------------------------
+
+static func uses_gun(n: int) -> bool:
+    return n in GUNS or n == 7
+
 
 func _choices() -> Array:
     var off := absf(_bearing(_player))
@@ -985,7 +972,12 @@ func _choices() -> Array:
         out.append([5, 1.7])
     if _hug > 3.2 or _astern > 2.2:
         out.append([6, 0.9 + 0.5 * minf(maxf(_hug, _astern), 4.0)])
-    if out.is_empty():
+    if _cool_left > 0.0:
+        # 銃身突きもガトリングを使うため除外。遠距離でも傾き斬りで接近できる。
+        out = out.filter(func(c: Array) -> bool: return not uses_gun(c[0]))
+        if out.is_empty():
+            out.append([9 if gap > 2.4 else 5, 1.0])
+    elif out.is_empty():
         out.append([3 if gap > 2.4 else 5, 1.0])
     return out
 
@@ -995,7 +987,7 @@ func _choose() -> bool:
     var total := 0.0
     for c: Array in bag:
         var w := float(c[1])
-        if not _recent.is_empty() and _recent[0] == c[0]:
+        if not _recent.is_empty() and _recent[0] == c[0] and (bag.size() > 1 or _cool_left <= 0.0):
             w = 0.0
         elif c[0] in _recent:
             w *= 0.4
@@ -1034,17 +1026,13 @@ func menacing() -> bool:
 func open_rate() -> float:
     if slack <= 0.0:
         return Tuning.shut
-    return Tuning.bare * (Tuning.burnt if _burnt else 1.0)
-
-
-func burnt() -> bool:
-    return _burnt
+    return Tuning.bare
 
 
 ## よろけた
 func interrupt() -> void:
-    if phase in ["stopped", "fall", "entry"] or _burnt:
-        return                                  # 座り込んでいる間は、そのまま斬られ続ける
+    if phase in ["stopped", "fall", "entry"]:
+        return
     _clear_act()
     phase = "hurt"
     clip = "よろけ"
@@ -1080,6 +1068,10 @@ func stand_down() -> void:
 func advance(dt: float, player: Vector3, stunned: bool) -> void:
     if phase == "stopped" or dt <= 0.0:
         return
+    if _cool_left > 0.0:
+        _cool_left = maxf(0.0, _cool_left - dt)
+        if _cool_left == 0.0:
+            heat = 0
     if _player_last.is_finite():
         _run = _run.lerp((_flat(player - _player_last) / dt).limit_length(5.0), 1.0 - exp(-dt * 9.0))
     _player_last = player
@@ -1090,7 +1082,7 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
     _astern = _astern + dt if absf(_bearing(player)) > 95.0 else maxf(0.0, _astern - dt * 3.0)
     _far = _far + dt if gap > 6.0 else maxf(0.0, _far - dt * 2.0)
     slack = maxf(0.0, slack - dt)
-    var pace := Tuning.tempo * (Tuning.fury_tempo if furious else 1.0) if phase == "attack" and not _burnt else 1.0
+    var pace := Tuning.tempo * (Tuning.fury_tempo if furious else 1.0) if phase == "attack" else 1.0
     var step := dt * pace
     match phase:
         "entry":
@@ -1108,7 +1100,7 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
             _film_time = fmod(_film_time + dt, _actor.clip_length("Hover"))
             _think(dt, stunned)
         "attack":
-            if not stunned or _burnt:
+            if not stunned:
                 _play(step)
             else:
                 step = 0.0
@@ -1142,7 +1134,7 @@ func advance(dt: float, player: Vector3, stunned: bool) -> void:
         _advance_blade()
     if _glow > 0.3 and phase != "fall" and _stream.is_empty():
         var tips: Array[Vector3] = [_actor.muzzle("L").origin, _actor.muzzle("R").origin]
-        fire.haze(tips, dt * (2.2 if _burnt else _glow))
+        fire.haze(tips, dt * (2.2 if _cool_left > 0.0 else _glow))
     for side: String in SIDES:
         if _actor.wrecked[side] and phase != "fall":
             fire.leak(_actor.gun_point(side), dt)
@@ -1192,15 +1184,6 @@ func _advance_values(dt: float) -> void:
         _val[key] = lerpf(w[0], w[1], _curve(float(w[2]) / float(w[3]), w[4])) + _carry(w[5], w[2], w[3])
         if w[2] >= w[3]:
             _tween.erase(key)
-    # 8の後など、回したまま残った体の向きを、機体の向きへ移す
-    if phase == "attack" and id == BURN and absf(float(_val.yaw)) > 0.01:
-        # 浮きの揺れで胴は中心から少しずれている。向きを移しても、胴の場所は変えない
-        var bob: Vector3 = (_actor.joints["Body"] as Node3D).position
-        bob = Vector3(bob.x, 0.0, bob.z).rotated(Vector3.UP, _root.rotation.y)
-        _root.global_position += bob - bob.rotated(Vector3.UP, deg_to_rad(_val.yaw))
-        _root.rotation.y = wrapf(_root.rotation.y + deg_to_rad(_val.yaw), -PI, PI)
-        _val.yaw = 0.0
-        _tween.erase("yaw")
 
 
 ## 向きを変える。回る速さは、少しずつ上げ、少しずつ落とす
@@ -1264,6 +1247,8 @@ func _think(dt: float, stunned: bool) -> void:
     if _wait > 0.0:
         return
     if _forced != 0:
+        if _cool_left > 0.0 and uses_gun(_forced):
+            return
         var n := _forced
         _forced = 0
         _begin(n)
@@ -1272,9 +1257,10 @@ func _think(dt: float, stunned: bool) -> void:
         return
     if not furious and health <= Tuning.fury:
         furious = true
-        _begin(8)
-        return
-    if furious and heat >= 2 and not 8 in _recent and far > 3.6 and _rng.randf() < 0.35:
+        if _cool_left <= 0.0:
+            _begin(8)
+            return
+    if _cool_left <= 0.0 and furious and heat >= 2 and not 8 in _recent and far > 3.6 and _rng.randf() < 0.35:
         _begin(8)
         return
     if not _choose():
@@ -1293,7 +1279,7 @@ func _lean(dt: float) -> void:
     var gain := back * ((_push - was) / dt).limit_length(26.0)
     var drift := back * _push
     var goal := Vector2(gain.z * 0.010 + drift.z * 0.012, -gain.x * 0.011 - drift.x * 0.018)
-    if phase == "fall" or _burnt:
+    if phase == "fall":
         goal = Vector2.ZERO
     # 道の上を飛ぶ間は、傾きは技が決めている。抜けた後に、少しずつ戻す
     _share = move_toward(_share, 1.0 if _path.is_empty() and _hook.is_empty() else 0.2, dt * 1.2)

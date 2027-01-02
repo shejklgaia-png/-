@@ -21,8 +21,9 @@ vec3 sera_armor_cel(vec3 pigment, vec3 normal_view, float metalness,
     float low_band = smoothstep(-0.27, -0.18, key);
     float mid_band = smoothstep(0.095, 0.18, key);
     float high_band = smoothstep(0.55, 0.61, key);
-    float shade = 0.492 + 0.115 * low_band + 0.223 * mid_band
-        + 0.182 * high_band + 0.064 * key;
+    // Deepen shadow bands while retaining the original sunlit level (1.012).
+    float shade = 0.360 + 0.148 * low_band + 0.275 * mid_band
+        + 0.229 * high_band + 0.064 * key;
     // Keep the direction-painted 96x32 atlas from receiving full shadow twice.
     if (baked) {
         shade = mix(1.0, shade, 0.58);
@@ -56,6 +57,27 @@ vec3 sera_armor_cel(vec3 pigment, vec3 normal_view, float metalness,
     // Ink and near-black vents should never flash white at grazing angles.
     vec3 cel = mix(pigment * shade, paint, smoothstep(0.012, 0.085, lum));
     return mix(neutral, cel, clamp(sera_cel_strength, 0.0, 1.0));
+}
+
+// KRG R04: scale the existing cel colour equally in all channels.
+// View-space reflection bands follow the camera without a cubemap or extra pass.
+vec3 sera_raven_finish(vec3 shaded, vec3 pigment, vec3 normal_view,
+        int surface_id, float gloss, float wear_mask) {
+    vec3 n = normal_view.z < 0.0 ? -normal_view : normal_view;
+    float key = dot(n, normalize(vec3(-0.71, 0.73, 0.44)));
+    float lit = smoothstep(0.14, 0.48, key);
+    float shade = mix(0.61, 0.84, lit);
+    vec3 ray = reflect(vec3(0.0, 0.0, -1.0), n);
+    float band = abs(dot(ray, normalize(vec3(0.32, 0.93, 0.18))) - 0.61);
+    float ribbon = (1.0 - smoothstep(0.018, 0.12, band)) * smoothstep(-0.3, 0.45, ray.z);
+    float graze = 1.0 - clamp(n.z, 0.0, 1.0);
+    float rim = graze * graze * smoothstep(-0.32, 0.66, n.y + 0.65 * n.x);
+    float glint = (0.12 * ribbon + 0.08 * rim) * gloss * wear_mask;
+    float peak = max(pigment.r, max(pigment.g, pigment.b));
+    float visible = smoothstep(0.035, 0.18, peak);
+    float ceiling = surface_id == 3 ? 0.96 : 0.92;
+    vec3 finish_color = shaded * min(ceiling, shade + glint);
+    return mix(shaded, finish_color, visible * clamp(sera_cel_strength, 0.0, 1.0));
 }
 
 // World-fixed palette grade for architecture and terrain. No view direction,

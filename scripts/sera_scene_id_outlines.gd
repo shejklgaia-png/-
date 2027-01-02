@@ -117,6 +117,7 @@ var _screen_material: ShaderMaterial
 var _screen_camera: Camera3D
 var _only_actors: bool = false # 線を引く相手が機体(役1と6)だけ。軽い塗り(CombatInk)を使ってよい
 var _tiled_ink: bool = false
+var _dense_ink := false
 var _battle_path := ""
 var _crop_tiles := false
 var _tile_cache := {}
@@ -218,7 +219,7 @@ func _refresh_part_preview_canvas_mode() -> void:
 func _refresh_combat_viewport_mode() -> void:
     var combat: bool = false
     _tiled_ink = false
-    var dense := false
+    _dense_ink = false
     var battle := ""
     for entry in _root_refs.values():
         var ref: WeakRef = entry as WeakRef
@@ -228,7 +229,7 @@ func _refresh_combat_viewport_mode() -> void:
         if is_instance_valid(root) and _is_combat_descendant(root):
             combat = true
             battle = BattleAreas.scene_of(root)
-            dense = _is_combat_descendant(root, &"sera_dense_ink")
+            _dense_ink = _is_combat_descendant(root, &"sera_dense_ink")
             _tiled_ink = _is_combat_descendant(root, &"sera_tiled_ink")
             break
     if battle != _battle_path:
@@ -237,7 +238,7 @@ func _refresh_combat_viewport_mode() -> void:
         _battle_path = battle
         _tile_cache.clear()
         _tiled_for = Vector2i(-1, -1)
-    _crop_tiles = not dense and not battle.is_empty() and not _tiled_ink
+    _crop_tiles = not _dense_ink and not battle.is_empty() and not _tiled_ink
     _tiled_ink = _tiled_ink or _crop_tiles
     _combat_scene_mode = combat
     _recheck_visibility = true
@@ -570,7 +571,7 @@ func _choose_ink() -> void:
     plain = plain and CombatInk.fits(_output_px_per_id_pixel, _effective_actor_inside_px(),
         _effective_actor_outside_px(), _effective_actor_seam_px())
     var tiled: bool = plain and _tiled_ink
-    var wanted: Shader = CombatInk.shader(_output_px_per_id_pixel, _effective_actor_outside_px(), tiled) if plain else SHARED_INK
+    var wanted: Shader = CombatInk.shader(_output_px_per_id_pixel, _effective_actor_outside_px(), tiled, _dense_ink) if plain else SHARED_INK
     if _screen_material.shader != wanted:
         _screen_material.shader = wanted
     var cover: Vector2i = id_viewport.size if tiled else Vector2i.ZERO
@@ -659,6 +660,14 @@ func _outline_node_added(node: Node) -> void:
         var ref: WeakRef = value as WeakRef
         var root: Node3D = ref.get_ref() as Node3D if ref != null else null
         if is_instance_valid(root) and (root == node or root.is_ancestor_of(node)):
+            if root.has_meta(&"sera_id_surface"):
+                # _rescan と同じ除外。火花や影の写しが増えても重機全体を再登録しない。
+                var ancestor: Node = node
+                while ancestor != null:
+                    if bool(ancestor.get_meta(&"sera_no_view_edges", false)):
+                        return
+                    if ancestor == root: break
+                    ancestor = ancestor.get_parent()
             var part: Node3D = node as Node3D
             # Exclude transient FX unless they are actual depth occluders.
             if root == (_base_scene.get_ref() if _base_scene != null else null) or (
@@ -1060,6 +1069,9 @@ func _update_combat_bounds(camera: Camera3D, screen: Vector2) -> void:
         var from: Vector3 = box.position
         var to: Vector3 = box.end
         var player_source: bool = record[5]
+        # 重機の箱全体がカメラの後ろなら、近接しているとみなして全画面へ広げない。
+        if record[8] != null and from.z >= 0.0:
+            continue
         if -to.z < near:
             near_plane = true
             own_near_plane = own_near_plane or player_source
@@ -1560,7 +1572,10 @@ func _rescan() -> bool:
             if _nexus_room_budget and bool(node.get_meta("sera_generated_live_edge", false)) and (
                     bool(node.get_meta("sera_skip_common_id_outline", false))):
                 continue
-            if node is Node3D and not node.has_meta(&"sera_welded"):   # まとめて描く部品は、まとめた1枚の方を数える
+            # 重機の専用描画では、対象外の節に対する親の名前・役割・材質の照合を省く。
+            # 子の走査は続ける。非描画の関節の下にも装甲がある。
+            if node is Node3D and not node.has_meta(&"sera_welded") and (
+                    surface == null or (node is GeometryInstance3D and surface.accepts(node))):
                 var part: Node3D = node as Node3D
                 var skip_ink: bool = bool(
                     part.get_meta("sera_outline_occluder_only", false))
@@ -1587,7 +1602,7 @@ func _rescan() -> bool:
                     protect_emission))
                 # Non-emissive FX and floor remain excluded/ID0; the
                 # protected lamps keep their actual depth without black ink.
-                if (eligible or occluding) and (surface == null or surface.accepts(part)):
+                if eligible or occluding:
                     desired[node.get_instance_id()] = {
                         "node": part, "occluder": occluding,
                         "protected_emission": protect_emission,
@@ -2052,7 +2067,7 @@ func _sync_combat_copies() -> bool:
         if not show_id:
             continue
         var pose: Transform3D
-        if direct_pose and record[8] != null:
+        if direct_pose and (_dense_ink or record[8] != null):
             pose = source.global_transform
         elif source.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_ON:
             pose = source.get_global_transform_interpolated() * (source.global_transform.affine_inverse() * source.global_transform)

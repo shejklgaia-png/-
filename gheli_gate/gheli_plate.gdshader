@@ -19,8 +19,6 @@ void vertex() {
     front_way = normalize((MODELVIEW_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
 }
 
-uniform float counter_light = 0.0;
-
 void fragment() {
     vec3 original = texture(source_texture, UV).rgb;
     vec3 authored = normalize(NORMAL);
@@ -54,5 +52,4 @@ void fragment() {
     ALBEDO = clamp(sera_armor_cel(original * shade, n, 0.32, 1.0, 1.0, false)
         + vec3(0.150, 0.146, 0.138) * smoothstep(0.08, 0.55, lip), vec3(0.0), vec3(1.0));
     ALBEDO = sera_far_side(ALBEDO);
-    ALBEDO = mix(ALBEDO, vec3(1.0, 0.42, 0.044), 0.72 * counter_light);
 }

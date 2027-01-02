@@ -1954,6 +1954,11 @@ func _emit_motion_afterimage(stepping: bool) -> void:
         ghosts.multimesh.set_instance_transform(slot, to_local * source.global_transform)
         ghosts.multimesh.custom_aabb = bounds
 
+# 一時的にツリーを離れるだけなら装備を保つ。
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_PREDELETE and equipment_handler != null:
+        equipment_handler.release_rig(self)
+
 func _exit_tree() -> void:
     if is_instance_valid(_afterimage_root):
         _afterimage_root.queue_free()

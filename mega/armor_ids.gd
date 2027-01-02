@@ -62,4 +62,6 @@ func sync(source: GeometryInstance3D, copy: GeometryInstance3D) -> bool:
             var solid: Variant = paint.get_shader_parameter("solid")
             ink.set_shader_parameter("solid", solid if solid != null else 0.0)
             copy.material_override = ink
+        # 奥の床・壁は、色の描画と同じく手前の部品を描いた後に回す。
+        copy.material_override.render_priority = paint.render_priority
     return true

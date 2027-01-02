@@ -1396,14 +1396,15 @@ func _build_enemy_shooter() -> void:
     add_child(enemy_shooter)
 
 # 本編・体験版で共通の通常ボス用。ビットタランは脚ごと、重機は区間ごとに独自判定。
-var _counter_armor: Array[ShaderMaterial] = []
-var _counter_lit := false
+# "" は本体。空の配列なら本体も含めて受付なし。
+var _counter_ids: Array = []
 var _counter_contact := false
 var _counter_serial := -1
 
+func _counter_candidates() -> Array:
+    return []
+
 func _update_counter(serial: int, opening: bool) -> void:
-    if _counter_armor.is_empty():
-        return
     if serial != _counter_serial:
         _counter_serial = serial
         _counter_contact = false
@@ -1411,11 +1412,16 @@ func _update_counter(serial: int, opening: bool) -> void:
         and part_break_remaining <= 0.0 and player_hp > 0.0 and target_hp > 0)
 
 func _light_counter(value: bool) -> void:
-    if value == _counter_lit or _counter_armor.is_empty():
+    if not value and _counter_ids.is_empty():
         return
-    _counter_lit = value
-    for paint in _counter_armor:
-        paint.set_shader_parameter("counter_light", 1.0 if value else 0.0)
+    var eligible := []
+    if value:
+        for part: String in _counter_candidates():
+            if part.is_empty() or target_parts.call("is_targetable", part):
+                eligible.append(part)
+    if eligible != _counter_ids:
+        _counter_ids = eligible
+        target_parts.call("show_counter", eligible)
 
 
 func _on_enemy_projectile_hit(_world_position: Vector3, incoming_direction: Vector3,
@@ -1426,7 +1432,7 @@ func _on_enemy_projectile_hit(_world_position: Vector3, incoming_direction: Vect
     var old_shield := shield
     _resolve_incoming_impact(incoming_direction, is_bullet, attack_type, non_staggering, damage_multiplier)
     if player_hp < old_hp or shield < old_shield:
-        if not _counter_armor.is_empty():
+        if _counter_serial >= 0:
             _counter_contact = true
             _light_counter(false)
         var point := _world_position
@@ -2806,13 +2812,15 @@ func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float,
     # Enemy predictive shields are disabled; only the part's normal armor
     # defense mitigates the incoming attack. Break power stays independent.
     if target_parts != null:
-        if _counter_lit:
+        if locked_target_part_id in _counter_ids:
             raw_attack = roundi(raw_attack * BittaranTuning.COUNTER_MULTIPLIER)
             raw_break *= BittaranTuning.COUNTER_MULTIPLIER
         if _boss_tune != null:
             raw_attack = roundi(raw_attack * _boss_tune.outgoing)
         result = target_parts.call(
             "apply_part_hit", locked_target_part_id, raw_attack, raw_break)
+        if bool(result["broken"]) or int(result["body_damage"]) >= target_hp:
+            _light_counter(false)
         # Every strike/Bash/kick hit now animates the struck module too,
         # including a part just destroyed or already broken in this combo.
         target_parts.call("trigger_part_hit_fx",

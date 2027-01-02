@@ -165,6 +165,14 @@ func lamp(level: float) -> void:
 
 
 ## 斬られた部位だけを、短い間赤く重ねる。hit = その部位の部品。空なら消す
+func counter(hit: Array) -> void:
+    var mask := PackedFloat32Array()
+    mask.resize(96)
+    for i in _ends[0]:
+        mask[i] = 1.0 if _parts[i] in hit else 0.0
+    armor_material().set_shader_parameter("counter_mask", mask)
+
+
 func flash(hit: Array) -> void:
     _flashing = not hit.is_empty()
     for g in _groups.size():

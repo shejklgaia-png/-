@@ -387,13 +387,21 @@ static func _make_shaded_material(geometry: GeometryInstance3D,
         if source.next_pass != null else 0)
     var strength: float = 0.0 if character_cel else environment_strength(geometry)
     var groove_warm: float = 0.0 if String(geometry.name).get_slice("_", 0) in GREY_GROOVES else 1.0
+    # KRG R04 uses separate meshes for each finish. Keep the frame and lights native.
+    var raven_surface := 0
+    if character_cel and geometry.get_meta("sera_equipment_set", "") == "KRG":
+        var label := String(geometry.name)
+        if label.ends_with("__armorMain") or label.ends_with("__armorDark"):
+            raven_surface = 1
+        elif label.ends_with("__bronze"):
+            raven_surface = 3
     var key: String = str([
         texture.get_instance_id(), source.albedo_color.to_html(true),
         hint, cull, int(iris_atlas), int(armor_only), int(baked_palette), next_id,
         source.emission.to_html(true) if source.emission_enabled else "none",
         source.emission_energy_multiplier if source.emission_enabled else 0.0,
         source.vertex_color_use_as_albedo, source.uv1_scale, source.uv1_offset,
-        scene_min_brightness, character_cel, strength, groove_warm, rect, atlas_key
+        scene_min_brightness, character_cel, strength, groove_warm, rect, atlas_key, raven_surface
     ])
     var shaded: ShaderMaterial = _shared_materials.get(key) as ShaderMaterial
     if shaded == null or preserve_per_object:
@@ -414,6 +422,8 @@ static func _make_shaded_material(geometry: GeometryInstance3D,
         shaded.set_shader_parameter("baked_palette", baked_palette)
         shaded.set_shader_parameter("material_hint", hint)
         shaded.set_shader_parameter("character_cel", character_cel)
+        if raven_surface != 0:
+            shaded.set_shader_parameter("raven_surface", raven_surface)
         shaded.set_shader_parameter("environment_cel_strength", strength)
         shaded.set_shader_parameter("environment_cel_gloss", _environment_gloss(strength))
         shaded.set_shader_parameter("armor_levels", ARMOR_STEPS)

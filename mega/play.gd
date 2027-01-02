@@ -294,16 +294,18 @@ func up_shot(back := 7.4) -> Callable:
     return func(t: float):
         var me := W(); var f := face_at(); var d := (f - me) * Vector3(1, 0, 1); d = d.normalized(); var r := d.cross(Vector3.UP)
         return [me - d * (back - minf(t, 3.0) * 0.25) + Vector3.UP * 1.15 + r * 0.9, (me + d * 4.0 + Vector3.UP * 1.6).lerp(f, 0.31), 64.0]
+func opening_active() -> bool:
+    return peek == "open" and surf == "ground" and foes.track.hp > 0.0
 func opening() -> void:
     if opt.get("intro", "1") == "0" or seen.has("open"): game_cam(99.0); peek = ""; return
     var g := gen; seen["open"] = true; peek = "open"; snd("engine", 0.7)      # 無傷の履帯を見せてから、顔。触ればすぐ動ける
     film(func(t): return [Vector3(30.2 - 0.5 * t, 2.7 + 0.35 * t, 62.5 + 0.4 * t), Vector3(18.4, 4.2 - 0.25 * t, 44.0 + 0.6 * t), 60.0], 99.0); await wait(1.8); if g != gen: return
     if peek == "open": film(up_shot(), 2.2)
     await wait(0.5); if g != gen: return
-    if surf != "ground" or foes.track.hp <= 0.0: return      # もう先へ進んでいる
-    await dock_roar(0.7, 1.0); if g != gen: return
+    if not opening_active(): return      # スキップ済みなら後から咆哮を始めない
+    await dock_roar(0.7, 1.0, true); if g != gen: return
     boss.tw("jaw", 8.0, 0.5); eyes(0.0, 0.0)
-    if peek == "open": peek = ""; game_cam(1.5)
+    if peek == "open": peek = ""; still_sec = 0.0; game_cam(1.5)
 ## 手を離して立ち止まり、弾も来ていない時だけ、顔を見上げる。触ればすぐ戻る
 func look_back(dt: float) -> void:
     unlook()
@@ -361,10 +363,10 @@ func climb_neck(N: Array, ok: Callable, each := Callable()) -> bool:
 func loom_roar(k := 0.8, hold := 1.3) -> void:
     var g := gen; await Bellow.bellow(self, boss, fx, {"at": func(): return Vector3(29.0, 26.4, 4.0), "yaw": func(): return 212.0, "pitch": 22.0, "ok": func(): return g == gen, "k": k, "hold": hold, "pre": 0.75, "jaw": 42.0})
 ## 収まったままの咆哮。肩の装甲を逆立て、首を少しだけ起こして吠える
-func dock_roar(k := 0.8, hold := 1.3) -> void:
-    var g := gen; var rig: RefCounted = boss.rig; var j: int = rig.take(); boss.tweens = boss.tweens.filter(func(q): return not q.k in ["neck", "cowl", "free", "watch", "sway"]); rig.begin(); boss.tw("free", 1.0, 0.3); boss.tw("sway", 0.0, 0.3); boss.s.watch = 0.0; boss.tw("cowl", 1.0, 0.5, "bounce", 0.12); snd("clank", 0.7)
+func dock_roar(k := 0.8, hold := 1.3, first := false) -> void:
+    var g := gen; var rig: RefCounted = boss.rig; var j: int = rig.take(); boss.tweens = boss.tweens.filter(func(q): return not q.k in ["neck", "cowl", "free", "watch", "sway"]); rig.begin(first); boss.tw("free", 1.0, 0.3); boss.tw("sway", 0.0, 0.3); boss.s.watch = 0.0; boss.tw("cowl", 1.0, 0.5, "bounce", 0.12); snd("clank", 0.7)
     var yw := func() -> float: var q: Vector3 = boss.transform.affine_inverse() * W() - rig.p; return clampf(rad_to_deg(atan2(q.x, q.z)), -30.0, 30.0)
-    if not await Bellow.bellow(self, boss, fx, {"at": func(): return Vector3(0, 28.6, 37.2), "yaw": yw, "pitch": 16.0, "ok": func(): return g == gen, "k": k, "hold": hold, "pre": 0.8, "m": 0.7, "jaw": 42.0}): return
+    if not await Bellow.bellow(self, boss, fx, {"at": func(): return Vector3(0, 28.6, 37.2), "yaw": yw, "pitch": 16.0, "ok": func(): return g == gen, "k": k, "hold": hold, "pre": 0.8, "m": 0.7, "jaw": 42.0, "first": first}): return
     rig.end(); boss.tw("neck", boss.DOCK, 0.8, "io"); boss.tw("free", 0.0, 0.8, "io"); boss.tw("watch", 1.0, 0.8, "io"); boss.tw("sway", 1.0, 0.5, "io", 0.8); boss.tw("cowl", 0.0, 0.55, "bounce", 0.6)
 func neck_home() -> void:
     var g := gen; var t := 0.0; var rig: RefCounted = boss.rig; var j: int = rig.take(); var K := HOME.duplicate(); K[0] = [0.0, rig.p, rig.e.x, rig.e.y]; if absf(rig.e.x) > 90.0: for i in [1, 2, 3]: K[i] = [K[i][0], K[i][1], [150.0, 70.0, 14.0][i - 1], K[i][3]]

@@ -243,7 +243,7 @@ func _build_target() -> void:
     ink.name = "ViewEdges"
     _actor.model.add_child(ink)
     _moves.setup(self, target, _actor, Vector3(player.position.x,0,player.position.z))
-    _counter_armor.append(_actor.look.armor_material())
+
     if battle_stage != null and battle_stage.demo_light != null:
         battle_stage.demo_light.bind_armor(_actor.look.armor_material())
     add_child(_wreck)
@@ -1297,3 +1297,13 @@ func _stable_shoulder_camera_yaw(player_bearing: float, delta: float) -> float:
 func _enforce_screen_edge(bearing: float, delta: float) -> void:
     if not _rise_camera_active and not _moves.airborne:
         super._enforce_screen_edge(bearing, delta)
+
+
+func _counter_candidates() -> Array:
+    # よろけに移ると id はゼロに戻る。直前の攻撃の当たりを使う。
+    var used := _moves.striking_parts
+    var ids := []
+    for part in _sockets.targets():
+        if part in used:
+            ids.append(part)
+    return ids

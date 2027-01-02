@@ -840,7 +840,10 @@ func _threatened() -> bool:
 
 ## 空を切って、引き戻すまで床に残っている脚。機体か盾で受け止めた時は開かない。
 func open_leg_id() -> String:
-    return str(bittaran_attack_frame.get("id", "")) if open_leg_left() > 0.0 else ""
+    if open_leg_left() <= 0.0 or target_parts == null or target_hp <= 0:
+        return ""
+    var leg := str(bittaran_attack_frame.get("id", ""))
+    return leg if target_parts.call("is_targetable", leg) and target_parts.call("is_intact", leg) else ""
 
 ## 開いている時間の残り。1で開いた瞬間、0で閉じる。
 func open_leg_left() -> float:

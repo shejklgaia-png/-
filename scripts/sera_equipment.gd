@@ -150,6 +150,14 @@ var slide_leg_chains: Dictionary = {}
 ## may still select it; the retired blade never returns to regular equipment.
 var opening_scrap_hands: bool = false
 
+# 装備側も各担当を持っている。リグの破棄時に逆向きの参照を外し、メッシュを残さない。
+func release_rig(owner_rig: Node3D) -> void:
+    if rig != owner_rig:
+        return
+    for helper in [split_joints, part_tuning, krg_pack, crw_cape, ast_pack]:
+        if helper.equipment == self:
+            helper.equipment = null
+
 func setup(target_rig: Node3D, fixed_opening_look: bool = false) -> void:
     rig = target_rig
     opening_scrap_hands = fixed_opening_look

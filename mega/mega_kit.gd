@@ -85,7 +85,9 @@ static func copy(m: ShaderMaterial) -> ShaderMaterial:
     var q: ShaderMaterial = real(m).duplicate(); if q.has_meta("real"): q.remove_meta("real")
     for k: String in shaders: if shaders[k] == q.shader and k.ends_with(FULL): q.shader = shade(k.trim_suffix(FULL)); break
     return q
-static func mine(m: Variant) -> bool: return m is ShaderMaterial and m.shader in shaders.values()
+static func mine(m: Variant) -> bool:
+    # shade() は透過・不透過の両方にこの印を付ける。部品ごとに values() を作らない。
+    return m is ShaderMaterial and m.shader != null and m.shader.has_meta(&"mega_full")
 static var haze := Color("#a89b90")
 ## 巨大重機の舞台の色。形は廃材平原のまま、地平は暖かい砂色、空の上は青灰色にして、黄色い機体と色を分ける
 static func area() -> Dictionary:
@@ -187,27 +189,37 @@ static func only_seen(parts: Dictionary, path: String) -> void:
 
 ## 履帯の外周。u(0..1) → 位置(z,y) と向き。
 const BELT := [Vector2(-8.4, 0.25), Vector2(8.4, 0.25), Vector2(11.9, 3.0), Vector2(11.9, 5.2), Vector2(8.4, 8.0), Vector2(-8.4, 8.0), Vector2(-11.9, 5.2), Vector2(-11.9, 3.0)]
-static func belt_length() -> float:
-    var l := 0.0
-    for i in BELT.size(): l += BELT[i].distance_to(BELT[(i + 1) % BELT.size()])
-    return l
-static func belt_at(d: float) -> Transform3D:
-    d = fposmod(d, belt_length())
-    for i in BELT.size():
-        var a: Vector2 = BELT[i]
-        var b: Vector2 = BELT[(i + 1) % BELT.size()]
-        var l := a.distance_to(b)
-        if d <= l:
-            var p := a.lerp(b, d / l)
-            var t := (b - a) / l
-            # 角で板が折れて見えないよう、前後の向きと混ぜる
-            var c: Vector2 = BELT[(i + 2) % BELT.size()]
-            var z: Vector2 = BELT[(i + BELT.size() - 1) % BELT.size()]
-            var nx := (c - b).normalized(); var pv := (a - z).normalized()
-            if l - d < 0.7: t = t.lerp(nx, 0.5 * (1.0 - (l - d) / 0.7)).normalized()
-            if d < 0.7: t = t.lerp(pv, 0.5 * (1.0 - d / 0.7)).normalized()
-            var f := Vector3(0, t.y, t.x)
-            var up := Vector3(0, -t.x, t.y)
-            return Transform3D(Basis(up.cross(f), up, f), Vector3(0, p.y, p.x))
-        d -= l
-    return Transform3D.IDENTITY
+# 履板46枚のために毎回外周を測り直さず、継ぎ目から順に8辺を一周だけたどる。
+static var edge_len := PackedFloat64Array()
+static var edge_dir := PackedVector2Array()
+static var perimeter := 0.0
+static func roll_treads(phase: float, intact: MultiMesh, front: MultiMesh) -> void:
+    var n := BELT.size()
+    if edge_len.is_empty():
+        for k in n:
+            var edge: Vector2 = BELT[(k + 1) % n] - BELT[k]
+            edge_len.append(edge.length())
+            edge_dir.append(edge.normalized())
+            perimeter += edge_len[k]
+    var count := intact.instance_count
+    var pitch := perimeter / count
+    var travel := fposmod(phase, perimeter)
+    var start := ceili(travel / pitch)
+    var k := 0
+    var d := pitch * start - travel
+    for j in count:
+        while k < n - 1 and d > edge_len[k]:
+            d -= edge_len[k]
+            k += 1
+        var p: Vector2 = BELT[k].lerp(BELT[(k + 1) % n], d / edge_len[k])
+        var t := edge_dir[k]
+        var left := edge_len[k] - d
+        if left < 0.7: t = t.lerp(edge_dir[(k + 1) % n], 0.5 * (1.0 - left / 0.7)).normalized()
+        elif d < 0.7: t = t.lerp(edge_dir[(k + n - 1) % n], 0.5 * (1.0 - d / 0.7)).normalized()
+        var f := Vector3(0, t.y, t.x)
+        var up := Vector3(0, -t.x, t.y)
+        var pose := Transform3D(Basis(up.cross(f), up, f), Vector3(0, p.y, p.x))
+        var id := (start + j) % count
+        intact.set_instance_transform(id, pose)
+        if front != null: front.set_instance_transform(id, pose)
+        d += pitch

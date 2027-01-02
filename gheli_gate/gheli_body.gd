@@ -16,6 +16,8 @@ var broke := ""                    # 今の一撃で壊れた砲。戦場が読�
 var _actor: Node3D
 var _boxes := {}
 var _own := {}
+var _orange: StandardMaterial3D
+var _lit_guns := []
 var _sooty := ShaderMaterial.new()
 
 
@@ -30,6 +32,8 @@ func bind(meshes: Array[MeshInstance3D]) -> void:
     _tint.render_priority = RenderOrder.PHYSICAL_TINTED_ARMOR
     _tint.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
     _tint.albedo_color = Color(1.0, 0.34, 0.16, 0.33)
+    _orange = _tint.duplicate() as StandardMaterial3D
+    _orange.albedo_color = Color(1.0, 0.62, 0.21, 0.32)
 
 
 func arm(actor: Node3D) -> void:
@@ -131,15 +135,29 @@ func advance_part_hit_fx(delta: float) -> void:
 func _clear_tint() -> void:
     for mesh in _meshes:
         mesh.material_overlay = null
+    _paint_guns()
+
+
+func _paint_guns() -> void:
     for id: String in _own:
         if not is_intact(id):              # 壊れた砲は、焦げと割れ目が残る
             for mesh: MeshInstance3D in _own[id]:
                 mesh.material_overlay = _sooty
+        else:
+            for mesh: MeshInstance3D in _own[id]:
+                if mesh.material_overlay != _tint:
+                    mesh.material_overlay = _orange if id in _lit_guns else null
 
 func reset_parts() -> void:
+    _lit_guns = []
     _left = 0.0
     for id: String in GUNS:
         if parts.has(id):
             parts[id].integrity = Tuning.gun_hp
             parts[id].broken = false
     _clear_tint()
+
+
+func show_counter(ids: Array) -> void:
+    _lit_guns = ids
+    _paint_guns()

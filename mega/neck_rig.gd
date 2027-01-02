@@ -10,9 +10,14 @@ var idle := 1.0; var rail := false; var peak := 0.0; var acc := Vector3.ZERO; va
 var job := 0      # 首を動かしている振り付けの番号。新しい振り付けが始まったら、前の物は手を離す
 func take() -> int: job += 1; return job
 func _init(boss: Node3D) -> void: b = boss
-func begin() -> void:
+var keep_roll := false
+func begin(soft_entry := false) -> void:
     if on: return
     p = b.at("head"); to = p; v = Vector3.ZERO; var x: Basis = b.xf("head").basis.orthonormalized(); e = Vector3(rad_to_deg(atan2(x.z.x, x.z.z)), rad_to_deg(-asin(clampf(x.z.y, -1, 1))), rad_to_deg(asin(clampf(x.x.y, -1, 1)))); look = Vector3(e.x, e.y, 0); ev = Vector3.ZERO; acc = Vector3.ZERO; peak = 0.0; rail = false; on = true
+    # 見上げる開幕では、追視中の傾きが通常の首振りの上限を超える。
+    # 同じ Y-X-Z 順で引き継ぎ、ばねで範囲内へ戻してから通常の制限に戻す。
+    keep_roll = soft_entry
+    if soft_entry: e.z = rad_to_deg(atan2(x.x.y, x.y.y))
     b.s.free = 1.0; b.tweens = b.tweens.filter(func(q): return not q.k in ["neck", "free"])      # 向きは今の顔のまま受け取ったので、最初から全部をこちらで決める
 func end() -> void:
     if not on: return
@@ -41,7 +46,8 @@ func step(dt: float) -> void:
     var lag := Vector3(clampf(-acc.dot(side) * 0.34, -11, 11), clampf(acc.y * 0.24 - acc.dot(fwd) * 0.10, -10, 10), 0.0)
     var g := look + lag + Vector3(2.6 * sin(t * 0.81 + 0.4) + 1.1 * sin(t * 2.30), 2.0 * sin(t * 1.41 - 0.35) + 0.6 * sin(t * 2.9), 1.0 * sin(t * 0.63 + 1.1)) * k
     for i in 2: var h := dt * 0.5; var w := TAU * fe; ev += ((g - e) * w * w - ev * 2.0 * ze * w) * h; e += ev * h
-    e.z = clampf(e.z, -4.0, 4.0)
+    if keep_roll and absf(e.z) <= 4.0: keep_roll = false
+    if not keep_roll: e.z = clampf(e.z, -4.0, 4.0)
     var sp := v.length(); peak = maxf(peak * (1.0 - 0.6 * dt), sp)      # 大きく動いて止まった所で鳴る
     if peak > 7.0 and sp < peak * 0.16 and quiet_t > 0.7 and not rail: clank(clampf(peak / 26.0, 0.3, 1.0)); peak = 0.0
 ## ガシャン。軸が止まり、続けて遊びの先のあごと板が鳴る

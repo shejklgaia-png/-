@@ -70,6 +70,15 @@ func lamps(level: float) -> void:
 
 
 ## 斬られた所だけを短く赤くする。空なら消す
+func counter(keys: Array) -> void:
+	var mask := PackedFloat32Array()
+	mask.resize(96)
+	for key: String in keys:
+		if _row.has(key):
+			mask[_row[key]] = 1.0
+	_skin.set_shader_parameter("counter_mask", mask)
+
+
 func flash(keys: Array) -> void:
 	for key: String in _row:
 		_mark(key, 1, 1.0 if key in keys else 0.0)
