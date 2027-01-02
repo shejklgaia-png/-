@@ -22,6 +22,7 @@ var slack := 0.0
 var attack_serial := 0
 var last := ""
 var counts := {}
+var _snapped := {}                   # 折れた脚
 var _table := {}
 var _way := 0.0                      # 進む向き(世界)。決めた後は変えない
 var _base := 0.0
@@ -93,13 +94,31 @@ func _gap(p: Vector3) -> float:
 	return _floor(p - _root.global_position).length()
 
 
+## 脚が折れると、その脚で当てに行く技だけが無くなる。左右どちらでも出せる技は、残った側で出す。返すのは出せる向き(true は左右を入れ替えた形)
+func _sides(m: Dictionary) -> Array:
+	var ways := []
+	for flip: bool in ([false, true] if bool(m.get("sided", false)) else [false]):
+		if m.get("parts", []).all(func(part: String) -> bool: return not _snapped.has(_other(part) if flip else part)):
+			ways.append(flip)
+	return ways
+
+
+func _other(part: String) -> String:
+	return part.left(1) + ("L" if part.ends_with("R") else "R") if part in ["FL", "FR", "RL", "RR"] else part
+
+
+func break_leg(part: String, count: int) -> float:
+	_snapped[part.trim_prefix("leg_").to_upper()] = true
+	return super.break_leg(part, count)
+
+
 func _fits(key: String, distance: float) -> bool:
 	var m: Dictionary = _table[key]
 	# 主砲か脚を失って技が減ったら、残った技を近くからも出す
 	var near: float = m.range.x * (0.45 if not cannon or broken >= 2 else 1.0)
 	if distance < near or distance > m.range.y or bool(m.get("late", false)) and health > Tuning.LATE:
 		return false
-	if broken >= 2 and bool(m.get("legs", false)):
+	if _sides(m).is_empty():
 		return false
 	return cannon or not bool(m.get("main", false))
 
@@ -145,7 +164,8 @@ func _begin(key: String) -> void:
 	if _recent.size() > 3:
 		_recent.pop_front()
 	phase = "attack"
-	poser.flip = bool(_m.get("sided", false)) and _rng.randf() < 0.5
+	var ways := _sides(_m)
+	poser.flip = bool(_m.get("sided", false)) and (_rng.randf() < 0.5 if ways.size() != 1 else ways[0])
 	poser.quarter = 0
 	_base = _root.rotation.y
 	if _m.get("square", false):

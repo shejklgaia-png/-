@@ -10,7 +10,7 @@ const SHEETS := {
 		"hard": {"boss_hp": 1900.0, "sera_hp": 600.0, "power": 2.3, "guard_cost": 0.8, "guard_heavy": 2.0, "rest": 0.4, "recover": 1.3}},
 	"QUAD_TYPE2": {
 		"normal": {"boss_hp": 1700.0, "sera_hp": 800.0, "power": 1.65, "guard_cost": 1.1, "guard_heavy": 1.9, "rest": 1.0, "recover": 1.0},
-		"hard": {"boss_hp": 1700.0, "sera_hp": 600.0, "power": 1.85, "guard_cost": 1.1, "guard_heavy": 2.0, "rest": 0.9, "recover": 1.0}},
+		"hard": {"boss_hp": 1700.0, "sera_hp": 600.0, "power": 1.75, "guard_cost": 1.1, "guard_heavy": 2.0, "rest": 0.9, "recover": 1.0}},
 }
 ## 体力がこの割合を切ると、後半だけの技が混ざる
 const LATE := 0.5

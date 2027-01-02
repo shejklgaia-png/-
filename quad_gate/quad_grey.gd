@@ -13,7 +13,7 @@ func make_table() -> Dictionary:
 		"FR": [[1.52, Vector3.ZERO], [1.84, Vector3(0.15, 0.42, 0.2), "out"], [2.02, Vector3(0.1, 0, 0.2), "in2"], [3.0, Vector3(0.1, 0, 0.2)], [3.5, Vector3.ZERO]],
 		"RR": [[1.56, Vector3.ZERO], [1.88, Vector3(0.1, 0.55, 0.1), "out"], [2.08, Vector3(0.1, 0, 0.1), "in2"], [3.0, Vector3(0.1, 0, 0.1)], [3.5, Vector3.ZERO]]}
 	return {
-		"横殴り": {"parts": ["head"], "time": 3.75, "range": Vector2(0.0, 6.8), "weight": 1.3, "rest": 0.30, "sided": true, "square": true, "turn": [Vector2(0.0, 0.95)], "lock": 1.02, "rate": 1.5, "danger": 1.5,
+		"横殴り": {"parts": ["head"], "time": 3.75, "range": Vector2(0.0, 6.8), "weight": 1.0, "rest": 0.30, "sided": true, "square": true, "turn": [Vector2(0.0, 0.95)], "lock": 1.02, "rate": 1.5, "danger": 1.5,
 			"go": [[1.0, Vector3.ZERO], [1.34, Vector3(0, 0, 0.6), "in2"], [1.75, Vector3(0, 0, 0.9), "out2"]], "reach": [1.02, 1.05, 1.34, 3.7, 1.2, 2.4], "keep": 2.6,
 			"bar": [[1.30, 1.47, 30.0, true]], "slack": [1.60, 3.05],
 			"does": [[0.05, "noise", "servo"], [1.08, "noise", "rush"], [1.30, "step_down", "FL", 1.3], [2.00, "bump", 1.2], [2.02, "step_down", "FR", 1.0], [2.08, "step_down", "RR", 1.1], [2.42, "noise", "pull"], [2.50, "bump", 0.7], [2.64, "bump", 0.6], [2.92, "bump", 0.9], [3.05, "noise", "servo"]],
@@ -70,7 +70,7 @@ func make_table() -> Dictionary:
 				"FR": [[0.54, Vector3(-0.50, 0.90, 0.1), "out2"], [0.95, Vector3(-0.62, 1.16, -0.1)], [1.12, Vector3(-0.66, 1.20, -0.15)], [1.30, Vector3(2.2, 0.05, 1.50), "in"], [1.42, Vector3(1.75, 0.28, 1.45), "out"], [1.60, Vector3(1.95, 0, 1.45), "in2"], [2.02, Vector3(1.95, 0, 1.45)], [2.28, Vector3(1.70, 0, 1.38), "out2"], [2.52, Vector3(1.78, 0, 1.40)], [2.82, Vector3(1.55, 0, 1.32)], [3.12, Vector3(0.9, 0.35, 0.7)], [3.38, Vector3.ZERO, "in2"]],
 				"RL": [[0.3, Vector3.ZERO], [0.6, Vector3(0.2, 0, -0.35)], [2.8, Vector3(0.2, 0, -0.35)], [3.3, Vector3.ZERO]],
 				"RR": [[0.3, Vector3.ZERO], [0.6, Vector3(-0.2, 0, -0.35)], [2.8, Vector3(-0.2, 0, -0.35)], [3.3, Vector3.ZERO]]}},
-		"腹落とし": {"parts": [""], "time": 4.4, "range": Vector2(0.0, 5.2), "weight": 0.35, "rest": 0.35, "lock": 9.0, "danger": 1.4, "legs": true,
+		"腹落とし": {"parts": [""], "time": 4.4, "range": Vector2(0.0, 5.2), "weight": 0.6, "rest": 0.35, "lock": 9.0, "danger": 1.4, "legs": true,
 			"through": Vector2(1.05, 1.3), "slack": [1.34, 3.05],
 			"does": [[0.05, "noise", "pump"], [0.30, "noise", "servo"], [1.06, "noise", "rush"], [1.22, "belly", "huge", 34.0], [1.30, "noise", "off", -4.0], [1.66, "noise", "squeal", -5.0], [1.84, "noise", "step"], [2.34, "noise", "step"], [2.36, "noise", "pump", -3.0], [2.84, "noise", "step"], [3.45, "step_down", "FL", 1.3], [3.45, "step_down", "FR", 1.3]],
 			"tracks": {
