@@ -13,7 +13,7 @@ func make_table() -> Dictionary:
 	_drive.flank = -1.0 if _rng.randf() < 0.5 else 1.0
 	return {
 		"挟み掃射": {"time": 3.0, "heat": 1.0, "range": Vector2(5.0, 15.0), "weight": 1.1, "rest": 0.05, "turn": [Vector2(0.0, 0.95)], "lock": 0.95, "rate": 1.3, "danger": 2.7, "sided": true,
-			"go": [[0.95, Vector3.ZERO], [2.10, Vector3(0, 0, -0.75), "lin"], [3.0, Vector3(1.9, 0, -1.5), "in2"]], "guns": [Vector2(0.95, 2.65)], "rpm": 17.0, "chip": 7.0, "high": 0.35,
+			"go": [[0.95, Vector3.ZERO], [2.10, Vector3(0, 0, -0.75), "lin"], [3.0, Vector3(1.9, 0, -1.5), "in2"]], "guns": [Vector2(0.95, 2.65)], "rpm": 17.0, "chip": 6.0, "high": 0.35,
 			"does": [[0.05, "noise", "rev"], [0.35, "noise", "servo"], [2.30, "noise", "rush", -5.0], [2.72, "noise", "case"]],
 			"tracks": {
 				"o": [[0.65, Vector3(0, -0.48, -0.15)], [0.95, Vector3(0, -0.52, -0.18)], [1.05, Vector3(0, -0.50, -0.32), "out2"], [2.10, Vector3(0, -0.46, -0.38)], [3.0, Vector3.ZERO]],
@@ -26,7 +26,7 @@ func make_table() -> Dictionary:
 				"FR": [[0.22, Vector3.ZERO], [0.46, Vector3(-0.18, 0.25, 0)], [0.65, Vector3(-0.28, 0, 0.1), "in2"], [2.20, Vector3(-0.28, 0, 0.1)], [2.95, Vector3.ZERO]]}},
 		"回り込み撃ち": {"time": 2.75, "heat": 1.0, "range": Vector2(4.5, 14.0), "weight": 1.2, "rest": 0.05, "sided": true, "live": true, "turn": [Vector2(0.0, 2.75)], "lock": 9.0, "slow": 0.85, "chase": 2.1, "bite": 0.15, "rate": 2.4, "danger": 2.4, "legs": true,
 			"go": [[0.50, Vector3.ZERO], [0.92, Vector3(2.0, 0, 0), "in2"], [2.10, Vector3(13.3, 0, 0), "lin"], [2.35, Vector3(15.3, 0, 0), "lin"], [2.55, Vector3(16.5, 0, 0), "lin"], [2.75, Vector3(17.4, 0, 0), "lin"]], "reach": [0.50, 0.52, 2.30, 6.8, 5.0, 5.0], "keep": 4.6,
-			"guns": [Vector2(0.88, 2.30)], "rpm": 14.0, "chip": 6.0, "high": 0.4,
+			"guns": [Vector2(0.88, 2.30)], "rpm": 14.0, "chip": 5.0, "high": 0.4,
 			"does": [[0.05, "noise", "rev", -1.0], [0.52, "noise", "rush"], [2.34, "noise", "case"]],
 			"tracks": {
 				"o": [[0.48, Vector3(-0.25, -0.42, 0)], [0.92, Vector3(-0.35, -0.40, 0)], [1.6, Vector3(-0.1, -0.35, 0)], [2.2, Vector3(0.1, -0.26, 0)], [2.75, Vector3.ZERO]],
@@ -63,7 +63,7 @@ func make_table() -> Dictionary:
 				"FL": [[1.75, Vector3.ZERO], [2.18, Vector3(0, 0.55, 0), "out2"], [2.36, Vector3(0, 0.58, 0)], [2.62, Vector3.ZERO, "in2"]],
 				"RL": [[3.0, Vector3.ZERO]]}},
 		"砲塔回し撃ち": {"time": 4.35, "heat": 1.4, "range": Vector2(0.0, 9.0), "weight": 1.0, "rest": 0.05, "sided": true, "live": true, "turn": [Vector2(0.0, 0.6), Vector2(3.3, 4.35)], "lock": 1.0, "again": [Vector2(3.3, 9.0)], "held": true, "danger": 3.9,
-			"guns": [Vector2(1.10, 3.85)], "rpm": 20.0, "chip": 12.0, "far": 7.0, "high": 0.2,
+			"guns": [Vector2(1.10, 3.85)], "rpm": 20.0, "chip": 10.0, "far": 7.0, "high": 0.2,
 			"go": [[3.3, Vector3.ZERO], [4.35, Vector3(1.6, 0, -1.3), "in2"]],
 			"does": [[0.05, "noise", "rev"], [0.5, "noise", "servo"], [1.05, "noise", "rush", -4.0], [2.4, "noise", "rush", -6.0], [3.5, "noise", "rush", -5.0], [3.9, "noise", "case"]],
 			"tracks": {
@@ -91,21 +91,21 @@ func make_table() -> Dictionary:
 				"FR": [[0.42, Vector3.ZERO], [0.60, Vector3(-0.1, 0.24, 0.15)], [0.76, Vector3(-0.22, 0, 0.3), "in2"], [2.84, Vector3(-0.22, 0, 0.3)], [3.08, Vector3(-0.1, 0.56, 0.2), "out2"], [3.38, Vector3(-1.15, 0, 0.45), "in2"], [3.72, Vector3(-1.30, 0, 0.50)], [4.05, Vector3(-0.9, 0, 0.3)], [4.36, Vector3.ZERO]],
 				"RL": [[2.86, Vector3.ZERO], [3.40, Vector3(0.9, 0, -0.35)], [4.02, Vector3(0.9, 0, -0.35)], [4.34, Vector3.ZERO]],
 				"RR": [[2.86, Vector3.ZERO], [3.40, Vector3(-0.9, 0, -0.35)], [4.04, Vector3(-0.9, 0, -0.35)], [4.36, Vector3.ZERO]]}},
-		"突き放し": {"parts": ["FL", "FR"], "time": 3.1, "heat": 0.4, "range": Vector2(0.0, 5.4), "weight": 1.5, "rest": 0.10, "turn": [Vector2(0.0, 0.66)], "lock": 0.68, "rate": 2.2, "danger": 1.0, "legs": true,
-			"go": [[0.68, Vector3.ZERO], [0.86, Vector3(0, 0, 0.3), "in2"], [0.95, Vector3(0, 0, 0.3)], [1.85, Vector3(0, 0, -7.2), "out2"]], "reach": [0.68, 0.69, 0.86, 3.7, 0.6, 1.9], "pull": "in2", "keep": 2.3,
-			"wheel": [[0.72, 0.98, 26.0, true]], "slack": [1.30, 2.60],
-			"does": [[0.03, "noise", "servo"], [0.70, "noise", "rush"], [0.92, "noise", "latch"], [1.34, "step_down", "FL", 1.2], [1.40, "step_down", "FR", 1.2], [1.5, "noise", "squeal", -4.0]],
+		"突き放し": {"parts": ["FL", "FR"], "time": 3.35, "heat": 0.4, "range": Vector2(0.0, 5.4), "weight": 1.5, "rest": 0.10, "turn": [Vector2(0.0, 0.91)], "lock": 0.93, "rate": 2.2, "danger": 1.25, "legs": true,
+			"go": [[0.93, Vector3.ZERO], [1.11, Vector3(0, 0, 0.3), "in2"], [1.20, Vector3(0, 0, 0.3)], [2.10, Vector3(0, 0, -7.2), "out2"]], "reach": [0.93, 0.94, 1.11, 3.7, 0.6, 1.9], "pull": "in2", "keep": 2.3,
+			"wheel": [[0.97, 1.23, 50.0, true]], "slack": [1.55, 2.85],
+			"does": [[0.03, "noise", "servo"], [0.95, "noise", "rush"], [1.17, "noise", "latch"], [1.59, "step_down", "FL", 1.2], [1.65, "step_down", "FR", 1.2], [1.75, "noise", "squeal", -4.0]],
 			"tracks": {
-				"o": [[0.50, Vector3(0, 0.12, -0.75)], [0.68, Vector3(0, 0.14, -0.85)], [0.86, Vector3(0, -0.05, 0.70), "in2"], [1.05, Vector3(0, 0.10, 0.2)], [1.38, Vector3(0, -0.55, 0.25), "in2"], [1.58, Vector3(0, -0.36, 0.3), "out2"], [1.95, Vector3(0, -0.52, 0.45)], [2.3, Vector3(0, -0.45, 0.3)], [3.0, Vector3.ZERO]],
-				"pitch": [[0.50, -17.0], [0.68, -20.0], [0.86, -12.0, "in2"], [1.05, -16.0], [1.38, 10.0, "in2"], [1.58, 3.0, "out2"], [1.95, 11.0], [2.3, 8.0], [3.0, 0.0]],
-				"gp": [[0.50, -24.0], [0.86, -18.0], [1.05, -22.0], [1.40, 18.0, "in2"], [1.60, 8.0, "out2"], [1.95, 18.0], [2.3, 14.0], [3.0, 0.0]],
-				"FL": [[0.10, Vector3.ZERO], [0.50, Vector3(-0.95, 1.15, -0.50)], [0.68, Vector3(-1.0, 1.20, -0.62)], [0.84, Vector3(-1.95, 0.55, 1.65), "in"], [0.98, Vector3(-1.85, 0.66, 1.55)], [1.34, Vector3(0.05, 0, 0.35), "in2"], [2.2, Vector3(0.05, 0, 0.35)], [2.8, Vector3.ZERO]],
-				"FR": [[0.14, Vector3.ZERO], [0.52, Vector3(0.95, 1.05, -0.50)], [0.68, Vector3(1.0, 1.10, -0.62)], [0.86, Vector3(1.95, 0.50, 1.65), "in"], [1.0, Vector3(1.85, 0.62, 1.55)], [1.40, Vector3(-0.05, 0, 0.35), "in2"], [2.2, Vector3(-0.05, 0, 0.35)], [2.8, Vector3.ZERO]],
-				"RL": [[0.5, Vector3(0.15, 0, -0.25)], [1.0, Vector3(0.15, 0, -0.25)], [1.6, Vector3.ZERO]],
-				"RR": [[0.5, Vector3(-0.15, 0, -0.25)], [1.0, Vector3(-0.15, 0, -0.25)], [1.6, Vector3.ZERO]]}},
+				"o": [[0.50, Vector3(0, 0.12, -0.75)], [0.93, Vector3(0, 0.14, -0.85)], [1.11, Vector3(0, -0.05, 0.70), "in2"], [1.30, Vector3(0, 0.10, 0.2)], [1.63, Vector3(0, -0.55, 0.25), "in2"], [1.83, Vector3(0, -0.36, 0.3), "out2"], [2.20, Vector3(0, -0.52, 0.45)], [2.55, Vector3(0, -0.45, 0.3)], [3.25, Vector3.ZERO]],
+				"pitch": [[0.50, -17.0], [0.93, -20.0], [1.11, -12.0, "in2"], [1.30, -16.0], [1.63, 10.0, "in2"], [1.83, 3.0, "out2"], [2.20, 11.0], [2.55, 8.0], [3.25, 0.0]],
+				"gp": [[0.50, -24.0], [1.11, -18.0], [1.30, -22.0], [1.65, 18.0, "in2"], [1.85, 8.0, "out2"], [2.20, 18.0], [2.55, 14.0], [3.25, 0.0]],
+				"FL": [[0.10, Vector3.ZERO], [0.50, Vector3(-0.95, 1.15, -0.50)], [0.93, Vector3(-1.0, 1.20, -0.62)], [1.09, Vector3(-1.95, 0.55, 1.65), "in"], [1.23, Vector3(-1.85, 0.66, 1.55)], [1.59, Vector3(0.05, 0, 0.35), "in2"], [2.45, Vector3(0.05, 0, 0.35)], [3.05, Vector3.ZERO]],
+				"FR": [[0.14, Vector3.ZERO], [0.77, Vector3(0.95, 1.05, -0.50)], [0.93, Vector3(1.0, 1.10, -0.62)], [1.11, Vector3(1.95, 0.50, 1.65), "in"], [1.25, Vector3(1.85, 0.62, 1.55)], [1.65, Vector3(-0.05, 0, 0.35), "in2"], [2.45, Vector3(-0.05, 0, 0.35)], [3.05, Vector3.ZERO]],
+				"RL": [[0.50, Vector3(0.15, 0, -0.25)], [1.25, Vector3(0.15, 0, -0.25)], [1.85, Vector3.ZERO]],
+				"RR": [[0.50, Vector3(-0.15, 0, -0.25)], [1.25, Vector3(-0.15, 0, -0.25)], [1.85, Vector3.ZERO]]}},
 		"排熱": {"parts": ["head"], "time": 5.5, "heat": -9.0, "range": Vector2(0.0, 60.0), "weight": 0.0, "rest": 0.45, "lock": 0.6, "danger": 1.35,
 			"slack": [1.35, 4.75], "steam": Vector2(0.55, 4.7),
-			"does": [[0.05, "noise", "off", -5.0], [0.34, "noise", "spread"], [0.50, "step_down", "FL", 0.9], [0.52, "step_down", "RR", 0.9], [0.55, "noise", "pump"], [1.15, "exhaust", "huge", 24.0], [1.5, "noise", "steam"], [2.3, "noise", "steam"], [3.1, "noise", "steam"], [3.9, "noise", "steam"], [4.78, "noise", "latch"], [4.95, "noise", "latch", 0.0, 1.1], [5.1, "noise", "servo"]],
+			"does": [[0.05, "noise", "off", -5.0], [0.34, "noise", "spread"], [0.50, "step_down", "FL", 0.9], [0.52, "step_down", "RR", 0.9], [0.55, "noise", "pump"], [1.15, "exhaust", "huge", 41.0], [1.5, "noise", "steam"], [2.3, "noise", "steam"], [3.1, "noise", "steam"], [3.9, "noise", "steam"], [4.78, "noise", "latch"], [4.95, "noise", "latch", 0.0, 1.1], [5.1, "noise", "servo"]],
 			"tracks": {
 				"o": [[0.20, Vector3(0, 0.15, 0)], [0.50, Vector3(0, -0.82, 0), "in2"], [0.68, Vector3(0, -0.68, 0), "out2"], [1.10, Vector3(0, -0.86, 0)], [1.20, Vector3(0, -0.52, 0), "out2"], [1.55, Vector3(0, -0.84, 0), "in2"], [1.80, Vector3(0, -0.58, -0.05), "out2"], [2.08, Vector3(0, -0.86, 0.02), "in2"], [2.38, Vector3(0, -0.61, -0.05), "out2"], [2.70, Vector3(0, -0.86, 0.02), "in2"], [3.04, Vector3(0, -0.65, -0.04), "out2"], [3.40, Vector3(0, -0.86, 0.02), "in2"], [3.78, Vector3(0, -0.69, -0.03), "out2"], [4.18, Vector3(0, -0.86, 0), "in2"], [4.52, Vector3(0, -0.74, 0), "out2"], [4.78, Vector3(0, -0.86, 0), "in2"], [5.15, Vector3(0, 0.12, 0), "out2"], [5.45, Vector3.ZERO]],
 				"pitch": [[0.50, 8.0, "in2"], [1.10, 9.0], [1.20, 2.0, "out2"], [1.55, 11.0, "in2"], [1.80, 5.0, "out2"], [2.08, 11.5, "in2"], [2.38, 5.5, "out2"], [2.70, 11.5, "in2"], [3.04, 6.5, "out2"], [3.40, 11.5, "in2"], [3.78, 7.5, "out2"], [4.18, 11.5, "in2"], [4.52, 9.0, "out2"], [4.78, 11.5, "in2"], [5.15, -4.0, "out2"], [5.45, 0.0]],
@@ -134,7 +134,7 @@ func make_table() -> Dictionary:
 func _pick(player_pos: Vector3) -> String:
 	if heat >= 2.9:
 		return "排熱"
-	if _clung > 2.6 and broken < 2 and last != "突き放し" and _gap(player_pos) < 5.2:
+	if _clung > 1.3 and broken < 2 and last != "突き放し" and _gap(player_pos) < 5.2:
 		_clung = 0.0
 		return "突き放し"
 	return super._pick(player_pos)

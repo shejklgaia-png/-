@@ -18,6 +18,7 @@ func _ready() -> void:
 	_sheet = Tuning.sheet(type)
 	_duel = FIGHTERS[type].new()
 	_duel.pace = float(_sheet.rest)
+	_duel.recover = float(_sheet.recover)
 	_moves = _duel
 	BittaranTuning.begin(false)
 	_shield_rules()

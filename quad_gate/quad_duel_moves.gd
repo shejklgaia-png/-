@@ -16,6 +16,7 @@ var poser := Poser.new()
 var fire := Fire.new()
 var health := 1.0
 var automatic := true
+var recover := 1.0                   # 隙から立ち直る速さ
 var pace := 1.0                      # 技と技の間の倍率(quad_duel_tuning.gd の rest)
 var slack := 0.0
 var attack_serial := 0
@@ -170,6 +171,8 @@ func _begin(key: String) -> void:
 # --- 進める --------------------------------------------------------------
 
 func _advance_attack(dt: float, player_pos: Vector3) -> void:
+	if slack > 0.0:
+		dt *= recover
 	var t0 := clip_time
 	var t := t0 + dt
 	var lock := float(_m.get("lock", 9.0))
