@@ -49,6 +49,11 @@ func _shot(name: String, turn: int) -> void:
 		clock.draw(); await RenderingServer.frame_post_draw
 		var im := root.get_texture().get_image()
 		im.save_jpg("%s_%s_%s.jpg" % [job.out, v, name], 0.9)
+		if job.get("mask", false) and v == "game":          # 影絵。機体を消した同じ画面との差で、機体の形だけを取り出す
+			paused = true; w._actor.visible = false
+			await process_frame; await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg("%s_mask_%s.jpg" % [job.out, name], 0.95)
+			w._actor.visible = true; paused = false
 		clock.rest()
 		if v == "side":
 			w.camera.make_current()

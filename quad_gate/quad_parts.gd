@@ -1,10 +1,13 @@
 extends "res://scripts/target_parts.gd"
 const Contract = preload("res://quad_gate/quad_contract.gd")
+const RenderOrder = preload("res://scripts/render_order_policy.gd")
 signal leg_broken(id: String)
 var volumes := {}
 var solids := {}
 var flash_left := 0.0
 var hud_cue := ""
+var _orange: StandardMaterial3D
+var _lit: Array[MeshInstance3D] = []
 const LABELS := {"head":"HEAD","leg_fl":"FRONT L","leg_fr":"FRONT R","leg_rl":"REAR L","leg_rr":"REAR R"}
 
 func _ready() -> void:
@@ -47,6 +50,25 @@ func gap_to(p: Vector3) -> float:
         var at := shape.global_transform.affine_inverse() * p
         best = minf(best, at.distance_to(at.clamp(-half, half)))
     return best
+
+## 共通のカウンターの橙色(gheli_gate/gheli_body.gd と同じ重ね塗り)。付く部位は main.gd の _light_counter が決める
+func show_counter(ids: Array) -> void:
+    if _orange == null:
+        _orange = StandardMaterial3D.new()
+        _orange.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        _orange.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        _orange.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+        _orange.render_priority = RenderOrder.PHYSICAL_TINTED_ARMOR
+        _orange.albedo_color = Color(1.0, 0.62, 0.21, 0.32)
+    for mesh in _lit:
+        mesh.material_overlay = null
+    _lit.clear()
+    for id: String in ids:
+        var node: Node3D = volumes[id].node
+        for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", id != "", false):
+            _lit.append(mesh)
+    for mesh in _lit:
+        mesh.material_overlay = _orange
 
 func get_part_aabb(id: String) -> AABB:
     var a: Dictionary = volumes.get(id, volumes[""])

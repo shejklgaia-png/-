@@ -5,7 +5,7 @@ extends "res://quad_gate/quad_moves.gd"
 ##  turn 車体を相手へ向けている時刻 / square 近い90度の向きで済ませる(砲塔で殴る技) / lock 狙いが決まる時刻 / rate 砲塔と車体の追う速さ
 ##  go 進み [[時刻, Vector3, つなぎ]…] / live 進む向きを、いつも相手の方から取る / reach 届かせる [決める時刻, 始め, 終わり, 先の長さ, 減らす上限, 足す上限]
 ##  bar 砲身の当たり / wheel 車輪の当たり [始め, 終わり, 威力, 吹っ飛び] / does その時刻に起きる事 [[時刻, 名前, 引数…]]
-##  hull 車体の当たり(wheel と同じ並び。どちらか1回) / guns 機銃 [[始め, 終わり]] 1門の毎秒の数 rpm、威力 chip、続けて当たる間 bite、弾着の距離 far(0なら相手の所) / slack 隙 [始め, 終わり, 受ける損傷の倍率]
+##  hull 車体の当たり(wheel と同じ並び。どちらか1回) / guns 機銃 [[始め, 終わり]] 1門の毎秒の数 rpm、威力 chip、続けて当たる間 bite、弾着の距離 far(0なら相手の所)、走る相手からの遅れの上限 trail / slack 隙 [始め, 終わり] / parts 当てに行く部位(head 砲塔と砲、FL など脚、"" 本体)。隙の間は共通のカウンターが付く
 const Fire = preload("res://quadtwin_gate/quadtwin_fire.gd")
 const Ground = preload("res://quadtwin_gate/quadtwin_ground.gd")
 const Poser = preload("res://quad_gate/quad_poser.gd")
@@ -17,7 +17,7 @@ var fire := Fire.new()
 var health := 1.0
 var automatic := true
 var slack := 0.0
-var slack_rate := 1.0
+var attack_serial := 0
 var last := ""
 var counts := {}
 var _table := {}
@@ -77,8 +77,12 @@ func menacing() -> bool:
 	return fire.inbound() or not _furrows.is_empty() or phase == "attack" and clip_time < float(_m.get("danger", 0.0))
 
 
-func open_rate() -> float:
-	return slack_rate if slack > 0.0 else 1.0
+## いまの技で当てに行く部位のうち、ロックできる物。"" は本体。共通のカウンターはここだけに付く
+func striking_parts() -> Array:
+	var out := []
+	for part: String in _m.get("parts", []):
+		out.append("leg_" + _real(part).replace("_", "").to_lower() if part in Poser.WHEELS else part)
+	return out
 
 
 # --- 選ぶ ---------------------------------------------------------------
@@ -132,6 +136,7 @@ func _choose(player_pos: Vector3) -> String:
 func _begin(key: String) -> void:
 	id = key
 	last = key
+	attack_serial += 1
 	counts[key] = int(counts.get(key, 0)) + 1
 	_m = _table[key]
 	_recent.append(key)
@@ -178,6 +183,9 @@ func _advance_attack(dt: float, player_pos: Vector3) -> void:
 	if not frozen:
 		var chase := float(_m.get("chase", 0.0))
 		_spot = _floor(player_pos) if chase <= 0.0 or t < float(_m.get("slow", 0.0)) else _spot.move_toward(_floor(player_pos), chase * dt)
+		var trail := float(_m.get("trail", 0.0))            # 走る相手から遅れてよい長さの上限
+		if trail > 0.0 and _spot.distance_to(_floor(player_pos)) > trail:
+			_spot = _spot.move_toward(_floor(player_pos), _spot.distance_to(_floor(player_pos)) - trail)
 		_way = _bearing(_spot)
 	_locked = frozen
 	for span: Vector2 in _m.get("turn", []):
@@ -188,9 +196,8 @@ func _advance_attack(dt: float, player_pos: Vector3) -> void:
 		_track(_spot, TRAVERSE * rate, dt)
 	_advance(t0, t, dt, player_pos)
 	_gun_goals(t)
-	var s: Array = _m.get("slack", [99.0, 99.0, 1.0])
+	var s: Array = _m.get("slack", [99.0, 99.0])
 	slack = maxf(0.0, float(s[1]) - t) if t >= float(s[0]) else 0.0
-	slack_rate = float(s[2])
 	if _m.has("steam") and t > _m.steam.x and t < _m.steam.y and _puff <= -0.05:
 		_puff = 0.03
 		for x in [-0.9, 0.9]:

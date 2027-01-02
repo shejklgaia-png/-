@@ -51,6 +51,7 @@ func _build_enemy_shooter() -> void:
 func _advance_target_motion(delta: float) -> void:
 	_duel.health = float(target_hp) / maxf(1.0, float(_sheet.boss_hp))
 	super._advance_target_motion(delta)
+	_update_counter(_duel.attack_serial, _live and _duel.phase == "attack" and _duel.slack > 0.0)
 
 
 func _update_enemy_fire_eligibility() -> void:
@@ -68,14 +69,23 @@ func _update_enemy_fire_eligibility() -> void:
 			_shield_rules()
 
 
+## カウンターは全戦闘で共通の仕組み(main.gd の _update_counter)。ここでは、隙の間と、技で使った部位だけを渡す
+func _counter_candidates() -> Array:
+	return _duel.striking_parts() if _duel.phase == "attack" else []
+
+
 func _apply_target_part_damage(kind: String, raw_attack: int, raw_break: float, weak_stagger: float, extension: float) -> Dictionary:
-	var rate := _duel.open_rate()
-	return super._apply_target_part_damage(kind, roundi(raw_attack * rate), raw_break, weak_stagger, extension)
+	var before := stagger_remaining
+	var result := super._apply_target_part_damage(kind, raw_attack, raw_break, weak_stagger, extension)
+	if target_hp <= 0 or bool(result.get("broken", false)) or (stagger_remaining > 0.0 and before <= 0.0):
+		_light_counter(false)
+	return result
 
 
 func _finish_sortie(message: String, defeated: bool = false) -> void:
 	if not _finished:
 		_duel.fire.clear()
+		_light_counter(false)
 	super._finish_sortie(message, defeated)
 
 
