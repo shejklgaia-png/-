@@ -54,7 +54,7 @@ func _one(kind: String, side: float, dist: float, late: bool) -> void:
 	if n > 0: m._begin(n)
 	elif kind == "break": w.debug_wing(0.0)
 	else: w.debug_base(0.0)
-	var low := {}; var slide := {}; var planted := {}; var was := {}; var fast := {}; var jump := []; var t := 0.0; var after := 0.0; var hull_low := []; var reach := 0.0
+	var low := {}; var slide := {}; var planted := {}; var was := {}; var fast := {}; var jump := []; var t := 0.0; var after := 0.0; var hull_low := []; var reach := 0.0; var still := 0.0
 	while after < 1.0 and t < 9.0:
 		await physics_frame
 		t += 1.0 / 60.0
@@ -66,6 +66,7 @@ func _one(kind: String, side: float, dist: float, late: bool) -> void:
 				var v: Vector3 = (at - was[p]) * 60.0
 				if fast.has(p): jump.append([(v - fast[p]).length(), p, t])
 				fast[p] = v
+				if m.clip_time > m._halt.x + 0.12 and m.clip_time < m._halt.y - 0.02: still = maxf(still, v.length())
 			was[p] = at
 		for s in ["L", "R"]:
 			if float(m._val["i" + s]) >= 1.0:
@@ -97,4 +98,5 @@ func _one(kind: String, side: float, dist: float, late: bool) -> void:
 	for i in 7: s += " %s %.1f@%.2f" % [jump[i][1], jump[i][0], jump[i][2]]
 	s += "\n   基部の底:"
 	for h in hull_low: s += " %.1f:%.2f" % [h[0], h[1]]
+	s += "\n   立ったままの相手へ %.0f | 止まっている間の一番速い所 %.2f m/s" % [9999.0 - w.player_hp, still]
 	print(s)

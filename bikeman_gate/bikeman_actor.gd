@@ -29,6 +29,7 @@ var skeleton: Skeleton3D
 var player: AnimationPlayer
 var meshes: Array[MeshInstance3D] = []
 var _bone := {}
+var _home := Basis.IDENTITY           # 車体の元の向き
 var _rest := {}                    # 胸(腕)や車体(脚)から見た、元の向き
 var _arm := {}
 ## 手をついた所の中心と、両手の置き場。どれも世界の点。手は置いた後に動かさない
@@ -39,6 +40,7 @@ var _low := []                     # 車体と小脚の、一番外の点 [骨, 
 var _lift := 0.0
 var _i_was := {"L": 0.0, "R": 0.0}
 var _letting := {"L": false, "R": false} # 床から手を離している途中
+var _rim_at := {}
 var _last_arm := {}                      # 前のコマの、上腕と前腕と手の関節の向き
 var _let_share := {"L": 0.0, "R": 0.0}   # 離している途中で、このコマに腕だけの形へ寄せる割合
 var pulled := 0.0                        # 手が届く所まで体を動かした量
@@ -100,6 +102,7 @@ func _learn() -> void:
     for i in skeleton.get_bone_count():
         _bone[skeleton.get_bone_name(i)] = i
     var hull := skeleton.get_bone_global_rest(_bone.body)
+    _home = hull.basis.orthonormalized()
     var chest := skeleton.get_bone_global_rest(_bone.chest)
     _rest.leg = (hull.affine_inverse() * skeleton.get_bone_global_rest(_bone.leg_main)).basis
     for s: String in SIDES:
@@ -163,6 +166,12 @@ func hull_point() -> Vector3:
     return skeleton.global_transform * (skeleton.get_bone_global_pose(_bone.body) * Vector3(0.0, -0.1, 0.15))
 
 
+## 待機の形で、車体が正面から左へどれだけ向いているか(度)
+func _skew(hull: Basis) -> float:
+    var turn := hull.orthonormalized() * _home.inverse()
+    return rad_to_deg(atan2(turn.z.x, turn.z.z))
+
+
 ## 度で、機首下げ(前へ曲げる)、左回り、右へ傾ける
 static func _euler(pitch: float, yaw: float, roll: float) -> Basis:
     return Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, deg_to_rad(pitch)) * Basis(Vector3.BACK, deg_to_rad(roll))
@@ -172,6 +181,9 @@ static func _euler(pitch: float, yaw: float, roll: float) -> Basis:
 func pose(delta: float, v: Dictionary, pin: Vector3, hold: float) -> void:
     player.advance(delta)
     var hull_i: int = _bone.body
+    # 待機の形で縁に置いた手を、車体から見た場所で覚えておく。上体をひねっても、手は縁に残る
+    for s: String in SIDES:
+        _rim_at[s] = skeleton.get_bone_global_pose(hull_i).affine_inverse() * skeleton.get_bone_global_pose(_bone["hand_" + s])
     var leg_i: int = _bone.leg_main
     var hull := skeleton.get_bone_global_pose(hull_i)
     var leg := hull.affine_inverse() * skeleton.get_bone_global_pose(leg_i)
@@ -185,7 +197,9 @@ func pose(delta: float, v: Dictionary, pin: Vector3, hold: float) -> void:
     leg.basis = Basis(Vector3.BACK, deg_to_rad(v.get("lag_r", 0.0))) * Basis(Vector3.RIGHT, -deg_to_rad(v.get("lag_p", 0.0))) * leg.basis
     skeleton.set_bone_pose_rotation(leg_i, leg.basis.get_rotation_quaternion())
     # 車体。中心(待機の高さ)を軸に傾ける
-    var bow := Transform3D(_euler(v.pitch, v.yaw, v.roll) * Basis(Vector3.UP, deg_to_rad(v.turn)), Vector3.ZERO)
+    var skew := _skew(hull.basis) * float(v.get("square", 0.0))
+    v.sy += skew
+    var bow := Transform3D(_euler(v.pitch, v.yaw - skew, v.roll) * Basis(Vector3.UP, deg_to_rad(v.turn)), Vector3.ZERO)
     var center := Vector3(0.0, HEIGHT, 0.0)
     var move := Basis(Vector3.UP, deg_to_rad(v.yaw)) * Vector3(v.x, 0.0, v.z) + Vector3.UP * float(v.y)
     var put := Transform3D(Basis.IDENTITY, center + move) * bow * Transform3D(Basis.IDENTITY, -center) * hull
@@ -228,6 +242,8 @@ func pose(delta: float, v: Dictionary, pin: Vector3, hold: float) -> void:
     _turn("neck", _euler(float(v.hp) * 0.4, float(v.hy) * 0.45, 0.0))
     _turn("head", _euler(float(v.hp) * 0.6, float(v.hy) * 0.55, 0.0))
     for s: String in SIDES:
+        if float(v["w" + s]) < 0.999:
+            _grip_rim(s)
         if float(v["w" + s]) > 0.001:
             _pose_arm(s, v)
         if _letting[s]:
@@ -353,6 +369,33 @@ func _wrist(s: String) -> Vector3:
     return (plants[s][0] as Vector3) + Vector3.UP * WRIST - (plants[s][1] as Vector3) * PALM
 
 
+## 手を車体の縁に置いたまま、肩からひじを逆算する
+func _grip_rim(s: String) -> void:
+    var goal: Transform3D = skeleton.get_bone_global_pose(_bone.body) * (_rim_at[s] as Transform3D)
+    var at := skeleton.get_bone_global_pose(_bone["upperarm_" + s]).origin
+    var elbow := skeleton.get_bone_global_pose(_bone["forearm_" + s]).origin
+    _bend_arm(s, goal.origin - at, elbow - at, goal.basis.orthonormalized())
+
+
+## 肩から見た手首の場所 reach へ腕を曲げる。pole はひじを逃がす向き
+func _bend_arm(s: String, reach: Vector3, pole: Vector3, hand_b: Basis) -> void:
+    var far := clampf(reach.length(), 0.35, ARM_A + ARM_B - 0.004)
+    var line := reach.normalized()
+    pole = pole - line * pole.dot(line)
+    pole = pole.normalized() if pole.length() > 0.02 else line.cross(Vector3.UP).normalized()
+    var open := acos(clampf((ARM_A * ARM_A + far * far - ARM_B * ARM_B) / (2.0 * ARM_A * far), -1.0, 1.0))
+    var along := (line * cos(open) + pole * sin(open)).normalized()
+    var fore := (line * far - along * ARM_A).normalized()
+    var bend := fore - along * fore.dot(along)
+    bend = bend.normalized() if bend.length() > 0.01 else -pole
+    var upper: Basis = Basis((-along).cross(bend).normalized(), -along, bend) * (_arm[s] as Basis)
+    var arm_b: Basis = upper * (_rest["upperarm_" + s] as Basis)
+    var fore_b: Basis = Basis(along.cross(bend).normalized(), along.angle_to(fore)) * upper * (_rest["forearm_" + s] as Basis)
+    _ease("upperarm_" + s, skeleton.get_bone_global_pose(_bone["clavicle_" + s]).basis.orthonormalized().inverse() * arm_b, 1.0)
+    _ease("forearm_" + s, skeleton.get_bone_global_pose(_bone["upperarm_" + s]).basis.orthonormalized().inverse() * fore_b, 1.0)
+    _ease("hand_" + s, skeleton.get_bone_global_pose(_bone["forearm_" + s]).basis.orthonormalized().inverse() * hand_b, 1.0)
+
+
 ## 手のひらを床の点に置いたまま、肩からひじと手首を逆算する。ひじは外と後ろへ逃がす
 func _plant_arm(s: String, w: float) -> void:
     var side: float = SIDES[s]
@@ -367,7 +410,7 @@ func _plant_arm(s: String, w: float) -> void:
         # 肩のすぐ近くを通ると腕が裏返るので、肩のまわりを回して運ぶ
         var from := free.origin - at
         var goal := reach.normalized()
-        var mid := (from.normalized() + goal + chest * Vector3(side * 0.7, 0.0, 0.4) + Vector3.UP * 0.7).normalized()
+        var mid := (from.normalized() + goal + chest * Vector3(side * 0.7, 0.0, 0.4)).normalized()
         reach = from.normalized().lerp(mid, w).lerp(mid.lerp(goal, w), w).normalized() * lerpf(from.length(), reach.length(), w)
     var far := clampf(reach.length(), 0.35, ARM_A + ARM_B - 0.004)
     var line := reach.normalized()

@@ -27,6 +27,7 @@ static var bare := 1.5             # 隙の間に斬った時の倍率
 static var stuck := 1.3            # 主翼が床から抜けない間と、落ちて動けない間に斬った時に、さらに掛かる倍率
 static var leg_hp := 1000.0        # 主翼の耐久。全体の体力のうち、この分を削ると主翼が壊れる。残りが基部の耐久
 static var down_time := 3.4        # 主翼が壊れて落ちた後、動けない秒
+static var stop := 1.0             # 攻撃の終わりで止まっている長さ(全部の技)
 static var low := 1.52             # 主翼が無くなった後の、車体の中心の高さ(m)
 static var swing_wide := 345.0     # 横振りで基部が回る角度(度)
 static var slam_far := 2.95        # 縦振りで、手をついた所から基部が落ちる所まで(m)
@@ -35,90 +36,105 @@ static var lag := 1.0              # 基部が上体から遅れて付いてく�
 static var wind_1 := 1.0
 static var pace_1 := 1.0
 static var gap_1 := 1.0
+static var stop_1 := 1.0
 static var hurt_1 := 1.0
 static var reach_1 := 1.0
 static var odds_1 := 1.0
 static var wind_2 := 1.0
 static var pace_2 := 1.0
 static var gap_2 := 1.0
+static var stop_2 := 1.0
 static var hurt_2 := 1.0
 static var reach_2 := 1.0
 static var odds_2 := 1.0
 static var wind_3 := 1.0
 static var pace_3 := 1.0
 static var gap_3 := 1.0
+static var stop_3 := 1.0
 static var hurt_3 := 1.0
 static var reach_3 := 1.0
 static var odds_3 := 1.0
 static var wind_4 := 1.0
 static var pace_4 := 1.0
 static var gap_4 := 1.0
+static var stop_4 := 1.0
 static var hurt_4 := 1.0
 static var reach_4 := 1.0
 static var odds_4 := 1.0
 static var wind_5 := 1.0
 static var pace_5 := 1.0
 static var gap_5 := 1.0
+static var stop_5 := 1.0
 static var hurt_5 := 1.0
 static var reach_5 := 1.0
 static var odds_5 := 1.0
 static var wind_6 := 1.0
 static var pace_6 := 1.0
 static var gap_6 := 1.0
+static var stop_6 := 1.0
 static var hurt_6 := 1.0
 static var reach_6 := 1.0
 static var odds_6 := 1.0
 static var wind_7 := 1.0
 static var pace_7 := 1.0
 static var gap_7 := 1.0
+static var stop_7 := 1.0
 static var hurt_7 := 1.0
 static var reach_7 := 1.0
 static var odds_7 := 1.0
 static var wind_8 := 1.0
 static var pace_8 := 1.0
 static var gap_8 := 1.0
+static var stop_8 := 1.0
 static var hurt_8 := 1.0
 static var reach_8 := 1.0
 static var odds_8 := 1.0
 static var wind_9 := 1.0
 static var pace_9 := 1.0
 static var gap_9 := 1.0
+static var stop_9 := 1.0
 static var hurt_9 := 1.0
 static var reach_9 := 1.0
 static var odds_9 := 1.0
 static var wind_10 := 1.0
 static var pace_10 := 1.0
 static var gap_10 := 1.0
+static var stop_10 := 1.0
 static var hurt_10 := 1.0
 static var reach_10 := 1.0
 static var odds_10 := 1.0
 static var wind_11 := 1.0
 static var pace_11 := 1.0
 static var gap_11 := 1.0
+static var stop_11 := 1.0
 static var hurt_11 := 1.0
 static var reach_11 := 1.0
 static var odds_11 := 1.0
 static var wind_12 := 1.0
 static var pace_12 := 1.0
 static var gap_12 := 1.0
+static var stop_12 := 1.0
 static var hurt_12 := 1.0
 static var reach_12 := 1.0
 static var odds_12 := 1.0
 static var wind_13 := 1.0
 static var pace_13 := 1.0
 static var gap_13 := 1.0
+static var stop_13 := 1.0
 static var hurt_13 := 1.0
 static var reach_13 := 1.0
 static var odds_13 := 1.0
 static var wind_14 := 1.0
 static var pace_14 := 1.0
 static var gap_14 := 1.0
+static var stop_14 := 1.0
 static var hurt_14 := 1.0
 static var reach_14 := 1.0
 static var odds_14 := 1.0
 static var wind_15 := 1.0
 static var pace_15 := 1.0
 static var gap_15 := 1.0
+static var stop_15 := 1.0
 static var hurt_15 := 1.0
 static var reach_15 := 1.0
 static var odds_15 := 1.0
@@ -127,6 +143,7 @@ static var odds_15 := 1.0
 const ITEMS := [["主翼と基部", [
 	["leg_hp", "主翼の耐久", 100, 4000, 10, "", "全体の体力のうち、主翼の分。残りが基部の耐久"],
 	["down_time", "落ちた後の隙", 1.0, 8.0, 0.1, " 秒", "主翼が壊れて落ちてから、動き出すまで"],
+	["stop", "終わりの停止の長さ", 0.1, 3.0, 0.05, " 倍", "全部の技の、振り抜いた後に止まる間。技ごとにも変えられる"],
 	["low", "主翼が無い時の高さ", 1.4, 3.0, 0.02, " m", "床から車体の中心まで。1.40で底が床に付く"],
 	["swing_wide", "横振りの大きさ", 200, 520, 5, " 度", "基部が腕を軸に回る角度"],
 	["slam_far", "縦振りの大きさ", 2.4, 3.3, 0.05, " m", "手をついた所から、基部が落ちる所まで"],
@@ -142,6 +159,7 @@ const MOVE_ITEMS := [
 	["wind", "溜めの長さ", 0.5, 2.5, 0.05, " 倍", "動き出しから、振り始めるまで"],
 	["pace", "振りの速さ", 0.5, 1.8, 0.05, " 倍", "振り始めてから、隙に入るまで"],
 	["gap", "隙の長さ", 0.3, 3.0, 0.05, " 倍", "振り終わってから、次に動くまで"],
+	["stop", "終わりの停止の長さ", 0.1, 3.0, 0.05, " 倍", "振り抜いた形で、ぴたりと止まっている間"],
 	["hurt", "威力", 0, 4, 0.05, " 倍", "この技だけのダメージ"],
 	["reach", "届く距離", 0.5, 1.8, 0.05, " 倍", "踏み込みの長さと、床を打つ範囲"],
 	["odds", "出やすさ", 0, 5, 0.1, " 倍", "0でこの技を出さない"],
