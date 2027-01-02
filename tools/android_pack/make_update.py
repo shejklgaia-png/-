@@ -169,7 +169,22 @@ def main():
     same = lambda s, was: s in now and was.get(s) == now[s] and was.get(s + ".import") == now.get(s + ".import")
     # 元のファイルが土台から変わった物と、前の更新が運んでいた物を入れる
     skip = lambda s: s == CONFIG or app == OLD and OLD_OWN.fullmatch(s)
-    must = lambda s: app == OLD and DIFFERS.fullmatch(s)
+    # 土台709以降では、_fix が置き換えた古い行を _hi から省いてある。
+    # 後の修正で部屋が元に戻る場合は、未変更の _hi も完全な原本から配り直す。
+    restore_hi = set()
+    if app >= 709:
+        import compact_mega
+        for stem, old_keys in compact_mega.OLD_KEYS.items():
+            fix = f"mega/{stem}_fix.bin"
+            hi = f"mega/{stem}_hi.bin"
+            if fix not in then or hi not in then or same(fix, then):
+                continue
+            if fix not in full or hi not in full:
+                sys.exit(f"{stem}: 土台にある修正データは削除せず、空の辞書で置き換えてください")
+            rooms = {k.partition("__p")[0] for k in compact_mega.rows(full[fix])}
+            if any(k.partition("__p")[0] not in rooms for k in old_keys):
+                restore_hi.add(hi)
+    must = lambda s: s in restore_hi or (app == OLD and DIFFERS.fullmatch(s))
     want = {p: b for p, b in full.items() if p not in FIXED and not skip(origin(p)) and (not same(root(origin(p)), then) or origin(p) in held or must(origin(p)))}
     recent = tree(last) if last else {}
     packed = {p: diet.reads_packed(ROOT / p) for p in want if p.endswith(".glb")}

@@ -347,6 +347,13 @@ class Reel extends Control:
     var _cards: Dictionary = {} # 種類 → カードの配列
     var _fixed: Array[Control] = []
     var _rail: ColorRect
+    # 各辺の両側で一番近いカード端。前回と同じ不等式が成り立つ間は割り当ても同じ。
+    var _left := Vector2(-INF, INF)
+    var _right := Vector2(-INF, INF)
+    var _top := Vector2(-INF, INF)
+    var _bottom := Vector2(-INF, INF)
+    var _valid := false
+    var _horizontal := false
 
     func _init() -> void:
         mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -364,6 +371,7 @@ class Reel extends Control:
             canvas.remove_child(node)
             node.queue_free()
         _fixed.clear()
+        _valid = false
         spots.clear()
         column_heights.clear()
         last_column = 0
@@ -382,6 +390,7 @@ class Reel extends Control:
         _fixed.append(node)
 
     func add(kind: String, item: Dictionary, area: Rect2) -> void:
+        _valid = false
         spots.append({"kind": kind, "item": item, "area": area})
 
     func set_column(index: int) -> void:
@@ -411,13 +420,50 @@ class Reel extends Control:
         if scroll != value:
             speed = 0.0
         canvas.position.y = roundf(-scroll)
+        _refresh_cards()
+        _rail.visible = content > size.y + 1.0
+        _rail.size = Vector2(4.0, maxf(40.0, size.y * size.y / maxf(1.0, content)))
+        _rail.position = Vector2(size.x - 5.0, (size.y - _rail.size.y) * scroll / maxf(1.0, limit))
+
+    func _refresh_cards() -> void:
+        var dx := canvas.position.x
+        var width := size.x - 9.0
+        var top := scroll - 80.0
+        var bottom := scroll + size.y + 80.0
+        var horizontal := last_column > 0
+        if (_valid and _horizontal == horizontal
+                and _left.x + dx <= 0.0 and _left.y + dx > 0.0
+                and _right.x + dx < width and _right.y + dx >= width
+                and _top.x <= top and _top.y > top
+                and _bottom.x < bottom and _bottom.y >= bottom):
+            return
+        _valid = true
+        _horizontal = horizontal
+        _left = Vector2(-INF, INF)
+        _right = Vector2(-INF, INF)
+        _top = Vector2(-INF, INF)
+        _bottom = Vector2(-INF, INF)
         var wanted: Dictionary = {}
         for i in range(spots.size()):
             var area: Rect2 = spots[i]["area"]
-            if last_column > 0 and (area.end.x + canvas.position.x <= 0 or area.position.x + canvas.position.x >= size.x - 9):
+            if horizontal:
+                if area.end.x + dx <= 0.0:
+                    _left.x = maxf(_left.x, area.end.x)
+                    continue
+                if area.position.x + dx >= width:
+                    _right.y = minf(_right.y, area.position.x)
+                    continue
+                _left.y = minf(_left.y, area.end.x)
+                _right.x = maxf(_right.x, area.position.x)
+            if area.end.y <= top:
+                _top.x = maxf(_top.x, area.end.y)
                 continue
-            if area.end.y > scroll - 80.0 and area.position.y < scroll + size.y + 80.0:
-                wanted[i] = true
+            if area.position.y >= bottom:
+                _bottom.y = minf(_bottom.y, area.position.y)
+                continue
+            _top.y = minf(_top.y, area.end.y)
+            _bottom.x = maxf(_bottom.x, area.position.y)
+            wanted[i] = true
         var idle: Dictionary = {}
         for kind: String in _cards:
             idle[kind] = []
@@ -449,9 +495,6 @@ class Reel extends Control:
             bind.call(card, spots[i]["item"])
             card.show()
             card.queue_redraw()
-        _rail.visible = content > size.y + 1.0
-        _rail.size = Vector2(4.0, maxf(40.0, size.y * size.y / maxf(1.0, content)))
-        _rail.position = Vector2(size.x - 5.0, (size.y - _rail.size.y) * scroll / maxf(1.0, limit))
 
     func shown_cards() -> Array[Tile]:
         var shown: Array[Tile] = []

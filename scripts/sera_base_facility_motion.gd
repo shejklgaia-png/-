@@ -51,6 +51,9 @@ var _material_running: bool = false
 var _material_has_completed: bool = false
 var _print_variant: int = 0
 var _next_print_variant: int = 0
+# LABOだけで使用。各部位と関節の対応、印刷を休む間の姿勢は時刻に依存しない。
+var _lab_groups: Dictionary = {}
+var _lab_parked: Array[Dictionary] = []
 var _intake_preparing: bool = false
 var _intake_received: int = 0
 const INTAKE_LOCAL = {
@@ -125,6 +128,15 @@ func bind_to(model: Node3D, key: String) -> void:
     _model = model
     facility_key = key
     _parts = source
+    if key == "LABO":
+        _lab_groups.clear()
+        _lab_parked.clear()
+        for arm_index in range(3):
+            _lab_parked.append(LabPrintArms.poses(arm_index, 0.0, false))
+            for group in LabPrintArms.GROUPS:
+                var arm_feature: String = LabPrintArms.feature(arm_index, group)
+                if source.has(arm_feature):
+                    _lab_groups[arm_feature] = {"index": arm_index, "group": group}
     _body_yaw = float(model.get_meta("body_yaw", 0.0))
     _model_scale = float(model.get_meta("visual_model_scale", 1.0))
     model.add_child(self)
@@ -226,11 +238,6 @@ func _lab_position(rest: Transform3D, local: Vector3) -> Transform3D:
 func _lab_pose(feature: String, slot: int, rest: Transform3D, t: float,
         target: Vector3, elbow: Vector3, wrist: Vector3) -> Transform3D:
     # Monotonic layer height; articulated nozzle poses are sampled separately.
-    var progress: float = clampf((t - 0.35) / 5.65, 0.025, 1.0)
-    var grip: float = _lab_ease(t, 9.0, 9.5) * (1.0 - _lab_ease(t, 14.2, 14.7))
-    var lift: float = _lab_ease(t, 1.4, 2.4) * (1.0 - _lab_ease(t, 15.5, 16.4))
-    var opening: float = _lab_ease(t, 0.4, 1.4) * (1.0 - _lab_ease(t, 16.4, 17.2))
-    var hand := target + Vector3(0, 0.34, 0)
     match feature:
         "LabMetalFeedSpool":
             return _spin_about(rest, rest.origin, _axis(Vector3.BACK), minf(t, 6.0)*2.0)
@@ -238,6 +245,7 @@ func _lab_pose(feature: String, slot: int, rest: Transform3D, t: float,
             if feature != PRINT_FEATURES[_print_variant] or t >= 17.2:
                 return Transform3D(rest.basis.scaled_local(Vector3.ONE * 0.0001), rest.origin)
             if t < 6.0:
+                var progress: float = clampf((t - 0.35) / 5.65, 0.025, 1.0)
                 # Keep the bottom fixed to the fabrication bed while growing.
                 return Transform3D(rest.basis.scaled_local(Vector3(1, progress, 1)),
                     _at(Vector3(0.10, 0.86 + 0.20 * progress, 1.13)))
@@ -256,17 +264,22 @@ func _lab_pose(feature: String, slot: int, rest: Transform3D, t: float,
         "LabArmWristHub":
             return _lab_position(rest, wrist)
         "LabArmWristShaft":
+            var hand := target + Vector3(0, 0.34, 0)
             return _lab_segment(Vector3(wrist.x, hand.y, wrist.z),
                 wrist, 0.15, 0.15)
         "LabArmGripBody":
+            var hand := target + Vector3(0, 0.34, 0)
             return _lab_position(rest, hand)
         "LabArmGripJaw":
+            var grip: float = _lab_ease(t, 9.0, 9.5) * (1.0 - _lab_ease(t, 14.2, 14.7))
             var side: float = -1.0 if slot == 0 else 1.0
             return _lab_position(rest, target + Vector3(
                 side * lerpf(0.56, 0.45, grip), 0.08, 0))
         "LabStockLift":
+            var lift: float = _lab_ease(t, 1.4, 2.4) * (1.0 - _lab_ease(t, 15.5, 16.4))
             return _lab_position(rest, Vector3(-1.55, 0.69 + 0.45 * lift, 0.02))
         "LabStockShutter":
+            var opening: float = _lab_ease(t, 0.4, 1.4) * (1.0 - _lab_ease(t, 16.4, 17.2))
             var side: float = -1.0 if slot == 0 else 1.0
             return _spin_about(rest, _at(Vector3(-1.55, 1.20, 0.02 + side * 0.47)),
                 _axis(Vector3.RIGHT), side * opening * PI * 0.5)
@@ -361,13 +374,13 @@ func sample_at(seconds: float) -> void:
     var lab_target := Vector3.ZERO
     var lab_elbow := Vector3.ZERO
     var lab_wrist := Vector3.ZERO
-    var lab_print_poses: Dictionary = {}
+    var lab_print_poses: Array[Dictionary] = _lab_parked
     if facility_key == "LABO":
         lab_t = clampf(time - 3.0, 0.0, LAB_CYCLE - 0.001)
-        for arm_index in range(3):
-            var groups: Dictionary = LabPrintArms.poses(arm_index,lab_t,time>=3.0 and lab_t<7.0)
-            for group in LabPrintArms.GROUPS:
-                lab_print_poses[LabPrintArms.feature(arm_index,group)] = {"index":arm_index,"pose":groups[group]}
+        if time >= 3.0 and lab_t < 7.0:
+            lab_print_poses = []
+            for arm_index in range(3):
+                lab_print_poses.append(LabPrintArms.poses(arm_index, lab_t, true))
         lab_target = _lab_arm_target(lab_t)
         lab_wrist = Vector3(lab_target.x, LAB_ARM_ROOT.y, lab_target.z + 0.34)
         # Analytic two-link planar IK: both castings retain fixed lengths.
@@ -394,9 +407,11 @@ func sample_at(seconds: float) -> void:
                 "NEXUS":
                     pose = _nexus_pose(feature, i, rest, time, nexus_scan)
                 "LABO":
-                    if lab_print_poses.has(feature):
-                        var arm: Dictionary = lab_print_poses[feature]
-                        pose = LabPrintArms.apply_pose(rest,int(arm["index"]),arm["pose"],_body_yaw,_model_scale)
+                    if _lab_groups.has(feature):
+                        var arm: Dictionary = _lab_groups[feature]
+                        var arm_index: int = arm["index"]
+                        var joint: Transform3D = lab_print_poses[arm_index][arm["group"]]
+                        pose = LabPrintArms.apply_pose(rest, arm_index, joint, _body_yaw, _model_scale)
                     elif feature == "LabInputPellet":
                         var feed: float = smoothstep(0.15,1.2,time)
                         pose.origin += _at(Vector3(0,-0.45*feed,0))

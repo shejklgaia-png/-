@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """アプリ本体(APK)に入れる物を小さくする。build_app.py が、書き出す前の写しにだけ使う。main のファイルは変えない。
   slim.py fonts ソースの写し    取り込みの前。フォントから、ゲームで使わない記号の絵文字(私用領域)を外す
-  slim.py assets ソースの写し   取り込みの後。大きな絵は品質98のWebP、ほかは中身の変わらない詰め直し(diet.py)
+  slim.py assets ソースの写し   取り込みの後。重機の未使用部分を外し、大きな絵は品質98のWebP、書体などは可逆圧縮
 要: pip install zstandard pillow fonttools"""
 import hashlib, io, re, struct, sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+import compact_mega
 import diet
 QUALITY = 98                # 2026-12-27、比較画像を見たユーザーの許可
 LARGE = 400_000             # これより大きい、縮小版つきの色の絵だけを圧縮する
 KEEP = re.compile(r"mask|logo|_ORM", re.I)   # 数値として読む絵と、ロゴは無劣化のまま
 FONTS = ("MoralerspaceNeon-Regular", "MoralerspaceNeon-Bold")
+PACKED_FONTS = FONTS + ("UDEVGothic-Regular", "UDEVGothic-Bold")
+FONT_BLOCK = 512 * 1024
 
 
 def fonts(src):
@@ -41,15 +44,38 @@ def lossy(b, name):
     return b"".join(out)
 
 
+def fontdata(b):
+    """取り込んだ書体の中身はそのままに、Zstdの読み出し単位を512 KiBにまとめる。"""
+    if b[:4] != b"RSCC" or struct.unpack_from("<I", b, 4)[0] != 2:
+        return b
+    raw = diet.resource_bytes(b)
+    # Godotは長さがブロックの整数倍の時も末尾に空のブロックを持つ。
+    blocks = [diet.squeeze(raw[i:i + FONT_BLOCK]) for i in range(0, len(raw) + 1, FONT_BLOCK)]
+    header = struct.pack(f"<4s3I{len(blocks)}I", b"RSCC", 2, FONT_BLOCK, len(raw), *map(len, blocks))
+    packed = header + b"".join(blocks) + b"RSCC"
+    if diet.resource_bytes(packed) != raw:
+        raise ValueError("書体の再圧縮で中身が変わりました")
+    return packed
+
+
 def one(path):
-    b = path.read_bytes(); c = lossy(b, path.name) if path.suffix == ".ctex" else None; kind = path.suffix + ("(圧縮)" if c else "")
-    c = c or diet.small(path)
+    b = path.read_bytes(); kind = path.suffix
+    if kind == ".fontdata":
+        c = fontdata(b)
+    else:
+        c = lossy(b, path.name) if kind == ".ctex" else None
+        if c: kind += "(圧縮)"
+        c = c or diet.small(path)
     if len(c) < len(b): path.write_bytes(c)
     return path, kind, len(b), min(len(b), len(c))
 
 
 def assets(src):
-    jobs = [p for p in (src / ".godot/imported").iterdir() if p.suffix in (".ctex", ".scn", ".res")]
+    compact_mega.compact(src)
+    imported = src / ".godot/imported"
+    jobs = [p for p in imported.iterdir() if p.suffix in (".ctex", ".scn", ".res")]
+    for name in PACKED_FONTS:
+        jobs.extend(imported.glob(f"{name}.ttf-*.fontdata"))
     jobs += [p for p in src.rglob("*") if p.suffix in (".glb", ".scn", ".res") and ".godot" not in p.parts and p.is_file()
         and (p.suffix != ".glb" or 'importer="keep"' in Path(f"{p}.import").read_text() if Path(f"{p}.import").exists() else p.suffix != ".glb")]
     jobs.sort(key=lambda p: -p.stat().st_size); total = {}; changed = set()
@@ -57,13 +83,19 @@ def assets(src):
         for path, kind, a, b in pool.map(one, jobs):
             t = total.setdefault(kind, [0, 0, 0]); t[0] += 1; t[1] += a; t[2] += b
             if a != b: changed.add(path)
-    # 取り込み結果の控え(md5)も直す。直さないと、書き出す時にGodotが元の絵から取り込み直す
-    for note in (src / ".godot/imported").glob("*.md5"):
-        made = [p for p in (note.with_suffix(end) for end in (".ctex", ".scn", ".res")) if p in changed]
+    # 控えの元データの値は保ち、書き出し時に絵や書体が取り込み直されないようにする。
+    for note in imported.glob("*.md5"):
+        made = [p for p in (note.with_suffix(end) for end in (".ctex", ".scn", ".res", ".fontdata")) if p in changed]
         if made:
             assert len(made) == 1, note
-            text, n = re.subn(r'(?m)^dest_md5="[0-9a-f]+"$', f'dest_md5="{hashlib.md5(made[0].read_bytes()).hexdigest()}"', note.read_text()); assert n == 1, note
+            text, n = re.subn(r'(?m)^dest_md5="[0-9a-f]+"$', f'dest_md5="{hashlib.md5(made[0].read_bytes()).hexdigest()}"', note.read_text())
+            if n != 1:
+                raise ValueError(f"取り込み結果の控えが不正です: {note}")
             note.write_text(text)
+            changed.remove(made[0])
+    for path in changed:
+        if path.suffix == ".fontdata":
+            raise FileNotFoundError(path.with_suffix(".md5"))
     for kind, (n, a, b) in sorted(total.items()): print(f"{kind:14}{n:5} {a:12,} -> {b:12,}")
     assert total[".ctex(圧縮)"][0] >= 20, "圧縮する絵が少なすぎる"
 

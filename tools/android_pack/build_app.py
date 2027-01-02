@@ -78,11 +78,25 @@ def main():
         slim = lambda what: subprocess.run([sys.executable, str(Path(__file__).with_name("slim.py")), what, str(src)], stdin=subprocess.DEVNULL, check=True)
         slim("fonts")
         for step in (["--import"], ["--export-release", "Android", str(out)]):
-            if step[0] != "--import": slim("assets"); packed = {p.name: p.stat().st_size for p in (src / ".godot/imported").glob("*.ctex")}
+            if step[0] != "--import":
+                slim("assets")
+                packed = {p.name: p.stat().st_size for p in (src / ".godot/imported").glob("*.ctex")}
+                # 取り込み直しや梱包漏れは、署名する前に検出する。
+                exact = {f"assets/{p.relative_to(src).as_posix()}": hashlib.sha256(p.read_bytes()).digest()
+                         for p in (src / ".godot/imported").glob("*.fontdata")
+                         if p.name.startswith(("MoralerspaceNeon-", "UDEVGothic-"))}
+                for stem in ("mega", "mega_in", "guardian"):
+                    for part in ("hi", "fix"):
+                        name = f"mega/{stem}_{part}.bin"
+                        exact["assets/" + name] = hashlib.sha256((src / name).read_bytes()).digest()
             done = subprocess.run([str(godot), "--headless", *step], cwd=src, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             log = done.stdout.decode("utf-8", "replace"); bad = [x for x in log.splitlines() if "SCRIPT ERROR" in x or "Parse Error" in x or "Cannot export" in x]
             if done.returncode or bad: sys.exit("\n".join(bad[:20] or log.splitlines()[-30:]))
-    names = zipfile.ZipFile(out).namelist()
+    with zipfile.ZipFile(out) as apk:
+        names = apk.namelist()
+        for name, digest in exact.items():
+            if hashlib.sha256(apk.read(name)).digest() != digest:
+                sys.exit(f"書き出し用コピーと梱包物が不一致: {name}")
     # Godotが書き出しの時に元の絵から取り込み直していたら、小さくした物が入っていない
     for item in zipfile.ZipFile(out).infolist():
         name = item.filename.rsplit("/", 1)[-1]
